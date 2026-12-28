@@ -17,6 +17,7 @@ import * as data from '@kgx/yuzu-data/client';
 import * as yuzuHost from '@kgx/yuzu-host';
 import * as program from '@kgx/yuzu-host/program';
 import type { Program } from '@kgx/yuzu-host/program';
+import * as monitor from '@kgx/yuzu-monitor/client';
 import * as React from 'react';
 import * as jsx from 'react/jsx-runtime';
 import { SYSTEM } from '../apps/folders.js';
@@ -38,6 +39,7 @@ const MODULES: Readonly<Record<Exclude<SharedName, keyof typeof HEAVY>, unknown>
   '@kgx/yuzu-data/client': data,
   '@kgx/yuzu-host': yuzuHost,
   '@kgx/yuzu-host/program': program,
+  '@kgx/yuzu-monitor/client': monitor,
 };
 
 const system = fileURLToPath(new URL('../..', import.meta.url));

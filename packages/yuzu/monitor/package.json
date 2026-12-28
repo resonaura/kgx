@@ -1,0 +1,50 @@
+{
+  "name": "@kgx/yuzu-monitor",
+  "version": "0.1.0-alpha.0",
+  "license": "Apache-2.0",
+  "description": "What a Linux system does, for the monitor of YuzuOS: its processes, memory, graphics, disks and network, read in a thread beside the window.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./client": {
+      "types": "./src/client.ts",
+      "development": "./src/client.ts",
+      "default": "./dist/client.js"
+    },
+    "./collector": {
+      "types": "./src/collector.ts",
+      "development": "./src/collector.ts",
+      "default": "./dist/collector.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kgx/desktop": "workspace:*",
+    "@kgx/yuzu-data": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      "./client": {
+        "types": "./dist/client.d.ts",
+        "default": "./dist/client.js"
+      },
+      "./collector": {
+        "types": "./dist/collector.d.ts",
+        "default": "./dist/collector.js"
+      }
+    }
+  }
+}

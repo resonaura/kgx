@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.monitor"
+name = "Activity Monitor"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["process", "task manager", "cpu", "memory", "kill", "мониторинг", "процессы", "диспетчер задач", "память", "процеси"]
+categories = ["System", "Utility"]
+permissions = []
+single = true
+many = true
+
+[window]
+width = 960
+height = 620
+minWidth = 560
+minHeight = 360
+title = 52

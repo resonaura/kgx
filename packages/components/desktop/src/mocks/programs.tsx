@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { FRAME, type BarMenu } from '@kgx/shell';
-import { areaOf, reportRect, screenOf, type Rect } from '@kgx/spaces';
+import type { BarMenu } from '@kgx/shell';
 import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
 import type { VolumesPort } from '../core/ports.js';
 import { settingsOf } from '../core/settings.js';
@@ -10,7 +9,7 @@ import type { Value } from '../core/value.js';
 import { CalculatorApp, type CalculatorSession } from '../programs/calculator/index.js';
 import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
 import { FilesSession } from '../programs/explorer/index.js';
-import type { ProgramWindow, Secret, WallpaperHostPort } from '../programs/host.js';
+import type { Secret, WallpaperHostPort } from '../programs/host.js';
 import { FilesApp, type DragOut } from '../programs/files.js';
 import { EditorApp, type EditorSession } from '../programs/editor/index.js';
 import type { MediaBridge } from '../programs/media/types.js';
@@ -22,54 +21,13 @@ import { PhotosApp, type PhotosSession } from '../programs/photos/index.js';
 import { ClockApp, type ClockSession } from '../programs/clock/index.js';
 import { ViewerApp, type ViewerSession } from '../programs/viewer/index.js';
 import { WeatherApp, type WeatherSession } from '../programs/weather/index.js';
-import { useLiveWindow, useShell } from '../view/context.js';
-import { useWindowControls } from '../view/controls.js';
+import { useShell } from '../view/context.js';
+import { pageMeter } from '../programs/monitor/page/meter.js';
+import { MonitorView, type PageMonitor } from './monitor.js';
+import { useProgramWindow, type Props } from './window.js';
 import { Extra } from './extras.js';
 import { createPageTerminal } from './shell/index.js';
 import type { MockSystem } from './system.js';
-
-interface Props {
-  readonly id: number;
-  readonly system: MockSystem;
-}
-
-/** The window of a program that runs in the page of the shell. */
-function useProgramWindow({ id, system: { compositor } }: Props): ProgramWindow {
-  const controls = useWindowControls(id);
-  const width = useLiveWindow(id, (window) => window?.rect.width ?? 0);
-  const height = useLiveWindow(id, (window) => window?.rect.height ?? 0);
-  const backdrop = React.useCallback(
-    (parts: readonly Rect[], look?: 'glass' | 'vibrancy') =>
-      compositor.change(id, { backdrop: parts, ...(look ? { backdropLook: look } : {}) }),
-    [compositor, id],
-  );
-  const shell = useShell();
-  const resize = React.useCallback(
-    (size: { readonly width: number; readonly height: number }) => {
-      compositor.change(id, { minWidth: size.width, minHeight: size.height });
-      const { desktop: before } = shell.state();
-      const window = before.windows[id];
-      if (!window) return;
-      const area = areaOf(screenOf(before, window));
-      const title = compositor.state().windows.find((one) => one.id === id)?.wantsFrame;
-      const { rect } = window;
-      const right = area.x + area.width - size.width - 8;
-      shell.act((desktop) =>
-        reportRect(desktop, id, {
-          x: Math.max(area.x, Math.min(rect.x, right)),
-          y: rect.y,
-          width: size.width,
-          height: size.height + (title ? FRAME.title : 0),
-        }),
-      );
-    },
-    [compositor, id, shell],
-  );
-  return React.useMemo(
-    () => ({ width, height, controls, backdrop, resize }),
-    [width, height, controls, backdrop, resize],
-  );
-}
 
 const Files = React.memo(function Files({
   files,
@@ -281,6 +239,8 @@ export function withNewWindowMenu(
   return [{ id: 'file', label: 'File', items: [entry] }, ...list];
 }
 
+const drawn: React.ProfilerOnRenderCallback = (app, _phase, ms) => pageMeter.claim(app, ms);
+
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
 export function createPrograms(
   {
@@ -293,6 +253,7 @@ export function createPrograms(
     calculator,
     clock,
     fonts,
+    monitor,
     page,
     secret,
     wallpapers,
@@ -306,6 +267,7 @@ export function createPrograms(
     readonly calculator: CalculatorSession;
     readonly clock: ClockSession;
     readonly fonts: FontsSession;
+    readonly monitor: PageMonitor;
     /** The page of the settings. */
     readonly page?: Value<string>;
     readonly secret?: Secret | undefined;
@@ -332,7 +294,7 @@ export function createPrograms(
     });
     return made;
   };
-  return (id, app, system) => {
+  const programOf = (id: number, app: string, system: MockSystem): React.ReactNode => {
     switch (app) {
       case 'files':
         return <Files id={id} files={files} system={system} terminal={terminal} />;
@@ -354,6 +316,8 @@ export function createPrograms(
         return <Calculator id={id} system={system} session={calculator} />;
       case 'fonts':
         return <Fonts id={id} system={system} session={fonts} />;
+      case 'monitor':
+        return <MonitorView id={id} system={system} monitor={monitor} />;
       case 'terminal':
         return <Terminal id={id} system={system} tabs={tabsOf(id, system)} />;
       case 'settings':
@@ -374,4 +338,10 @@ export function createPrograms(
         return null;
     }
   };
+  // The monitor tells how long each of them takes to draw itself.
+  return (id, app, system) => (
+    <React.Profiler id={app} onRender={drawn}>
+      {programOf(id, app, system)}
+    </React.Profiler>
+  );
 }

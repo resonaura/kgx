@@ -7,6 +7,7 @@ import { DEFAULT_WIDGET_INSTANCES, WidgetManager, type WidgetsPort } from '@kgx/
 import {
   createCalendarWidgetProvider,
   createClockWidgetProvider,
+  createMonitorWidgetProvider,
   createNotesWidgetProvider,
   createWeatherWidgetProvider,
   parseWidgetManifestList,
@@ -20,10 +21,12 @@ import {
   type WidgetSelectOption,
   type WidgetUnregisterIpcPayload,
 } from '@kgx/desktop/widgets';
+import { openMonitor, type MonitorSession } from '@kgx/desktop/programs';
 import { insets, pct } from '@kgx/ir';
 import { Box, Stack, Text } from '@kgx/ui';
 import type { Plain } from '@kgx/yuzu-host';
 import type { Hub } from '@kgx/yuzu-host/node';
+import { linuxMonitor } from '@kgx/yuzu-monitor/client';
 import {
   dataFolders,
   discoverWidgetBundles,
@@ -206,11 +209,24 @@ function manifestOfDiscovered(discovered: DiscoveredWidgetManifest): WidgetManif
   };
 }
 
+/** Its thread starts when the widget is first in sight, and it reads only while it is. */
+let load: MonitorSession | undefined;
+const loadSession = (): MonitorSession =>
+  (load ??= openMonitor(
+    {
+      backend: linuxMonitor({ report: (error) => console.error(`System Load: ${String(error)}`) }),
+      copy: () => undefined,
+      show: () => undefined,
+    },
+    { load: () => null, save: () => undefined },
+  ));
+
 const SYSTEM_WIDGET_FACTORIES: Readonly<Record<string, () => WidgetProvider>> = {
   'com.kazumigx.yuzuos.clock.world': () => createClockWidgetProvider(),
   'com.kazumigx.yuzuos.notes.checklist': () => createNotesWidgetProvider(),
   'com.kazumigx.yuzuos.weather.forecast': () => createWeatherWidgetProvider(),
   'com.kazumigx.yuzuos.calendar.upcoming': () => createCalendarWidgetProvider(),
+  'com.kazumigx.yuzuos.monitor.usage': () => createMonitorWidgetProvider(loadSession()),
 };
 
 function createBundleProvider(manifest: WidgetManifest, ipc: WidgetIpcTransport): WidgetProvider {

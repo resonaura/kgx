@@ -11,6 +11,7 @@ import {
   type LayeredIcon,
 } from '@kgx/icons';
 import { editor } from './editor/icon.js';
+import { monitor } from './monitor/icon.js';
 import { viewer } from './viewer/icon.js';
 
 /** Icons of our own for the programs of the shell, in layers: every theme comes from these. */
@@ -402,5 +403,6 @@ export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   photos,
   fonts,
   terminal,
+  monitor,
   settings,
 };

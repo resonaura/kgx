@@ -30,6 +30,11 @@
       "types": "./src/widgets/index.ts",
       "development": "./src/widgets/index.ts",
       "default": "./dist/widgets/index.js"
+    },
+    "./meter": {
+      "types": "./src/programs/monitor/page/meter.ts",
+      "development": "./src/programs/monitor/page/meter.ts",
+      "default": "./dist/programs/monitor/page/meter.js"
     }
   },
   "files": [
@@ -89,6 +94,10 @@
       "./widgets": {
         "types": "./dist/widgets/index.d.ts",
         "default": "./dist/widgets/index.js"
+      },
+      "./meter": {
+        "types": "./dist/programs/monitor/page/meter.d.ts",
+        "default": "./dist/programs/monitor/page/meter.js"
       }
     }
   }

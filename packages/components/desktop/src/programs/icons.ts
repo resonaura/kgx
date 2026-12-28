@@ -4,14 +4,17 @@ import { renderLayeredIcon, type LayeredIcon } from '@kgx/icons';
 import type { IconPicture } from '@kgx/shell';
 import type { IconLook } from '../core/ports.js';
 import { APP_ART } from './art.js';
-import { LIVE } from './live.js';
+import { LIVE, type LivePart } from './live.js';
 import { trashIconPicture } from './trash/index.js';
 
 /** Icons in every look, each drawn once. */
 export class LayeredIcons {
   private readonly made = new Map<string, IconPicture>();
 
-  constructor(private readonly art: Readonly<Record<string, LayeredIcon>> = APP_ART) {}
+  constructor(
+    private readonly art: Readonly<Record<string, LayeredIcon>> = APP_ART,
+    private readonly live: Readonly<Record<string, LivePart>> = LIVE,
+  ) {}
 
   get(id: string, look: IconLook): IconPicture | undefined {
     const name = [id, look.appearance, look.tint, look.dark, look.wash].join('/');
@@ -25,7 +28,7 @@ export class LayeredIcons {
     const icon = this.art[id];
     if (!icon) return undefined;
     const glass = look.appearance === 'clear' || look.appearance === 'tinted';
-    const part = LIVE[id];
+    const part = this.live[id];
     const picture: IconPicture = {
       src: `data:image/svg+xml,${encodeURIComponent(renderLayeredIcon(icon, { ...look, glass, rim: false }))}`,
       glass: glass && !icon.unframed,

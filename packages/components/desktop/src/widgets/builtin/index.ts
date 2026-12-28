@@ -2,16 +2,19 @@
 
 import type { CalendarSession } from '../../programs/calendar/session.js';
 import type { ClockSession } from '../../programs/clock/session.js';
+import type { MonitorSession } from '../../programs/monitor/session.js';
 import type { NotesSession } from '../../programs/notes/session.js';
 import type { WeatherSession } from '../../programs/weather/store.js';
 import type { WidgetInstance, WidgetsPort } from '../core/store.js';
 import { createCalendarWidgetProvider } from './calendar.js';
 import { createClockWidgetProvider } from './clock.js';
+import { createMonitorWidgetProvider } from './monitor.js';
 import { createNotesWidgetProvider } from './notes.js';
 import { createWeatherWidgetProvider } from './weather.js';
 
 export { createCalendarWidgetProvider } from './calendar.js';
 export { createClockWidgetProvider } from './clock.js';
+export { createMonitorWidgetProvider } from './monitor.js';
 export { createNotesWidgetProvider } from './notes.js';
 export { toggleNoteChecklistInBackground } from './notes-data.js';
 export { createWeatherWidgetProvider } from './weather.js';
@@ -74,7 +77,7 @@ export const DEFAULT_WIDGET_INSTANCES: readonly WidgetInstance[] = [
   },
 ];
 
-/** Registers all 4 reference built-in widgets onto a `WidgetsPort` instance. */
+/** Registers the reference built-in widgets onto a `WidgetsPort` instance. */
 export function registerBuiltinWidgets(
   port: WidgetsPort,
   sessions: {
@@ -82,6 +85,7 @@ export function registerBuiltinWidgets(
     readonly weather?: WeatherSession;
     readonly calendar?: CalendarSession;
     readonly clock?: ClockSession;
+    readonly monitor?: MonitorSession;
   } = {},
 ): () => void {
   const stops = [
@@ -89,6 +93,7 @@ export function registerBuiltinWidgets(
     port.register(createNotesWidgetProvider(sessions.notes)),
     port.register(createWeatherWidgetProvider(sessions.weather)),
     port.register(createCalendarWidgetProvider(sessions.calendar)),
+    port.register(createMonitorWidgetProvider(sessions.monitor)),
   ];
   return () => {
     for (const stop of stops) stop();

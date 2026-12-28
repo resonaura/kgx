@@ -52,6 +52,7 @@ afterEach(async () => {
 describe('a built bundle', () => {
   it('has the program, what it is and its icon', async () => {
     expect(bundles.map(({ manifest }) => manifest.name)).toEqual([
+      'Activity Monitor',
       'Calculator',
       'Calendar',
       'Clock',
@@ -224,6 +225,7 @@ describe('the system around the shell', () => {
     ends.push(system.stop);
     const { installed } = system.ports.apps.state();
     expect(installed.map(({ name }) => name)).toEqual([
+      'Activity Monitor',
       'Calculator',
       'Calendar',
       'Clock',

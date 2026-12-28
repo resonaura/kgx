@@ -1062,7 +1062,11 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   tells what is left before what is entered; it has dense glass and the language of the person. Ctrl-Alt
   and the arrows arrange windows, as Super and the arrows do on a Ctrl keyboard. Limits: a window that
   cannot be as small as its quarter lies over its neighbour; Option takes effect at the next move.
-- [ ] K11.22 Activity Monitor: processes, memory, energy, disk and network from the system.
+- [+] K11.22 Activity Monitor (`desktop/src/programs/monitor`, `@kgx/yuzu-monitor`, `apps/yuzuos/programs/monitor`):
+  processes, memory, energy, disk and network, an inspector, samples, histories, a widget and a live icon.
+  On Linux from `/proc` and `/sys` in a thread; on a page only what the page can measure of itself, with
+  nothing made up (`docs/architecture/monitor.md`, which has the limits). Checks: `desktop/test/monitor`,
+  `yuzu/monitor/test` with a system of files, and by hand in the engine. Not tried on a real Linux desktop.
 - [ ] K11.23 System features that the settings lack, none of them a switch without an effect.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.

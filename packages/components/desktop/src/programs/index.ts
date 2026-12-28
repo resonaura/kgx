@@ -91,6 +91,31 @@ export {
   type StopwatchLap,
   type WorldCityEntry,
 } from './clock/index.js';
+export {
+  MonitorApp,
+  monitorMenus,
+  MonitorPartWindow,
+  MonitorSession,
+  openMonitor,
+  partSize,
+  samePart,
+  pageMeter,
+  BrowserMonitor,
+  type CpuTimes,
+  type EndResult,
+  type GpuStat,
+  type MemoryStat,
+  type MonitorHost,
+  type MonitorPart,
+  type OpenThings,
+  type PowerStat,
+  type ProcessStat,
+  type ProcessState,
+  type Reading,
+  type SocketStat,
+  type SystemMonitorBackend,
+  type Traffic,
+} from './monitor/index.js';
 export { Clock, Photos } from './small.js';
 export {
   BUNDLED_FONT_FAMILIES,

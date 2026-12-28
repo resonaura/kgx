@@ -16,7 +16,9 @@ import { clock } from './clock.js';
 import { weather } from './weather.js';
 import { widgets } from './widgets.js';
 import { menus } from './menus.js';
+import { monitor } from './monitor.js';
 const messages = {
+  ...monitor,
   ...cities,
   ...weather,
   ...clock,

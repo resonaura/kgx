@@ -14,7 +14,8 @@ import { splitLinks } from '../programs/links.js';
 import { FIRST_PAGE, type SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
 import { useDesktopBindings } from './bindings.js';
-import { PAGE_KEYS } from './keyboard.js';
+import { FIRST } from './first.js';
+import { createPageMonitor, monitorIn } from './monitor.js';
 import { editorMenus, EditorSession, type EditorDisk } from '../programs/editor/index.js';
 import { filesMenus, FilesSession } from '../programs/explorer/index.js';
 import { mediaKindOf } from '../programs/media/types.js';
@@ -98,6 +99,7 @@ export interface MockDesktopProps {
   readonly weather?: StorePort;
   readonly calculator?: StorePort;
   readonly clock?: StorePort;
+  readonly monitor?: StorePort;
   readonly fonts?: StorePort;
   readonly widgetsStore?: StorePort;
   readonly shortcutsStore?: StorePort;
@@ -117,29 +119,6 @@ export interface MockDesktopProps {
   readonly onReady?: (shell: DesktopShell, system: MockSystem, parts: MockParts) => void;
 }
 
-const FIRST: Partial<Wishes> = {
-  keys: PAGE_KEYS,
-  dock: {
-    apps: [
-      'files',
-      'notes',
-      'calendar',
-      'weather',
-      'photos',
-      'viewer',
-      'editor',
-      'clock',
-      'calculator',
-      'fonts',
-      'terminal',
-      'settings',
-    ],
-    tile: 48,
-    magnification: 1.5,
-    autoHide: false,
-  },
-};
-
 /** The shell of YuzuOS itself, over a system that is not there, for any page. */
 export function MockDesktop({
   webLock,
@@ -154,6 +133,7 @@ export function MockDesktop({
   weather,
   calculator,
   clock,
+  monitor,
   fonts,
   widgetsStore,
   shortcutsStore,
@@ -303,6 +283,7 @@ export function MockDesktop({
       onCitiesChange: () => widgetsRef.current?.reloadTimelines('com.kazumigx.yuzuos.clock.world'),
     }),
   );
+  const [machine] = React.useState(() => createPageMonitor(monitor, webLock));
   const [widgets] = React.useState(() => {
     const manager = new WidgetManager({
       ...(widgetsStore ? { store: widgetsStore } : {}),
@@ -314,6 +295,7 @@ export function MockDesktop({
       weather: sky,
       calendar: events,
       clock: clockSession,
+      monitor: machine.session,
     });
     return manager;
   });
@@ -354,6 +336,7 @@ export function MockDesktop({
           weather: sky,
           calculator: sums,
           fonts: fontsSession,
+          monitor: machine,
           page,
           secret,
           wallpapers: wallpaperHost,
@@ -375,6 +358,7 @@ export function MockDesktop({
         if (app === 'weather') return withNewWindow(weatherMenus(sky));
         if (app === 'calculator') return withNewWindow(calculatorMenus(sums));
         if (app === 'clock') return withNewWindow(clockMenus(clockSession));
+        if (app === 'monitor') return monitorIn(machine);
         return app === 'files' && files.session
           ? filesMenus(files.session, files.places ?? [], launch)
           : undefined;
@@ -396,6 +380,7 @@ export function MockDesktop({
         ...(baseFiles.session ? { filesSession: baseFiles.session } : {}),
         getShell: () => shell.current,
       }),
+      liveIcons: machine.icons,
       startMs,
       onOpen: (app, what) => {
         const { links, files: paths } = splitLinks(what);
@@ -403,6 +388,7 @@ export function MockDesktop({
         if (app === 'viewer' && paths[0] !== undefined) void pictures.openById(paths[0]);
         if (app === 'notes') followNotes(session, links);
         if (app === 'calendar') followCalendar(events, links);
+        if (app === 'monitor') machine.session.follow(what);
         if (app === 'clock') {
           const hit = what.find((u) => u.startsWith('yuzu://clock/'));
           const tab = hit?.slice('yuzu://clock/'.length);
@@ -424,6 +410,7 @@ export function MockDesktop({
       ...(store ? { store } : {}),
       ...(onEnd ? { onEnd } : {}),
     });
+    machine.join(made);
     return made;
   });
   React.useEffect(() => {
@@ -435,10 +422,11 @@ export function MockDesktop({
       texts.keep();
       clockSession.save();
       void sums.kept.flush();
+      void machine.session.kept.flush();
     };
     window.addEventListener('pagehide', end);
     return () => window.removeEventListener('pagehide', end);
-  }, [session, events, texts, clockSession, sums]);
+  }, [session, events, texts, clockSession, sums, machine]);
   React.useEffect(() => {
     clockNotify.current = (spec) =>
       system.notify({

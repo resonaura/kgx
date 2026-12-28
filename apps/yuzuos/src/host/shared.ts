@@ -18,5 +18,6 @@ export const SHARED = [
   '@kgx/yuzu-data/client',
   '@kgx/yuzu-host',
   '@kgx/yuzu-host/program',
+  '@kgx/yuzu-monitor/client',
 ] as const;
 export type SharedName = (typeof SHARED)[number];

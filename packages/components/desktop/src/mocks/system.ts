@@ -26,6 +26,7 @@ import type {
 import { APP_ART } from '../programs/art.js';
 import { PROGRAMS } from '../programs/catalogue.js';
 import { LayeredIcons } from '../programs/icons.js';
+import { LIVE, type LivePart } from '../programs/live.js';
 import { createValue } from '../core/value.js';
 import { LAYOUTS } from '../settings/preferences.js';
 import { EXTRA_ART, EXTRAS } from './extras.js';
@@ -65,6 +66,8 @@ export interface MockOptions {
   readonly captureBackend?: import('../capture/types.js').CaptureBackend;
   readonly captureStore?: StorePort;
   readonly controlsStore?: StorePort;
+  /** What icons show of this moment, beside those that always do. */
+  readonly liveIcons?: Readonly<Record<string, LivePart>>;
 }
 
 const WIFI: WifiState = {
@@ -146,6 +149,7 @@ export function createMockSystem({
   captureBackend,
   captureStore,
   controlsStore,
+  liveIcons,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
   const wifi = createValue(WIFI);
@@ -169,7 +173,7 @@ export function createMockSystem({
     };
     apps.set((state) => ({ ...state, question }));
   };
-  const icons = new LayeredIcons({ ...APP_ART, ...EXTRA_ART });
+  const icons = new LayeredIcons({ ...APP_ART, ...EXTRA_ART }, { ...LIVE, ...liveIcons });
   let next = 0;
 
   const open = (id: string): void => {

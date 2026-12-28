@@ -29,6 +29,7 @@ const FIRST: Partial<Wishes> = {
       'calculator',
       'fonts',
       'settings',
+      'monitor',
     ].map(appIdOf),
   },
 };

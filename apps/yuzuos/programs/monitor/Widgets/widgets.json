@@ -1,0 +1,13 @@
+{
+  "widgets": [
+    {
+      "id": "com.kazumigx.yuzuos.monitor.usage",
+      "appId": "com.kazumigx.yuzuos.monitor",
+      "appName": "Activity Monitor",
+      "displayName": "System Load",
+      "description": "How busy the processor is, and how much the memory is under pressure.",
+      "supportedFamilies": ["small", "medium"],
+      "refreshPolicy": { "intervalSeconds": 0, "throttleWhenHidden": true }
+    }
+  ]
+}

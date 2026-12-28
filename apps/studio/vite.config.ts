@@ -13,11 +13,26 @@ const ISOLATION_HEADERS = {
   'Cross-Origin-Resource-Policy': 'same-origin',
 } as const;
 
-export default defineConfig({
+/**
+ * The monitor of the desktop tells how long each program takes to draw itself. React measures that
+ * only in the builds that are made for it.
+ */
+const PROFILING = [
+  { find: /^react-dom\/client$/, replacement: 'react-dom/profiling' },
+  {
+    find: /^react-reconciler$/,
+    replacement: 'react-reconciler/cjs/react-reconciler.profiling.js',
+  },
+];
+
+export default defineConfig(({ command }) => ({
   plugins: [kgxSyncProxyPlugin(), localOrt()],
   server: { headers: ISOLATION_HEADERS },
   preview: { headers: ISOLATION_HEADERS },
-  resolve: { conditions: ['development', 'browser', 'module'] },
+  resolve: {
+    conditions: ['development', 'browser', 'module'],
+    alias: command === 'build' ? PROFILING : [],
+  },
   optimizeDeps: { exclude: ['@napi-rs/canvas'] },
   build: { rollupOptions: { external: SKIA, input: ['index.html', 'desktop.html'] } },
-});
+}));

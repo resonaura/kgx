@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import './metered.js';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -256,6 +257,7 @@ const EDITOR = createPageStore('kgx.desktop.editor.v1');
 const EDITOR_DISK = editorDiskOf(fs);
 const WEATHER = createPageStore('kgx.desktop.weather.v1');
 const CALCULATOR = createPageStore('kgx.desktop.calculator.v1');
+const MONITOR = createPageStore('kgx.desktop.monitor.v1');
 const FONTS = createPageStore('kgx.desktop.fonts.v1');
 const WIDGETS = createPageStore('kgx.desktop.widgets.v1');
 const SHORTCUTS = createPageStore('kgx.desktop.shortcuts.v1');
@@ -386,6 +388,7 @@ function Page({
         editorDisk={EDITOR_DISK}
         weather={WEATHER}
         calculator={CALCULATOR}
+        monitor={MONITOR}
         clock={CLOCK}
         fonts={FONTS}
         widgetsStore={WIDGETS}
