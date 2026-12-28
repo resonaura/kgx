@@ -31,10 +31,14 @@ The material is the same data on each renderer. The engine draws it with `liquid
 samples the scene, which has the windows of other clients in it; a browser uses its own path for the
 same shader id. With reduced transparency it is a colour.
 
-One wish, `strength`, says how frosted all glass of the shell is: the dock, menus, panels and
-sidebars. `KgxUiThemeScope` takes it as `glassStrength`, and blur and backing grow with it by the
-curve of the GNOME project of the owner (`glassMaterialControls`): from 2.8 points of blur up to
-that of each material. The colour behind glass is 1.25 times as saturated, always.
+The shell passes `strength` to the theme as `glassStrength`. The GNOME recipes describe a
+four-sigma span. `shellGlassControls` divides that span by four once, before the renderer scales
+logical points to physical pixels. At 25% the dock and app switcher use sigma 3.22356 and a
+backing opacity of 0.31629. At 0%, 50% and 100% the sigmas are 0.7, 6.91373 and 16.
+The app-icon recipe has its own fixed strength. The `perimeter` uniform changes the optical
+profile in the CPU and WGSL paths. `GlassRim` supplies the highlight above the dock. Enabling
+the shader rim there would light the edge twice. Popups use the same flat Vibrancy material
+as the window setting. The slider and switch lenses have separate optics.
 
 Windows take a little of the colour of the wallpaper through `windowTint`, which `KgxUiThemeScope`
 takes like the provider does. That is for what KGX draws: a program with a toolkit of its own keeps
@@ -108,8 +112,16 @@ gives them to a program, in a page and in a process of its own.
 An icon of these programs is data (`LayeredIcon` of `@kgx/icons`): a ground and groups of paths,
 each with a colour for the light and the dark theme and a brightness for the themes without colours.
 `renderLayeredIcon` draws every theme from the same shapes, with light on the edges and shadows by
-group, so no theme is a filter over a finished picture. Icons of other programs still go through the
-engine that works on pictures.
+group, so no theme is a filter over a finished picture. Third-party desktop IDs first try a private local overlay in
+Clear and Tinted modes. Missing variants go through the existing picture engine.
+
+The optional importer takes an existing export from the owner's GNOME icon utility.
+Use `bun --conditions=development apps/yuzuos/build/variants.ts <export-directory>` for an
+export with 512 px Clear and neutral Tinted (#808080) foregrounds. The importer checks a
+third-party allowlist, the authored stack type, dimensions and foreground coverage. It writes
+192 px overlays to `apps/yuzuos/.cache/icons/`, outside version control. Tinted images
+store coverage for the icon engine to apply the current accent. The cache contains local
+application artwork. Keep it out of distributable packages.
 
 A clear icon has only a breath of a ground: `AppIcon` puts `LiquidGlassMaterial` below it, which bends
 what is behind the icon. What a picture cannot show is drawn above it: the hands of the clock and
@@ -196,3 +208,53 @@ that window does. Components read it through `useShellState`, the window itself 
 `useLiveWindow`.
 
 A desktop that is not seen costs nothing: its windows are not in the tree at all.
+
+## Continuous gestures and window placement
+
+The Wayland client reports a three-or-more-finger contact to the active compositor session.
+A browser sends touch contacts through the mock compositor. A contact supplies a begin event,
+incremental swipe offsets or an absolute pinch scale, and an end or cancel event.
+`Travel` locks the axis after the initial movement. Window transforms follow the contact
+through motion layer handles. Only the start and the final choice change desktop state.
+A spring completes or reverses the transition after release. A pause during an explicit
+contact never commits it. Wheel events without a release phase use a short inactivity timer.
+
+The window manager applies the destination rectangle once. The drawing layer maps it back
+to the last visible rectangle and animates to identity. A live drag follows the pointer
+directly. The edge preview uses the same pixel rounding and client limits as the drop.
+
+## Linux verification handoff
+
+Run only inside the owner's isolated test session. Keep the host desktop, existing processes,
+system packages, accounts, SSH settings and host preferences untouched. Never send power
+or logind operations to the host. Use the owner's connection instructions separately.
+
+1. Build the affected TS packages in dependency order and sync the edited sources and their
+   `dist/` trees into the test checkout. Transfer the ignored `apps/yuzuos/.cache/icons/`
+   separately for this private test. Verify that the checkout has 60 PNGs for 15 applications.
+   A checkout without the cache should still generate icons.
+2. Rebuild `kgx-native.linux-x64-gnu.node` from `crates/engine/packages/native` with features
+   `napi-binding,syntect-onig,default-net,screenshots,compositor`. Use the existing project
+   toolchain and the installed dependencies. Check the build log before starting a session.
+3. Use a fresh temporary directory with a private mode-0700 runtime directory. Start headless
+   Sway at 1440×900 under `env -i`, separate HOME, XDG config/data/cache/state/runtime directories,
+   `WLR_BACKENDS=headless` and `dbus-run-session`. Leave renderer selection automatic.
+   Start `bun apps/yuzuos/src/main.tsx --nested` on the Sway socket. Run GTK 3, GTK 4 and
+   Firefox with a disposable profile on the inner socket. Capture the outer output with
+   `grim -o HEADLESS-1`. Never connect any test client to the host's Wayland socket.
+4. Save captures at rest and halfway through each gesture along with output scale, input
+   source, application IDs and logs. Physical touchpad delivery needs an isolated compositor
+   forwarding pointer gestures. Headless Sway alone cannot establish that. Session locking
+   needs a separate disposable VM supporting ext-session-lock-v1 and private logind/PAM.
+5. Stop only processes started by this run. Verify the original GNOME Shell PID and start
+   time against the pre-run snapshot with `ps -eo pid,user,lstart,comm | grep gnome-shell`.
+
+| Exercise                                                                                  | Expected result                                                                                                                           |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Move a contrasting window behind the dock, compare 0%, 25%, 50% and 100% at scale 1 and 2 | Blur and backing follow the reference curve. A single highlight tracks the edge. Menus remain flat with Vibrancy.                         |
+| Clear and Tinted, both themes, two accents                                                | Firefox, Chrome and Spotify show their own foreground. Missing or empty exports fall back. System apps retain their existing art.         |
+| Hold Super and press Tab, Shift-Tab, arrows, Escape or release Super over a client        | Selection moves before release. Escape preserves focus. Release restores a minimized selection. Ordinary arrow keys return to the client. |
+| Swipe up, down, left and right with three fingers                                         | Overview, current-app windows and adjacent desktops follow the fingers. Reverse midway, pause, cancel and repeat.                         |
+| Pinch inward and spread with three or more fingers                                        | Launchpad and windows follow the gesture together. A two-finger pinch remains available to the application.                               |
+| Drag to edges and corners, then try the modifier grid and restore                         | Preview matches the drop including client minimum size. Resizing stays live. Repeated rearrangements start from the visible frame.        |
+| Enable reduced motion and reduced transparency                                            | No spring on release or placement. Solid backgrounds replace transparency.                                                                |

@@ -822,7 +822,32 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   small on a fine screen. While X11 windows lie over each other, the X server decides which one a
   drag of X11 is over, by its own order.
 - [ ] K10.7 The shell's JavaScript may crash: windows stay, the shell starts again.
-- [ ] K10.8 Lock screen, portal backend, capture with consent, refusals for sandboxed programs.
+- [~] K10.8 Lock screen, portal backend, capture with consent, refusals for sandboxed programs.
+  - [~] K10.8a Shared lock controller, Studio first visit, authentication, lock UI and settings.
+  - [+] K10.8a.1 Shared lock status, palette, profile and avatar editing.
+    Avatar with only the glass rim, clock glass drawn on one canvas (`lock/{avatar,clock,glyphs,profile}`),
+    menus close when the screen locks (`ui/kit/popup/shield`). Checks: `test/lock`, both renderers in the Studio.
+  - [+] K10.8a.2 System date, timezone, regional formats, units and localized settings.
+    One store (`locale/`) for clocks, dates, numbers and units, also in Weather, Calendar, Notes and widgets;
+    program menus in Russian (`locale/menus.ts`). Checks: `test/lock/locale`, `test/weather`, region CA and Russian
+    in the Studio. Russian also in Weather, Clock, widgets, Control Centre, screenshots, Shortcuts and Privacy.
+    Left in English: the contents of Notes, Calendar, Photos, Files, Editor, Viewer, Fonts, Terminal, Calculator and
+    the developer test bench of Privacy; names of emoji.
+  - [+] K10.8a.4 One press has one owner: a slider, field or button in a container keeps its drag, and nothing
+    behind a dialog hears a press on it (`@kgx/host` `pointer-presses`, both renderers, `mouseDown` of the engine's
+    input). Checks: `drag-owner` tests of the DOM and native renderers, sliders in the Control Centre and in a dialog
+    in the Studio on the WASM engine. Dragging by touch on a device NOT VERIFIED.
+  - [+] K10.8a.5 Avatars: a plain translucent ground until a colour is chosen, large emoji pictures from the vector
+    sources (`tooling/fonts/build-emoji-art.ts`), of white glass on a colour and dark glass on a bright one.
+    Checks: `test/lock/avatar`, Studio `emoji-art`, by eye in the Studio. On a Linux session NOT VERIFIED.
+  - [+] K10.8a.6 Programs in bundles start again and find the wallpapers, fonts and emoji of the system: the host tells
+    them where it lies (`YUZU_SYSTEM`, `src/host/load.ts`), as a bundle has no `import.meta.url`. Checks:
+    `apps/yuzuos/test/{bundles,programs,portal}`. With the sandbox of `bwrap` NOT VERIFIED.
+  - [~] K10.8a.3 Settings navigation, device panes and comparison on the Mac.
+    Compared: General, Date & Time, Language & Region, Lock Screen, Wallpaper, Users & Groups. Left: Touch ID & Face,
+    Keyboard, Sound, Displays.
+  - [~] K10.8b Native session-lock surfaces, logind coordination and isolated PAM authentication.
+  - [~] K10.8c Biometric enrollment, cancellation, hardware integration and presentation attack tests.
 - [ ] K10.9 Distribution: base, login screen, services, settings, installer, updates.
 - [+] K10.10 Icons of applications: `@kgx/icons`, the engine of Haus with its C++ worker and cache, a
   thread for machines without the worker, SVG through Skia, and `createAppIcons` for shells.
@@ -832,6 +857,9 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   Limits: the two engines differ from each other as they do in Haus; one table of noise needs the
   owner's decision before publishing (`THIRD_PARTY_NOTICES.md` of the package). The worker is not
   built by CI and was compared on arm64 only.
+- [~] K10.10c App switching, direct manipulation of overview, launchpad and spaces, window placement.
+- [~] K10.10a Prefer available third-party Clear and Tinted icons in the local YuzuOS cache, skip system apps.
+- [~] K10.10b Match the GNOME reference for Liquid Glass in KGX without changing Acrylic.
 - [+] K10.11 Parts of a shell: `@kgx/shell` with dock, menu bar and panels, Launchpad, switcher,
   notifications, level displays and window frames, all from glass, rims and icons of KGX. The icon
   packs got `wifi`, `wifi-medium`, `wifi-low`, `wifi-off`, `bluetooth`, `volume-1` and `sliders`;
@@ -870,8 +898,7 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   drag used 45 layer passes instead of 120. WebGPU and WebGL2 pixels matched at two positions
   after warmup. One early WebGL2 run differed around the dock and did not reproduce.
 - [+] K10.12f In the same renderer, reuse atlas bindings per frame and upload grouped masks
-  together. WebGPU averaged 123 bind groups and 48 writes per drag frame, down from 318 and
-  87. Twelve `kgx_wgpu` CPU tests passed. Eleven native GPU tests could not acquire an adapter.
+  together. WebGPU averaged 123 bind groups and 48 writes per drag frame, down from 318 and 87. Twelve `kgx_wgpu` CPU tests passed. Eleven native GPU tests could not acquire an adapter.
 - [+] K10.12g In `shell/src/dock/` and `shell/src/parts.tsx`, draw ordinary glass plates
   before the artwork and subscribe only the caption to hover. The 13-icon WebGPU sweep
   went from 854 Gaussian pairs to 122 in 61 frames. DOM retained individual CSS filters
