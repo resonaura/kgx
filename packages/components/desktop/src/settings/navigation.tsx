@@ -10,7 +10,7 @@ import {
   type SemanticColorToken,
 } from '@kgx/ir';
 import { Box, KgxIcon, Pressable, Row, Section, Stack, Text, type SemanticIconName } from '@kgx/ui';
-import { SPOKEN, translate, useTranslation } from '../locale/i18n.js';
+import { say, SPOKEN, translate, useTranslation } from '../locale/i18n.js';
 
 export const groups = [
   ['Wi-Fi', 'Bluetooth', 'Network', 'Battery'],
@@ -104,9 +104,11 @@ const synonyms: Partial<Record<Route, string>> = {
   Privacy: 'camera security камера безопасность',
 };
 const normalize = (s: string) => s.toLocaleLowerCase().replaceAll('ё', 'е').replace(/[‑–-]/g, ' ');
-export function matches(id: Route, q: string) {
+export function matches(id: Route, q: string, languages: readonly string[] = []) {
   const terms = normalize(
-    [...SPOKEN.map((language) => translate(language, id)), synonyms[id]].join(' '),
+    [...SPOKEN.map((language) => translate(language, id)), say(languages, id), synonyms[id]].join(
+      ' ',
+    ),
   );
   return normalize(q.trim())
     .split(/\s+/)

@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it } from 'vitest';
-import { englishOf, spelled } from '../src/locale/english.js';
-import { languageOf, translate } from '../src/locale/messages.js';
-import { readTimeLocale, TIME_LOCALE } from '../src/locale/state.js';
-import { systemLocale } from '../src/locale/system.js';
+import { englishOf, spelled } from '../../src/locale/languages/english.js';
+import { languageOf, translate } from '../../src/locale/messages.js';
+import { readTimeLocale, TIME_LOCALE } from '../../src/locale/state.js';
+import { systemLocale } from '../../src/locale/system.js';
 
 describe('the Englishes', () => {
   it('spell the same message in their own way', () => {

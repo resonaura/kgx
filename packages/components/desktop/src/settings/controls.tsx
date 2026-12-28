@@ -39,6 +39,8 @@ export function OrderedList<T extends string>({
   change,
   name,
   primary,
+  detail,
+  onAdd,
 }: {
   title: string;
   values: readonly T[];
@@ -46,6 +48,10 @@ export function OrderedList<T extends string>({
   change: (values: T[]) => void;
   name: (id: T) => string;
   primary?: boolean;
+  /** A few words on each, beside its name. */
+  detail?: (id: T) => string;
+  /** Opens a list of its own, for more items than a menu holds. */
+  onAdd?: () => void;
 }) {
   const t = useTranslation();
   const free = items.filter((item) => !values.includes(item));
@@ -59,6 +65,11 @@ export function OrderedList<T extends string>({
       {values.map((v, i) => (
         <LabeledContent key={v} label={name(v)}>
           <Row gapPx={4}>
+            {detail?.(v) && (
+              <Text size={12} tone="secondary">
+                {detail(v)}
+              </Text>
+            )}
             {primary && i === 0 && (
               <Text size={12} tone="secondary">
                 {t('primary')}
@@ -91,7 +102,14 @@ export function OrderedList<T extends string>({
           </Row>
         </LabeledContent>
       ))}
-      {free.length > 0 && (
+      {onAdd && free.length > 0 && (
+        <Row justify="end">
+          <Button size="sm" onClick={onAdd}>
+            {t('add') + '…'}
+          </Button>
+        </Row>
+      )}
+      {!onAdd && free.length > 0 && (
         <Picker<string>
           label={t('add')}
           selection=""

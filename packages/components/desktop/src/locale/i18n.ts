@@ -3,9 +3,11 @@
 import * as React from 'react';
 import type { MenuEntry } from '@kgx/ui';
 import { useSystemTimeLocale } from './system.js';
-import { translate, isMessage, languageOf, type Message } from './messages.js';
+import { say, isMessage, type Message } from './messages.js';
+import { useWords } from './languages/load.js';
 export {
   translate,
+  say,
   languageOf,
   isMessage,
   SPOKEN,
@@ -13,11 +15,13 @@ export {
   type Language,
 } from './messages.js';
 export function useTranslation() {
-  const language = languageOf(useSystemTimeLocale().preferredLanguages);
+  const languages = useSystemTimeLocale().preferredLanguages;
+  const words = useWords();
   return React.useCallback(
     (key: Message, params?: Readonly<Record<string, string | number>>) =>
-      translate(language, key, params),
-    [language],
+      say(languages, key, params),
+    // The words come after the first frame, and what is on the screen is said again.
+    [languages, words],
   );
 }
 export function useLocalize() {

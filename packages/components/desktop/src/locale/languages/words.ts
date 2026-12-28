@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+/** English words of the system, in the American spelling, and what they are in the language. */
+export type Words = Readonly<Record<string, string>>;
+type Load = () => Promise<{ readonly words: Words }>;
+
+/** The words that are met most. The rest of the system speaks the next language of the person. */
+const TRANSLATED: Readonly<Record<string, Load>> = {
+  de: () => import('../packs/de.js'),
+  es: () => import('../packs/es.js'),
+  fr: () => import('../packs/fr.js'),
+  it: () => import('../packs/it.js'),
+  ja: () => import('../packs/ja.js'),
+  ko: () => import('../packs/ko.js'),
+  pl: () => import('../packs/pl.js'),
+  pt: () => import('../packs/pt-br.js'),
+  'pt-PT': () => import('../packs/pt-pt.js'),
+  uk: () => import('../packs/uk.js'),
+  zh: () => import('../packs/zh-hans.js'),
+  'zh-Hant': () => import('../packs/zh-hant.js'),
+};
+
+/** A few words each, which no speaker has read yet. The settings say so. */
+const DRAFTS: Readonly<Record<string, Load>> = {
+  ay: () => import('../packs/ay.js'),
+  chr: () => import('../packs/chr.js'),
+  crk: () => import('../packs/crk.js'),
+  gn: () => import('../packs/gn.js'),
+  haw: () => import('../packs/haw.js'),
+  iu: () => import('../packs/iu.js'),
+  mi: () => import('../packs/mi.js'),
+  nah: () => import('../packs/nah.js'),
+  nv: () => import('../packs/nv.js'),
+  oj: () => import('../packs/oj.js'),
+  qu: () => import('../packs/qu.js'),
+  yua: () => import('../packs/yua.js'),
+};
+const PACKS: Readonly<Record<string, Load>> = { ...TRANSLATED, ...DRAFTS };
+export const PACK_TAGS = Object.keys(PACKS);
+
+/** Regions that write Chinese in the traditional way when they do not say which. */
+const TRADITIONAL = /^zh-(TW|HK|MO)$/;
+
+/** The pack for a language: its own, or that of the language without its country. */
+export function packOf(tag: string): string | null {
+  if (TRADITIONAL.test(tag)) return 'zh-Hant';
+  for (let at = tag; at !== ''; at = at.slice(0, Math.max(0, at.lastIndexOf('-'))))
+    if (Object.hasOwn(PACKS, at)) return at;
+  return null;
+}
+export const isDraft = (pack: string): boolean => Object.hasOwn(DRAFTS, pack);
+
+const loaded = new Map<string, Words>();
+const asked = new Set<string>();
+const listeners = new Set<() => void>();
+let version = 0;
+
+export const subscribeWords = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+export const wordsVersion = (): number => version;
+export const wordsOf = (tag: string): Words | undefined => {
+  const pack = packOf(tag);
+  return pack === null ? undefined : loaded.get(pack);
+};
+
+/** Brings the words of these languages. What cannot be brought is asked for again next time. */
+export async function loadWords(tags: readonly string[]): Promise<void> {
+  const packs = [...new Set(tags.flatMap((tag) => packOf(tag) ?? []))];
+  await Promise.all(
+    packs.map(async (pack) => {
+      const load = PACKS[pack];
+      if (!load || asked.has(pack)) return;
+      asked.add(pack);
+      try {
+        loaded.set(pack, (await load()).words);
+        version += 1;
+        for (const listener of listeners) listener();
+      } catch (error) {
+        asked.delete(pack);
+        console.error(`The words of ${pack} did not come.`, error);
+      }
+    }),
+  );
+}

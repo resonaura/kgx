@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import available from 'cldr-core/availableLocales.json' with { type: 'json' };
+import data from 'cldr-core/supplemental/languageData.json' with { type: 'json' };
+import { FIRST, NAMES, OWN } from './names.js';
+import { isDraft, packOf } from './words.js';
+
+const languageData: Readonly<
+  Record<
+    string,
+    { readonly _scripts?: readonly string[]; readonly _territories?: readonly string[] }
+  >
+> = data.supplemental.languageData;
+const TAG = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?(-valencia)?$/;
+
+const english = new Intl.DisplayNames('en', { type: 'language', fallback: 'none' });
+/** The name of a language in another one, or nothing when it has none there. */
+const named = (names: Intl.DisplayNames, tag: string): string | undefined => names.of(tag);
+
+/**
+ * Every language and variant of a country that CLDR knows, and those of the first peoples of
+ * America that it leaves out. A language without any name is not offered: a code tells nobody much.
+ */
+export const LANGUAGES: readonly string[] = [
+  ...new Set([
+    'en-US',
+    ...available.availableLocales.full,
+    ...Object.keys(languageData),
+    ...Object.keys(NAMES),
+  ]),
+].filter((tag) => tag !== 'en' && TAG.test(tag) && (NAMES[tag] ?? named(english, tag)));
+const known: ReadonlySet<string> = new Set(LANGUAGES);
+export const isLanguage = (tag: unknown): tag is string =>
+  typeof tag === 'string' && known.has(tag);
+
+/** The variant of the country when there is one, and the language itself when not. */
+export function languageFor(language: string, region: string): string | undefined {
+  return [`${language}-${region}`, language].find(isLanguage);
+}
+
+const own = new Map<string, string>();
+/** What its speakers call it. */
+export function ownName(tag: string): string {
+  const found = own.get(tag) ?? OWN[tag];
+  if (found) return found;
+  const name =
+    (Intl.DisplayNames.supportedLocalesOf(tag).length > 0
+      ? named(new Intl.DisplayNames(tag, { type: 'language', fallback: 'none' }), tag)
+      : undefined) ??
+    NAMES[tag] ??
+    named(english, tag) ??
+    tag;
+  own.set(tag, name);
+  return name;
+}
+
+/** What it is called in the language of the person. */
+export function nameIn(names: Intl.DisplayNames, tag: string): string {
+  return named(names, tag) ?? NAMES[tag] ?? named(english, tag) ?? tag;
+}
+
+/** How much of the system speaks it: all of it, a part, a few words, or only dates and numbers. */
+export type Coverage = 'full' | 'partial' | 'draft' | 'formats' | 'none';
+export function coverageOf(tag: string): Coverage {
+  const { language } = new Intl.Locale(tag);
+  if (language === 'en' || language === 'ru') return 'full';
+  const pack = packOf(tag);
+  if (pack !== null) return isDraft(pack) ? 'draft' : 'partial';
+  return Intl.DateTimeFormat.supportedLocalesOf(tag).length > 0 ? 'formats' : 'none';
+}
+
+/** Whether people of the region speak it. */
+export function spokenIn(region: string, tag: string): boolean {
+  if (FIRST[region]?.includes(tag)) return true;
+  const locale = new Intl.Locale(tag);
+  if (locale.region) return locale.region === region;
+  return [languageData[tag], languageData[`${tag}-alt-secondary`]].some((entry) =>
+    entry?._territories?.includes(region),
+  );
+}
+
+const plain = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036fʼʻ’']/g, '')
+    .toLocaleLowerCase();
+const terms = new Map<string, string>();
+const termsOf = (tag: string): string => {
+  const found = terms.get(tag);
+  if (found !== undefined) return found;
+  const made = plain([ownName(tag), named(english, tag), NAMES[tag], tag].join(' '));
+  terms.set(tag, made);
+  return made;
+};
+/** The languages that answer to a query, those of the region before the others. */
+export function searchLanguages(
+  query: string,
+  region: string,
+  names: Intl.DisplayNames,
+): readonly string[] {
+  const parts = plain(query).trim().split(/\s+/);
+  const near = new Map(LANGUAGES.map((tag) => [tag, spokenIn(region, tag) ? 0 : 1]));
+  const called = new Map(LANGUAGES.map((tag) => [tag, plain(nameIn(names, tag))]));
+  const at = (tag: string) => near.get(tag) ?? 1;
+  const name = (tag: string) => called.get(tag) ?? tag;
+  return LANGUAGES.filter((tag) => {
+    if (query.trim() === '') return true;
+    const text = `${name(tag)} ${termsOf(tag)}`;
+    return parts.every((part) => text.includes(part));
+  }).sort((a, b) => at(a) - at(b) || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
+}

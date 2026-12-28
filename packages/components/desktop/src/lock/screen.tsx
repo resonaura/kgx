@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { englishOf } from '../locale/english.js';
+import { englishOf } from '../locale/languages/english.js';
 import { useTranslation } from '../locale/i18n.js';
 import * as React from 'react';
 import { insets, px, colorToken, SolidMaterial, type UiMotionSpec } from '@kgx/ir';

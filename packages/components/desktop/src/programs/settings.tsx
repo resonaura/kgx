@@ -200,7 +200,7 @@ function SettingsWindow({
   });
   const results = all.filter((id) =>
     isRoute(id)
-      ? matches(id, query)
+      ? matches(id, query, state.wishes.timeLocale.preferredLanguages)
       : title(id).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
   );
   const sections = query.trim()

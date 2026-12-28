@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { ENGLISHES, spelled } from './english.js';
+import { ENGLISHES, englishOf, spelled } from './languages/english.js';
 import { labels } from './labels.js';
+import { wordsOf } from './languages/words.js';
 
 import { devices } from './devices.js';
 import { appearance } from './appearance.js';
@@ -41,14 +42,38 @@ const messages = {
 export type Message = keyof typeof messages;
 export const SPOKEN = [...ENGLISHES, 'ru'] as const;
 export type Language = (typeof SPOKEN)[number];
-/** The first language of the person that the system has words for. */
+/** The language that the system speaks whole and that this one is a variant of. */
+function spoken(wanted: string): Language | undefined {
+  const found = SPOKEN.find((language) => language === wanted);
+  if (found) return found;
+  const { language, region } = new Intl.Locale(wanted);
+  if (language === 'en') return englishOf(region ?? 'US');
+  return language === 'ru' ? 'ru' : undefined;
+}
+/** The first language of the person that the system speaks whole. */
 export function languageOf(languages: readonly string[]): Language {
   for (const wanted of languages) {
-    const found = SPOKEN.find((language) => language === wanted);
+    const found = spoken(wanted);
     if (found) return found;
-    if (wanted === 'en') return 'en-US';
   }
   return 'en-US';
+}
+const filled = (message: string, params: Readonly<Record<string, string | number>>): string =>
+  message.replace(/\{(\w+)\}/g, (all, k: string) => String(params[k] ?? all));
+/** The message in the first language of the person that has it. */
+export function say(
+  languages: readonly string[],
+  key: Message,
+  params: Readonly<Record<string, string | number>> = {},
+): string {
+  const [english] = messages[key];
+  for (const wanted of languages) {
+    const whole = spoken(wanted);
+    if (whole) return translate(whole, key, params);
+    const words = wordsOf(wanted);
+    if (words && Object.hasOwn(words, english)) return filled(words[english] ?? english, params);
+  }
+  return translate('en-US', key, params);
 }
 export function translate(
   language: Language,
@@ -57,6 +82,8 @@ export function translate(
 ): string {
   const [english, russian] = messages[key];
   const message = language === 'ru' ? russian : spelled(english, language);
-  return message.replace(/\{(\w+)\}/g, (all, k: string) => String(params[k] ?? all));
+  return filled(message, params);
 }
 export const isMessage = (key: string): key is Message => Object.hasOwn(messages, key);
+/** What a pack of words can translate. */
+export const ENGLISH: ReadonlySet<string> = new Set(Object.values(messages).map(([text]) => text));

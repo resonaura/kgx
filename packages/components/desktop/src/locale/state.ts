@@ -5,10 +5,10 @@ import calendar from 'cldr-core/supplemental/calendarPreferenceData.json' with {
 import week from 'cldr-core/supplemental/weekData.json' with { type: 'json' };
 import currency from 'cldr-core/supplemental/currencyData.json' with { type: 'json' };
 import hours from 'cldr-core/supplemental/timeData.json' with { type: 'json' };
-import { englishOf, ENGLISHES } from './english.js';
+import { englishOf } from './languages/english.js';
+import { isLanguage, languageFor } from './languages/list.js';
 import { localZone, validZone } from './zones.js';
 
-export const LANGUAGES = [...ENGLISHES, 'ru', 'uk', 'de', 'ja'] as const;
 export const DATES = ['regional', 'iso', 'dmy', 'mdy'] as const;
 export const NUMBERS = ['regional', 'decimal', 'comma', 'space'] as const;
 export const CALENDARS = [
@@ -91,7 +91,7 @@ const deviceEnglish = englishOf(deviceRegion);
 export const TIME_LOCALE: TimeLocale = {
   ...regionalDefaults(deviceRegion),
   preferredLanguages: [
-    ...new Set([pick(LANGUAGES, device.language, deviceEnglish), deviceEnglish]),
+    ...new Set([languageFor(device.language, device.region ?? '') ?? deviceEnglish, deviceEnglish]),
   ],
   applyLanguageToLoginWindow: true,
   autoTime: true,
@@ -116,7 +116,7 @@ export function readTimeLocale(raw: unknown, base = TIME_LOCALE): TimeLocale {
             .slice(0, 10)
             // English had no variants once; it is that of the region.
             .map((lang: unknown) => (lang === 'en' ? englishOf(region) : lang))
-            .filter((lang): lang is string => LANGUAGES.some((l) => lang === l)),
+            .filter(isLanguage),
         ),
       ]
     : [];

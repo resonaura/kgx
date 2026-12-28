@@ -29,7 +29,6 @@ import {
   CALENDARS,
   currencyOf,
   DATES,
-  LANGUAGES,
   NUMBERS,
   REGIONS,
   validServer,
@@ -40,6 +39,8 @@ import { readWall, momentOf, wallAt } from '../programs/calendar/time/zone.js';
 import { WORLD_CITIES, formatUtcOffset } from '../programs/clock/cities.js';
 import type { PageProps } from '../programs/settings.js';
 import { Choice, OrderedList } from './controls.js';
+import { COVERAGE, LanguagePicker } from './languages.js';
+import { coverageOf, LANGUAGES, ownName } from '../locale/languages/list.js';
 
 const aliases: Record<string, string> = {
   'America/Vancouver': 'Ванкувер Британская Колумбия BC British Columbia Victoria Vancouver Canada',
@@ -278,16 +279,31 @@ export function LanguageRegion(props: PageProps) {
     [names, locale],
   );
   const currency = currencyOf(s.region);
+  const [adding, add] = React.useState(false);
   return (
     <>
       {notice}
+      {adding && (
+        <LanguagePicker
+          locale={locale}
+          region={s.region}
+          chosen={s.preferredLanguages}
+          close={() => add(false)}
+          select={(tag) => {
+            set({ preferredLanguages: [...s.preferredLanguages, tag] });
+            add(false);
+          }}
+        />
+      )}
       <OrderedList
         primary
         title={t('languages')}
         items={LANGUAGES}
         values={s.preferredLanguages}
         change={(preferredLanguages) => set({ preferredLanguages })}
-        name={(id) => new Intl.DisplayNames(id, { type: 'language' }).of(id) ?? id}
+        name={ownName}
+        detail={(id) => (coverageOf(id) === 'full' ? '' : t(COVERAGE[coverageOf(id)]))}
+        onAdd={() => add(true)}
       />
       <Section>
         <Toggle

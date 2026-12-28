@@ -1077,11 +1077,13 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   `getBattery` shows no battery. The Dock also stands at the left and the right (`shell/src/dock`,
   `system/edge.ts`), and windows step out from under it. Next: sounds, Focus schedules, Screen Time, clipboard
   history, text replacements, Stage Manager.
-- [~] K11.24 Languages. The Englishes of America, Britain and Canada are done (`locale/english.ts`, by the
-  region or by choice). Next: every language and country variant of CLDR in the list under its own name,
-  with the formats of its country; packs of words that load by themselves and fall back to the next language
-  of the person; those of the first peoples of America among them, with their fonts, each marked as a draft
-  until a speaker has read it.
+- [~] K11.24 Languages. Done: the Englishes of America, Britain and Canada; over a thousand languages and
+  country variants of CLDR, and those of the first peoples of America, under their own names
+  (`desktop/src/locale/languages`), with a search in Settings; 24 packs of words (`locale/packs`) that load by
+  themselves and give way to the next language of the person. Twelve hold some 85 frequent words, twelve
+  (Navajo, Cherokee, Inuktitut, Cree, Ojibwe and others) are drafts that no speaker has read, and say so.
+  Checked by `test/locale`. NOT VERIFIED in the studio. Next: fonts for Cherokee, Canadian syllabics, Osage
+  and other scripts, fuller packs, review by speakers.
 - [ ] K11.25 Several displays: the Dock comes to the display where the pointer pushes at its edge, and a
       Displays page to place them, choose the main one, mirror, scale and turn them.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as

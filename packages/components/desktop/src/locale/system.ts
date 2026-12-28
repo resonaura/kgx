@@ -2,7 +2,9 @@
 
 import * as React from 'react';
 import { useClock, PanelLanguage } from '@kgx/shell';
-import { languageOf, isMessage, translate } from './messages.js';
+import { languageOf, isMessage, say } from './messages.js';
+import { useWords } from './languages/load.js';
+import { loadWords } from './languages/words.js';
 import { TIME_LOCALE, updateTimeLocale, type TimeLocale } from './state.js';
 import { wallDate } from './zones.js';
 import type { SettingsPort } from '../core/settings.js';
@@ -17,10 +19,12 @@ export function SystemTimeLocaleProvider({
   value: TimeLocale;
   children: React.ReactNode;
 }) {
-  const language = languageOf(value.preferredLanguages);
+  const languages = value.preferredLanguages;
+  const words = useWords();
+  React.useEffect(() => void loadWords(languages), [languages]);
   const localize = React.useCallback(
-    (text: string) => (isMessage(text) ? translate(language, text) : text),
-    [language],
+    (text: string) => (isMessage(text) ? say(languages, text) : text),
+    [languages, words],
   );
   return React.createElement(
     systemTimeLocaleStore.Provider,
@@ -34,8 +38,14 @@ export const changeTime = (
   patch: Partial<TimeLocale>,
 ) => change({ wishes: { timeLocale: updateTimeLocale(base, patch) } });
 /** Numbers and dates go by the region, whichever variant of a language the words are in. */
-export const systemLocale = (s: TimeLocale) =>
-  new Intl.Locale(s.preferredLanguages[0] ?? 'en').language + '-' + s.region;
+export function systemLocale(s: TimeLocale): string {
+  // An engine that does not know a language would answer in that of the machine.
+  const known = s.preferredLanguages.find(
+    (tag) => Intl.DateTimeFormat.supportedLocalesOf(tag).length > 0,
+  );
+  const { language, script } = new Intl.Locale(known ?? 'en');
+  return [language, script, s.region].filter(Boolean).join('-');
+}
 export const offsetMs = (s: TimeLocale) => (s.autoTime ? 0 : s.manualDateTimeOffsetMs);
 export function useSystemNow(seconds = false) {
   const s = useSystemTimeLocale();
