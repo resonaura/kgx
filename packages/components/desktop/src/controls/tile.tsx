@@ -12,6 +12,7 @@ import {
   SolidMaterial,
   type UiStyleSpec,
 } from '@kgx/ir';
+import { VolumeIcon } from '@kgx/shell';
 import { Box, Glass, KgxIcon, Pressable, Row, Slider, Stack, Text } from '@kgx/ui';
 import { usePort, useShell } from '../view/context.js';
 import { resolveControlStatus, runControlAction } from './actions.js';
@@ -19,6 +20,7 @@ import { CONTROL_BY_ID } from './catalog.js';
 import { RemoveBadge, ResizeArcHandle, useContrastAccentOnWhite } from './resize-handle.js';
 import { CONTROL_GRID } from './store.js';
 import type { ControlCenterState, ControlSlotRect } from './types.js';
+import { ControlGlyph } from './glyph.js';
 import { useLocalize, useTranslation } from '../locale/i18n.js';
 
 const ACTIVE_LIGHT_BG = rgba(255, 255, 255, 0.94);
@@ -160,11 +162,15 @@ export const ControlTile = React.memo(function ControlTile({
             {localize(def.shortLabel ?? def.label)}
           </Text>
           <Row align="center" gapPx={8} style={{ layout: { width: pct(100) } }}>
-            <KgxIcon
-              name={isSound ? 'volume-1' : isKb ? 'keyboard' : 'sun'}
-              size={14}
-              color={colorToken('textSecondary')}
-            />
+            {isSound ? (
+              <VolumeIcon level={0} plain size={15} color={colorToken('textSecondary')} />
+            ) : (
+              <KgxIcon
+                name={isKb ? 'keyboard' : 'sun'}
+                size={14}
+                color={colorToken('textSecondary')}
+              />
+            )}
             <Box style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
               <Slider
                 aria-label={localize(def.label)}
@@ -176,7 +182,7 @@ export const ControlTile = React.memo(function ControlTile({
             </Box>
             {isSound && slot.size === '4x1' && (
               <>
-                <KgxIcon name="volume-2" size={16} color={colorToken('textPrimary')} />
+                <VolumeIcon level={value} size={17} color={colorToken('textPrimary')} />
                 <Pressable
                   ariaLabel={t('Sound Output')}
                   onActivate={() => !edit && onOpenStatus('sound')}
@@ -313,8 +319,8 @@ export const ControlTile = React.memo(function ControlTile({
           cursor: edit ? 'grab' : 'pointer',
         }}
       >
-        <KgxIcon
-          name={def.icon}
+        <ControlGlyph
+          control={def}
           size={24}
           color={slot.controlId === 'dark-mode' ? rgba(18, 18, 22, 0.94) : accentOnWhite}
         />
@@ -336,7 +342,7 @@ export const ControlTile = React.memo(function ControlTile({
             cursor: edit ? 'grab' : 'pointer',
           }}
         >
-          <KgxIcon name={def.icon} size={23} color={colorToken('textPrimary')} />
+          <ControlGlyph control={def} size={23} color={colorToken('textPrimary')} />
         </Pressable>
       </Glass>
     );
@@ -378,8 +384,8 @@ export const ControlTile = React.memo(function ControlTile({
               ),
             }}
           >
-            <KgxIcon
-              name={def.icon}
+            <ControlGlyph
+              control={def}
               size={17}
               color={active ? accentOnWhite : colorToken('textPrimary')}
             />

@@ -4,7 +4,7 @@ import { PanelLanguage } from './language.js';
 import * as React from 'react';
 import { Box, KgxIcon, Text } from '@kgx/ui';
 import { colorToken } from '@kgx/ir';
-import { VolumeIcon, WifiIcon } from '../glyphs.js';
+import { LockIcon, VolumeIcon, WifiIcon } from '../symbols.js';
 import {
   Panel,
   PanelHeader,
@@ -55,7 +55,9 @@ export function WifiPanel({ state, onToggle, onSelect, onSettings }: WifiPanelPr
       }
       trailing={
         network.secure ? (
-          <KgxIcon name="lock" size={12} color={colorToken('textSecondary')} label={t('Secured')} />
+          <Box role="img" ariaLabel={t('Secured')}>
+            <LockIcon color={colorToken('textSecondary')} />
+          </Box>
         ) : undefined
       }
       onActivate={() => onSelect(network)}
@@ -183,7 +185,7 @@ export function VolumeSlider({
       label={t('Volume')}
       value={state.muted ? 0 : state.volume}
       disabled={!state.available}
-      leading={<VolumeIcon level={0} size={16} />}
+      leading={<VolumeIcon level={0} plain size={16} />}
       trailing={<VolumeIcon level={100} size={16} />}
       onChange={onVolume}
     />

@@ -260,6 +260,7 @@ export function useStatus(
           label: t('Wi-Fi'),
           symbol: (
             <WifiIcon
+              off={!wifi.enabled}
               strength={
                 wifi.enabled ? (wifi.networks.find(({ connected }) => connected)?.strength ?? 0) : 0
               }

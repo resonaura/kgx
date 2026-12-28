@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { resolveColorToCss } from '@kgx/host';
 import { colorToken, insets, px } from '@kgx/ir';
-import { Box, KgxIcon, useKgxUi, VectorGraphic, type SemanticIconName } from '@kgx/ui';
+import { Box, useKgxUi, VectorGraphic, type SemanticIconName } from '@kgx/ui';
 
 /** How strong a signal of 0 to 100 is, in the steps that icon packs draw. */
 export const signalIcon = (strength: number): SemanticIconName =>
@@ -11,29 +11,6 @@ export const signalIcon = (strength: number): SemanticIconName =>
 
 export const volumeIcon = (level: number): SemanticIconName =>
   level <= 0 ? 'volume-x' : level < 50 ? 'volume-1' : 'volume-2';
-
-/** The signal of a network, drawn by the icon pack that the person chose. */
-export function WifiIcon({
-  strength = 100,
-  off = false,
-  size = 16,
-}: {
-  readonly strength?: number;
-  readonly off?: boolean;
-  readonly size?: number;
-}): React.ReactElement {
-  return <KgxIcon name={off ? 'wifi-off' : signalIcon(strength)} size={size} />;
-}
-
-export function VolumeIcon({
-  level,
-  size = 16,
-}: {
-  readonly level: number;
-  readonly size?: number;
-}): React.ReactElement {
-  return <KgxIcon name={volumeIcon(level)} size={size} />;
-}
 
 // The battery of Haus, by the same author: its shapes, colours and proportions.
 const BATTERY_BODY_PATH =

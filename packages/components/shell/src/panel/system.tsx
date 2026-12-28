@@ -4,7 +4,8 @@ import { PanelLanguage } from './language.js';
 import * as React from 'react';
 import { colorToken } from '@kgx/ir';
 import { KgxIcon, Row, Stack } from '@kgx/ui';
-import { BatteryIcon, WifiIcon } from '../glyphs.js';
+import { BatteryIcon } from '../glyphs.js';
+import { WifiIcon } from '../symbols.js';
 import { InputBadge, Settings, VolumeSlider } from './devices.js';
 import {
   Panel,

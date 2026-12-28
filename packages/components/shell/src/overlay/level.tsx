@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
 import { Box, Glass, KgxIcon, Text, useKgxUi } from '@kgx/ui';
-import { VolumeIcon } from '../glyphs.js';
+import { VolumeIcon } from '../symbols.js';
 
 export interface LevelDisplayProps {
   readonly kind: 'volume' | 'brightness';
