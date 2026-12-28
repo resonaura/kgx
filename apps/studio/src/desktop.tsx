@@ -7,15 +7,24 @@ import {
   createPageHost,
   createPageStore,
   createPageTerminal,
+  installBrowserCapture,
   MockDesktop,
+  WebPlatformLockAdapter,
+  UserAvatarSettings,
+  BiometricsSettings,
   type MockParts,
   type ProgramFiles,
   type SettingsPage,
 } from '@kgx/desktop/mocks';
-import { splitWishesConfig, type DesktopShell, type ScreenLayout } from '@kgx/desktop';
+import {
+  LockScreenController,
+  splitWishesConfig,
+  type DesktopShell,
+  type ScreenLayout,
+} from '@kgx/desktop';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
-import { KgxUiProvider, Picker, Section } from '@kgx/ui';
+import { Button, KgxUiProvider, Picker, Section } from '@kgx/ui';
 import {
   APPLICATIONS,
   createFakeRecents,
@@ -73,23 +82,79 @@ function choose(next: Renderer): void {
   location.replace(url);
 }
 
+const platform = new WebPlatformLockAdapter(
+  undefined,
+  (action) => {
+    if (action === 'restart') location.reload();
+    else lock.idle(false, true, true);
+  },
+  console.warn,
+  import.meta.env.DEV && wanted.has('demo-touch'),
+  () => new Worker(new URL('./face/inference.ts', import.meta.url), { type: 'module' }),
+);
+const lock = new LockScreenController(platform);
+const capture = installBrowserCapture({
+  enabled: () => lock.state().phase === 'UNLOCKED',
+  guardUnloadInFullscreen: true,
+});
+
+function CaptureSetting(): React.ReactElement {
+  const [full, setFull] = React.useState(() => capture.isFullscreen());
+  React.useEffect(() => {
+    const sync = (): void => setFull(capture.isFullscreen());
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  const lockNote = capture.supportsKeyboardLock()
+    ? 'In fullscreen, Chromium Keyboard Lock also captures OS/browser chords like Command/Alt+Tab, Cmd+W, and Escape.'
+    : 'Browser shortcuts and trackpad swipes are intercepted; use fullscreen for maximum capture.';
+  return (
+    <Section header="Input Capture" footer={lockNote}>
+      <Button
+        onPress={() => {
+          void (full ? capture.exitFullscreen() : capture.requestFullscreen());
+        }}
+      >
+        {full ? 'Exit Fullscreen Capture' : 'Enter Fullscreen Capture'}
+      </Button>
+    </Section>
+  );
+}
+
 const PAGES: readonly SettingsPage[] = [
+  {
+    id: 'Users & Groups',
+    label: 'Users & Groups',
+    icon: 'user',
+    profile: platform.profile,
+    content: <UserAvatarSettings platform={platform} />,
+  },
+  {
+    id: 'Biometrics',
+    label: 'Touch ID & Face Unlock',
+    icon: 'shield-check',
+    content: <BiometricsSettings platform={platform} />,
+  },
+
   {
     id: 'Renderer',
     label: 'Renderer',
     icon: 'monitor',
     content: (
-      <Section footer="The desktop starts anew with the other renderer.">
-        <Picker<Renderer>
-          label="Drawn by"
-          selection={renderer}
-          options={[
-            { value: 'wasm', label: 'KazumiGX · WASM' },
-            { value: 'dom', label: 'Browser · DOM' },
-          ]}
-          onSelectionChange={choose}
-        />
-      </Section>
+      <>
+        <Section footer="The desktop starts anew with the other renderer.">
+          <Picker<Renderer>
+            label="Drawn by"
+            selection={renderer}
+            options={[
+              { value: 'wasm', label: 'KazumiGX · WASM' },
+              { value: 'dom', label: 'Browser · DOM' },
+            ]}
+            onSelectionChange={choose}
+          />
+        </Section>
+        <CaptureSetting />
+      </>
     ),
   },
 ];
@@ -193,6 +258,9 @@ const WEATHER = createPageStore('kgx.desktop.weather.v1');
 const CALCULATOR = createPageStore('kgx.desktop.calculator.v1');
 const FONTS = createPageStore('kgx.desktop.fonts.v1');
 const WIDGETS = createPageStore('kgx.desktop.widgets.v1');
+const SHORTCUTS = createPageStore('kgx.desktop.shortcuts.v1');
+const CAPTURE = createPageStore('kgx.desktop.capture.v1');
+const CONTROLS = createPageStore('kgx.desktop.controls.v1');
 const RATES = createPageStore('kgx.desktop.rates.v1');
 const ratesOf = openRates({ store: RATES });
 
@@ -264,20 +332,25 @@ const WALLPAPER_SEARCH_PATHS: readonly string[] = [
 ];
 
 const mirrorConfigToVfs = (made: DesktopShell): void => {
-  let last = made.state().wishes;
+  let last = made.calm().wishes;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const writeSplit = (): void => {
-    const split = splitWishesConfig(made.state().wishes);
+    const split = splitWishesConfig(made.calm().wishes);
     const dir = `${fs.places.home}/.config/yuzuos`;
     void fs.write(`${dir}/appearance.json`, `${JSON.stringify(split.appearance, null, 2)}\n`);
     void fs.write(`${dir}/wallpaper.json`, `${JSON.stringify(split.wallpaper, null, 2)}\n`);
     void fs.write(`${dir}/desktop.json`, `${JSON.stringify(split.desktop, null, 2)}\n`);
   };
   writeSplit();
-  made.subscribe(() => {
-    const current = made.state().wishes;
+  made.subscribeCalm(() => {
+    const current = made.calm().wishes;
     if (current === last) return;
     last = current;
-    writeSplit();
+    if (timer !== undefined) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = undefined;
+      writeSplit();
+    }, 300);
   });
 };
 
@@ -304,6 +377,7 @@ function Page({
           wallpaper: 'glide-ocean',
           wallpaperBehavior: 'automatic',
         }}
+        webLock={lock}
         pages={PAGES}
         store={STORE}
         notes={NOTES}
@@ -315,6 +389,9 @@ function Page({
         clock={CLOCK}
         fonts={FONTS}
         widgetsStore={WIDGETS}
+        shortcutsStore={SHORTCUTS}
+        captureStore={CAPTURE}
+        controlsStore={CONTROLS}
         onRegisterFontBytes={onRegisterFontBytes}
         rates={ratesOf}
         files={FILES}
@@ -323,6 +400,7 @@ function Page({
         secret={secret}
         wallpapers={{ searchPaths: WALLPAPER_SEARCH_PATHS }}
         onEnd={(how) => {
+          if (how === 'lock') lock.lock();
           if (how === 'restart' || how === 'restart-shell') location.reload();
         }}
         onReady={(made, _system, all) => {

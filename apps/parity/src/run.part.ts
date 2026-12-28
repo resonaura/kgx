@@ -21,8 +21,7 @@
  * desktop window, compiled to WebAssembly, with fonts of its own instead of the system's.
  */
 
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { launch, ParityPage, serve, type Capture, type Pointer } from './browser.ts';
@@ -334,7 +333,10 @@ const readKnown = (file: string): Record<string, Known> => {
 const outcome = report(
   results,
   readKnown(knownFile),
-  resolve(out, 'report.json'),
+  {
+    file: resolve(out, 'report.json'),
+    drawn: { part: [part, parts], components: [...seen], doubled: [...doubled] },
+  },
   options.conditions ? readKnown('known.json') : {},
 );
 if (options.record && !partial)

@@ -15,12 +15,7 @@
       "role": "ui",
       "license": "OFL-1.1",
       "designer": "Rasmus Andersson",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Greek",
-        "Vietnamese"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Greek", "Vietnamese"],
       "pack": "core",
       "faces": [
         {
@@ -62,12 +57,7 @@
       "role": "mono",
       "license": "OFL-1.1",
       "designer": "JetBrains",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Greek",
-        "Vietnamese"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Greek", "Vietnamese"],
       "pack": "core",
       "faces": [
         {
@@ -103,12 +93,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Mikhail Sharanda",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Greek",
-        "Vietnamese"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Greek", "Vietnamese"],
       "pack": "core",
       "faces": [
         {
@@ -138,11 +123,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Vernon Adams, Jacques Le Bailly",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Vietnamese"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Vietnamese"],
       "pack": "core",
       "faces": [
         {
@@ -172,12 +153,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Philipp Hubert, Sebastian Fischer",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Hebrew",
-        "Arabic"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Hebrew", "Arabic"],
       "pack": "core",
       "faces": [
         {
@@ -207,12 +183,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Frank Grießhammer",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Greek",
-        "Vietnamese"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Greek", "Vietnamese"],
       "pack": "core",
       "faces": [
         {
@@ -248,11 +219,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Cyreal",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Vietnamese"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Vietnamese"],
       "pack": "core",
       "faces": [
         {
@@ -282,11 +249,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Claus Eggers Sørensen",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Vietnamese"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Vietnamese"],
       "pack": "core",
       "faces": [
         {
@@ -316,10 +279,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Florian Karsten",
-      "scripts": [
-        "Latin",
-        "Vietnamese"
-      ],
+      "scripts": ["Latin", "Vietnamese"],
       "pack": "core",
       "faces": [
         {
@@ -349,11 +309,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Nikita Prokopov",
-      "scripts": [
-        "Latin",
-        "Cyrillic",
-        "Greek"
-      ],
+      "scripts": ["Latin", "Cyrillic", "Greek"],
       "pack": "core",
       "faces": [
         {
@@ -377,10 +333,7 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Impallari Type",
-      "scripts": [
-        "Latin",
-        "Cyrillic"
-      ],
+      "scripts": ["Latin", "Cyrillic"],
       "pack": "core",
       "faces": [
         {
@@ -404,9 +357,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Arabic"
-      ],
+      "scripts": ["Arabic"],
       "pack": "core",
       "faces": [
         {
@@ -430,9 +381,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Hebrew"
-      ],
+      "scripts": ["Hebrew"],
       "pack": "core",
       "faces": [
         {
@@ -456,9 +405,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Devanagari"
-      ],
+      "scripts": ["Devanagari"],
       "pack": "core",
       "faces": [
         {
@@ -482,9 +429,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Thai"
-      ],
+      "scripts": ["Thai"],
       "pack": "core",
       "faces": [
         {
@@ -508,9 +453,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Armenian"
-      ],
+      "scripts": ["Armenian"],
       "pack": "core",
       "faces": [
         {
@@ -534,9 +477,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Georgian"
-      ],
+      "scripts": ["Georgian"],
       "pack": "core",
       "faces": [
         {
@@ -560,9 +501,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Bengali"
-      ],
+      "scripts": ["Bengali"],
       "pack": "core",
       "faces": [
         {
@@ -586,9 +525,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Tamil"
-      ],
+      "scripts": ["Tamil"],
       "pack": "core",
       "faces": [
         {
@@ -612,9 +549,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Ethiopic"
-      ],
+      "scripts": ["Ethiopic"],
       "pack": "core",
       "faces": [
         {
@@ -638,9 +573,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Japanese"
-      ],
+      "scripts": ["Japanese"],
       "pack": "cjk",
       "faces": [
         {
@@ -664,9 +597,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Korean"
-      ],
+      "scripts": ["Korean"],
       "pack": "cjk",
       "faces": [
         {
@@ -690,9 +621,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Chinese (Simplified)"
-      ],
+      "scripts": ["Chinese (Simplified)"],
       "pack": "cjk",
       "faces": [
         {
@@ -716,9 +645,7 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": [
-        "Chinese (Traditional)"
-      ],
+      "scripts": ["Chinese (Traditional)"],
       "pack": "cjk",
       "faces": [
         {
