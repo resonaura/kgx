@@ -97,6 +97,16 @@ export function Windows({ state: { spaces: settings, desktop, wishes }, change }
           onIsOnChange={(edges) => set({ edges })}
         />
         <Toggle
+          label={t('Drag windows to the menu bar to fill the screen')}
+          isOn={settings.bar}
+          onIsOnChange={(bar) => set({ bar })}
+        />
+        <Toggle
+          label={t('Hold Option while dragging to choose a part of the screen')}
+          isOn={settings.held}
+          onIsOnChange={(held) => set({ held })}
+        />
+        <Toggle
           label={t('Windows stop at others and at the sides')}
           isOn={settings.magnetic}
           onIsOnChange={(magnetic) => set({ magnetic })}

@@ -113,6 +113,10 @@ export interface DesktopSettings {
   readonly gap: number;
   /** Windows dragged to a side of the screen fill a part of it. */
   readonly edges: boolean;
+  /** A window dragged to the menu bar fills the screen. */
+  readonly bar: boolean;
+  /** A key held during a drag offers parts of the screen all over it. */
+  readonly held: boolean;
   /** Going to a program goes to a desktop that has a window of it. */
   readonly follow: boolean;
   /** Windows that are moved or resized stop for a moment at what is near. */

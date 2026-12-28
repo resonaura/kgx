@@ -22,6 +22,8 @@ export const SETTINGS: DesktopSettings = {
   edges: true,
   follow: true,
   magnetic: true,
+  bar: true,
+  held: true,
 };
 
 export const isFilled = (zone: Zone | null): zone is FillZone =>

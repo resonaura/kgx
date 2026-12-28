@@ -154,6 +154,23 @@ describe('snapping', () => {
   });
 });
 
+describe('what a drag may do', () => {
+  const from = { x: 600, y: 210 };
+  const [side, menuBar, middle] = [{ x: 0, y: 400 }, { x: 700, y: 0 }, { x: 1300, y: 400 }];
+  const drop = (settings: Parameters<typeof desk>[0], to: typeof from, anywhere = false) =>
+    dragWindow(open(desk(settings), ['notes']), 1, from, to, { anywhere }).drop;
+
+  it('has a switch for the sides, one for the menu bar and one for the key', () => {
+    expect(drop({}, menuBar)).toMatchObject({ zone: 'fill' });
+    expect(drop({ bar: false }, menuBar)).toBeNull();
+    expect(drop({ bar: false }, side)).toMatchObject({ zone: 'left' });
+    expect(drop({ edges: false }, side)).toBeNull();
+    expect(drop({ edges: false }, menuBar)).toMatchObject({ zone: 'fill' });
+    expect(drop({ edges: false, bar: false }, middle, true)).toMatchObject({ type: 'zone' });
+    expect(drop({ held: false }, middle, true)).toBeNull();
+  });
+});
+
 describe('tiling', () => {
   const tiled = () => {
     const state = desk();

@@ -45,7 +45,7 @@ const MOST_GAP = 64;
 const LONGEST_NAME = 80;
 
 function readSpaces(value: unknown, or: DesktopSettings): DesktopSettings {
-  const { separate, gap, edges, follow, magnetic } = fields(value);
+  const { separate, gap, edges, bar, held, follow, magnetic } = fields(value);
   const flag = (wanted: unknown, now: boolean): boolean =>
     typeof wanted === 'boolean' ? wanted : now;
   return {
@@ -54,6 +54,8 @@ function readSpaces(value: unknown, or: DesktopSettings): DesktopSettings {
     edges: flag(edges, or.edges),
     follow: flag(follow, or.follow),
     magnetic: flag(magnetic, or.magnetic),
+    bar: flag(bar, or.bar),
+    held: flag(held, or.held),
   };
 }
 
@@ -84,7 +86,15 @@ export function readSettings(value: unknown, or: SettingsState): SettingsState {
 /** Before the shell has told anything. */
 export const SETTINGS: SettingsState = {
   wishes: WISHES,
-  spaces: { separate: true, gap: 8, edges: true, follow: true, magnetic: true },
+  spaces: {
+    separate: true,
+    gap: 8,
+    edges: true,
+    bar: true,
+    held: true,
+    follow: true,
+    magnetic: true,
+  },
   desktop: { name: '', tiled: false, full: false },
 };
 

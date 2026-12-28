@@ -163,8 +163,9 @@ export function dragWindow(
   id: number,
   from: Point,
   to: Point,
-  { anywhere = false, plain = false }: DragOptions = {},
+  { anywhere: asked = false, plain = false }: DragOptions = {},
 ): Drag {
+  const anywhere = asked && state.settings.held;
   const window = state.windows[id];
   if (!window || spaceById(state, window.space)?.kind === 'full') {
     return { state, preview: null, drop: null };
@@ -197,10 +198,9 @@ export function dragWindow(
         : zoneRect(({ w: 'left', e: 'right', n: 'top', s: 'bottom' } as const)[edge], slot);
     return { state: next, preview, drop: { type: 'tile', window: target.window, edge } };
   }
-  const zone =
-    (state.settings.edges || anywhere) && window.resizable
-      ? zoneAt(to.x, to.y, screen, anywhere)
-      : null;
+  const under = window.resizable ? zoneAt(to.x, to.y, screen, anywhere) : null;
+  const { bar, edges } = state.settings;
+  const zone = anywhere || (under === 'fill' ? bar : edges) ? under : null;
   if (zone === null) return { state: next, preview: null, drop: null };
   return {
     state: next,

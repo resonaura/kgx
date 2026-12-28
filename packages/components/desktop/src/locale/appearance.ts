@@ -93,6 +93,14 @@ export const appearance = {
     'Drag windows to the sides of the screen to arrange them',
     'Перетягивать окна к краям экрана для размещения',
   ],
+  'Drag windows to the menu bar to fill the screen': [
+    'Drag windows to the menu bar to fill the screen',
+    'Перетягивать окна к строке меню, чтобы заполнить экран',
+  ],
+  'Hold Option while dragging to choose a part of the screen': [
+    'Hold Option while dragging to choose a part of the screen',
+    'Удерживать Option при перетягивании, чтобы выбрать часть экрана',
+  ],
   'Windows stop at others and at the sides': [
     'Windows stop at others and at the sides',
     'Останавливать окна у границ экрана и других окон',

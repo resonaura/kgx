@@ -86,13 +86,15 @@ const isZone = (value: unknown): value is Zone => ZONES.has(value);
 
 function settingsOf(value: unknown): Partial<DesktopSettings> {
   if (!isFields(value)) return {};
-  const { separate, gap, edges, follow, magnetic } = value;
+  const { separate, gap, edges, bar, held, follow, magnetic } = value;
   return {
     ...(typeof separate === 'boolean' ? { separate } : {}),
     ...(typeof gap === 'number' && gap >= 0 && gap <= 64 ? { gap } : {}),
     ...(typeof edges === 'boolean' ? { edges } : {}),
     ...(typeof follow === 'boolean' ? { follow } : {}),
     ...(typeof magnetic === 'boolean' ? { magnetic } : {}),
+    ...(typeof bar === 'boolean' ? { bar } : {}),
+    ...(typeof held === 'boolean' ? { held } : {}),
   };
 }
 
