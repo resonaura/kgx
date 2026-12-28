@@ -118,13 +118,6 @@
     "semantics": 0,
     "reason": "English text from right to left: a browser reorders the coloured pieces of a line as one text, and React Native Web keeps each piece whole."
   },
-  "ai-components-CodeBlock.native.900.light.pressed": {
-    "pixels": 0.0228,
-    "height": 0.8,
-    "text": 5.4,
-    "semantics": 0,
-    "reason": "As at rest, a long line is some pixels longer. The raised tab casts its shadow under the block after it, where a browser draws it over that block."
-  },
   "selection-Settings.mobile.390.dark.rtl": {
     "pixels": 0.0003,
     "height": 0.1,

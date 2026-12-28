@@ -19,6 +19,18 @@ async function current(path: string): Promise<string | undefined> {
   }
 }
 
+/** The first line that is not the same, so that a report from another machine says what changed. */
+function firstDifference(kept: string, made: string): string | undefined {
+  if (kept === made) return undefined;
+  const [before, after] = [kept.split('\n'), made.split('\n')];
+  const line = after.findIndex((text, index) => text !== before[index]);
+  const at = line === -1 ? after.length : line;
+  const shown = (text: string | undefined) => (text ?? 'nothing').trim().slice(0, 120);
+  // The names above it say which component or type the line belongs to.
+  const owner = after.slice(0, at + 1).findLast((text) => /^ {4,6}"(name|[A-Z]\w*)":/.test(text));
+  return `line ${at + 1}: ${shown(before[at])} is now ${shown(after[at])}${owner ? `, in ${shown(owner)}` : ''}`;
+}
+
 export async function catalogue(args: readonly string[], io: CreateIO): Promise<number> {
   const { values } = parseArgs({
     args: [...args],
@@ -48,8 +60,10 @@ export async function catalogue(args: readonly string[], io: CreateIO): Promise<
   if (values.coverage) files.push([resolve(io.cwd, values.coverage), coverageReport(result)]);
   if (values.check) {
     const stale = [];
-    for (const [path, text] of files)
-      if ((await current(path)) !== text) stale.push(relative(io.cwd, path));
+    for (const [path, text] of files) {
+      const place = firstDifference((await current(path)) ?? '', text);
+      if (place) stale.push(`${relative(io.cwd, path)} (${place})`);
+    }
     if (stale.length > 0) {
       io.output(`Out of date with the sources: ${stale.join(', ')}. Run kgx catalogue.\n`);
       return 1;

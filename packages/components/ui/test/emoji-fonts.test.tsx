@@ -46,8 +46,8 @@ describe('EmojiPanel & emoji helpers', () => {
     expect(html).toContain('aria-label="Emoji Picker"');
     expect(html).toContain('aria-label="Type specimen in Inter"');
     expect(html).toContain('Yuzu Color Emoji');
-    expect(html).toContain('font-family:Inter');
-    expect(html).toContain('font-family:JetBrains Mono');
+    expect(html).toContain('font-family:&quot;Inter&quot;');
+    expect(html).toContain('font-family:&quot;JetBrains Mono&quot;');
     expect(html).toContain('U+0021');
   });
 });

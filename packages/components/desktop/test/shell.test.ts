@@ -209,6 +209,8 @@ describe('the next session', () => {
 });
 
 it('captures navigation only inside Command-Tab, cancels and restores minimized windows', () => {
+  // With the keys of a Ctrl keyboard, Super-Right is a command of its own and not navigation.
+  shell.wish({ keyboard: 'command' });
   const notes = open('notes');
   shell.command('minimize');
   open('files');
