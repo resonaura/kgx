@@ -8,7 +8,7 @@ import { NativeBox } from './host/box.js';
 import { hiddenFromAccessibility } from './host/accessibility.js';
 import { NativeCaret } from './host/caret.js';
 import { NativeCheckbox, NativeTextArea, NativeTextInput } from './host/fields.js';
-import { NativeProgressiveBlur } from './host/backdrop.js';
+import { NativeProgressiveBlur, NativeVariableBlur } from './host/backdrop.js';
 import { NativeImage, NativeVideo } from './host/media.js';
 import { NativeFocusGroup, walksFocus } from './host/focus.js';
 import { NativePopover } from './host/popover.js';
@@ -64,6 +64,7 @@ const LEAVES = {
   renderProgressiveBlur: (props, context) => (
     <NativeProgressiveBlur props={props} context={context} />
   ),
+  renderVariableBlur: (props, context) => <NativeVariableBlur props={props} context={context} />,
   renderGlassRim: (props, context) => <NativeGlassRim props={props} context={context} />,
   renderPopover: (props, context) => <NativePopover props={props} context={context} />,
   renderLink: (props, context) => <NativeLink props={props} context={context} />,

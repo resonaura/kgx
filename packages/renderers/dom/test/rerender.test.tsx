@@ -9,7 +9,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOM_HOST_ADAPTER } from '../src/dom-host.js';
-import { wrapSurfacePointerEvent } from '../src/dom-helpers.js';
+import { wrapSurfacePointerEvent } from '../src/dom-pointer.js';
 import { DomCanvas } from '../src/dom-media.js';
 import { preloadSvgFilterImages } from '../src/shader/svg-filter.js';
 

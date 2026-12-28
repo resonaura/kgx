@@ -231,3 +231,20 @@ describe('tiling', () => {
     expect(rectOf(tight, 2)).toMatchObject({ x: 540, width: 900 });
   });
 });
+
+it('previews the exact constrained frame and offers top and bottom halves with the modifier', () => {
+  const state = open(desk(), ['wide'], {
+    limits: { minWidth: 940, minHeight: 200, maxHeight: 550 },
+  });
+  const from = { x: 620, y: 280 };
+  for (const [x, y, zone] of [
+    [1, 400, 'left'],
+    [700, 90, 'top'],
+    [700, 800, 'bottom'],
+  ] as const) {
+    const to = { x, y };
+    const drag = dragWindow(state, 1, from, to, { anywhere: true });
+    expect(drag.drop).toEqual({ type: 'zone', zone });
+    expect(drag.preview).toEqual(rectOf(dropWindow(state, drag, 1, to), 1));
+  }
+});

@@ -4,6 +4,7 @@
 import { useRef } from 'react';
 import { useKazumiGX, type EventPayload, type KeyEvent } from '@kgx/react';
 import type { HostRangeInputProps } from '@kgx/host';
+import { tellFieldPress } from './pressable/surface.js';
 
 export function KgxRange({
   id,
@@ -87,6 +88,7 @@ export function KgxRange({
           ? undefined
           : (event: EventPayload) => {
               if (event.button !== undefined && event.button !== 0) return;
+              tellFieldPress(event);
               const next = position(event);
               if (next === undefined) return;
               dragStart.current = value;

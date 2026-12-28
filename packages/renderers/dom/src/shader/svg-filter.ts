@@ -6,6 +6,27 @@
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+let cachedSvgBackdropSupport: boolean | null = null;
+
+/**
+ * Returns true when the current runtime supports SVG `url(#...)` inside CSS `backdrop-filter`
+ * (Chromium / Electron). Returns false in SSR, Safari/WebKit, and Firefox/Gecko so those
+ * browsers preserve their clean CSS `blur() saturate()` fallback instead of dropping the rule.
+ */
+export function supportsSvgBackdropFilter(): boolean {
+  if (cachedSvgBackdropSupport !== null) return cachedSvgBackdropSupport;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const isChromiumOrElectron = 'chrome' in window || /Chrom(?:e|ium)|Electron/i.test(ua);
+  const cssOk =
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    (CSS.supports('backdrop-filter', 'url(#haus)') ||
+      CSS.supports('-webkit-backdrop-filter', 'url(#haus)'));
+  cachedSvgBackdropSupport = isChromiumOrElectron && cssOk;
+  return cachedSvgBackdropSupport;
+}
 const DISP_CENTER_BIAS_MATRIX = '1 0 0 0 -0.0019607843 0 1 0 0 -0.0019607843 0 0 1 0 0 0 0 0 1 0';
 const CHANNEL_R_MATRIX = '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0';
 const CHANNEL_G_MATRIX = '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0';
@@ -228,16 +249,29 @@ export function coarseFilterSize(size: number): number {
   return Math.max(2, Math.round(size / step) * step);
 }
 
-/** Fits a filter that was compiled for a near size to an element. */
+/** Fits a filter that was compiled for a near size to an element, mutating only changed axes. */
 export function stretchSvgFilterElement(
   filterEl: SVGFilterElement,
   width: number,
   height: number,
+  prevWidth?: number,
+  prevHeight?: number,
 ): void {
-  for (const el of [filterEl, ...filterEl.children]) {
+  const updateW = prevWidth === undefined || prevWidth !== width;
+  const updateH = prevHeight === undefined || prevHeight !== height;
+  if (!updateW && !updateH) return;
+  const wStr = updateW ? String(width) : '';
+  const hStr = updateH ? String(height) : '';
+  if (filterEl.hasAttribute('width')) {
+    if (updateW) filterEl.setAttribute('width', wStr);
+    if (updateH) filterEl.setAttribute('height', hStr);
+  }
+  const { children } = filterEl;
+  for (let i = 0; i < children.length; i += 1) {
+    const el = children[i]!;
     if (!el.hasAttribute('width')) continue;
-    el.setAttribute('width', String(width));
-    el.setAttribute('height', String(height));
+    if (updateW) el.setAttribute('width', wStr);
+    if (updateH) el.setAttribute('height', hStr);
   }
 }
 

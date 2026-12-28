@@ -1,29 +1,32 @@
 /* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type {
-  EventPayload,
-  InteractiveEvent,
-  MotionEase,
-  MotionStyle,
-  MotionTargetStyle,
-  MotionTargetValue,
-  PublicInstance,
-} from '@kgx/react';
+import type { EventPayload, InteractiveEvent, PublicInstance } from '@kgx/react';
 import { Button } from '@kgx/react/button';
 import { colorToken } from '@kgx/ir';
-import type { UiMotionEase, UiMotionSpec, UiMotionTarget, UiMotionValue } from '@kgx/ir';
-import { resolveColorToCss } from '@kgx/host';
-import type { HostBoxProps, RenderContext, UiContentHost } from '@kgx/host';
+import {
+  assignRef,
+  isLayer,
+  resolveColorToCss,
+  type HostBoxProps,
+  type RenderContext,
+  type UiContentHost,
+} from '@kgx/host';
 import type { ReactElement, Ref } from 'react';
 import { KgxPressArea } from './bubble.js';
-import { assignRef } from '@kgx/host';
 import { KgxCanvasMissing } from './canvas.js';
 import { renderKgxDialogFrame } from './dialog-frame.js';
 import { KgxSelect } from './select.js';
 import { KgxGlassRim } from './glass-rim.js';
-import { KgxLayoutBox } from './layout-motion.js';
-import { KgxImperativeMotionBox, KgxPointerBox } from './motion-layer.js';
+import {
+  KgxLayoutBox,
+  kgxMotionEase,
+  kgxMotionInitial,
+  kgxMotionTarget,
+  kgxStaticMotionStyle,
+} from './layout-motion.js';
+import { KgxImperativeMotionBox } from './motion-layer.js';
+import { KgxPointerBox, tellFieldPress } from './pressable/surface.js';
 import { KgxPopover } from './popover.js';
 import { kgxPortal } from './portal.js';
 import { KgxPressable, kgxKeyHandler } from './pressable.js';
@@ -37,7 +40,7 @@ import { KgxImage } from './image/sample.js';
 import { KgxMeasuredBounds } from './layout/bounds.js';
 import { fieldThemeFor, nativeThemeFor } from './input-theme.js';
 import { motion } from '@kgx/react';
-import { renderProgressiveBlur } from './progressive-blur.js';
+import { renderProgressiveBlur, renderVariableBlur } from './progressive-blur.js';
 import { KgxRange } from './range.js';
 
 function kgxSecondaryHandler(
@@ -51,59 +54,6 @@ function kgxSecondaryHandler(
           ? { x: event.x, y: event.y }
           : undefined,
       );
-  };
-}
-
-function kgxMotionEase(ease: UiMotionEase | undefined): MotionEase | undefined {
-  if (!ease) return undefined;
-  return Array.isArray(ease) ? [ease[0], ease[1], ease[2], ease[3]] : (ease as MotionEase);
-}
-
-const kgxMotionValue = (value: UiMotionValue): MotionTargetValue =>
-  typeof value === 'number' ? value : [...value];
-
-function kgxMotionInitial(initial: UiMotionSpec['initial']): MotionStyle | false | undefined {
-  if (initial === undefined) return false;
-  if (initial === false) return false;
-  return {
-    ...initial,
-    ...(initial.blur !== undefined ? { blur: initial.blur } : {}),
-  };
-}
-
-function kgxMotionTarget(animate: UiMotionTarget): MotionTargetStyle {
-  const out: MotionTargetStyle = {};
-  if (animate.opacity !== undefined) out.opacity = kgxMotionValue(animate.opacity);
-  if (animate.left !== undefined) out.left = kgxMotionValue(animate.left);
-  if (animate.x !== undefined) out.x = kgxMotionValue(animate.x);
-  if (animate.y !== undefined) out.y = kgxMotionValue(animate.y);
-  if (animate.scale !== undefined) out.scale = kgxMotionValue(animate.scale);
-  if (animate.scaleX !== undefined) out.scaleX = kgxMotionValue(animate.scaleX);
-  if (animate.scaleY !== undefined) out.scaleY = kgxMotionValue(animate.scaleY);
-  if (animate.rotate !== undefined) out.rotate = kgxMotionValue(animate.rotate);
-  if (animate.blur !== undefined) out.blur = kgxMotionValue(animate.blur);
-  return out;
-}
-
-function kgxStaticMotionStyle(motion: UiMotionSpec): MotionStyle {
-  const end = (value: UiMotionTarget[keyof UiMotionTarget]): number | undefined => {
-    if (value === undefined) return undefined;
-    if (typeof value === 'number') return value;
-    for (let i = value.length - 1; i >= 0; i--) {
-      if (typeof value[i] === 'number') return value[i] as number;
-    }
-    return undefined;
-  };
-  return {
-    opacity: end(motion.animate.opacity),
-    left: end(motion.animate.left),
-    x: end(motion.animate.x),
-    y: end(motion.animate.y),
-    scale: end(motion.animate.scale),
-    scaleX: end(motion.animate.scaleX),
-    scaleY: end(motion.animate.scaleY),
-    rotate: end(motion.animate.rotate),
-    blur: end(motion.animate.blur),
   };
 }
 
@@ -137,7 +87,10 @@ function renderKgxBox(
     onWheelEvent,
     onLayout,
   } = boxProps;
-  const resolvedStyle = linkScroll(styleFor(style, context), boxProps);
+  const baseStyle = linkScroll(styleFor(style, context), boxProps);
+  const resolvedStyle = boxProps.hidden
+    ? { ...baseStyle, visibility: 'hidden' as const }
+    : baseStyle;
   const children = textScope(style, content, context);
   if (
     boxProps.dataAttrs?.['kgx-scroll-viewport'] === 'true' &&
@@ -224,6 +177,7 @@ function renderKgxBox(
     children,
   };
   const hasPointerEvents = Boolean(
+    isLayer(boxProps) ||
     onPointerDown ||
     onPointerDownEvent ||
     onPointerMoveEvent ||
@@ -355,6 +309,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
   nativeInteractiveStates: true,
   portal: kgxPortal,
   renderProgressiveBlur,
+  renderVariableBlur,
   renderGlassRim: (props, context) => <KgxGlassRim props={props} context={context} />,
   renderPopover: (props, context) => <KgxPopover {...props} context={context} />,
   renderDialogFrame: renderKgxDialogFrame,
@@ -426,6 +381,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
   ),
   renderTextInput: (props, context) => (
     <input
+      onMouseDown={tellFieldPress}
       testId={props.id}
       name={props.name}
       aria-label={props.ariaLabel}
@@ -460,6 +416,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
   ),
   renderTextArea: (props, context) => (
     <textarea
+      onMouseDown={tellFieldPress}
       testId={props.id}
       name={props.name}
       aria-label={props.ariaLabel}

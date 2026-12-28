@@ -8,32 +8,30 @@ import type {
   TransformOriginDesc,
 } from '@kgx/react';
 import {
-  PILL_RADIUS_THRESHOLD,
-  superellipseToContinuousRadiusRatio,
-  type TransformSpec,
-} from '@kgx/ir';
-import {
+  normalizeMaskIR,
   normalizeMaterialIR,
-  UiNode,
+  PILL_RADIUS_THRESHOLD,
+  resolveStyleForViewport,
+  superellipseToContinuousRadiusRatio,
   type BackdropEffect,
+  type TransformSpec,
   type UiInteractiveStateStyle,
   type UiStyleSpec,
 } from '@kgx/ir';
 import {
   resolveColorToCss,
   resolveColorToSrgb,
-  solidGlassCss,
   resolveSelectionCssColor,
+  responsiveWidth,
+  solidGlassCss,
   type RenderContext,
 } from '@kgx/host';
-import { normalizeMaskIR } from '@kgx/ir';
 import { GONE } from './gone.js';
-import { ReactNativeRenderer } from '@kgx/renderer-mobile/compilers';
 import { resolveShaderBackdrop } from '@kgx/renderer-dom';
+import { applyDirectBaseStyle } from './layout/style-base.js';
 import { boxOverscroll } from './overscroll.js';
-import { resolveKgxFontFamily } from './typography/font.js';
 
-const rnRenderer = new ReactNativeRenderer();
+type MutableStyleDesc = { -readonly [K in keyof StyleDesc]: StyleDesc[K] };
 
 interface MaterialResolution {
   readonly clearBackgroundColor?: boolean;
@@ -190,7 +188,10 @@ function resolveMaterial(
 
   switch (material.kind) {
     case 'solid':
-      return material.blur ? { blur: material.blur.radius } : {};
+      return {
+        backgroundColor: resolveColorToCss(material.color, context.theme, false),
+        ...(material.blur ? { blur: material.blur.radius } : {}),
+      };
     case 'gradient': {
       const srgbStops = material.stops.map((stop) => ({
         position: stop.offset,
@@ -216,7 +217,11 @@ function resolveMaterial(
               : `rgba(${r}, ${g}, ${b}, ${Number(a.toFixed(3))})`,
         };
       });
-      if (stops.length < 2) return {};
+      if (stops.length < 2) {
+        return material.stops[0]
+          ? { backgroundColor: resolveColorToCss(material.stops[0].color, context.theme, false) }
+          : {};
+      }
       const gradientBlur =
         material.blur && material.blur.radius > 0 ? material.blur.radius : undefined;
       if (material.gradientType === 'radial') {
@@ -303,6 +308,7 @@ function resolveMaterial(
             edgeHighlight: lg.edgeHighlight,
             darkenedEdge: lg.darkenedEdge,
             nativeRim: lg.nativeRim,
+            ...(lg.perimeter ? { perimeter: true } : {}),
             ...(lg.tintColor ? { tintColor: lg.tintColor } : {}),
             tintOpacity: lg.tintOpacity,
             isDark: lg.isDark,
@@ -335,7 +341,9 @@ function resolveMaterial(
             backdropBlur: material.backdrop.blurRadius,
             ...backdropTone(material.backdrop),
           }
-        : {};
+        : material.fallbackColor
+          ? { backgroundColor: resolveColorToCss(material.fallbackColor, context.theme, false) }
+          : {};
     }
   }
 }
@@ -358,126 +366,111 @@ function overlayStyleDesc(
   return buildSingleStyle(overlaySpec, context);
 }
 
-function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext): StyleDesc {
-  const rendered = rnRenderer.render(new UiNode({ kind: 'box', style }), context).style;
-  const {
-    shadowColor: _sc,
-    shadowOffset: _so,
-    shadowOpacity: _sp,
-    shadowRadius: _sr,
-    elevation: _el,
-    borderCurve: _bc,
-    zIndex: _zi,
-    textTransform: _tt,
-    textShadowColor: _tsc,
-    textShadowOffset: _tso,
-    textShadowRadius: _tsr,
-    textDecorationLine: _tdl,
-    fontFamily: rawFontFamily,
-    borderStyle,
-    ...cleanBase
-  } = rendered;
-  const kgxFontFamily = resolveKgxFontFamily(
-    style?.typography?.fontFamily,
-    style?.typography?.fontFamilyName,
-    rawFontFamily,
-    context.theme.palette.fontFamilies,
-  );
+const EMPTY_STYLE_DESC: StyleDesc = {};
+const EMPTY_STYLE_KEY: UiStyleSpec = {};
+const styleForCache = new WeakMap<RenderContext, WeakMap<UiStyleSpec, StyleDesc>>();
 
-  const { layout } = style ?? {};
-  // The engine has no name for the width of the content. A box that does not stretch has it.
-  const asNarrow = layout?.width?.unit === 'min-content' && layout.alignSelf === undefined;
-  const material = resolveMaterial(style, context);
-  const { transform, transformOrigin } = resolveTransform(style?.transform);
-  const boxShadow = resolveShadows(style, context);
-  const textShadow = style?.typography?.shadows?.map((shadow) => ({
-    offsetX: shadow.offsetX,
-    offsetY: shadow.offsetY,
-    blurRadius: shadow.blurRadius,
-    color: resolveColorToCss(shadow.color, context.theme, false),
-  }));
+function buildSingleStyle(
+  resolvedSpec: UiStyleSpec | undefined,
+  context: RenderContext,
+  seed?: MutableStyleDesc,
+): StyleDesc {
+  if (!resolvedSpec) return seed ?? EMPTY_STYLE_DESC;
+  const out: MutableStyleDesc = seed ?? {};
+  applyDirectBaseStyle(resolvedSpec, context, out);
+
+  const { layout } = resolvedSpec;
+  const material = resolveMaterial(resolvedSpec, context);
+  const { transform, transformOrigin } = resolveTransform(resolvedSpec.transform);
+  const boxShadow = resolveShadows(resolvedSpec, context);
+  const textShadows = resolvedSpec.typography?.shadows;
+  const textShadow =
+    textShadows && textShadows.length > 0
+      ? textShadows.map((shadow) => ({
+          offsetX: shadow.offsetX,
+          offsetY: shadow.offsetY,
+          blurRadius: shadow.blurRadius,
+          color: resolveColorToCss(shadow.color, context.theme, false),
+        }))
+      : undefined;
   // A pulse needs resting shadows to ease from; reduced motion holds them still.
   const pulse =
-    style?.shadowPulse && !context.viewport.reducedMotion
-      ? resolveShadows({ shadows: style.shadowPulse.shadows }, context)
+    resolvedSpec.shadowPulse && !context.viewport.reducedMotion
+      ? resolveShadows({ shadows: resolvedSpec.shadowPulse.shadows }, context)
       : undefined;
-  const kgxCorners = resolveKgxCorners(style);
+  const kgxCorners = resolveKgxCorners(resolvedSpec);
   const cornerSmoothing = kgxCorners.cornerSmoothing ?? material.cornerSmoothing;
+  const mask = resolveMask(resolvedSpec.mask);
 
-  const resolved: StyleDesc = {
-    ...cleanBase,
-    // The engine draws no dots, and dashes are the nearest to them.
-    ...(borderStyle ? { borderStyle: 'dashed' } : {}),
-    ...(asNarrow ? { alignSelf: 'flex-start' } : {}),
-    ...(kgxFontFamily !== undefined ? { fontFamily: kgxFontFamily } : {}),
-    ...(style?.typography?.italic !== undefined
-      ? { fontStyle: style.typography.italic ? ('italic' as const) : ('normal' as const) }
-      : {}),
-    ...(style?.typography?.decoration ? { textDecoration: style.typography.decoration } : {}),
-    ...(kgxCorners.borderTopLeftRadius !== undefined
-      ? {
-          borderTopLeftRadius: kgxCorners.borderTopLeftRadius,
-          borderTopRightRadius: kgxCorners.borderTopRightRadius,
-          borderBottomRightRadius: kgxCorners.borderBottomRightRadius,
-          borderBottomLeftRadius: kgxCorners.borderBottomLeftRadius,
-        }
-      : {}),
-    ...(material.clearBackgroundColor ? { backgroundColor: undefined } : {}),
-    ...(material.backgroundColor !== undefined
-      ? { backgroundColor: material.backgroundColor }
-      : {}),
-    ...(material.background ? { background: material.background } : {}),
-    ...(material.backdropBlur !== undefined ? { backdropBlur: material.backdropBlur } : {}),
-    ...(material.backdropTone ? { backdropTone: material.backdropTone } : {}),
-    ...(material.blur !== undefined ? { blur: material.blur } : {}),
-    ...(material.liquidGlass ? { liquidGlass: material.liquidGlass } : {}),
-    ...(material.shader ? { shader: material.shader } : {}),
-    ...(resolveMask(style?.mask) ? { mask: resolveMask(style?.mask) } : {}),
-    ...(cornerSmoothing !== undefined ? { cornerSmoothing } : {}),
-    ...(boxShadow ? { boxShadow } : {}),
-    ...(pulse && style?.shadowPulse
-      ? { boxShadowPulse: { boxShadow: pulse, periodMs: style.shadowPulse.periodMs } }
-      : {}),
-    ...(textShadow && textShadow.length > 0 ? { textShadow } : {}),
-    ...(transform ? { transform } : {}),
-    ...(transformOrigin ? { transformOrigin } : {}),
-    ...(layout?.position === 'sticky' ? { position: 'sticky' } : {}),
-    ...(typeof layout?.gridColumns === 'number' ? { gridTemplateColumns: layout.gridColumns } : {}),
-    ...(layout?.overflowX
-      ? { overflowX: layout.overflowX === 'auto' ? 'scroll' : layout.overflowX }
-      : layout?.overflow
-        ? { overflowX: layout.overflow === 'auto' ? 'scroll' : layout.overflow }
-        : {}),
-    ...(layout?.overflowY
-      ? { overflowY: layout.overflowY === 'auto' ? 'scroll' : layout.overflowY }
-      : layout?.overflow
-        ? { overflowY: layout.overflow === 'auto' ? 'scroll' : layout.overflow }
-        : {}),
-    scrollbarColor: undefined,
-    ...(style?.pointerEvents ? { pointerEvents: style.pointerEvents } : {}),
-    ...(style?.cursor ? { cursor: style.cursor } : {}),
-    ...(style?.selectNone ? { userSelect: 'none' } : {}),
-  };
-  return resolved;
+  if (kgxCorners.borderTopLeftRadius !== undefined) {
+    out.borderTopLeftRadius = kgxCorners.borderTopLeftRadius;
+    out.borderTopRightRadius = kgxCorners.borderTopRightRadius;
+    out.borderBottomRightRadius = kgxCorners.borderBottomRightRadius;
+    out.borderBottomLeftRadius = kgxCorners.borderBottomLeftRadius;
+  }
+  if (material.clearBackgroundColor) out.backgroundColor = undefined;
+  if (material.backgroundColor !== undefined) out.backgroundColor = material.backgroundColor;
+  if (material.background) out.background = material.background;
+  if (material.backdropBlur !== undefined) out.backdropBlur = material.backdropBlur;
+  if (material.backdropTone) out.backdropTone = material.backdropTone;
+  if (material.blur !== undefined) out.blur = material.blur;
+  if (resolvedSpec.blur !== undefined && resolvedSpec.blur > 0 && !context.viewport.reducedMotion) {
+    out.blur = Math.max(out.blur ?? 0, resolvedSpec.blur);
+  }
+  if (material.liquidGlass) out.liquidGlass = material.liquidGlass;
+  if (material.shader) out.shader = material.shader;
+  if (mask) out.mask = mask;
+  if (cornerSmoothing !== undefined) out.cornerSmoothing = cornerSmoothing;
+  if (boxShadow) out.boxShadow = boxShadow;
+  if (pulse && resolvedSpec.shadowPulse) {
+    out.boxShadowPulse = { boxShadow: pulse, periodMs: resolvedSpec.shadowPulse.periodMs };
+  }
+  if (textShadow) out.textShadow = textShadow;
+  if (transform) out.transform = transform;
+  if (transformOrigin) out.transformOrigin = transformOrigin;
+  if (typeof layout?.gridColumns === 'number') out.gridTemplateColumns = layout.gridColumns;
+  const ox = layout?.overflowX ?? layout?.overflow;
+  if (ox) out.overflowX = ox === 'auto' ? 'scroll' : ox;
+  const oy = layout?.overflowY ?? layout?.overflow;
+  if (oy) out.overflowY = oy === 'auto' ? 'scroll' : oy;
+  if (resolvedSpec.pointerEvents) out.pointerEvents = resolvedSpec.pointerEvents;
+  if (resolvedSpec.cursor) out.cursor = resolvedSpec.cursor;
+  if (resolvedSpec.selectNone) out.userSelect = 'none';
+  return out;
 }
 
 /** Converts any `@kgx/ui` `UiStyleSpec` into a native KazumiGX compositor `StyleDesc`. */
 export function styleFor(style: UiStyleSpec | undefined, context: RenderContext): StyleDesc {
-  const base = buildSingleStyle(style, context);
-  const hover = overlayStyleDesc(style?.states?.hover, context);
-  const active = overlayStyleDesc(style?.states?.pressed, context);
-  const focusVisible = overlayStyleDesc(style?.states?.focus, context);
-  return {
-    display: style?.layout?.display === 'grid' ? 'grid' : 'flex',
+  const key = style ?? EMPTY_STYLE_KEY;
+  let byStyle = styleForCache.get(context);
+  const cached = byStyle?.get(key);
+  if (cached !== undefined) return cached;
+
+  const resolvedSpec = style?.responsive
+    ? resolveStyleForViewport(style, responsiveWidth(context), context.theme.palette.breakpoints)
+    : style;
+  const out: MutableStyleDesc = {
+    display: resolvedSpec?.layout?.display === 'grid' ? 'grid' : 'flex',
     flexDirection: 'column',
-    ...base,
-    ...boxOverscroll(base, context),
-    ...(context.selectionColor !== undefined
-      ? { selectionColor: resolveSelectionCssColor(context.selectionColor, context.theme, false) }
-      : {}),
-    ...(hover ? { hover } : {}),
-    ...(active ? { active } : {}),
-    ...(focusVisible ? { focusVisible } : {}),
-    ...(style?.layout?.display === 'none' ? GONE : {}),
   };
+  buildSingleStyle(resolvedSpec, context, out);
+  const overscroll = boxOverscroll(out, context);
+  if (overscroll.overscroll !== undefined) out.overscroll = overscroll.overscroll;
+  if (context.selectionColor !== undefined) {
+    out.selectionColor = resolveSelectionCssColor(context.selectionColor, context.theme, false);
+  }
+  const hover = overlayStyleDesc(resolvedSpec?.states?.hover, context);
+  if (hover) out.hover = hover;
+  const active = overlayStyleDesc(resolvedSpec?.states?.pressed, context);
+  if (active) out.active = active;
+  const focusVisible = overlayStyleDesc(resolvedSpec?.states?.focus, context);
+  if (focusVisible) out.focusVisible = focusVisible;
+  if (resolvedSpec?.layout?.display === 'none') Object.assign(out, GONE);
+
+  if (!byStyle) {
+    byStyle = new WeakMap();
+    styleForCache.set(context, byStyle);
+  }
+  byStyle.set(key, out);
+  return out;
 }

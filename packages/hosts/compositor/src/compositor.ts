@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { parseReport } from './parse.js';
-import type { Compositor, CompositorState, ShortcutEvent } from '@kgx/spaces';
+import type { Compositor, CompositorState, DesktopGesture, ShortcutEvent } from '@kgx/spaces';
 
 /** The methods of the `KazumiGXRenderer` of `@kgx/native` that this package needs. */
 export interface CompositorRenderer {
@@ -33,6 +33,7 @@ export function createCompositor(
   let state: CompositorState = { windows: [] };
   let stopped = false;
   const listeners = new Set<() => void>();
+  const gestures = new Set<(event: DesktopGesture) => void>();
   const keys = new Map<(event: ShortcutEvent) => void, readonly string[]>();
 
   const send = (command: Readonly<Record<string, unknown>>): void => {
@@ -49,9 +50,15 @@ export function createCompositor(
       for (const listener of listeners) listener();
       return;
     }
-    for (const [listener, wanted] of keys) {
-      if (report.type === 'released' || wanted.includes(report.shortcut)) listener(report);
+    if (report.type !== 'pressed' && report.type !== 'released') {
+      for (const listener of gestures) listener(report);
+      return;
     }
+    // Opening a switcher replaces its subscription during dispatch.
+    const matching = [...keys].filter(
+      ([, wanted]) => report.type === 'released' || wanted.includes(report.shortcut),
+    );
+    for (const [listener] of matching) listener(report);
   }, x11);
 
   return {
@@ -73,6 +80,11 @@ export function createCompositor(
     maximize: (window, on) => send({ type: 'maximize', window, on }),
     minimize: (window) => send({ type: 'minimize', window }),
     close: (window) => send({ type: 'close', window }),
+    setDecorationPolicy: (policy) => send({ type: 'decorations', policy }),
+    gestures: (listener) => {
+      gestures.add(listener);
+      return () => gestures.delete(listener);
+    },
     shortcuts: (wanted, listener) => {
       keys.set(listener, wanted);
       sendKeys();
@@ -85,6 +97,7 @@ export function createCompositor(
       stopped = true;
       listeners.clear();
       keys.clear();
+      gestures.clear();
       renderer.stopCompositor();
     },
   };

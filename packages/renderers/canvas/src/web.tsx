@@ -22,7 +22,11 @@ interface Bounds {
 }
 
 /** A detached browser canvas that knows its engine bounds and can present into an engine image. */
-type WebSurface = HTMLCanvasElement & { present(): void; flush(): void };
+type WebSurface = HTMLCanvasElement & {
+  present(): void;
+  presentPixels(width: number, height: number, pixels: Uint8Array): void;
+  flush(): void;
+};
 
 const TRANSPARENT_PIXEL = new Uint8Array([0, 0, 0, 0]);
 
@@ -107,8 +111,21 @@ function createSurface(
     pendingPresent = false;
   };
 
+  const presentPixels = (width: number, height: number, pixels: Uint8Array) => {
+    const target = image();
+    if (!target) {
+      pendingPresent = true;
+      return;
+    }
+    if (width <= 0 || height <= 0) return;
+    target.setImagePixels(width, height, pixels, { format: 'rgba' });
+    presented = true;
+    pendingPresent = false;
+  };
+
   const surface = Object.assign(canvas, {
     present,
+    presentPixels,
     flush() {
       present();
     },

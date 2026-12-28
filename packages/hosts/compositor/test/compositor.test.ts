@@ -63,16 +63,51 @@ describe('createCompositor', () => {
     compositor.place(3, 10.4, -2.6);
     compositor.resize(3, 0, 99.5);
     compositor.maximize(3, true);
+    compositor.setDecorationPolicy?.('force-server');
     expect(sent).toEqual([
       { type: 'place', window: 3, x: 10, y: -3 },
       { type: 'resize', window: 3, width: 1, height: 100 },
       { type: 'maximize', window: 3, on: true },
+      { type: 'decorations', policy: 'force-server' },
     ]);
     compositor.stop();
     compositor.stop();
     compositor.close(3);
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(4);
     expect(renderer.stopCompositor).toHaveBeenCalledTimes(1);
+  });
+
+  it('decodes x11WindowId and appMenu metadata from compositor window reports', () => {
+    const { renderer, tell } = engine();
+    const compositor = createCompositor(renderer);
+    tell({
+      socket: '/run/wayland-1',
+      display: 1,
+      windows: [
+        {
+          ...WINDOW,
+          x11WindowId: 12345,
+          appMenu: {
+            kind: 'gtk',
+            service: ':1.55',
+            path: '/org/app/menus/menubar',
+            appPath: '/org/app',
+            windowPath: '/org/app/window/1',
+          },
+        },
+      ],
+    });
+    expect(compositor.state().windows[0]).toMatchObject({
+      id: 3,
+      x11WindowId: 12345,
+      appMenu: {
+        kind: 'gtk',
+        service: ':1.55',
+        path: '/org/app/menus/menubar',
+        appPath: '/org/app',
+        windowPath: '/org/app/window/1',
+      },
+    });
   });
 
   it('keeps the keys of all listeners and tells each its own', () => {
@@ -90,4 +125,27 @@ describe('createCompositor', () => {
     leave();
     expect(sent.at(-1)).toEqual({ type: 'shortcuts', keys: ['alt-tab'] });
   });
+});
+
+it('routes live gestures apart from state changes and shortcuts', () => {
+  const { renderer, tell } = engine();
+  const compositor = createCompositor(renderer);
+  const receive = vi.fn(),
+    change = vi.fn();
+  compositor.subscribe(change);
+  const stop = compositor.gestures?.(receive);
+  tell({ gesture: 'begin' });
+  tell({ gesture: 'swipe', x: 6, y: -21 });
+  tell({ gesture: 'cancel' });
+  expect(receive.mock.calls).toEqual([
+    [{ type: 'begin' }],
+    [{ type: 'swipe', x: 6, y: -21 }],
+    [{ type: 'cancel' }],
+  ]);
+  expect(change).not.toHaveBeenCalled();
+  expect(() => tell({ gesture: 'pinch', scale: -1 })).toThrow();
+  stop?.();
+  tell({ gesture: 'end' });
+  expect(receive).toHaveBeenCalledTimes(3);
+  compositor.stop();
 });

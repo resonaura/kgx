@@ -149,6 +149,10 @@ export function zoneAt(
     if (y > bottom(frame) - corner) return `bottom-${side}`;
     return side;
   }
+  if (anywhere) {
+    if (y < top + corner) return 'top';
+    if (y > bottom(frame) - corner) return 'bottom';
+  }
   // The bar itself is the target for the full size, as far as the pointer can go.
   return y <= (anywhere ? bottom(frame) : frame.y + 6) ? 'fill' : null;
 }

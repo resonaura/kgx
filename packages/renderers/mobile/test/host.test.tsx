@@ -87,6 +87,7 @@ describe('the React Native host', () => {
       'renderImage',
       'renderVideo',
       'renderProgressiveBlur',
+      'renderVariableBlur',
       'renderGlassRim',
       'renderPopover',
       'renderLink',

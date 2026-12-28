@@ -41,6 +41,35 @@ export interface HostProgressiveBlurProps {
   readonly style: UiStyleSpec;
 }
 
+/**
+ * macOS-style variable backdrop blur (`CAFilter` `variableBlur` / feathered halo extension).
+ * Progressively ramps backdrop blur from 0 outside the target bounds across a smooth rounded-rect
+ * feather halo (`spread` px) up to `maxRadius` underneath and between floating glass surfaces.
+ */
+export interface HostVariableBlurProps {
+  /** Maximum blur radius in logical pixels in the interior (clamped to 48). */
+  readonly maxRadius: number;
+  /** Soft feather bleed width in logical pixels outside the core container. */
+  readonly spread: number;
+  /** Corner radius of the inner core rounded-rect SDF in logical pixels. */
+  readonly cornerRadius?: number;
+  /**
+   * Inset distances (px) from the outer halo box to the core container per side.
+   * Sides with `0` stay at full blur flush to the viewport edge; positive sides feather to 0.
+   */
+  readonly bleed?: {
+    readonly left?: number;
+    readonly top?: number;
+    readonly right?: number;
+    readonly bottom?: number;
+  };
+  /** Optional subtle legibility scrim opacity inside the blurred core (0..0.6). */
+  readonly scrimOpacity?: number;
+  /** Optional backdrop saturation multiplier (default 1.08). */
+  readonly saturation?: number;
+  readonly style: UiStyleSpec;
+}
+
 export interface HostSurfacePointerEvent {
   readonly pointerId: number;
   readonly pointerType: string;
@@ -53,13 +82,19 @@ export interface HostSurfacePointerEvent {
   readonly metaKey?: boolean;
   readonly clientX: number;
   readonly clientY: number;
+  /** True when the pointer event originated on an interactive descendant control (button, input, etc.). */
+  readonly fromControl?: boolean;
   readonly rect: {
     readonly left: number;
     readonly top: number;
     readonly width: number;
     readonly height: number;
   };
-  setPointerCapture(): void;
+  /**
+   * Follows the pointer from here on, and the boxes around let go of it. With `shared` they do not:
+   * a button feels the finger, and what it is on can still be dragged by it.
+   */
+  setPointerCapture(options?: { readonly shared?: boolean }): void;
   hasPointerCapture(): boolean;
   releasePointerCapture(): void;
   preventDefault?(): void;

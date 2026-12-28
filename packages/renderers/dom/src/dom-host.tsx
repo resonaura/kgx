@@ -7,10 +7,11 @@
 
 import * as React from 'react';
 import { DomTextCaret } from './dom-caret-bar.js';
-import type { RenderContext } from '@kgx/host';
+import { renderDomProgressiveBlur, renderDomVariableBlur } from './backdrop-blur.js';
 import type {
   HostBoxProps,
   HostCanvasProps,
+  HostCaretProps,
   HostCheckboxProps,
   HostCodeProps,
   HostDisclosureProps,
@@ -20,19 +21,20 @@ import type {
   HostGlassRimProps,
   HostHeadingProps,
   HostImageProps,
-  HostPopoverProps,
-  HostProgressiveBlurProps,
   HostLinkProps,
+  HostPopoverProps,
   HostPressableProps,
+  HostProgressiveBlurProps,
   HostRangeInputProps,
   HostScrollViewProps,
   HostSelectProps,
-  HostCaretProps,
   HostTextAreaProps,
   HostTextInputProps,
   HostTextProps,
+  HostVariableBlurProps,
   HostVectorProps,
   HostVideoProps,
+  RenderContext,
   UiHostAdapter,
 } from '@kgx/host';
 import {
@@ -51,6 +53,7 @@ import {
   DomTextArea,
   DomTextInput,
 } from './dom-inputs.js';
+import { EMPTY_STYLE } from './dom-css.js';
 import { DomGlassRim } from './dom-glass-rim.js';
 import { DomCanvas, DomVector, DomVideo } from './dom-media.js';
 import { DomLayoutBox, DomMotionBox } from './dom-motion.js';
@@ -85,7 +88,8 @@ export class DomHostAdapter implements UiHostAdapter {
     }
     const observed = renderObservedDomBox(props, (next) => this.renderBox(next, context));
     if (observed) return observed;
-    const { style, shaderId, shaderBackdrop } = compileStyleToReactCss(props.style ?? {}, context);
+    const compiled = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
+    const { style, shaderId, shaderBackdrop } = compiled;
     const mergedStyle = mergeSurfaceStyle(style, props.surfaceTokens);
     if (props.motion) {
       return (
@@ -134,7 +138,7 @@ export class DomHostAdapter implements UiHostAdapter {
   }
 
   renderText(props: HostTextProps, context: RenderContext): React.ReactElement {
-    const { style } = compileStyleToReactCss(props.style ?? {}, context);
+    const { style } = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
     const mergedStyle = mergeSurfaceStyle(style, props.surfaceTokens);
     const dataProps = collectDataAttrs(props.dataAttrs);
     const tag = TEXT_SEMANTIC_TAG[props.semantic ?? (props.asParagraph ? 'p' : 'span')];
@@ -163,7 +167,7 @@ export class DomHostAdapter implements UiHostAdapter {
   }
 
   renderHeading(props: HostHeadingProps, context: RenderContext): React.ReactElement {
-    const { style } = compileStyleToReactCss(props.style ?? {}, context);
+    const { style } = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
     const dataProps = collectDataAttrs(props.dataAttrs);
     const tag = `h${props.level ?? 3}`;
     return React.createElement(
@@ -183,7 +187,8 @@ export class DomHostAdapter implements UiHostAdapter {
   }
 
   renderPressable(props: HostPressableProps, context: RenderContext): React.ReactElement {
-    const { style, shaderId, shaderBackdrop } = compileStyleToReactCss(props.style ?? {}, context);
+    const compiled = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
+    const { style, shaderId, shaderBackdrop } = compiled;
     const mergedStyle = mergeSurfaceStyle(style, props.surfaceTokens);
     const dataProps = collectDataAttrs(props.dataAttrs);
     const renderButton = (buttonRef: React.Ref<HTMLButtonElement> | undefined) => (
@@ -295,44 +300,12 @@ export class DomHostAdapter implements UiHostAdapter {
     return <DomImage props={props} context={context} />;
   }
 
-  renderProgressiveBlur(
-    { maxRadius, start, edge = 'bottom', style }: HostProgressiveBlurProps,
-    context: RenderContext,
-  ) {
-    const { style: css } = compileStyleToReactCss(style, context);
-    const layers =
-      edge === 'top'
-        ? [
-            { amount: 1, mask: 'linear-gradient(#000 20%, transparent 75%)' },
-            { amount: 0.5, mask: 'linear-gradient(#000 45%, transparent 90%)' },
-            { amount: 1 / 6, mask: 'linear-gradient(#000 70%, transparent)' },
-          ]
-        : [0.25, 0.53, 1].map((amount, index) => {
-            const begin = start + (1 - start) * index * 0.27;
-            const end = start + ((1 - start) * (index + 1)) / 3;
-            return {
-              amount,
-              mask: `linear-gradient(transparent ${begin * 100}%, black ${end * 100}%)`,
-            };
-          });
-    return (
-      <span aria-hidden="true" style={{ ...css, pointerEvents: 'none', overflow: 'hidden' }}>
-        {layers.map((layer) => (
-          <span
-            key={layer.amount}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              borderRadius: 'inherit',
-              backdropFilter: `blur(${Number((maxRadius * layer.amount).toFixed(2))}px)`,
-              WebkitBackdropFilter: `blur(${Number((maxRadius * layer.amount).toFixed(2))}px)`,
-              maskImage: layer.mask,
-              WebkitMaskImage: layer.mask,
-            }}
-          />
-        ))}
-      </span>
-    );
+  renderProgressiveBlur(props: HostProgressiveBlurProps, context: RenderContext) {
+    return renderDomProgressiveBlur(props, context);
+  }
+
+  renderVariableBlur(props: HostVariableBlurProps, context: RenderContext) {
+    return renderDomVariableBlur(props, context);
   }
 
   renderVector(props: HostVectorProps, context: RenderContext): React.ReactElement {
@@ -348,7 +321,7 @@ export class DomHostAdapter implements UiHostAdapter {
   }
 
   renderLink(props: HostLinkProps, context: RenderContext): React.ReactElement {
-    const { style } = compileStyleToReactCss(props.style ?? {}, context);
+    const { style } = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
     return (
       <a
         id={props.id}
@@ -374,7 +347,7 @@ export class DomHostAdapter implements UiHostAdapter {
   }
 
   renderDivider(props: HostDividerProps, context: RenderContext): React.ReactElement {
-    const { style } = compileStyleToReactCss(props.style ?? {}, context);
+    const { style } = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
     return (
       <hr
         id={props.id}
@@ -399,7 +372,7 @@ export class DomHostAdapter implements UiHostAdapter {
   }
 
   renderForm(props: HostFormProps, context: RenderContext): React.ReactElement {
-    const { style } = compileStyleToReactCss(props.style ?? {}, context);
+    const { style } = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
     return (
       <form
         id={props.id}
@@ -418,7 +391,7 @@ export class DomHostAdapter implements UiHostAdapter {
   }
 
   renderCode(props: HostCodeProps, context: RenderContext): React.ReactElement {
-    const { style } = compileStyleToReactCss(props.style ?? {}, context);
+    const { style } = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
     if (props.block) {
       return (
         <pre
@@ -448,7 +421,7 @@ export class DomHostAdapter implements UiHostAdapter {
   }
 
   renderDisclosure(props: HostDisclosureProps, context: RenderContext): React.ReactElement {
-    const { style } = compileStyleToReactCss(props.style ?? {}, context);
+    const { style } = compileStyleToReactCss(props.style ?? EMPTY_STYLE, context);
     return (
       <details
         id={props.id}
@@ -480,12 +453,8 @@ export class DomHostAdapter implements UiHostAdapter {
 
   subscribeEscape(onEscape: () => void): () => void {
     if (typeof window === 'undefined') return () => undefined;
-    const entry = () => {
-      onEscape();
-    };
-    if (this.escapeStack.length === 0) {
-      window.addEventListener('keydown', this.handleEscapeKeyDown);
-    }
+    const entry = () => onEscape();
+    if (this.escapeStack.length === 0) window.addEventListener('keydown', this.handleEscapeKeyDown);
     this.escapeStack.push(entry);
     return () => {
       const index = this.escapeStack.lastIndexOf(entry);

@@ -1,19 +1,18 @@
 /* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   useKazumiGX,
-  type EventPayload,
   type MotionBindDesc,
   type MotionBindProperty,
   type StyleDesc,
 } from '@kgx/react';
-import type { HostBoxProps, HostMotionLayerHandle, ImperativeLayerValues } from '@kgx/host';
-import type { HostSurfacePointerEvent } from '@kgx/host';
+import type { HostMotionLayerHandle, ImperativeLayerValues } from '@kgx/host';
 import { assignRef } from '@kgx/host';
 
 type ChannelKey = keyof ImperativeLayerValues;
+type MutableLayerValues = { -readonly [K in ChannelKey]?: number };
 
 const CHANNEL_BIND_PROP: Readonly<Record<ChannelKey, MotionBindProperty>> = {
   left: 'left',
@@ -94,7 +93,8 @@ export function KgxImperativeMotionBox({
   const rendererRef = useRef(renderer);
   rendererRef.current = renderer;
 
-  const stateRef = useRef<ImperativeLayerValues>({ ...initial });
+  const stateRef = useRef<MutableLayerValues>({ ...initial });
+  const writtenKeysRef = useRef<Set<ChannelKey>>(new Set());
   const sentRef = useRef<Partial<Record<ChannelKey, number>>>({});
   const allocatedRef = useRef<Set<ChannelKey>>(new Set());
   const [boundMask, setBoundMask] = useState(0);
@@ -102,32 +102,63 @@ export function KgxImperativeMotionBox({
   const boundMaskRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
-  useEffect(() => {
+  // Keep unwritten channels synced with prop updates before the first imperative `.set()`.
+  if (initial) {
+    for (let i = 0; i < CHANNEL_KEYS.length; i++) {
+      const key = CHANNEL_KEYS[i]!;
+      if (!writtenKeysRef.current.has(key) && initial[key] !== undefined) {
+        stateRef.current[key] = initial[key];
+      }
+    }
+  }
+
+  useLayoutEffect(() => {
+    const r = rendererRef.current;
+    const mask = boundMaskRef.current;
+    // Re-seed previously bound channels synchronously when re-attaching after <React.Activity>
+    // hide/show or StrictMode effect replay so Rust MOTION_VALUES stays synced with motionBind.
+    if (mask !== 0 && typeof r?.setMotionValue === 'function') {
+      for (let i = 0; i < CHANNEL_KEYS.length; i++) {
+        if ((mask & (1 << i)) === 0) continue;
+        const key = CHANNEL_KEYS[i]!;
+        const val = stateRef.current[key];
+        if (val === undefined || !Number.isFinite(val)) continue;
+        const prev = sentRef.current[key];
+        if (prev !== undefined && Math.abs(prev - val) < 1e-4) continue;
+        sentRef.current[key] = val;
+        allocatedRef.current.add(key);
+        r.setMotionValue(`${baseId}:${key}`, val);
+      }
+    }
     const allocated = allocatedRef.current;
     return () => {
       if (rafRef.current !== null && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
-      const r = rendererRef.current;
-      if (!r?.configureMotionValue || allocated.size === 0) return;
-      for (const ch of allocated) {
-        r.configureMotionValue(`${baseId}:${ch}`, '{"kind":"remove"}');
+      sentRef.current = {};
+      const current = rendererRef.current;
+      if (current?.configureMotionValue && allocated.size > 0) {
+        for (const ch of allocated) {
+          current.configureMotionValue(`${baseId}:${ch}`, '{"kind":"remove"}');
+        }
       }
       allocated.clear();
     };
-  }, [baseId]);
+  }, [baseId, renderer]);
 
   const handle = useMemo<HostMotionLayerHandle>(
     () => ({
       set(next) {
-        const merged: ImperativeLayerValues = { ...stateRef.current, ...next };
-        stateRef.current = merged;
+        const merged = Object.assign(stateRef.current, next);
+        for (let i = 0; i < CHANNEL_KEYS.length; i++) {
+          const key = CHANNEL_KEYS[i]!;
+          if (next[key] !== undefined) writtenKeysRef.current.add(key);
+        }
         const r = rendererRef.current;
-        const setNativeMotion =
-          typeof r?.setMotionValue === 'function' ? r.setMotionValue.bind(r) : null;
+        const hasNativeMotion = typeof r?.setMotionValue === 'function';
 
-        if (!setNativeMotion) {
+        if (!hasNativeMotion) {
           let changed = false;
           for (let i = 0; i < CHANNEL_KEYS.length; i++) {
             const key = CHANNEL_KEYS[i]!;
@@ -166,7 +197,7 @@ export function KgxImperativeMotionBox({
           if (prevVal !== undefined && Math.abs(prevVal - nextVal) < 1e-4) continue;
           sentRef.current[key] = nextVal;
           allocatedRef.current.add(key);
-          setNativeMotion(`${baseId}:${key}`, nextVal);
+          r.setMotionValue!(`${baseId}:${key}`, nextVal);
         }
 
         if (nextMask !== boundMaskRef.current) {
@@ -179,7 +210,7 @@ export function KgxImperativeMotionBox({
               const initVal = merged[key]!;
               sentRef.current[key] = initVal;
               allocatedRef.current.add(key);
-              setNativeMotion(`${baseId}:${key}`, initVal);
+              r.setMotionValue!(`${baseId}:${key}`, initVal);
             }
           }
           boundMaskRef.current = nextMask;
@@ -195,8 +226,20 @@ export function KgxImperativeMotionBox({
     return () => assignRef(motionLayerRef, null);
   }, [handle, motionLayerRef]);
 
-  const cur = stateRef.current;
-  const staticStyle = applyStaticLayer(baseStyle, cur);
+  // For channels bound to native MotionValues, keep base StyleDesc aligned with the current
+  // render's `initial` props so stale mid-animation imperative values are never baked into
+  // committed layout styles (e.g. Dock Tile switching drawn 1.5 -> 1 before layout effect runs).
+  let staticValues: ImperativeLayerValues = stateRef.current;
+  if (boundMask !== 0) {
+    const fallback: MutableLayerValues = {};
+    for (let i = 0; i < CHANNEL_KEYS.length; i++) {
+      const key = CHANNEL_KEYS[i]!;
+      const value = (boundMask & (1 << i)) !== 0 ? initial?.[key] : stateRef.current[key];
+      if (value !== undefined) fallback[key] = value;
+    }
+    staticValues = fallback;
+  }
+  const staticStyle = applyStaticLayer(baseStyle, staticValues);
 
   let finalStyle: StyleDesc = staticStyle;
   if (boundMask !== 0) {
@@ -220,88 +263,5 @@ export function KgxImperativeMotionBox({
   }
 
   const mergedProps: Record<string, unknown> = { ...divProps, style: finalStyle };
-  return renderElement ? renderElement(mergedProps) : <div {...mergedProps} />;
-}
-
-/** The bit of `buttons` for each button of the engine: left, middle, right. */
-const HELD = [1, 4, 2] as const;
-
-/**
- * Native KazumiGX surface-pointer box. Registers `onMouseMove` whenever `onPointerMoveEvent`
- * is provided so the Rust engine attaches `capture_pointer()` on `mouseDown` frame 0 (allowing
- * drags to continue reliably even after leaving the element's bounds). Moves without a press come
- * with no button, as in the DOM, for surfaces that follow the pointer.
- */
-export function KgxPointerBox({
-  boxProps,
-  divProps,
-  renderElement,
-}: {
-  readonly boxProps: HostBoxProps;
-  readonly divProps: Record<string, unknown>;
-  readonly renderElement?: (props: Record<string, unknown>) => React.ReactElement;
-}) {
-  const { renderer } = useKazumiGX();
-  const capturedRef = useRef(false);
-  const explicitCaptureRef = useRef(false);
-  const propsRef = useRef(boxProps);
-  propsRef.current = boxProps;
-
-  const toSurfaceEvent = (event: EventPayload): HostSurfacePointerEvent => {
-    const bounds = renderer?.getElementBounds?.(event.elementId);
-    return {
-      pointerId: 1,
-      pointerType: 'mouse',
-      button: event.button ?? 0,
-      buttons: capturedRef.current ? (HELD[event.pressedButton ?? 0] ?? 0) : 0,
-      altKey: event.modifiers?.alt ?? false,
-      shiftKey: event.modifiers?.shift ?? false,
-      ctrlKey: event.modifiers?.ctrl ?? false,
-      metaKey: event.modifiers?.cmd ?? false,
-      clientX: event.x ?? 0,
-      clientY: event.y ?? 0,
-      rect: {
-        left: bounds?.x ?? 0,
-        top: bounds?.y ?? 0,
-        width: bounds?.width ?? 0,
-        height: bounds?.height ?? 0,
-      },
-      setPointerCapture: () => {
-        capturedRef.current = true;
-        explicitCaptureRef.current = true;
-      },
-      hasPointerCapture: () => explicitCaptureRef.current,
-      releasePointerCapture: () => {
-        explicitCaptureRef.current = false;
-      },
-    };
-  };
-
-  const hasMove = Boolean(boxProps.onPointerMoveEvent);
-  const mergedProps: Record<string, unknown> = {
-    ...divProps,
-    onMouseDown: (event: EventPayload) => {
-      if (event.button !== undefined && event.button !== 0) return;
-      capturedRef.current = true;
-      propsRef.current.onPointerDown?.();
-      propsRef.current.onPointerDownEvent?.(toSurfaceEvent(event));
-    },
-    onMouseMove: hasMove
-      ? (event: EventPayload) => {
-          propsRef.current.onPointerMoveEvent?.(toSurfaceEvent(event));
-        }
-      : undefined,
-    onMouseUp: (event: EventPayload) => {
-      if (!capturedRef.current) return;
-      capturedRef.current = false;
-      explicitCaptureRef.current = false;
-      propsRef.current.onPointerUpEvent?.(toSurfaceEvent(event));
-    },
-    onMouseLeave: boxProps.onPointerLeave
-      ? () => {
-          propsRef.current.onPointerLeave?.();
-        }
-      : undefined,
-  };
   return renderElement ? renderElement(mergedProps) : <div {...mergedProps} />;
 }

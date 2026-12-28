@@ -29,7 +29,7 @@ import {
 } from './support/index.js';
 import { createLensMaterial } from '@kgx/theme-mizu/controls';
 import { KgxGlassRim } from '../src/glass-rim.js';
-import { renderProgressiveBlur } from '../src/progressive-blur.js';
+import { renderProgressiveBlur, renderVariableBlur } from '../src/progressive-blur.js';
 import { styleFor } from '../src/style.js';
 import type { RenderContext } from '@kgx/host';
 
@@ -159,6 +159,33 @@ describe('shared analytical Glass Rim lighting engine', () => {
     expect(children).toHaveLength(3);
     for (const tier of children) {
       expect(tier.props).toMatchObject({ style: { shader: { samplesBackdrop: true, time: 0 } } });
+    }
+  });
+
+  it('packs 6 feathered variable blur tiers sampling the scene backdrop via haus.variable-blur.v1', () => {
+    const halo = renderVariableBlur(
+      {
+        maxRadius: 28,
+        spread: 108,
+        cornerRadius: 28,
+        bleed: { left: 108, top: 28, right: 0, bottom: 92 },
+        scrimOpacity: 0.12,
+        style: {},
+      },
+      testRenderContext(),
+    );
+    const { children } = halo.props as { children: React.ReactElement[] };
+    expect(children).toHaveLength(6);
+    for (const tier of children) {
+      expect(tier.props).toMatchObject({
+        style: {
+          shader: {
+            label: 'haus.variable-blur.v1',
+            samplesBackdrop: true,
+            time: 0,
+          },
+        },
+      });
     }
   });
 

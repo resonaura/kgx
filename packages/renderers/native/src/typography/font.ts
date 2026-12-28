@@ -32,12 +32,21 @@ const GENERIC_CSS = new Set([
 const GENERIC_SANS = new Set([...GENERIC_CSS, 'sf pro display', 'sf pro text', 'segoe ui']);
 const GENERIC_MONO = new Set(['sf mono', 'ui-monospace', 'menlo', 'consolas', 'monospace']);
 
-function parseStack(stack: string | undefined): string[] {
+const MAX_FONT_CACHE = 256;
+const fontStackCache = new Map<string, string | undefined>();
+const parsedStackCache = new Map<string, readonly string[]>();
+
+function parseStack(stack: string | undefined): readonly string[] {
   if (!stack) return [];
-  return stack
+  const cached = parsedStackCache.get(stack);
+  if (cached !== undefined) return cached;
+  const parsed = stack
     .split(',')
     .map((part) => part.trim().replace(/^["']|["']$/g, ''))
     .filter((part) => part.length > 0);
+  if (parsedStackCache.size >= MAX_FONT_CACHE) parsedStackCache.clear();
+  parsedStackCache.set(stack, parsed);
+  return parsed;
 }
 
 function concreteOf(names: readonly string[], skip: ReadonlySet<string>): string[] {
@@ -65,6 +74,21 @@ function joinUnique(primary: readonly string[], fallbacks: readonly string[]): s
 }
 
 export function resolveKgxFontFamily(
+  token: TypographyStyle['fontFamily'],
+  explicitName: string | undefined,
+  renderedFamily: string | undefined,
+  themeFonts?: ThemePalette['fontFamilies'],
+): string | undefined {
+  if (!token && !explicitName && !renderedFamily) return undefined;
+  const cacheKey = `${token ?? ''}\0${explicitName ?? ''}\0${renderedFamily ?? ''}\0${themeFonts?.sans ?? ''}\0${themeFonts?.emoji ?? ''}`;
+  if (fontStackCache.has(cacheKey)) return fontStackCache.get(cacheKey);
+  const resolved = computeKgxFontFamily(token, explicitName, renderedFamily, themeFonts);
+  if (fontStackCache.size >= MAX_FONT_CACHE) fontStackCache.clear();
+  fontStackCache.set(cacheKey, resolved);
+  return resolved;
+}
+
+function computeKgxFontFamily(
   token: TypographyStyle['fontFamily'],
   explicitName: string | undefined,
   renderedFamily: string | undefined,

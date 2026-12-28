@@ -4,6 +4,7 @@ import {
   areaOf,
   contains,
   detach,
+  fitSlot,
   inset,
   moveRect,
   onPixels,
@@ -103,7 +104,13 @@ export function arrangeWindows(
   arrangement: Arrangement,
 ): DesktopState {
   const window = state.windows[id];
-  if (!window) return state;
+  if (
+    !window ||
+    !window.resizable ||
+    window.parent !== undefined ||
+    spaceById(state, window.space)?.kind === 'full'
+  )
+    return state;
   const others = windowsOn(state, screenOf(state, window).id, window.space)
     .filter((other) => other.id !== id && other.resizable && other.parent === undefined)
     .map((other) => other.id)
@@ -197,7 +204,10 @@ export function dragWindow(
   if (zone === null) return { state: next, preview: null, drop: null };
   return {
     state: next,
-    preview: zoneRect(zone, area, state.settings.gap),
+    preview: onPixels(
+      fitSlot(zoneRect(zone, area, state.settings.gap), window.limits, area),
+      screen.scale,
+    ),
     drop: { type: 'zone', zone },
   };
 }

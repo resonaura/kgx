@@ -1,7 +1,7 @@
 /* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useContext, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   useKazumiGX,
   type EventPayload,
@@ -21,6 +21,7 @@ import { styleFor } from './style.js';
 import { pressableHandle } from './pressable/handle.js';
 import { useHoverFill } from './pressable/hover.js';
 import { kgxKeyHandler } from './pressable/keys.js';
+import { tellControlPress } from './pressable/surface.js';
 
 export { kgxKeyHandler };
 
@@ -143,34 +144,44 @@ export function KgxAnimatedPressable({
   const hasScaleTransition =
     !disabled && (hoverScaleTarget !== undefined || activeScaleTarget !== undefined);
 
-  useEffect(() => {
+  const seedRest = () => {
+    const r = rendererRef.current;
+    const allocated = allocatedRef.current;
+    if (hasHoverLayer) {
+      allocated.add(hoverId);
+      r?.setMotionValue?.(hoverId, 0);
+    }
+    if (hasOpacityTransition) {
+      allocated.add(opacityId);
+      r?.setMotionValue?.(opacityId, baseOpacity);
+    }
+    if (hasScaleTransition) {
+      allocated.add(scaleId);
+      r?.setMotionValue?.(scaleId, baseScale);
+    }
+  };
+  const seedRestRef = useRef(seedRest);
+  seedRestRef.current = seedRest;
+
+  useLayoutEffect(() => {
+    if (engagedRef.current) {
+      hoveredRef.current = false;
+      seedRestRef.current();
+    }
     const allocated = allocatedRef.current;
     return () => {
-      const r = rendererRef.current;
-      if (!r?.configureMotionValue || allocated.size === 0) return;
-      for (const mvId of allocated) {
-        r.configureMotionValue(mvId, '{"kind":"remove"}');
+      const current = rendererRef.current;
+      if (current?.configureMotionValue && allocated.size > 0) {
+        for (const mvId of allocated) current.configureMotionValue(mvId, '{"kind":"remove"}');
       }
       allocated.clear();
     };
-  }, []);
+  }, [hoverId, opacityId, scaleId, renderer]);
 
   const ensureEngaged = () => {
     if (engagedRef.current) return;
     engagedRef.current = true;
-    const r = rendererRef.current;
-    if (hasHoverLayer) {
-      allocatedRef.current.add(hoverId);
-      r?.setMotionValue?.(hoverId, 0);
-    }
-    if (hasOpacityTransition) {
-      allocatedRef.current.add(opacityId);
-      r?.setMotionValue?.(opacityId, baseOpacity);
-    }
-    if (hasScaleTransition) {
-      allocatedRef.current.add(scaleId);
-      r?.setMotionValue?.(scaleId, baseScale);
-    }
+    seedRest();
     setEngaged(true);
   };
 
@@ -283,7 +294,8 @@ export function KgxAnimatedPressable({
         if (engagedRef.current) animateHoverState(false);
         onPointerLeave?.();
       }}
-      onMouseDown={() => {
+      onMouseDown={(event: EventPayload) => {
+        tellControlPress(event);
         animatePressState(true);
         onPointerDown?.();
       }}
@@ -444,7 +456,10 @@ function renderKgxPressable(
       onBlur={onBlur}
       onMouseEnter={onPointerEnter}
       onMouseLeave={onPointerLeave}
-      onMouseDown={onPointerDown}
+      onMouseDown={(event: EventPayload) => {
+        tellControlPress(event);
+        onPointerDown?.();
+      }}
       onMouseUp={onPointerUp}
       style={{
         ...baseStyle,

@@ -15,6 +15,10 @@ export { computePopoverPosition, type PopoverRect } from '@kgx/host';
 
 const MIN_POPOVER_Z_INDEX = 1100;
 
+type PopoverRegistrar = (ref: React.RefObject<HTMLDivElement | null>) => () => void;
+
+const PopoverTreeContext = React.createContext<PopoverRegistrar | null>(null);
+
 function placementTransformOrigin(
   resolvedPlacement: 'top' | 'bottom' | 'left' | 'right',
   align: 'start' | 'center' | 'end',
@@ -36,6 +40,20 @@ export function DomPopover({
 }): React.ReactElement {
   const anchorRef = React.useRef<HTMLDivElement>(null);
   const surfaceRef = React.useRef<HTMLDivElement>(null);
+  const parentRegister = React.useContext(PopoverTreeContext);
+  const descendantsRef = React.useRef(new Set<React.RefObject<HTMLDivElement | null>>());
+  const registerDescendant = React.useCallback<PopoverRegistrar>(
+    (ref) => {
+      descendantsRef.current.add(ref);
+      const unregisterParent = parentRegister?.(ref);
+      return () => {
+        descendantsRef.current.delete(ref);
+        unregisterParent?.();
+      };
+    },
+    [parentRegister],
+  );
+  React.useEffect(() => parentRegister?.(surfaceRef), [parentRegister]);
   const [coords, setCoords] = React.useState<{
     readonly top: number;
     readonly left: number;
@@ -139,6 +157,9 @@ export function DomPopover({
       const target = event.target;
       if (!(target instanceof Node)) return;
       if (surfaceRef.current?.contains(target) || anchorRef.current?.contains(target)) return;
+      for (const descendant of descendantsRef.current) {
+        if (descendant.current?.contains(target)) return;
+      }
       onOpenChange(false);
     };
     document.addEventListener('pointerdown', onPointerDown, true);
@@ -173,27 +194,29 @@ export function DomPopover({
     cleanSurfaceCss.transformOrigin ?? placementTransformOrigin(resolvedPlacement, align);
 
   const surfaceElement = open ? (
-    <div
-      ref={surfaceRef}
-      id={props.id}
-      role="dialog"
-      className={props.className}
-      data-kgx-kind="popover"
-      data-placement={resolvedPlacement}
-      data-closing={closing ? 'true' : undefined}
-      data-kgx-shader={surfaceShaderId}
-      style={{
-        ...cleanSurfaceCss,
-        transformOrigin,
-        position: 'fixed',
-        top: coords?.top ?? 0,
-        left: coords?.left ?? 0,
-        zIndex: Math.max(parsedZIndex, MIN_POPOVER_Z_INDEX),
-        ...(coords === null && typeof window !== 'undefined' ? { visibility: 'hidden' } : {}),
-      }}
-    >
-      {props.children}
-    </div>
+    <PopoverTreeContext.Provider value={registerDescendant}>
+      <div
+        ref={surfaceRef}
+        id={props.id}
+        role="dialog"
+        className={props.className}
+        data-kgx-kind="popover"
+        data-placement={resolvedPlacement}
+        data-closing={closing ? 'true' : undefined}
+        data-kgx-shader={surfaceShaderId}
+        style={{
+          ...cleanSurfaceCss,
+          transformOrigin,
+          position: 'fixed',
+          top: coords?.top ?? 0,
+          left: coords?.left ?? 0,
+          zIndex: Math.max(parsedZIndex, MIN_POPOVER_Z_INDEX),
+          ...(coords === null && typeof window !== 'undefined' ? { visibility: 'hidden' } : {}),
+        }}
+      >
+        {props.children}
+      </div>
+    </PopoverTreeContext.Provider>
   ) : null;
 
   return (

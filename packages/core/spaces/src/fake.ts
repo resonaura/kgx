@@ -1,6 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { ClientWindowState, Compositor, CompositorState, ShortcutEvent } from './port.js';
+import type {
+  ClientWindowState,
+  Compositor,
+  CompositorState,
+  DesktopGesture,
+  ShortcutEvent,
+} from './port.js';
 
 /** A window of the stand-in. */
 export type FakeWindow = Partial<Omit<ClientWindowState, 'id'>>;
@@ -12,6 +18,7 @@ export interface FakeCompositor extends Compositor {
   readonly change: (id: number, window: Partial<Omit<ClientWindowState, 'id'>>) => void;
   /** The person presses a key that the shell has kept. Says whether it was one. */
   readonly press: (shortcut: string) => boolean;
+  readonly gesture: (event: DesktopGesture) => void;
   readonly release: () => void;
 }
 
@@ -24,6 +31,7 @@ export function createFakeCompositor(screen: { width: number; height: number }):
   let next = 1;
   const places = new Map<number, Pick<ClientWindowState, 'x' | 'y' | 'width' | 'height'>>();
   const listeners = new Set<() => void>();
+  const gestures = new Set<(event: DesktopGesture) => void>();
   const keys = new Map<(event: ShortcutEvent) => void, readonly string[]>();
 
   const set = (windows: readonly ClientWindowState[]): void => {
@@ -76,12 +84,20 @@ export function createFakeCompositor(screen: { width: number; height: number }):
       return id;
     },
     change,
-    place: (id, x, y) => change(id, { x: Math.round(x), y: Math.round(y) }),
-    resize: (id, width, height) =>
-      change(id, {
-        width: Math.max(1, Math.round(width)),
-        height: Math.max(1, Math.round(height)),
-      }),
+    place: (id, x, y) => {
+      const rx = Math.round(x);
+      const ry = Math.round(y);
+      const current = find(id);
+      if (!current || (current.x === rx && current.y === ry)) return;
+      change(id, { x: rx, y: ry });
+    },
+    resize: (id, width, height) => {
+      const rw = Math.max(1, Math.round(width));
+      const rh = Math.max(1, Math.round(height));
+      const current = find(id);
+      if (!current || (current.width === rw && current.height === rh)) return;
+      change(id, { width: rw, height: rh });
+    },
     focus,
     blur: (id) => change(id, { focused: false }),
     maximize: (id, on) => {
@@ -98,6 +114,13 @@ export function createFakeCompositor(screen: { width: number; height: number }):
       places.delete(id);
       set(state.windows.filter((window) => window.id !== id));
     },
+    gestures: (listener) => {
+      gestures.add(listener);
+      return () => gestures.delete(listener);
+    },
+    gesture: (event) => {
+      for (const listener of gestures) listener(event);
+    },
     shortcuts: (wanted, listener) => {
       keys.set(listener, wanted);
       return () => keys.delete(listener);
@@ -108,7 +131,8 @@ export function createFakeCompositor(screen: { width: number; height: number }):
       return mine.length > 0;
     },
     release: () => {
-      for (const listener of keys.keys()) listener({ type: 'released' });
+      const snapshot = [...keys.keys()];
+      for (const listener of snapshot) listener({ type: 'released' });
     },
     stop: () => set([]),
   };

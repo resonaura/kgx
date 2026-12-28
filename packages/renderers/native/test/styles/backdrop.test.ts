@@ -19,7 +19,7 @@ import {
 import type { RenderContext } from '@kgx/host';
 import { compileStyleToReactCss } from '@kgx/renderer-dom';
 import { createKgxUiTheme } from '@kgx/ui';
-import { createLensMaterial } from '@kgx/theme-mizu';
+import { createLensMaterial, createGlassSurfaceMaterial } from '@kgx/theme-mizu';
 import { styleFor } from '../../src/style.js';
 
 function createContext(): RenderContext {
@@ -119,4 +119,35 @@ describe('KGX and DOM backdrop packing', () => {
     expect(dom.style.maskSize).toBe('contain');
     expect(dom.style.maskRepeat).toBe('no-repeat');
   });
+});
+
+it('selects perimeter optics only on panels and flat vibrancy on menus', () => {
+  const ctx = createContext();
+  const material = createGlassSurfaceMaterial(ctx.theme);
+  expect(compileStyleToReactCss({ material }, ctx).shaderBackdrop?.params[13]).toBe(1);
+  expect(styleFor({ material }, ctx).liquidGlass).toMatchObject({
+    perimeter: true,
+    nativeRim: false,
+    edgeHighlight: 0,
+    specularDial: 0,
+  });
+  const sidebar = createGlassSurfaceMaterial(ctx.theme, { variant: 'sidebar' });
+  expect(
+    compileStyleToReactCss({ material: sidebar }, ctx).shaderBackdrop?.liquidGlass,
+  ).toMatchObject({
+    perimeter: true,
+    nativeRim: false,
+    edgeHighlight: 0,
+    specularDial: 0,
+  });
+  expect(
+    compileStyleToReactCss({ material: createLensMaterial(ctx.theme, {}) }, ctx).shaderBackdrop
+      ?.params[13],
+  ).toBe(0);
+  const popup = createGlassSurfaceMaterial(ctx.theme, { variant: 'menu' });
+  expect(styleFor({ material: popup }, ctx).liquidGlass).toBeUndefined();
+  expect(popup).toMatchObject({ kind: 'backdrop' });
+  expect(
+    createGlassSurfaceMaterial(ctx.theme, { variant: 'menu', reducedTransparency: true }),
+  ).toMatchObject({ kind: 'solid' });
 });

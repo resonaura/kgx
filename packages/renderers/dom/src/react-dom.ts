@@ -7,24 +7,29 @@
 
 import * as React from 'react';
 import {
+  maskToCss,
+  normalizeMaskIR,
+  normalizeMaterialIR,
   PILL_RADIUS_THRESHOLD,
+  resolveStyleForViewport,
   type CornerRadius,
   type LayoutStyle,
-  type ShadowSpec,
   type LengthValue,
-} from '@kgx/ir';
-import { maskToCss, normalizeMaskIR } from '@kgx/ir';
-import type { MaterialIR, RimLightingPass } from '@kgx/ir';
-import { buildBackdropFilterCss, renderSvgShaderDefs, tagForNodeKind } from './dom-helpers.js';
-import { applyBorderSidesCss, applyTypographyCss } from './dom-css.js';
-export { renderSvgShaderDefs };
-import {
-  normalizeMaterialIR,
-  resolveStyleForViewport,
+  type MaterialIR,
+  type RimLightingPass,
+  type ShadowSpec,
   type UiNode,
   type UiStyleSpec,
   type UiTheme,
 } from '@kgx/ir';
+import { buildBackdropFilterCss, renderSvgShaderDefs, tagForNodeKind } from './dom-helpers.js';
+import {
+  applyBorderSidesCss,
+  applyTypographyCss,
+  cachedReactCss,
+  type CompiledReactCss,
+} from './dom-css.js';
+export { renderSvgShaderDefs };
 import {
   resolveColorToCss,
   resolveColorToSrgb,
@@ -296,16 +301,14 @@ function applyMaterialCss(
 export function compileStyleToReactCss(
   rawStyle: UiStyleSpec,
   context: RenderContext,
-): {
-  readonly style: React.CSSProperties;
-  readonly shaderId?: string;
-  readonly shaderBackdrop?: ResolvedShaderBackdrop;
-} {
-  const resolved = resolveStyleForViewport(
-    rawStyle,
-    responsiveWidth(context),
-    context.theme.palette.breakpoints,
-  );
+): CompiledReactCss {
+  return cachedReactCss(context, rawStyle, () => compileStyleUncached(rawStyle, context));
+}
+
+function compileStyleUncached(rawStyle: UiStyleSpec, context: RenderContext): CompiledReactCss {
+  const resolved = rawStyle.responsive
+    ? resolveStyleForViewport(rawStyle, responsiveWidth(context), context.theme.palette.breakpoints)
+    : rawStyle;
   const css: React.CSSProperties & Record<string, string | number | undefined> = {};
   const shadowParts: string[] = [];
 
@@ -352,9 +355,7 @@ export function compileStyleToReactCss(
     }
   }
 
-  if (shadowParts.length > 0) {
-    css.boxShadow = shadowParts.join(', ');
-  }
+  if (shadowParts.length > 0) css.boxShadow = shadowParts.join(', ');
   if (resolved.shadowPulse && !context.viewport.reducedMotion) {
     css['--kgx-pulse-from'] = css.boxShadow ?? 'none';
     css['--kgx-pulse-to'] = formatShadowList(resolved.shadowPulse.shadows, context.theme);
@@ -362,29 +363,23 @@ export function compileStyleToReactCss(
   }
   if (resolved.transform) {
     const tParts: string[] = [];
-    if (resolved.transform.translateX || resolved.transform.translateY) {
-      tParts.push(
-        `translate3d(${resolved.transform.translateX ?? 0}px, ${resolved.transform.translateY ?? 0}px, 0)`,
-      );
+    const tr = resolved.transform;
+    if (tr.translateX || tr.translateY) {
+      tParts.push(`translate3d(${tr.translateX ?? 0}px, ${tr.translateY ?? 0}px, 0)`);
     }
-    if (resolved.transform.scale !== undefined) {
-      tParts.push(`scale(${resolved.transform.scale})`);
-    }
-    if (resolved.transform.scaleX !== undefined) {
-      tParts.push(`scaleX(${resolved.transform.scaleX})`);
-    }
-    if (resolved.transform.scaleY !== undefined) {
-      tParts.push(`scaleY(${resolved.transform.scaleY})`);
-    }
-    if (resolved.transform.rotateDeg) {
-      tParts.push(`rotate(${resolved.transform.rotateDeg}deg)`);
-    }
+    if (tr.scale !== undefined) tParts.push(`scale(${tr.scale})`);
+    if (tr.scaleX !== undefined) tParts.push(`scaleX(${tr.scaleX})`);
+    if (tr.scaleY !== undefined) tParts.push(`scaleY(${tr.scaleY})`);
+    if (tr.rotateDeg) tParts.push(`rotate(${tr.rotateDeg}deg)`);
     if (tParts.length > 0) css.transform = tParts.join(' ');
-    if (resolved.transform.originX !== undefined || resolved.transform.originY !== undefined) {
-      css.transformOrigin = `${(resolved.transform.originX ?? 0.5) * 100}% ${(resolved.transform.originY ?? 0.5) * 100}%`;
+    if (tr.originX !== undefined || tr.originY !== undefined) {
+      css.transformOrigin = `${(tr.originX ?? 0.5) * 100}% ${(tr.originY ?? 0.5) * 100}%`;
     }
   }
   if (resolved.opacity !== undefined) css.opacity = resolved.opacity;
+  if (resolved.blur !== undefined && resolved.blur > 0 && !context.viewport.reducedMotion) {
+    css.filter = `blur(${resolved.blur}px)`;
+  }
   if (resolved.cursor) css.cursor = resolved.cursor;
   if (resolved.pointerEvents) css.pointerEvents = resolved.pointerEvents;
   if (resolved.selectNone) css.userSelect = 'none';

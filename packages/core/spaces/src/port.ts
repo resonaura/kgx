@@ -2,6 +2,18 @@
 
 import type { Rect } from './types.js';
 
+/** D-Bus application menu address advertised by a Wayland or X11 client window. */
+export interface ClientAppMenu {
+  readonly kind: 'dbusmenu' | 'gtk';
+  readonly service: string;
+  readonly path: string;
+  readonly appPath?: string;
+  readonly windowPath?: string;
+}
+
+/** How the compositor resolves client-side vs server-side decoration requests. */
+export type DecorationPolicy = 'prefer-server' | 'force-server' | 'follow-client';
+
 /** The window of another program. Places and sizes count in the points of the shell. */
 export interface ClientWindowState {
   readonly id: number;
@@ -35,6 +47,10 @@ export interface ClientWindowState {
   readonly backdropLook?: 'glass' | 'vibrancy';
   /** The window it belongs to, for a dialog. */
   readonly parent?: number;
+  /** The X11 window id (XID) for XWayland windows, used by `com.canonical.AppMenu.Registrar`. */
+  readonly x11WindowId?: number;
+  /** D-Bus menu target advertised via `org_kde_kwin_appmenu` or X11 window properties. */
+  readonly appMenu?: ClientAppMenu;
 }
 
 export interface CompositorState {
@@ -47,6 +63,11 @@ export interface CompositorState {
   readonly windows: readonly ClientWindowState[];
 }
 
+export type DesktopGesture =
+  | { readonly type: 'begin' | 'end' | 'cancel' }
+  | { readonly type: 'swipe'; readonly x: number; readonly y: number }
+  | { readonly type: 'pinch'; readonly scale: number };
+
 export type ShortcutEvent =
   | { readonly type: 'pressed'; readonly shortcut: string }
   /** The person let go of the modifiers of the last shortcut. */
@@ -57,6 +78,7 @@ export type ShortcutEvent =
  * program may have closed it meanwhile.
  */
 export interface Compositor {
+  gestures?(listener: (gesture: DesktopGesture) => void): () => void;
   /** The same object until something changes. */
   readonly state: () => CompositorState;
   readonly subscribe: (listener: () => void) => () => void;
@@ -71,6 +93,8 @@ export interface Compositor {
   readonly maximize: (id: number, on: boolean) => void;
   readonly minimize: (id: number) => void;
   readonly close: (id: number) => void;
+  /** Sets how server-side vs client-side window frames are negotiated with clients. */
+  readonly setDecorationPolicy?: (policy: DecorationPolicy) => void;
   /** Keeps keys such as `alt-tab` for the shell, also while a program has the keyboard. */
   readonly shortcuts: (
     keys: readonly string[],

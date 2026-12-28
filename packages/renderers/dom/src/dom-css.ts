@@ -13,9 +13,39 @@ import {
   type BorderSide,
   type BorderSpec,
   type TypographyStyle,
+  type UiStyleSpec,
   type UiTheme,
 } from '@kgx/ir';
-import { resolveColorToCss } from '@kgx/host';
+import { resolveColorToCss, type RenderContext } from '@kgx/host';
+import type { ResolvedShaderBackdrop } from './shader/index.js';
+
+export const EMPTY_STYLE: UiStyleSpec = {};
+
+export interface CompiledReactCss {
+  readonly style: React.CSSProperties;
+  readonly shaderId?: string;
+  readonly shaderBackdrop?: ResolvedShaderBackdrop;
+}
+
+const reactCssCache = new WeakMap<RenderContext, WeakMap<UiStyleSpec, CompiledReactCss>>();
+
+/** Caches compiled React CSS by `(RenderContext, UiStyleSpec)` identity with zero leak risk. */
+export function cachedReactCss(
+  context: RenderContext,
+  style: UiStyleSpec,
+  compute: () => CompiledReactCss,
+): CompiledReactCss {
+  let byStyle = reactCssCache.get(context);
+  const hit = byStyle?.get(style);
+  if (hit !== undefined) return hit;
+  const result = compute();
+  if (!byStyle) {
+    byStyle = new WeakMap();
+    reactCssCache.set(context, byStyle);
+  }
+  byStyle.set(style, result);
+  return result;
+}
 
 /**
  * A size of the design in a page where 16 is the usual one. A person who sets larger letters in

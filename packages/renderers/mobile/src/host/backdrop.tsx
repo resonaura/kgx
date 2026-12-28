@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import type { HostProgressiveBlurProps, RenderContext } from '@kgx/host';
+import type { HostProgressiveBlurProps, HostVariableBlurProps, RenderContext } from '@kgx/host';
 import {
   colorToken,
   GradientMaterial,
@@ -200,5 +200,64 @@ export function NativeProgressiveBlur({
         },
       ]}
     />
+  );
+}
+
+/**
+ * React Native fallback for `VariableBlur` (React Native views do not expose arbitrary SDF
+ * variable-radius backdrop masks; renders a soft blurred backdrop inset to the core box when
+ * `Backdrop` is registered, or a subtle translucent scrim otherwise).
+ */
+export function NativeVariableBlur({
+  props,
+  context,
+}: {
+  readonly props: HostVariableBlurProps;
+  readonly context: RenderContext;
+}): ReactNode {
+  const { Backdrop } = useNativePorts();
+  const { page } = useSight();
+  const { reducedTransparency } = context.viewport;
+  const box = nativeStyle(props.style, context);
+  const left = props.bleed?.left ?? props.spread;
+  const top = props.bleed?.top ?? props.spread;
+  const right = props.bleed?.right ?? props.spread;
+  const bottom = props.bleed?.bottom ?? props.spread;
+  const dark = context.theme.mode === 'dark';
+  const scrim = props.scrimOpacity ?? 0.1;
+  const tint = dark ? `rgba(10,10,14,${scrim})` : `rgba(248,248,252,${scrim})`;
+  const inner = {
+    position: 'absolute' as const,
+    left,
+    top,
+    right,
+    bottom,
+    borderRadius: props.cornerRadius ?? 28,
+    overflow: 'hidden' as const,
+  };
+  if (Backdrop && page && !reducedTransparency) {
+    return (
+      <View aria-hidden style={[box, { pointerEvents: 'none' }]}>
+        <View style={inner}>
+          <Backdrop
+            radius={props.maxRadius}
+            glass={false}
+            cornerRadius={props.cornerRadius ?? 28}
+            dark={dark}
+            tint={tint}
+            style={FILL}
+          />
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      style={[box, { pointerEvents: 'none' }]}
+    >
+      <View style={[inner, { backgroundColor: tint }]} />
+    </View>
   );
 }

@@ -62,7 +62,7 @@ function decodeU16(hi: number, lo: number, minV: number, maxV: number): number {
   return minV + (q / 65535) * (maxV - minV);
 }
 
-function formatColorMatrix(m: readonly number[]): string | undefined {
+function formatColorMatrix(m: ArrayLike<number>): string | undefined {
   const identity = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   let differs = false;
   for (let i = 0; i < 9; i += 1) {
@@ -110,10 +110,33 @@ export class WebGlShaderBackdropCompiler {
   private canvas: HTMLCanvasElement | null = null;
   private gl: WebGL2RenderingContext | null = null;
   private vao: WebGLVertexArrayObject | null = null;
+  private probeFbo: WebGLFramebuffer | null = null;
+  private probeTex: WebGLTexture | null = null;
   private readonly programs = new Map<string, CompiledProgramEntry | null>();
   private readonly filterCache = new Map<string, CompiledSvgBackdropFilter | null>();
   private readonly metaPixels = new Uint8Array(16 * 1 * 4);
   private readonly coarsePixels = new Uint8Array(32 * 32 * 4);
+  private readonly flatParams = new Float32Array(16);
+  private readonly flatColors = new Float32Array(16);
+  private readonly jac = new Float64Array(9);
+
+  peekCached(
+    resolved: ResolvedShaderBackdrop,
+    rawWidth: number,
+    rawHeight: number,
+    dpr: number,
+  ): CompiledSvgBackdropFilter | null | undefined {
+    const width = Math.max(2, Math.round(rawWidth));
+    const height = Math.max(2, Math.round(rawHeight));
+    const dprBucket = Math.min(2, Math.max(1, Math.round(dpr)));
+    const key = `${resolved.signature}@${width}x${height}@${dprBucket}`;
+    const cached = this.filterCache.get(key);
+    if (cached !== undefined) {
+      this.filterCache.delete(key);
+      this.filterCache.set(key, cached);
+    }
+    return cached;
+  }
 
   compile(
     resolved: ResolvedShaderBackdrop,
@@ -156,13 +179,38 @@ export class WebGlShaderBackdropCompiler {
       for (const entry of this.programs.values()) {
         if (entry) this.gl.deleteProgram(entry.program);
       }
+      if (this.probeFbo) this.gl.deleteFramebuffer(this.probeFbo);
+      if (this.probeTex) this.gl.deleteTexture(this.probeTex);
       if (this.vao) this.gl.deleteVertexArray(this.vao);
     }
     this.programs.clear();
     this.filterCache.clear();
     this.gl = null;
     this.vao = null;
+    this.probeFbo = null;
+    this.probeTex = null;
     this.canvas = null;
+  }
+
+  private ensureProbeFbo(gl: WebGL2RenderingContext): WebGLFramebuffer | null {
+    if (this.probeFbo) return this.probeFbo;
+    const tex = gl.createTexture();
+    const fbo = gl.createFramebuffer();
+    if (!tex || !fbo) {
+      if (tex) gl.deleteTexture(tex);
+      if (fbo) gl.deleteFramebuffer(fbo);
+      return null;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.probeTex = tex;
+    this.probeFbo = fbo;
+    return fbo;
   }
 
   private putCache(key: string, value: CompiledSvgBackdropFilter | null): void {
@@ -177,6 +225,8 @@ export class WebGlShaderBackdropCompiler {
     if (this.gl && !this.gl.isContextLost()) return this.gl;
     if (typeof document === 'undefined') return null;
     this.programs.clear();
+    this.probeFbo = null;
+    this.probeTex = null;
     const canvas = this.canvas ?? document.createElement('canvas');
     canvas.width = 32;
     canvas.height = 32;
@@ -258,11 +308,17 @@ export class WebGlShaderBackdropCompiler {
     fbW: number,
     fbH: number,
     scaleFactor: number,
+    targetFbo: WebGLFramebuffer | null = null,
   ): void {
-    const canvas = this.canvas!;
-    if (canvas.width !== fbW || canvas.height !== fbH) {
-      canvas.width = fbW;
-      canvas.height = fbH;
+    if (targetFbo) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targetFbo);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const canvas = this.canvas!;
+      if (canvas.width !== fbW || canvas.height !== fbH) {
+        canvas.width = fbW;
+        canvas.height = fbH;
+      }
     }
     gl.viewport(0, 0, fbW, fbH);
     gl.uniform2f(locs.fbSize, fbW, fbH);
@@ -287,9 +343,8 @@ export class WebGlShaderBackdropCompiler {
     gl.disable(gl.DEPTH_TEST);
     gl.colorMask(true, true, true, true);
 
-    const flatParams = new Float32Array(16);
+    const { flatParams, flatColors, jac } = this;
     for (let i = 0; i < 16; i += 1) flatParams[i] = resolved.params[i] ?? 0;
-    const flatColors = new Float32Array(16);
     for (let i = 0; i < 4; i += 1) {
       const c = resolved.colors[i] ?? [0, 0, 0, 0];
       flatColors[i * 4] = c[0];
@@ -316,12 +371,13 @@ export class WebGlShaderBackdropCompiler {
     gl.uniform1f(locs.tScale, 1);
     gl.uniform4f(locs.centerOver, 0, 0, 0, 0);
 
-    this.drawPass(gl, locs, 6, 16, 1, dpr);
+    const probeFbo = this.ensureProbeFbo(gl);
+    this.drawPass(gl, locs, 6, 16, 1, dpr, probeFbo);
     gl.readPixels(0, 0, 16, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.metaPixels);
 
-    const jac: number[] = Array.from({ length: 9 }, (_, i) =>
-      decodeU16(this.metaPixels[i * 4]!, this.metaPixels[i * 4 + 1]!, -4, 4),
-    );
+    for (let i = 0; i < 9; i += 1) {
+      jac[i] = decodeU16(this.metaPixels[i * 4]!, this.metaPixels[i * 4 + 1]!, -4, 4);
+    }
     const centerOverR = this.metaPixels[9 * 4]! / 255;
     const centerOverG = this.metaPixels[9 * 4 + 1]! / 255;
     const centerOverB = this.metaPixels[9 * 4 + 2]! / 255;
@@ -336,16 +392,28 @@ export class WebGlShaderBackdropCompiler {
       ) / 255;
 
     const tScale = Math.max(1, tInt);
-    const normMatrix =
-      centerAlpha > 0.01 && tInt > 0.01
-        ? jac.map((v) => (tInt <= 1 ? v / tInt : v))
-        : [1, 0, 0, 0, 1, 0, 0, 0, 1];
-    const colorMatrix = formatColorMatrix(normMatrix);
+    if (centerAlpha > 0.01 && tInt > 0.01) {
+      if (tInt <= 1) {
+        for (let i = 0; i < 9; i += 1) jac[i] = jac[i]! / tInt;
+      }
+    } else {
+      jac[0] = 1;
+      jac[1] = 0;
+      jac[2] = 0;
+      jac[3] = 0;
+      jac[4] = 1;
+      jac[5] = 0;
+      jac[6] = 0;
+      jac[7] = 0;
+      jac[8] = 1;
+    }
+    const colorMatrix = formatColorMatrix(jac);
 
     gl.uniform1f(locs.tScale, tScale);
     gl.uniform4f(locs.centerOver, centerOverR, centerOverG, centerOverB, centerOverA);
-    this.drawPass(gl, locs, 0, 32, 32, dpr);
+    this.drawPass(gl, locs, 0, 32, 32, dpr, probeFbo);
     gl.readPixels(0, 0, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, this.coarsePixels);
+    if (probeFbo) gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
     let maxDispNorm = 0;
     let maxChromaNorm = 0;

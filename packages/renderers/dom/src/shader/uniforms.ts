@@ -27,6 +27,7 @@ export interface ResolvedLiquidGlassParams {
   readonly bevelWidth?: number;
   readonly ior: number;
   readonly magnification?: number;
+  readonly perimeter?: boolean;
   readonly refractionStrength: number;
   readonly dispersion: number;
   readonly saturation: number;
@@ -180,6 +181,7 @@ export function resolveShaderBackdrop(
     const rawRefr = readUniformF32(pass.uniforms, 'refractionStrength') ?? 16;
     const rawDisp = readUniformF32(pass.uniforms, 'dispersion') ?? 0.65;
     const rawMag = readUniformF32(pass.uniforms, 'magnification');
+    const perimeter = readUniformF32(pass.uniforms, 'perimeter') === 1;
     const rawBevel = readUniformF32(pass.uniforms, 'bevelWidth');
     const rawIor = readUniformF32(pass.uniforms, 'ior');
     const rawSat = readUniformF32(pass.uniforms, 'saturation');
@@ -237,7 +239,7 @@ export function resolveShaderBackdrop(
       tintOpacity,
       dark ? 1 : 0,
       magnification,
-      0,
+      perimeter ? 1 : 0,
       0,
       0,
     ];
@@ -251,6 +253,7 @@ export function resolveShaderBackdrop(
 
     const liquidGlass: ResolvedLiquidGlassParams = {
       enabled: !context.viewport.reducedTransparency,
+      ...(perimeter ? { perimeter } : {}),
       blurRadius,
       ...(cornerGeom.uniformRadius !== undefined ? { cornerRadius: cornerGeom.uniformRadius } : {}),
       ...(rawBevel !== undefined ? { bevelWidth } : {}),

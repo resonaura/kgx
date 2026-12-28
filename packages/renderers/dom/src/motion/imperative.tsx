@@ -111,7 +111,7 @@ export function DomImperativeMotionBox({
   const handle = React.useMemo<HostMotionLayerHandle>(
     () => ({
       set(next) {
-        stateRef.current = { ...stateRef.current, ...next };
+        Object.assign(stateRef.current, next);
         if (nodeRef.current) applyLayerToDom(nodeRef.current, stateRef.current, cacheRef.current);
       },
     }),

@@ -1,9 +1,4 @@
-/*
- * KazumiGX.
- * Copyright © 2026 Andrii Vynohradov. All rights reserved.
- * Licensed under the Apache License, Version 2.0; see LICENSE.
- * SPDX-License-Identifier: Apache-2.0.
- */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type * as React from 'react';
 import type { HapticInput } from '@kgx/haptics';
@@ -36,9 +31,10 @@ import type {
   HostImageProps,
   HostProgressiveBlurProps,
   HostSurfacePointerEvent,
+  HostSurfaceWheelEvent,
+  HostVariableBlurProps,
   HostVectorProps,
   HostVideoProps,
-  HostSurfaceWheelEvent,
 } from './host-media.js';
 
 export type {
@@ -59,6 +55,7 @@ export type {
   HostProgressiveBlurProps,
   HostSurfacePointerEvent,
   HostSurfaceWheelEvent,
+  HostVariableBlurProps,
   HostVectorCircle,
   HostVectorClipPath,
   HostVectorGradient,
@@ -119,6 +116,7 @@ export interface HostBoxProps extends HostMirrorSource, HostScrollLinks {
   readonly ariaLabelledBy?: string;
   readonly ariaDescribedBy?: string;
   readonly ariaModal?: boolean;
+  readonly layerFrame?: boolean; // Holds a dialog and moves with it: hears a press in the dialog.
   readonly ariaMultiSelectable?: boolean;
   readonly ariaHidden?: boolean;
   readonly ariaBusy?: boolean;
@@ -444,6 +442,7 @@ export interface UiHostAdapter extends UiHostExtensions, HostMirrors {
     props: HostProgressiveBlurProps,
     context: RenderContext,
   ): React.ReactElement;
+  renderVariableBlur?(props: HostVariableBlurProps, context: RenderContext): React.ReactElement;
   renderVector(props: HostVectorProps, context: RenderContext): React.ReactElement;
   renderVideo(props: HostVideoProps, context: RenderContext): React.ReactElement;
   renderCanvas(props: HostCanvasProps, context: RenderContext): React.ReactElement;
@@ -482,6 +481,7 @@ export type UiContentHost = Pick<
       | 'renderLink'
       | 'renderPopover'
       | 'renderProgressiveBlur'
+      | 'renderVariableBlur'
       | 'renderRangeInput'
       | 'renderScrollView'
       | 'renderSelect'

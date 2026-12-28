@@ -12,12 +12,12 @@ import {
   type HostVectorProps,
   type RenderContext,
 } from '@kgx/host';
+import { collectDataAttrs, mergeSurfaceStyle } from './dom-helpers.js';
 import {
-  collectDataAttrs,
-  mergeSurfaceStyle,
+  hearCanvasPress,
   wrapSurfacePointerEvent,
   type RawPointerEventLike,
-} from './dom-helpers.js';
+} from './dom-pointer.js';
 import { compileStyleToReactCss } from './react-dom.js';
 export { DomVideo } from './video.js';
 export { wrapSurfacePointerEvent, type RawPointerEventLike };
@@ -466,7 +466,7 @@ export function DomCanvas({
       {...dataProps}
       onPointerEnter={props.onPointerEnter}
       onPointerLeave={props.onPointerLeave}
-      onPointerDown={wrapPointer(props.onPointerDownEvent)}
+      onPointerDown={(event) => hearCanvasPress(props, event)}
       onPointerMove={wrapPointer(props.onPointerMoveEvent)}
       onPointerUp={wrapPointer(props.onPointerUpEvent)}
       onPointerCancel={props.onPointerCancel}

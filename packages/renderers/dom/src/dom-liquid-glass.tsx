@@ -9,6 +9,8 @@ import * as React from 'react';
 import { DEFAULT_VIEWPORT, corners, rgba } from '@kgx/ir';
 import {
   DEFAULT_LIQUID_GLASS_SETTINGS,
+  LIQUID_GLASS_RECIPES,
+  shellGlassControls,
   sanitizeLiquidGlassSettings,
   uniformsFromLiquidGlassSettings,
   type LiquidGlassSettings,
@@ -58,19 +60,17 @@ export function useLiquidGlassSurface<TElement extends HTMLElement = HTMLElement
     [cornerRadiusPx, isDark, settings],
   );
 
-  const effectiveBlurRadius = React.useMemo(() => {
-    const raw = uniforms.u_blur_radius ?? 0;
-    if (settings.sliderMode <= 0.001) return 0;
-    if (settings.sliderMode < 0.15) {
-      return Number((raw * (settings.sliderMode / 0.15)).toFixed(2));
-    }
-    return raw;
-  }, [settings.sliderMode, uniforms.u_blur_radius]);
+  const effectiveBlurRadius = shellGlassControls(
+    LIQUID_GLASS_RECIPES[settings.recipe],
+    settings.sliderMode,
+    isDark,
+  ).blurRadius;
 
   const resolvedShader = React.useMemo(() => {
     if (!settings.enabled) return undefined;
     const material = new LiquidGlassMaterial({
       blurRadius: effectiveBlurRadius,
+      perimeter: true,
       refractionStrength: settings.refractionStrength,
       chromaticDispersion: settings.dispersion,
       bevelWidth: settings.edgeWidth,

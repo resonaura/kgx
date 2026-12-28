@@ -1,6 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { ClientWindowState, CompositorState, Rect, ShortcutEvent } from '@kgx/spaces';
+import type {
+  ClientAppMenu,
+  ClientWindowState,
+  CompositorState,
+  DesktopGesture,
+  Rect,
+  ShortcutEvent,
+} from '@kgx/spaces';
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -16,6 +23,25 @@ function partsOf(value: unknown): readonly Rect[] | undefined {
     if (numbers.length !== 4) throw new TypeError('The compositor sent a part without a place.');
     return { x, y, width, height };
   });
+}
+
+function appMenuOf(value: unknown): ClientAppMenu | undefined {
+  if (!isFields(value)) return undefined;
+  const service = typeof value.service === 'string' ? value.service : '';
+  const path = typeof value.path === 'string' ? value.path : '';
+  if (service === '' || path === '') return undefined;
+  const kind = value.kind === 'gtk' ? 'gtk' : 'dbusmenu';
+  const appPath =
+    typeof value.appPath === 'string' && value.appPath !== '' ? value.appPath : undefined;
+  const windowPath =
+    typeof value.windowPath === 'string' && value.windowPath !== '' ? value.windowPath : undefined;
+  return {
+    kind,
+    service,
+    path,
+    ...(appPath === undefined ? {} : { appPath }),
+    ...(windowPath === undefined ? {} : { windowPath }),
+  };
 }
 
 function windowOf(value: unknown): ClientWindowState {
@@ -44,13 +70,29 @@ function windowOf(value: unknown): ClientWindowState {
     fullscreen: value.fullscreen === true,
     wantsFrame: value.wantsFrame === true,
     backdrop: partsOf(value.backdrop),
+    ...(typeof value.x11WindowId === 'number' && Number.isInteger(value.x11WindowId)
+      ? { x11WindowId: value.x11WindowId }
+      : {}),
+    ...(appMenuOf(value.appMenu) === undefined ? {} : { appMenu: appMenuOf(value.appMenu) }),
   };
 }
 
 /** Reads what `@kgx/native` reports: the state, or a key of the shell. */
-export function parseReport(json: string): CompositorState | ShortcutEvent {
+export function parseReport(json: string): CompositorState | ShortcutEvent | DesktopGesture {
   const value: unknown = JSON.parse(json);
   if (!isFields(value)) throw new TypeError('The compositor sent something else than its state.');
+  const { gesture, x, y, scale } = value;
+  if (gesture === 'begin' || gesture === 'end' || gesture === 'cancel') return { type: gesture };
+  if (
+    gesture === 'swipe' &&
+    typeof x === 'number' &&
+    typeof y === 'number' &&
+    Number.isFinite(x) &&
+    Number.isFinite(y)
+  )
+    return { type: gesture, x, y };
+  if (gesture === 'pinch' && typeof scale === 'number' && Number.isFinite(scale) && scale > 0)
+    return { type: gesture, scale };
   if (typeof value.shortcut === 'string') return { type: 'pressed', shortcut: value.shortcut };
   if (value.released === true) return { type: 'released' };
   if (!Array.isArray(value.windows)) throw new TypeError('The compositor sent no windows.');

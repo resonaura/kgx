@@ -5,11 +5,12 @@
  * that cover this renderer alone.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   COMPILED_GLASS_RIM_WGSL,
   COMPILED_LIQUID_GLASS_WGSL,
   COMPILED_PROGRESSIVE_BLUR_WGSL,
+  COMPILED_VARIABLE_BLUR_WGSL,
 } from '@kgx/shaders';
 import {
   buildProbeFragmentShaderGlsl,
@@ -17,6 +18,7 @@ import {
   mergeMotionLayerIntoStyle,
   transpileKgxWgslToGlsl,
 } from '../src/index.js';
+import { ShaderCompileQueue } from '../src/shader/queue.js';
 
 describe('DOM backdrop shader pipeline', () => {
   it('transpiles the canonical WGSL shaders to GLSL ES 3.00', () => {
@@ -34,6 +36,11 @@ describe('DOM backdrop shader pipeline', () => {
     const blur = transpileKgxWgslToGlsl(COMPILED_PROGRESSIVE_BLUR_WGSL);
     expect(blur).toContain('vec4 shade(ShaderInput wgsl_input)');
     expect(blur).toContain('sample_backdrop(wgsl_input.uv)');
+
+    const variable = transpileKgxWgslToGlsl(COMPILED_VARIABLE_BLUR_WGSL);
+    expect(variable).toContain('vec4 shade(ShaderInput wgsl_input)');
+    expect(variable).toContain('sample_backdrop(wgsl_input.uv)');
+    expect(variable).not.toContain('->');
 
     const probe = buildProbeFragmentShaderGlsl(liquid);
     expect(probe).toContain('#version 300 es');
@@ -83,5 +90,54 @@ describe('DOM backdrop shader pipeline', () => {
     expect(merged?.layout?.inset?.top).toEqual({ unit: 'px', value: 0 });
     expect(merged?.transform?.translateX).toBe(74);
     expect(merged?.transform?.translateY).toBe(8);
+  });
+
+  it('queues at most one compile per frame and pauses while pointer is down', () => {
+    vi.useFakeTimers();
+    const origRaf = globalThis.requestAnimationFrame;
+    const origCancelRaf = globalThis.cancelAnimationFrame;
+    // Drive through setTimeout fallback so fake timers control every step deterministically.
+    (globalThis as { requestAnimationFrame?: typeof requestAnimationFrame }).requestAnimationFrame =
+      undefined;
+    (globalThis as { cancelAnimationFrame?: typeof cancelAnimationFrame }).cancelAnimationFrame =
+      undefined;
+    try {
+      const target = new EventTarget();
+      const queue = new ShaderCompileQueue<object>(target);
+      const ran: string[] = [];
+      const a = {};
+      const b = {};
+      queue.enqueue(a, () => ran.push('a'));
+      queue.enqueue(b, () => ran.push('b'));
+
+      // Active pointer drag blocks draining completely.
+      target.dispatchEvent(new Event('pointerdown'));
+      vi.advanceTimersByTime(1000);
+      expect(ran).toEqual([]);
+
+      // Releasing resumes draining after the quiet period, one task per turn.
+      target.dispatchEvent(new Event('pointerup'));
+      vi.advanceTimersByTime(499);
+      expect(ran).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect(ran).toEqual(['a']);
+      vi.advanceTimersByTime(16);
+      expect(ran).toEqual(['a', 'b']);
+
+      // Deduplicates re-enqueued keys and handles missed pointerup via buttons === 0.
+      queue.enqueue(a, () => ran.push('old'));
+      queue.enqueue(a, () => ran.push('new'));
+      target.dispatchEvent(new Event('pointerdown'));
+      const moveReleased = Object.assign(new Event('pointermove'), { buttons: 0 });
+      target.dispatchEvent(moveReleased);
+      vi.advanceTimersByTime(500);
+      expect(ran).toEqual(['a', 'b', 'new']);
+
+      queue.clear();
+    } finally {
+      globalThis.requestAnimationFrame = origRaf;
+      globalThis.cancelAnimationFrame = origCancelRaf;
+      vi.useRealTimers();
+    }
   });
 });

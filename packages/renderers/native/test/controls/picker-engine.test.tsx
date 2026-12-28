@@ -14,7 +14,15 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
-import { Button, Combobox, KgxScrollArea, KgxUiProvider, Select } from '@kgx/ui';
+import {
+  ActionMenu,
+  Button,
+  Combobox,
+  KgxPopover,
+  KgxScrollArea,
+  KgxUiProvider,
+  Select,
+} from '@kgx/ui';
 import { px } from '@kgx/ir';
 import { KGX_CONTENT_HOST } from '../../src/index.js';
 
@@ -279,5 +287,94 @@ describe('KGX engine Select and Combobox', () => {
       }
     },
     20_000,
+  );
+
+  it.skipIf(!native)(
+    'flips horizontal popovers near the right edge and anchors top-placed ActionMenu above its trigger',
+    async () => {
+      const testRoot = createTestRoot({ width: 900, height: 640 });
+      const { renderer } = testRoot;
+      try {
+        testRoot.render(
+          h(
+            KgxUiProvider,
+            {
+              mode: 'dark',
+              contentHost: KGX_CONTENT_HOST,
+              viewport: { width: 900, height: 640, reducedMotion: true },
+            },
+            h(
+              'div',
+              { style: { position: 'relative', width: 900, height: 640 } },
+              h(
+                'div',
+                { style: { position: 'absolute', left: 780, top: 80, width: 100, height: 32 } },
+                h(
+                  KgxPopover,
+                  {
+                    id: 'right-flip-popover',
+                    open: true,
+                    placement: 'right',
+                    placementStrategy: 'flip',
+                    onOpenChange: () => undefined,
+                    trigger: h('div', {
+                      testId: 'right-flip-trigger',
+                      style: { width: 100, height: 32 },
+                    }),
+                  },
+                  h('div', { style: { width: 180, height: 80 } }),
+                ),
+              ),
+              h(
+                'div',
+                { style: { position: 'absolute', left: 360, top: 580, width: 64, height: 48 } },
+                h(ActionMenu, {
+                  id: 'bottom-top-menu',
+                  open: true,
+                  placement: 'top',
+                  align: 'start',
+                  items: [{ label: 'Open' }, { label: 'Quit' }],
+                  trigger: h('div', {
+                    testId: 'bottom-top-trigger',
+                    style: { width: 64, height: 48 },
+                  }),
+                }),
+              ),
+            ),
+          ),
+        );
+        renderer.flush();
+        renderer.dispatchNativeEvents();
+        await wait(40);
+        renderer.flush();
+
+        const rightTrigger = renderer.findByTestId('right-flip-trigger');
+        const rightPopover = renderer.findByTestId('right-flip-popover');
+        expect(rightTrigger).toBeDefined();
+        expect(rightPopover).toBeDefined();
+        const rightTriggerBounds = renderer.getElementBounds(rightTrigger!.id);
+        const rightPopoverBounds = renderer.getElementBounds(rightPopover!.id);
+        expect(rightTriggerBounds).toBeTruthy();
+        expect(rightPopoverBounds).toBeTruthy();
+        expect(rightPopoverBounds!.x + rightPopoverBounds!.width).toBeLessThanOrEqual(
+          rightTriggerBounds!.x,
+        );
+
+        const bottomTrigger = renderer.findByTestId('bottom-top-trigger');
+        const bottomMenu = renderer.findByTestId('bottom-top-menu');
+        expect(bottomTrigger).toBeDefined();
+        expect(bottomMenu).toBeDefined();
+        const bottomTriggerBounds = renderer.getElementBounds(bottomTrigger!.id);
+        const bottomMenuBounds = renderer.getElementBounds(bottomMenu!.id);
+        expect(bottomTriggerBounds).toBeTruthy();
+        expect(bottomMenuBounds).toBeTruthy();
+        expect(bottomMenuBounds!.y + bottomMenuBounds!.height).toBeLessThanOrEqual(
+          bottomTriggerBounds!.y,
+        );
+      } finally {
+        testRoot.unmount();
+      }
+    },
+    10_000,
   );
 });
