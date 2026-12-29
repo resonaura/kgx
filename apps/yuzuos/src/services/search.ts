@@ -23,7 +23,8 @@ import {
 import { connectIndex, type IndexLine } from '@kgx/yuzu-search/node';
 import { otherLayouts } from '@kgx/shell/match';
 import { FILES } from '../programs/names.js';
-import { markOf, openEvents } from './events.js';
+import { markOf, openEvents } from './kept/events.js';
+import { openRemindersReader } from './kept/reminders.js';
 
 export interface SearchServiceOptions {
   readonly fs: FsService;
@@ -38,6 +39,7 @@ export interface SearchServiceOptions {
   readonly files: {
     readonly notes: string;
     readonly calendar: string;
+    readonly reminders: string;
     readonly index: string;
   };
   readonly stores: {
@@ -140,6 +142,7 @@ export function openSearch(options: SearchServiceOptions): {
   const { fs, opening, open, appOf, files, stores, secret, more = [], report } = options;
   const { copy, openLink, pathOf } = options;
   const notes = openNotesReader(files.notes);
+  const reminders = openRemindersReader(files.reminders);
   let shell: DesktopShell | undefined;
   const wishes = () => shell?.state().wishes.search;
   const lookup = openLookup({
@@ -160,6 +163,7 @@ export function openSearch(options: SearchServiceOptions): {
     notes: async (query, most) => (await notes.line())?.search(query, most) ?? [],
     noteText: async (id) => (await notes.line())?.text(id) ?? null,
     events: openEvents(files.calendar),
+    reminders: async () => (await reminders())?.reminders ?? [],
     timers,
     files: {
       search: async (query, most) =>

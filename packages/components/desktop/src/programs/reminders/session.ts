@@ -151,6 +151,14 @@ export class RemindersSession {
     this.set({ query: '', tags: [], chosen: [], writing: null, adding: null, about: null });
   }
 
+  /** Opens a reminder with its details. */
+  show(id: string): void {
+    const reminder = change.reminderOf(this.library, id);
+    if (!reminder) return;
+    this.go(reminder.done === null ? reminder.list : 'completed');
+    this.set({ chosen: [id], about: id });
+  }
+
   toggleTag(tag: string): void {
     const { tags } = this.view.state();
     this.set({
@@ -261,6 +269,11 @@ export class RemindersSession {
   snooze(id: string, minutes: number): void {
     const wall = Math.ceil((this.wall() + minutes * MINUTE) / MINUTE) * MINUTE;
     this.change(id, { due: writeDue(wall, false) });
+  }
+
+  /** Moves it to a time on the wall, or to a day. */
+  moveTo(id: string, wall: number, allDay: boolean): void {
+    this.change(id, { due: writeDue(allDay ? dayOf(wall) : wall, allDay) });
   }
 
   /** Moves the day and keeps the hour. */

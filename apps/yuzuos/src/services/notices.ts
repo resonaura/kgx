@@ -42,7 +42,7 @@ export async function openNotices(
   const state = createValue<readonly ShellNotification[]>([]);
   let last = 0;
   /** What a press does on those of the shell. */
-  const own = new Map<string, () => void>();
+  const own = new Map<string, (action?: string) => void>();
 
   const signal = (member: string, signature: string, body: readonly unknown[]): void =>
     bus.emit({ path: PATH, interface: NAME, member, signature, body });
@@ -56,7 +56,7 @@ export async function openNotices(
   const act = (id: string, action: string): void => {
     if (!state.state().some((note) => note.id === id)) return;
     const open = own.get(id);
-    if (open) open();
+    if (open) open(action === DEFAULT ? undefined : action);
     else signal('ActionInvoked', 'us', [Number(id), action]);
     close(id, CLOSED.byPerson);
   };

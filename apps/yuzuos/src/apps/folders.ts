@@ -71,6 +71,12 @@ export const calendarFile = (env: Env): string => {
   return join(data, 'yuzuos/calendar/calendar.db');
 };
 
+/** The reminders: their program writes them, and the shell and the calendar read them. */
+export const remindersFile = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/reminders/reminders.db');
+};
+
 export const notesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);
   return join(data, 'yuzuos/notes/notes.db');

@@ -181,7 +181,10 @@ export interface OwnNotice {
   readonly appName: string;
   readonly title: string;
   readonly body: string;
-  readonly open: () => void;
+  /** What else can be done with it, beside opening it. */
+  readonly actions?: ShellNotification['actions'];
+  /** A press on the word itself, or on one of its actions by its id. */
+  readonly open: (action?: string) => void;
 }
 
 export interface NotificationsPort extends Port<readonly ShellNotification[]> {

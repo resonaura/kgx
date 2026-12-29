@@ -4,4 +4,9 @@ export { openCalendarData, type CalendarData, type CalendarDataOptions } from '.
 export * from './client.js';
 export { openNotesData, type NotesHit, type NotesDataOptions } from './notes/data.js';
 export { fromDocument, toDocument } from './notes/form.js';
+export {
+  openRemindersData,
+  type RemindersData,
+  type RemindersDataOptions,
+} from './reminders/data.js';
 export { openDatabase, type Database, type DatabaseOptions } from './sqlite/database.js';

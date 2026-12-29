@@ -26,6 +26,7 @@ const FIRST: Partial<Wishes> = {
       'notes',
       'weather',
       'calendar',
+      'reminders',
       'photos',
       'clock',
       'calculator',

@@ -6,7 +6,9 @@ export {
   connect,
   connectCalendar,
   connectNotes,
+  connectReminders,
   type CalendarLine,
   type Line,
   type NotesLine,
+  type RemindersLine,
 } from './line/client.js';

@@ -2,6 +2,8 @@
 
 // What the programs keep, without anything that draws: for the processes that save and search it.
 
+export { say } from '../locale/messages.js';
+export type { TimeLocale } from '../locale/state.js';
 export type { NewEvent } from './calendar/follow.js';
 export { linkTo, readLink, splitLinks, type LinkKind, type ProgramLink } from './links.js';
 export { lost, type Kept, type Repository } from './keep/kept.js';
@@ -50,6 +52,22 @@ export {
   type Rule,
 } from './notes/library/types.js';
 export { excerptOf, notesIn, search as searchNotes, titleOf } from './notes/library/view.js';
+export type { Guests } from './calendar/guests.js';
+export { guestReminders } from './reminders/library/agenda.js';
+export { plainReminder, readReminder, readReminders } from './reminders/library/read.js';
+export { watchReminders, type ReminderRingOptions } from './reminders/library/ring.js';
+export { firstReminders } from './reminders/library/samples.js';
+export { openKeptReminders, type RemindersStore } from './reminders/library/store.js';
+export { readLine as readReminderLine } from './reminders/library/phrase.js';
+export { isDay, wallOf as dueOf } from './reminders/library/due.js';
+export {
+  EMPTY_REMINDERS,
+  type Reminder,
+  type ReminderList,
+  type RemindersChange,
+  type RemindersLibrary,
+  type RemindersRepository,
+} from './reminders/library/types.js';
 export { dataBytes, dataText } from './notes/host.js';
 export { writeMarkdown, writePlain } from './notes/text/markdown.js';
 export { newId, tableBlock, textBlock } from './notes/text/types.js';

@@ -5,6 +5,7 @@
 import { workerData } from 'node:worker_threads';
 import { openCalendarData } from './calendar/data.js';
 import { openNotesData } from './notes/data.js';
+import { openRemindersData } from './reminders/data.js';
 import { serve } from './line/serve.js';
 import { fields } from './line/words.js';
 
@@ -14,6 +15,9 @@ const place = { file, readOnly: readOnly === true };
 // What comes over the line has the types of the client, which is of the same version.
 if (kind === 'calendar') {
   const { load, save, search, close, readOnly: reason } = openCalendarData(place);
+  serve({ load, save, search, close }, reason);
+} else if (kind === 'reminders') {
+  const { load, save, search, close, readOnly: reason } = openRemindersData(place);
   serve({ load, save, search, close }, reason);
 } else if (kind === 'notes') {
   const data = openNotesData({ ...place, ...(typeof before === 'string' ? { before } : {}) });

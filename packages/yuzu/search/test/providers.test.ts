@@ -1,13 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it, vi } from 'vitest';
-import type { CalendarEvent } from '@kgx/desktop/data';
+import { firstReminders, type CalendarEvent } from '@kgx/desktop/data';
 import { openTimers } from '@kgx/desktop';
 import { walk, type SearchHost, type WalkEntry } from '../src/index.js';
 import type { SearchProvider } from '../src/provider.js';
 import { answers } from '../src/providers/answers.js';
 import { create } from '../src/providers/create.js';
 import { events, files, notes } from '../src/providers/library.js';
+import { reminders } from '../src/providers/reminders.js';
 import { addressIn, web } from '../src/providers/web.js';
 
 /** A Friday. */
@@ -51,6 +52,17 @@ describe('new things', () => {
     const { host, open } = hostOf();
     await enter(create(host), 'note Buy milk');
     expect(open).toHaveBeenCalledWith('notes', ['yuzu:new-note/Buy%20milk']);
+  });
+
+  it('writes a reminder down as it was said', async () => {
+    const { host, open } = hostOf();
+    const [found] = await ask(create(host), 'remind me to buy milk tomorrow at 18:00');
+    expect(found?.title).toBe('buy milk');
+    expect(found?.detail).toMatch(/2026/);
+    await enter(create(host), 'напомни купить молоко');
+    expect(open).toHaveBeenCalledWith('reminders', [
+      `yuzu:new-reminder/${encodeURIComponent('купить молоко')}`,
+    ]);
   });
 
   it('reads the time of an event from its words', async () => {
@@ -133,6 +145,21 @@ describe('the library', () => {
     expect(await titles('today')).toEqual(expect.arrayContaining(['Breakfast', 'Piano lesson']));
     expect(await titles('завтра')).toEqual(['Dentist']);
     expect(await titles('piano')).toEqual(['Piano lesson']);
+  });
+
+  it('finds reminders by a word, a tag or a day, and completes them', async () => {
+    const { host, open } = hostOf({
+      reminders: () => Promise.resolve(firstReminders(NOW, 'UTC').reminders),
+    });
+    const provider = reminders(host);
+    const [milk] = await ask(provider, 'milk');
+    expect(milk?.title).toBe('Milk');
+    milk?.actions.find(({ id }) => id === 'complete')?.run();
+    expect(open.mock.lastCall?.[1][0]).toMatch(/^yuzu:finish-reminder\//);
+    const names = async (query: string) => (await ask(provider, query)).map(({ title }) => title);
+    expect(await names('today')).toContain('Water the plants');
+    expect(await names('#home')).toContain('Water the plants');
+    expect(await names('xyzzy')).toEqual([]);
   });
 
   it('walks through a disk: names, tags and texts, without hidden things', async () => {

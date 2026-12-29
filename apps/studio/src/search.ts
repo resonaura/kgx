@@ -33,7 +33,7 @@ export interface PageSearch {
 /** Everything of the page: its notes, its events and the disk that is kept in the browser. */
 export const pageSearch =
   ({ fs, files, copy, openLink, openFile, habits, timers, rates, secret, ...own }: PageSearch) =>
-  (shell: DesktopShell, { notes, calendar, system }: MockParts): SearchPort => {
+  (shell: DesktopShell, { notes, calendar, guests, system }: MockParts): SearchPort => {
     const ratesOf = openRates({ store: rates });
     const host: SearchHost = {
       ...own,
@@ -62,6 +62,7 @@ export const pageSearch =
         return Promise.resolve(writePlain(note.blocks, (file) => kept[file]?.name ?? ''));
       },
       events: () => Promise.resolve(calendar.store.state().events),
+      reminders: () => Promise.resolve(guests.reminders.library.reminders),
       files: {
         search: (query, most, signal) => walk(fs, fs.places.home, query, most, signal),
         open: async (path) => {

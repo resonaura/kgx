@@ -7,6 +7,9 @@ import type {
   CalendarRepository,
   Library,
   NotesRepository,
+  Reminder,
+  RemindersLibrary,
+  RemindersRepository,
 } from '@kgx/desktop/data';
 import type { NotesHit } from '../notes/data.js';
 import { fields, type Ask, type Place } from './words.js';
@@ -110,6 +113,22 @@ export async function connectCalendar(place: Place, script: URL = OWN): Promise<
     load: async () => (await ask('load')) as CalendarLibrary | null,
     save: async (change) => void (await ask('save', change)),
     search: async (query, most) => (await ask('search', query, most)) as readonly CalendarEvent[],
+    close,
+  };
+}
+
+export interface RemindersLine extends RemindersRepository {
+  readonly search: (query: string, most?: number) => Promise<readonly Reminder[]>;
+}
+
+/** The reminders in SQLite, in the same way. */
+export async function connectReminders(place: Place, script: URL = OWN): Promise<RemindersLine> {
+  const { readOnly, ask, close } = await connect({ ...place, kind: 'reminders' }, script);
+  return {
+    ...(readOnly === undefined ? {} : { readOnly }),
+    load: async () => (await ask('load')) as RemindersLibrary | null,
+    save: async (change) => void (await ask('save', change)),
+    search: async (query, most) => (await ask('search', query, most)) as readonly Reminder[],
     close,
   };
 }

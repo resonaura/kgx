@@ -10,6 +10,7 @@ import { create } from './providers/create.js';
 import { events, files, notes } from './providers/library.js';
 import { money } from './providers/money.js';
 import { programs, windows } from './providers/programs.js';
+import { reminders } from './providers/reminders.js';
 import { settings } from './providers/settings.js';
 import { web } from './providers/web.js';
 
@@ -22,6 +23,7 @@ export const ownProviders = (shell: DesktopShell, host: SearchHost): readonly Se
   programs(shell, host),
   notes(host),
   events(host),
+  reminders(host),
   settings(shell, host),
   commands(shell, host),
   windows(shell),

@@ -3,7 +3,13 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, extname, join } from 'node:path';
-import { EMPTY_CALENDAR, lost, openKeptCalendar, type CalendarStore } from '@kgx/desktop/data';
+import {
+  EMPTY_CALENDAR,
+  linkTo,
+  lost,
+  openKeptCalendar,
+  type CalendarStore,
+} from '@kgx/desktop/data';
 import {
   CalendarApp,
   calendarMenus,
@@ -18,8 +24,9 @@ import { connectCalendar } from '@kgx/yuzu-data/client';
 import type { Plain, YuzuHost } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { shareMenus } from '../../src/host/menus.js';
-import { calendarFile } from '../../src/apps/folders.js';
+import { calendarFile, remindersFile } from '../../src/apps/folders.js';
 import { openLink } from '../../src/services/links.js';
+import { guestsOfReminders } from '../../src/services/kept/reminders.js';
 
 const report = (error: unknown): void => console.error(`Calendar: ${String(error)}`);
 const reasonOf = (error: unknown): string =>
@@ -72,6 +79,15 @@ export default defineProgram({
       );
     };
     take(files);
+    const reminders = guestsOfReminders({
+      file: remindersFile(process.env),
+      ask: (kind, name) =>
+        void host.registry
+          .open('com.kazumigx.yuzuos.reminders', [linkTo(kind, name)])
+          .catch(report),
+      report,
+    });
+    const leaveReminders = session.bring(reminders.guests);
     const stop = shareMenus(
       host.applicationMenu,
       () => calendarMenus(session),
@@ -99,6 +115,8 @@ export default defineProgram({
       render: (window) => <CalendarApp window={window} session={session} />,
       open: take,
       end: async () => {
+        leaveReminders();
+        reminders.stop();
         stopWidgetPush();
         widgets.dispose();
         stop();

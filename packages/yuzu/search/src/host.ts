@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { CalendarEvent } from '@kgx/desktop/data';
+import type { CalendarEvent, Reminder } from '@kgx/desktop/data';
 import type { SearchPreview, Timers } from '@kgx/desktop';
 
 export interface FoundNote {
@@ -35,6 +35,7 @@ export interface SearchHost {
   /** The text of a note, for its preview and for a question about it; null of a locked one. */
   readonly noteText?: (id: string) => Promise<string | null>;
   readonly events?: () => Promise<readonly CalendarEvent[]>;
+  readonly reminders?: () => Promise<readonly Reminder[]>;
   readonly files?: {
     readonly search: (
       query: string,

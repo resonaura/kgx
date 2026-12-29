@@ -4,9 +4,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { DesktopShell, type SearchHit } from '@kgx/desktop';
-import { EMPTY, firstCalendar, textBlock, type Note } from '@kgx/desktop/data';
+import { EMPTY, firstCalendar, firstReminders, textBlock, type Note } from '@kgx/desktop/data';
 import { createMemoryStore, createMockSystem } from '@kgx/desktop/mocks';
-import { connectCalendar, connectNotes } from '@kgx/yuzu-data/client';
+import { connectCalendar, connectNotes, connectReminders } from '@kgx/yuzu-data/client';
 import { LocalFiles } from '@kgx/yuzu-host/node';
 import { openAssociations } from '../../src/apps/mime.js';
 import { openSearch } from '../../src/services/search.js';
@@ -31,6 +31,7 @@ const note = (id: string, title: string, text: string, more: Partial<Note> = {})
 });
 const notesFile = join(folder, 'notes.db');
 const calendarFile = join(folder, 'calendar.db');
+const remindersFile = join(folder, 'reminders.db');
 const notes = await connectNotes({ file: notesFile });
 await notes.save({
   folders: EMPTY.folders,
@@ -41,6 +42,8 @@ await notes.save({
 });
 const calendar = await connectCalendar({ file: calendarFile });
 await calendar.save(firstCalendar(Date.now()));
+const reminders = await connectReminders({ file: remindersFile });
+await reminders.save(firstReminders());
 
 /** Speaks as a server of the assistant, and keeps what it was sent. */
 const sent: { readonly body: string; readonly key: string | undefined }[] = [];
@@ -85,7 +88,12 @@ const search = openSearch({
   openLink: () => undefined,
   ring: () => undefined,
   secret: { get: async () => 'key', set: async () => undefined },
-  files: { notes: notesFile, calendar: calendarFile, index: join(folder, 'files.db') },
+  files: {
+    notes: notesFile,
+    calendar: calendarFile,
+    reminders: remindersFile,
+    index: join(folder, 'files.db'),
+  },
   stores: { habits: createMemoryStore(), timers: createMemoryStore(), rates: createMemoryStore() },
   report: (text) => reports.push(text),
   freshMs: 0,
@@ -147,10 +155,12 @@ const ask = async (notesTo: string): Promise<string | undefined> => {
 const before = sent.length;
 const answers = [await ask(''), await ask(address)];
 const event = titles(await of('today', 'Calendar')).length;
+const reminder = titles(await of('milk', 'Reminders'));
 
 await search.stop();
 await notes.close();
 await calendar.close();
+await reminders.close();
 server.close();
 console.log(
   JSON.stringify({
@@ -158,6 +168,7 @@ console.log(
     opened,
     notes: titles(found).toSorted(),
     locked,
+    reminder,
     off: off.length,
     before,
     answers,

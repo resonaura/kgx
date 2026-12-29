@@ -31,6 +31,7 @@ describe.skipIf(!hasBun)('the search over the data of a computer', () => {
       ],
       notes: ['Fruit safe', 'Fruit tea'],
       locked: 'This note is locked.',
+      reminder: ['Milk'],
       off: 0,
       before: 0,
       answers: ['In autumn.', 'In autumn.'],

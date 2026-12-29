@@ -91,7 +91,7 @@ function watchPlaces(session: RemindersSession, see: ReturnType<typeof watchSpot
   };
 }
 
-export function remindersGuest(home: GuestHome): Guest {
+export function remindersGuest(home: GuestHome): Guest & { readonly session: RemindersSession } {
   const session = sessionOf(home);
   const { calendar, locale } = home;
   /** The reminders that the notes on the screen are of. */
@@ -123,6 +123,7 @@ export function remindersGuest(home: GuestHome): Guest {
   };
 
   return {
+    session,
     id: 'reminders',
     draw: (props) => <Reminders {...props} session={session} />,
     menus: () => remindersMenus(session),

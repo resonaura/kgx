@@ -22,9 +22,9 @@ import {
   type NotesHost,
 } from '@kgx/desktop/programs';
 import type { MenuEntry } from '@kgx/ui';
-import { acceleratorOf, shareMenus } from '../src/host/menus.js';
-import { barMenus, keysOf } from '../src/apps/menus.js';
-import { openAlarms } from '../src/services/alarms.js';
+import { acceleratorOf, shareMenus } from '../../src/host/menus.js';
+import { barMenus, keysOf } from '../../src/apps/menus.js';
+import { openAlarms } from '../../src/services/kept/alarms.js';
 
 const MINUTE = 60_000;
 let folder: string;

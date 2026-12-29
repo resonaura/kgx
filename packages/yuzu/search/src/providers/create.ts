@@ -1,13 +1,24 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { DAY, HOUR, linkTo, ownZone, wallAt, type NewEvent } from '@kgx/desktop/data';
+import {
+  DAY,
+  HOUR,
+  linkTo,
+  ownZone,
+  readReminderLine,
+  wallAt,
+  type NewEvent,
+} from '@kgx/desktop/data';
 import { lengthIn, whenIn } from '../answers/when.js';
 import type { SearchHost } from '../host.js';
 import type { Found, SearchProvider } from '../provider.js';
 import { writeClock, writeDate } from './answers.js';
+import { writeDue } from './reminders.js';
 
 const NOTE = /^(?:note|new note|заметка|новая заметка|нотатка|нова нотатка)[\s:]+(\S.*)$/isu;
 const EVENT = /^(?:event|new event|meeting|событие|встреча|подія|зустріч)[\s:]+(\S.*)$/isu;
+const REMINDER =
+  /^(?:remind me(?: to)?|(?:new )?reminder|напомни(?:ть)?(?: мне)?|(?:новое )?напоминание|нагадай(?: мені)?|(?:нове )?нагадування)[\s:]+(\S.*)$/isu;
 const TIMER = /^(?:timer|таймер)[\s:]+(\S.*)$/isu;
 
 export function writeLength(ms: number): string {
@@ -28,7 +39,7 @@ export function eventIn(text: string, wall: number): NewEvent {
   return { title: rest.trim() || 'New Event', ...times };
 }
 
-/** Writes down notes, events and timers from the search itself. */
+/** Writes down notes, events, reminders and timers from the search itself. */
 export const create = ({
   open,
   appOf,
@@ -52,6 +63,22 @@ export const create = ({
           detail: 'New note',
           icon: { app },
           actions: [{ id: 'create', label: 'Create Note', run }],
+        },
+      ];
+    }
+    const line = REMINDER.exec(query)?.[1]?.trim();
+    if (line !== undefined) {
+      const app = appOf('reminders');
+      const { title, due } = readReminderLine(line, wallAt(now(), zone));
+      const run = (): void => open(app, [linkTo('new-reminder', line)]);
+      return [
+        {
+          key: 'reminder',
+          score: 1,
+          title: title || line,
+          detail: due === null ? 'New reminder' : writeDue(due),
+          icon: { app },
+          actions: [{ id: 'create', label: 'Create Reminder', run }],
         },
       ];
     }

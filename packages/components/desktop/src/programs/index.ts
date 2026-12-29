@@ -51,6 +51,18 @@ export {
   type ParsedNoteFile,
 } from './notes/index.js';
 export {
+  firstReminders,
+  followReminders,
+  openReminders,
+  RemindersApp,
+  remindersMenus,
+  RemindersSession,
+  type RemindersHost,
+} from './reminders/index.js';
+export { smallPicture } from './media/thumb.js';
+export { createOpenMeteoClient } from './weather/api.js';
+export type { Guests } from './calendar/guests.js';
+export {
   photosMenus,
   PhotosApp,
   PhotosSession,

@@ -7,6 +7,7 @@ import type { FileDialogsPort } from '../core/dialogs.js';
 import type { TimeLocale } from '../locale/state.js';
 import type { CalendarSession } from '../programs/calendar/index.js';
 import type { ProgramLink } from '../programs/links.js';
+import type { RemindersSession } from '../programs/reminders/index.js';
 import type { VfsBytes } from './dialogs.js';
 import { remindersGuest } from './guests/reminders.js';
 import type { MockSystem } from './system.js';
@@ -37,9 +38,12 @@ export interface Guest {
 
 export class Guests {
   private readonly all: readonly Guest[];
+  readonly reminders: RemindersSession;
 
   constructor(home: GuestHome) {
-    this.all = [remindersGuest(home)];
+    const { session, ...reminders } = remindersGuest(home);
+    this.reminders = session;
+    this.all = [reminders];
   }
 
   of(id: string): Guest | undefined {

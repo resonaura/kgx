@@ -15,7 +15,6 @@ import {
   type TimeLocale,
   type TrashState,
 } from '@kgx/desktop';
-import type { Ring } from '@kgx/desktop/data';
 import { createAppIcons } from '@kgx/icons/node';
 import { decodeWithCanvas } from '@kgx/icons/canvas';
 import { DBusConnection } from '@kgx/platform-desktop';
@@ -28,6 +27,7 @@ import { bundles as searchBundles } from '@kgx/yuzu-search';
 import {
   cacheFolder,
   calendarFile,
+  remindersFile,
   notesFile,
   programsFile,
   searchFile,
@@ -42,7 +42,7 @@ import { createSystemWindowsPort } from './apps/windows.js';
 import { plainOf } from './host/settings.js';
 import { appIdOf, FILES } from './programs/names.js';
 import { tellEnvironment } from './services/environment.js';
-import { openAlarms } from './services/alarms.js';
+import { openRings } from './services/kept/rings.js';
 import { absent } from './services/absent.js';
 import { openRadio } from './services/bluetooth/open.js';
 import { Service, systemBus } from './services/bus.js';
@@ -314,6 +314,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     files: {
       notes: notesFile(env),
       calendar: calendarFile(env),
+      reminders: remindersFile(env),
       index: `${cacheFolder(env)}/files.db`,
     },
     stores: {
@@ -389,19 +390,16 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       void syncBundledLinuxFonts(here('../assets/fonts'), env, report)
         .then(() => writeLinuxFontconfig(port.state().wishes.fonts, env, report))
         .catch((error: unknown) => report(`fonts: ${String(error)}`));
-      if (notices) {
-        const appId = appIdOf('calendar');
-        const ring = ({ title, body }: Ring): void =>
-          notices.tell({ appId, appName: 'Calendar', title, body, open: () => apps.launch(appId) });
+      if (notices)
         stops.push(
-          openAlarms({
-            file: calendarFile(env),
-            ring,
+          openRings({
+            env,
+            tell: notices.tell,
+            open: apps.open,
             report,
             system: () => port.state().wishes.timeLocale,
           }),
         );
-      }
       if (!session) return;
       void attempt('The look for other programs', () =>
         openLookPortal({

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.reminders"
+name = "Reminders"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["tasks", "to do", "todo", "list", "напоминания", "задачи", "дела", "нагадування"]
+categories = ["Office"]
+permissions = []
+single = true
+
+[window]
+width = 860
+height = 600
+minWidth = 460
+minHeight = 380
+title = 52

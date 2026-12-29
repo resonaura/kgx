@@ -81,6 +81,7 @@ export interface MockParts {
   readonly viewer: ViewerSession;
   readonly photos: PhotosSession;
   readonly widgets: WidgetsPort;
+  readonly guests: Guests;
   readonly system: MockSystem;
 }
 
@@ -307,6 +308,7 @@ export function MockDesktop({
   const [parts] = React.useState(() => ({
     notes: session,
     calendar: events,
+    guests,
     clock: clockSession,
     editor: texts,
     viewer: pictures,
