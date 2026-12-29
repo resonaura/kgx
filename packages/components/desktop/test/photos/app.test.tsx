@@ -32,7 +32,7 @@ function mount(node: React.ReactElement): HTMLDivElement {
 }
 
 describe('PhotosApp UI & cross-provider deduplication view', () => {
-  it('merges Immich + iCloud duplicates, renders source badges, opens lightbox and accounts dialog', () => {
+  it('shows a photo of two providers once, says where it is kept, and opens the accounts', () => {
     const session = new PhotosSession();
     const capturedAt = Date.UTC(2026, 8, 20, 12, 0, 0);
 
@@ -82,31 +82,34 @@ describe('PhotosApp UI & cross-provider deduplication view', () => {
 
     const el = mount(<PhotosApp session={session} />);
 
-    // 3 inputs merged cleanly into 2 unique photos with 1 duplicate removed:
-    expect(el.textContent).toContain('Duplicates merged: 1');
-    expect(el.textContent).toContain('Kyoto_Temple.HEIC');
-    expect(el.textContent).toContain('Matcha.JPG');
+    // Three files are two photos, and the one that is in two places is there once.
+    const tile = (name: string) =>
+      el.querySelector(`[data-kgx-kind="photos-tile"][aria-label="${name}"]`);
+    act(() => session.set({ collection: 'favorites' }));
+    expect(session.shown().map(({ filename }) => filename)).toEqual(
+      expect.arrayContaining(['Kyoto_Temple.HEIC', 'Matcha.JPG']),
+    );
+    expect(el.textContent).toContain('Photos: 2');
+    expect(tile('Kyoto_Temple.HEIC')).not.toBeNull();
+    expect(tile('Matcha.JPG')).not.toBeNull();
 
-    // Open lightbox on the merged photo and inspect provenance:
-    const tiles = el.querySelectorAll('[data-kgx-kind="photos-tile"]');
-    expect(tiles.length).toBe(2);
-    const kyotoTile = [...tiles].find((t) => t.textContent?.includes('Kyoto_Temple.HEIC'));
-    expect(kyotoTile?.textContent).toContain('Immich');
-    expect(kyotoTile?.textContent).toContain('iCloud');
-
-    const openBtn = kyotoTile?.querySelector('[aria-label="Kyoto_Temple.HEIC"]');
-    expect(openBtn).not.toBeNull();
+    // Two presses open it, and its information says where it is kept.
+    const kyoto = session.shown().find(({ filename }) => filename.startsWith('Kyoto'));
     act(() => {
-      (openBtn as HTMLElement).click();
+      session.set({ info: true });
+      session.open(kyoto?.id ?? null);
     });
-    const lightbox = el.querySelector('[data-kgx-kind="photos-lightbox"]');
-    expect(lightbox).not.toBeNull();
-    expect(lightbox?.textContent).toContain('Deduplicated (2 copies)');
-    expect(lightbox?.textContent).toContain('Exact checksum match');
-    expect(lightbox?.textContent).toContain('Kyoto, Japan');
+    expect(el.querySelector('[data-kgx-kind="photos-large"]')).not.toBeNull();
+    const origin = el.querySelector('[data-kgx-kind="photos-origin"]');
+    expect(origin?.textContent).toContain('Stored in Several Places: 2');
+    expect(origin?.textContent).toContain('Immich');
+    expect(origin?.textContent).toContain('iCloud');
+    expect(el.textContent).toContain('Kyoto, Japan');
 
-    // Close lightbox & open Accounts dialog:
-    act(() => session.set({ selectedId: null, accountsOpen: true }));
+    act(() => {
+      session.open(null);
+      session.set({ accountsOpen: true });
+    });
     expect(document.body.textContent).toContain('Photo Library Accounts');
     expect(document.body.textContent).toContain('Immich');
     expect(document.body.textContent).toContain('iCloud Photos');

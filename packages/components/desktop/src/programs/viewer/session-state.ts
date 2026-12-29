@@ -100,6 +100,8 @@ export interface ViewerState {
   readonly photoEdit: PhotoEditState;
   readonly histogram: RgbHistogram | null;
   readonly comparing: boolean;
+  /** Shown as it came, without the edit, as long as this is held. */
+  readonly original: boolean;
   readonly splitPos: number;
   readonly cropping: boolean;
   readonly cropDraft: CropRect;
@@ -204,6 +206,7 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   photoEdit: DEFAULT_PHOTO_EDIT,
   histogram: null,
   comparing: false,
+  original: false,
   splitPos: 0.5,
   cropping: false,
   cropDraft: FULL_CROP,

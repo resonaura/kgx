@@ -51,6 +51,7 @@ export {
   type ParsedNoteFile,
 } from './notes/index.js';
 export {
+  photosMenus,
   PhotosApp,
   PhotosSession,
   type ICloudConnectionState,

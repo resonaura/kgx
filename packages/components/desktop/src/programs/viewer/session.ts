@@ -199,12 +199,17 @@ export class ViewerSession extends ViewerTabs {
   ): Promise<void> {
     try {
       const patch = await decodeMediaIntoPatch(entry, bytes, this.state().inspectorTab, password);
-      if (token === this.loadToken) this.set({ ...patch, locked: null });
+      if (token === this.loadToken) this.set({ ...patch, locked: null, ...this.first(entry) });
     } catch (error) {
       if (!(error instanceof PdfLockedError)) throw error;
       if (token === this.loadToken)
         this.set({ loading: false, locked: { wrong: password !== undefined } });
     }
+  }
+
+  /** What a document has from the moment that it is seen. */
+  protected first(_entry: MediaEntry): Partial<ViewerState> {
+    return {};
   }
 
   /** One of the pictures of the file that is open, not larger than `longest`. */

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { StorePort } from '../core/ports.js';
+import type { LockScreenController } from '../lock/controller.js';
 import type { CustomWallpaperRecord } from '../core/wallpapers.js';
 import type { CalculatorHost } from '../programs/calculator/index.js';
 import type { CalendarHost } from '../programs/calendar/index.js';
@@ -12,6 +13,7 @@ import {
 } from '../programs/editor/index.js';
 import type { WallpaperHostPort } from '../programs/host.js';
 import type { ImportedFile } from '../programs/media/types.js';
+import type { PhotosSessionOptions } from '../programs/photos/index.js';
 import { dataBytes, textData, type NotesHost, type OpenedFile } from '../programs/notes/index.js';
 
 const read = (file: File): Promise<OpenedFile> =>
@@ -351,3 +353,24 @@ export const createPageStore = (key: string): StorePort => ({
   load: () => localStorage.getItem(key),
   save: (text) => localStorage.setItem(key, text),
 });
+
+/** Where Photos keeps its book in a page, and who says whether a password is the right one. */
+export function libraryHost(
+  lock: LockScreenController | undefined,
+): Pick<PhotosSessionOptions, 'store' | 'verify'> {
+  const platform = lock?.platform;
+  return {
+    ...(typeof localStorage === 'undefined'
+      ? {}
+      : { store: createPageStore('yuzu.photos.library.v1') }),
+    ...(platform
+      ? {
+          verify: async (password: string) => {
+            const { id } = platform.profile.state();
+            const { ok } = await platform.auth.verify(id, password, AbortSignal.timeout(20_000));
+            return ok;
+          },
+        }
+      : {}),
+  };
+}

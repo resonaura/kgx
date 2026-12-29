@@ -1,36 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { splitLinks, ViewerApp, viewerMenus, ViewerSession } from '@kgx/desktop/programs';
-import { mediaBridgeOf } from '@kgx/yuzu-files';
-import type { YuzuHost } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { signaturesFile } from '../../src/apps/folders.js';
+import { mediaOf } from '../../src/host/media.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { openStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Viewer: ${String(error)}`);
-
-const mediaOf = ({ fs, dialogs }: YuzuHost) =>
-  mediaBridgeOf(fs, {
-    importLocal: async () => {
-      const paths = await dialogs.openPaths({ files: true, multiple: true, prompt: 'Open' });
-      return Promise.all(
-        (paths ?? []).map(async (path) => ({
-          name: path.slice(path.lastIndexOf('/') + 1),
-          path,
-          bytes: await fs.read(path),
-        })),
-      );
-    },
-    exportLocal: async (name, bytes) => {
-      const path = await dialogs.savePath({
-        title: 'Export',
-        defaultName: name,
-        defaultDirectory: fs.places.pictures,
-      });
-      if (path !== null) await fs.write(path, bytes);
-    },
-  });
 
 export default defineProgram({
   start: ({ host, files }) => {

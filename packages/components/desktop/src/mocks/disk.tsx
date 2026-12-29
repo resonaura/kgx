@@ -154,6 +154,22 @@ export function createMockMediaBridge(): MediaBridge {
   for (const [path, bytes] of sampleMediaBytes()) store.set(path, bytes);
   const enc = new TextEncoder();
   for (const [path, body] of Object.entries(SAMPLE_TEXTS)) store.set(path, enc.encode(body));
+  const written = new Map(
+    SAMPLE_MEDIA_SPECS.map(({ path, daysAgo }) => [path, WHEN - daysAgo * 86_400_000]),
+  );
+  const entries = (folder: string, deep: boolean): readonly MediaEntry[] =>
+    [...store]
+      .flatMap(([id, bytes]): readonly MediaEntry[] => {
+        const inside = id.lastIndexOf('/');
+        const own = id.slice(0, inside);
+        if (own !== folder && !(deep && own.startsWith(`${folder}/`))) return [];
+        const name = id.slice(inside + 1);
+        const modified = written.get(id) ?? WHEN;
+        return [
+          { id, name, kind: mediaKindOf(name), size: bytes.byteLength, modified, folder: own },
+        ];
+      })
+      .toSorted((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
   return {
     read: async (id) => {
@@ -163,25 +179,15 @@ export function createMockMediaBridge(): MediaBridge {
     },
     write: async (id, bytes) => {
       store.set(id, bytes.slice());
+      written.set(id, Date.now());
       invalidateThumbnails(id);
     },
     folders: () => MOCK_FOLDERS,
-    list: async (folder = 'Pictures') => {
-      const prefix = `${folder}/`;
-      const out: MediaEntry[] = [];
-      for (const [id, bytes] of store) {
-        if (!id.startsWith(prefix)) continue;
-        const rest = id.slice(prefix.length);
-        if (rest.includes('/')) continue;
-        out.push({
-          id,
-          name: rest,
-          kind: mediaKindOf(rest),
-          size: bytes.byteLength,
-          folder,
-        });
-      }
-      return out.toSorted((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    list: async (folder = 'Pictures') => entries(folder, false),
+    all: async (folder) => entries(folder, true),
+    remove: async (id) => {
+      store.delete(id);
+      invalidateThumbnails(id);
     },
     importLocal: chooseMediaFiles,
     exportLocal: saveMediaBytes,

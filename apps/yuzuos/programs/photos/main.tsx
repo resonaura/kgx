@@ -1,19 +1,39 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { PhotosApp, PhotosSession } from '@kgx/desktop/programs';
-import { mediaBridgeOf } from '@kgx/yuzu-files';
+import { PhotosApp, photosMenus, PhotosSession } from '@kgx/desktop/programs';
 import { defineProgram } from '@kgx/yuzu-host/program';
+import { photosFile, systemFolder } from '../../src/apps/folders.js';
+import { mediaOf } from '../../src/host/media.js';
+import { shareMenus } from '../../src/host/menus.js';
+import { isOwnPassword } from '../../src/lock/password.js';
+import { openStore } from '../../src/services/store.js';
+
+const report = (error: unknown): void => console.error(`Photos: ${String(error)}`);
 
 export default defineProgram({
   start: ({ host }) => {
+    const helper = systemFolder(process.env, 'dist/lock/pam');
     const session = new PhotosSession({
-      media: mediaBridgeOf(host.fs),
+      media: mediaOf(host),
+      store: openStore(photosFile(process.env), report),
+      ...(helper ? { verify: (password: string) => isOwnPassword(helper, password) } : {}),
       onOpenInViewer: (path) => {
-        void host.registry.open('com.kazumigx.yuzuos.viewer', [path]).catch(() => undefined);
+        host.registry.open('com.kazumigx.yuzuos.viewer', [path]).catch(report);
       },
     });
+    const stop = shareMenus(
+      host.applicationMenu,
+      () => photosMenus(session),
+      [session.state.subscribe],
+      report,
+    );
     return {
       render: (window) => <PhotosApp window={window} session={session} />,
+      end: () => {
+        stop();
+        session.keep();
+        return Promise.resolve();
+      },
     };
   },
 });

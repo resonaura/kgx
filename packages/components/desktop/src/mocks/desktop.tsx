@@ -28,7 +28,7 @@ import {
   notesMenus,
   openNotes,
 } from '../programs/notes/index.js';
-import { PhotosSession } from '../programs/photos/index.js';
+import { photosMenus, PhotosSession } from '../programs/photos/index.js';
 import { viewerMenus, ViewerSession } from '../programs/viewer/index.js';
 import {
   calculatorMenus,
@@ -67,7 +67,7 @@ import {
 import { createMockFiles, createMockMediaBridge } from './disk.js';
 import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
-import { createPageClipboard, createPageStore } from './page.js';
+import { createPageClipboard, createPageStore, libraryHost } from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import { createPrograms, withNewWindowMenu, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
@@ -285,6 +285,7 @@ export function MockDesktop({
       new PhotosSession({
         media: unifiedMedia,
         onOpenInViewer: (path) => opened.current('viewer', path),
+        ...libraryHost(webLock),
       }),
   );
   const [shells] = React.useState(() => terminal ?? new TerminalSession(createPageTerminal()));
@@ -372,6 +373,7 @@ export function MockDesktop({
         if (app === 'calendar') return withNewWindow(calendarMenus(events));
         if (app === 'editor') return withNewWindow(editorMenus(texts));
         if (app === 'viewer') return withNewWindow(viewerMenus(pictures));
+        if (app === 'photos') return photosMenus(photos);
         if (app === 'weather') return withNewWindow(weatherMenus(sky));
         if (app === 'calculator') return withNewWindow(calculatorMenus(sums));
         if (app === 'clock') return withNewWindow(clockMenus(clockSession));

@@ -149,7 +149,11 @@ export function paintStageCanvas(
 
     if (typeof document !== 'undefined') {
       // One that is only turned or cut is shown as sharp as it is.
-      draw(plain && !isGraded(photoEdit) ? plain : gradedPhoto.pixels);
+      draw(
+        state.original || (plain && !isGraded(photoEdit))
+          ? (plain ?? bitmap.pixels)
+          : gradedPhoto.pixels,
+      );
       if (state.comparing) {
         const splitX = Math.round(state.splitPos * displayW);
         ctx.save();

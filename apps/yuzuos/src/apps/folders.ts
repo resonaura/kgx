@@ -55,6 +55,12 @@ export const signaturesFile = (env: Env): string => {
   return join(data, 'yuzuos/viewer/signatures.json');
 };
 
+/** What the person did to photos, and their albums. The photos themselves are where they are. */
+export const photosFile = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/photos/library.json');
+};
+
 /** The settings of a program that runs on another desktop, which no shell keeps. */
 export const aloneFile = (env: Env, app: string): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/alone', `${app}.json`);

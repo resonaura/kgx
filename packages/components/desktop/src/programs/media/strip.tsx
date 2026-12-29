@@ -10,8 +10,12 @@ export interface StripProps {
   /** The height of every row with the gap under it. */
   readonly heights: readonly number[];
   readonly padding?: number;
+  /** Room under the last row, for what floats over the list. */
+  readonly foot?: number;
   /** Comes into view when it changes. */
   readonly shown?: number;
+  /** Tells which row is at the top, when that changes. */
+  readonly onTop?: (index: number) => void;
   readonly children: (index: number) => React.ReactNode;
 }
 
@@ -20,7 +24,9 @@ export function Strip({
   ariaLabel,
   heights,
   padding = 8,
+  foot = padding,
   shown,
+  onTop,
   children,
 }: StripProps): React.ReactElement {
   const viewport = React.useRef<unknown>(null);
@@ -37,7 +43,13 @@ export function Strip({
   const end = starts.findIndex((start) => start > top + room * 2);
   const until = end < 0 ? heights.length : end;
   const last = heights.length - 1;
-  const whole = (starts[last] ?? padding) + (heights[last] ?? 0) + padding;
+  const whole = (starts[last] ?? padding) + (heights[last] ?? 0) + foot;
+
+  const first = Math.max(
+    0,
+    starts.findLastIndex((start) => start <= top + 1),
+  );
+  React.useEffect(() => onTop?.(first), [onTop, first]);
 
   React.useLayoutEffect(() => {
     const node = viewport.current;
@@ -46,7 +58,9 @@ export function Strip({
     const now = readScrollTop(node);
     const under = start + (heights[shown ?? -1] ?? 0);
     if (start >= now && under <= now + room) return;
-    scrollContainerTo(node, { top: start < now ? start - padding : under - room + padding });
+    scrollContainerTo(node, {
+      top: start < now ? start - padding : under - room + (shown === last ? foot : padding),
+    });
     setTop(readScrollTop(node));
     // Only another row moves the list, and not a page that was turned.
   }, [shown]);

@@ -182,6 +182,10 @@ export interface MediaBridge {
   readonly read: (id: string) => Promise<Uint8Array>;
   readonly write?: (id: string, bytes: Uint8Array) => Promise<void>;
   readonly list?: (folder?: string) => Promise<readonly MediaEntry[]>;
+  /** The files of a folder and of all the folders in it. */
+  readonly all?: (folder: string) => Promise<readonly MediaEntry[]>;
+  /** Puts a file into the Trash. */
+  readonly remove?: (id: string) => Promise<void>;
   readonly folders?: () => readonly MediaFolder[];
   readonly importLocal?: () => Promise<readonly ImportedFile[]>;
   readonly exportLocal?: (name: string, bytes: Uint8Array, mime: string) => Promise<void>;

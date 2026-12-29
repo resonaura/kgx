@@ -1,333 +1,274 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, Button, Input, KgxIcon, ScrollView, SidebarLayout, Text } from '@kgx/ui';
-import { BARE } from '../files.js';
-import type { ProgramWindow } from '../host.js';
-import type { PhotoSourceKind } from '../sync/index.js';
-import { PhotosAccountsDialog } from './accounts-dialog.js';
-import { PhotoLightbox } from './lightbox.js';
-import { PHOTOS_CLEAR, PhotoTile, SidebarItem } from './parts.js';
-import { PhotosSession, type PhotosFilter } from './session.js';
+import type { HostSurfacePointerEvent } from '@kgx/host';
+import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
+import { Box, Row, SidebarLayout, Text, WindowControls } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
+import { phraseWords } from '../../locale/phrase.js';
+import { useSystemTimeLocale } from '../../locale/system.js';
+import { BARE, useBackdrop } from '../files.js';
+import type { ProgramWindow } from '../host.js';
+import { useWindowKeys } from '../keys.js';
+import { ViewerPill, ViewerTool } from '../viewer/tool.js';
+import { PhotosAccountsDialog } from './accounts-dialog.js';
+import { EditRoom } from './edit/room.js';
+import { handlePhotosKeys } from './keys.js';
+import type { GridRow } from './library/rows.js';
+import { PhotosSession } from './session.js';
+import { putInto } from './view/actions.js';
+import { PhotoInfo } from './view/info.js';
+import { LargePhoto } from './view/large.js';
+import { collectionName } from './view/names.js';
+import { isGrid, Place } from './view/place.js';
+import { PhotosSidebar } from './view/sidebar.js';
+import { AlbumSheet, EraseSheet } from './view/sheets.js';
+import { Slideshow } from './view/slideshow.js';
+import { HEADER, PhotosToolbar } from './view/toolbar.js';
 
-const SIDEBAR_W = 216;
+const SIDEBAR = 208;
+const NARROW = 620;
+/** So far the pointer goes with photos before they are pulled, and not only pressed. */
+const PULLED = 6;
+const FALLBACK: ProgramWindow = { width: 1040, height: 680 };
 
 export interface PhotosAppProps {
   readonly window?: ProgramWindow;
   readonly session?: PhotosSession;
 }
 
-/**
- * Full YuzuOS `Photos` application uniting Local `/Pictures`, Immich, and iCloud Photos with
- * live cross-provider deduplication, album browsing, lightbox inspection, and account setup.
- */
-export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElement {
+interface Held {
+  readonly ids: readonly string[];
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Photos of YuzuOS: one library of this computer, Immich and iCloud, with a dark room in it. */
+export function PhotosApp({
+  window = FALLBACK,
+  session: given,
+}: PhotosAppProps): React.ReactElement {
   const t = useTranslation();
-  const [fallbackSession] = React.useState(() => new PhotosSession());
-  const session = given ?? fallbackSession;
-  React.useEffect(() => {
-    void session.ensureLocalLoaded();
-  }, [session]);
+  const system = useSystemTimeLocale();
+  const [own] = React.useState(() => given ?? new PhotosSession());
+  const session = given ?? own;
   const state = React.useSyncExternalStore(
     session.state.subscribe,
     session.state.state,
     session.state.state,
   );
-  const visible = session.filteredPhotos();
-  const selected = state.selectedId
-    ? (state.photos.find((p) => p.id === state.selectedId) ?? null)
-    : null;
+  React.useEffect(() => {
+    void session.ensureLocalLoaded();
+  }, [session]);
 
-  const countBySource = (src: PhotoSourceKind): number =>
-    state.photos.filter((p) => p.sources.includes(src)).length;
-  const favoritesCount = state.photos.filter((p) => p.favorite).length;
-  const videosCount = state.photos.filter((p) => p.mediaType === 'video').length;
-  const dedupCount = state.photos.filter(
-    (p) => p.sources.length > 1 || p.matchReasons.length > 0,
-  ).length;
+  const [wanted, setWanted] = React.useState(true);
+  const ground = useWindowKeys(window);
+  const { openId, editing, chosen, info } = state;
+  const photos = session.shown();
+  const open = session.photo(openId);
+  const aside = wanted && !open && window.width >= NARROW;
+  useBackdrop(window, aside ? SIDEBAR : 0);
+  const rowsRef = React.useRef<readonly GridRow[]>([]);
 
-  const setFilter = (filter: PhotosFilter): void => session.set({ filter, selectedId: null });
+  const taken = React.useRef<Held | null>(null);
+  const [held, setHeld] = React.useState<Held | null>(null);
+  const move = (event: HostSurfacePointerEvent): void => {
+    const { current } = taken;
+    if (!current) return;
+    // The button was let go somewhere else.
+    if (event.buttons === 0) return letGo();
+    const { clientX, clientY, rect } = event;
+    if (!held && Math.hypot(clientX - current.x, clientY - current.y) < PULLED) return;
+    setHeld({ ids: current.ids, x: clientX - rect.left, y: clientY - rect.top });
+  };
+  const letGo = (): void => {
+    // A press on one of many that did not pull them chooses this one.
+    if (taken.current && !held && taken.current.ids.length > 1) {
+      const last = taken.current.ids.at(-1);
+      if (last !== undefined) session.set({ chosen: new Set([last]) });
+    }
+    taken.current = null;
+    setHeld(null);
+  };
 
-  const sidebarBody = (
+  const { controls } = window;
+  const buttons = controls && <WindowControls {...controls} />;
+  const picked = open ? [open] : photos.filter(({ id }) => chosen.has(id));
+  const [about] = picked;
+
+  return (
     <Box
+      boxRef={ground}
+      dataKind="photos-app"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (!handlePhotosKeys(session, rowsRef.current, event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      onPointerMoveEvent={move}
+      onPointerUpEvent={letGo}
       style={{
-        layout: {
-          display: 'flex',
-          direction: 'column',
-          gap: px(2),
-          padding: insets(4, 0, 12, 0),
-          width: pct(100),
-        },
+        layout: { position: 'relative', width: pct(100), height: pct(100), overflow: 'hidden' },
       }}
     >
-      <Text
-        size={11}
-        weight={600}
-        tone="muted"
-        style={{ layout: { padding: insets(8, 10, 4, 10) } }}
-      >
-        {t('Library')}
-      </Text>
-      <SidebarItem
-        label={t('All Photos')}
-        icon="image"
-        count={state.photos.length}
-        active={state.filter === 'all'}
-        onClick={() => setFilter('all')}
-      />
-      <SidebarItem
-        label={t('Favorites')}
-        icon="star"
-        count={favoritesCount}
-        active={state.filter === 'favorites'}
-        onClick={() => setFilter('favorites')}
-      />
-      <SidebarItem
-        label={t('Videos')}
-        icon="film"
-        count={videosCount}
-        active={state.filter === 'videos'}
-        onClick={() => setFilter('videos')}
-      />
-      <SidebarItem
-        label={t('Deduplicated')}
-        icon="sparkles"
-        count={dedupCount}
-        active={state.filter === 'deduplicated'}
-        onClick={() => setFilter('deduplicated')}
-      />
-
-      <Text
-        size={11}
-        weight={600}
-        tone="muted"
-        style={{ layout: { padding: insets(14, 10, 4, 10) } }}
-      >
-        {t('Sources')}
-      </Text>
-      <SidebarItem
-        label={t('On This Computer')}
-        icon="monitor"
-        count={countBySource('local')}
-        active={state.filter === 'local'}
-        dotColor="hueGreen"
-        onClick={() => setFilter('local')}
-      />
-      <SidebarItem
-        label={state.immich.connected ? 'Immich' : t('Connect Immich…')}
-        icon="cloud"
-        count={countBySource('immich')}
-        active={state.filter === 'immich'}
-        {...(state.immich.connected ? { dotColor: 'hueBlue' as const } : {})}
-        onClick={() =>
-          state.immich.connected ? setFilter('immich') : session.set({ accountsOpen: true })
-        }
-      />
-      <SidebarItem
-        label={state.icloud.connected ? t('iCloud Photos') : t('Connect iCloud…')}
-        icon="cloud"
-        count={countBySource('icloud')}
-        active={state.filter === 'icloud'}
-        {...(state.icloud.connected ? { dotColor: 'hueViolet' as const } : {})}
-        onClick={() =>
-          state.icloud.connected ? setFilter('icloud') : session.set({ accountsOpen: true })
-        }
-      />
-
-      {state.albums.length > 0 && (
-        <>
-          <Text
-            size={11}
-            weight={600}
-            tone="muted"
-            style={{ layout: { padding: insets(14, 10, 4, 10) } }}
-          >
-            {t('Albums')}
-          </Text>
-          {state.albums.map((album) => (
-            <SidebarItem
-              key={album}
-              label={album}
-              icon="folder"
-              active={state.filter === `album:${album}`}
-              onClick={() => setFilter(`album:${album}`)}
-            />
-          ))}
-        </>
-      )}
-    </Box>
-  );
-
-  const main = (
-    <Box
-      style={{
-        layout: {
-          position: 'relative',
-          display: 'flex',
-          direction: 'column',
-          flexGrow: 1,
-          minHeight: px(0),
-          width: pct(100),
-          height: pct(100),
-        },
-        material: new SolidMaterial(colorToken('surface')),
-      }}
-    >
-      <Box
-        style={{
-          layout: {
-            display: 'flex',
-            direction: 'row',
-            alignItems: 'center',
-            justifyContent: 'between',
-            gap: px(10),
-            height: px(52),
-            padding: insets(0, 14),
-            flexShrink: 0,
-          },
-          border: {
-            width: 0,
-            style: 'solid',
-            color: PHOTOS_CLEAR,
-            sides: { bottom: { width: 1, color: colorToken('borderSubtle') } },
-          },
-        }}
-      >
-        <Box
-          style={{
-            layout: { display: 'flex', direction: 'row', alignItems: 'center', gap: px(8) },
-          }}
+      {open && editing ? (
+        <EditRoom session={session} photo={open} window={window} buttons={buttons} />
+      ) : (
+        <SidebarLayout
+          style={BARE}
+          height={window.height}
+          {...(aside
+            ? {
+                sidebar: {
+                  width: SIDEBAR,
+                  ariaLabel: t('Photo Library'),
+                  backdrop: window.backdrop !== undefined,
+                  header: (
+                    <Row justify="between" align="center" style={{ layout: { height: px(36) } }}>
+                      {buttons}
+                      <ViewerPill>
+                        <ViewerTool
+                          label={t('Hide Sidebar')}
+                          icon="panel-left"
+                          on
+                          onPress={() => setWanted(false)}
+                        />
+                      </ViewerPill>
+                    </Row>
+                  ),
+                  children: (
+                    <PhotosSidebar
+                      session={session}
+                      state={state}
+                      held={held !== null}
+                      onDrop={(album) => held && putInto(session, album, held.ids)}
+                    />
+                  ),
+                },
+              }
+            : {})}
         >
-          <Text size={14} weight={600} tone="primary">
-            {t('Photos')}
-          </Text>
-          {state.stats.duplicatesRemoved > 0 && (
-            <Box
-              dataKind="photos-dedup-pill"
-              style={{
-                layout: { padding: insets(2, 8) },
-                corners: corners(6, 'superellipse', 1.4),
-                material: new SolidMaterial(colorToken('accent', 0.14)),
-              }}
-            >
-              <Text size={11} weight={600} tone="accent">
-                {t('Duplicates merged: {count}', {
-                  count: state.stats.duplicatesRemoved,
-                })}
-              </Text>
-            </Box>
-          )}
-        </Box>
-
-        <Box
-          style={{
-            layout: { display: 'flex', direction: 'row', alignItems: 'center', gap: px(6) },
-          }}
-        >
-          <Input
-            clearable
-            aria-label={t('Search photos')}
-            placeholder={t('Search photos, camera, location…')}
-            icon={<KgxIcon name="search" size={13} />}
-            value={state.query}
-            onChange={(query) => session.set({ query })}
-            style={{ layout: { width: px(200) } }}
-          />
-          <Button size="sm" disabled={state.syncing} onClick={() => void session.refreshAll()}>
-            {state.syncing ? t('Syncing…') : t('Sync')}
-          </Button>
-          <Button size="sm" variant="primary" onClick={() => session.set({ accountsOpen: true })}>
-            {t('Accounts')}
-          </Button>
-        </Box>
-      </Box>
-
-      <ScrollView
-        ariaLabel={t('Photo Grid')}
-        style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
-      >
-        {visible.length === 0 ? (
           <Box
-            motion={{
-              initial: { opacity: 0 },
-              animate: { opacity: 1 },
-              durationMs: 180,
-              ease: 'easeOut',
-            }}
             style={{
               layout: {
                 display: 'flex',
                 direction: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: px(10),
-                padding: insets(64, 24),
-                width: pct(100),
+                flexGrow: 1,
+                minWidth: px(0),
+                minHeight: px(0),
+                height: pct(100),
               },
             }}
           >
-            <KgxIcon name="image" size={34} color={colorToken('textMuted')} />
-            <Text size={14} weight={600} tone="primary">
-              {t('No Photos Here Yet')}
-            </Text>
-            <Text size={12} tone="secondary">
-              {t('Connect Immich or iCloud Photos, or add images to your Pictures folder.')}
-            </Text>
-            <Button variant="primary" onClick={() => session.set({ accountsOpen: true })}>
-              {t('Connect Immich / iCloud')}
-            </Button>
+            <PhotosToolbar
+              session={session}
+              state={state}
+              title={collectionName(state, session.memories(), system, t)}
+              count={photos.length}
+              open={open}
+              picked={picked}
+              grid={!open && isGrid(state)}
+              buttons={buttons}
+              aside={aside}
+              width={window.width - (aside ? SIDEBAR : 78)}
+              onAside={() => (open ? session.open(null) : setWanted(true))}
+            />
+            <Row
+              align="stretch"
+              gapPx={0}
+              style={{
+                layout: { position: 'relative', flexGrow: 1, minHeight: px(0), width: pct(100) },
+              }}
+            >
+              {open ? (
+                <LargePhoto session={session} photos={photos} photo={open} film />
+              ) : (
+                <Box
+                  style={{
+                    layout: {
+                      position: 'relative',
+                      display: 'flex',
+                      direction: 'column',
+                      flexGrow: 1,
+                      minWidth: px(0),
+                      minHeight: px(0),
+                      height: pct(100),
+                    },
+                  }}
+                >
+                  <Place
+                    session={session}
+                    state={state}
+                    photos={photos}
+                    onTake={(ids, { clientX: x, clientY: y }) => {
+                      taken.current = { ids, x, y };
+                    }}
+                    rowsRef={rowsRef}
+                  />
+                </Box>
+              )}
+              {info && about && <PhotoInfo session={session} photo={about} />}
+            </Row>
           </Box>
-        ) : (
-          <Box
-            key={state.filter}
-            motion={{
-              initial: { opacity: 0.88, y: 4 },
-              animate: { opacity: 1, y: 0 },
-              durationMs: 170,
-              ease: 'easeOut',
-            }}
-            style={{
-              layout: {
-                display: 'flex',
-                direction: 'row',
-                wrap: 'wrap',
-                alignItems: 'start',
-                gap: px(12),
-                padding: insets(16),
-                width: pct(100),
-              },
-            }}
-          >
-            {visible.map((photo, index) => (
-              <PhotoTile
-                key={photo.id}
-                photo={photo}
-                size={state.tileSize}
-                fallbackIndex={index}
-                resolveThumb={
-                  !photo.localPath && photo.sources.includes('immich')
-                    ? () => session.resolveImmichThumbnail(photo)
-                    : undefined
-                }
-                onOpen={() => session.set({ selectedId: photo.id })}
-                onToggleFavorite={() => session.toggleFavorite(photo.id)}
-              />
-            ))}
-          </Box>
-        )}
-      </ScrollView>
-
-      {selected && (
-        <PhotoLightbox
-          session={session}
-          photos={visible}
-          photo={selected}
-          onClose={() => session.set({ selectedId: null })}
-        />
+        </SidebarLayout>
       )}
 
+      {held && (
+        <Box
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { left: px(held.x + 12), top: px(held.y + 10) },
+              padding: insets(4, 11),
+              zIndex: 50,
+            },
+            corners: corners(99, 'round'),
+            material: new SolidMaterial(colorToken('accent')),
+            shadows: [{ offsetX: 0, offsetY: 5, blurRadius: 16, color: rgba(0, 0, 0, 0.28) }],
+            pointerEvents: 'none',
+          }}
+        >
+          <Text
+            size={12}
+            weight={600}
+            style={{ typography: { color: colorToken('accentForeground') } }}
+          >
+            {t('Photos: {count}', { count: held.ids.length })}
+          </Text>
+        </Box>
+      )}
+      {state.notice && (
+        <Row
+          justify="center"
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { left: px(0), right: px(0), top: px(HEADER + 12) },
+              zIndex: 40,
+            },
+            pointerEvents: 'none',
+          }}
+        >
+          <Box
+            role="status"
+            style={{
+              layout: { padding: insets(6, 14) },
+              corners: corners(99, 'round'),
+              material: new SolidMaterial(colorToken('surfaceElevated')),
+              border: { width: 1, style: 'solid', color: colorToken('separator') },
+              shadows: [{ offsetX: 0, offsetY: 6, blurRadius: 18, color: rgba(0, 0, 0, 0.28) }],
+            }}
+          >
+            <Text size={12} weight={600}>
+              {phraseWords(state.notice, t)}
+            </Text>
+          </Box>
+        </Row>
+      )}
+      {state.slideshow && <Slideshow session={session} ids={state.slideshow} />}
+      {state.albumSheet && <AlbumSheet session={session} state={state} sheet={state.albumSheet} />}
+      {state.erasing && <EraseSheet session={session} ids={state.erasing} />}
       {state.accountsOpen && (
         <PhotosAccountsDialog
           session={session}
@@ -335,21 +276,6 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
           onClose={() => session.set({ accountsOpen: false })}
         />
       )}
-    </Box>
-  );
-
-  return (
-    <Box dataKind="photos-app" style={{ layout: { width: pct(100), height: pct(100) } }}>
-      <SidebarLayout
-        style={BARE}
-        sidebar={{
-          width: SIDEBAR_W,
-          ariaLabel: t('Photo Library'),
-          children: sidebarBody,
-        }}
-      >
-        {main}
-      </SidebarLayout>
     </Box>
   );
 }

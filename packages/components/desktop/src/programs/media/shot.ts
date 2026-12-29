@@ -23,6 +23,8 @@ export interface Shot {
   readonly place?: { readonly latitude: number; readonly longitude: number } | undefined;
   /** Metres above the sea. */
   readonly altitude?: number | undefined;
+  /** What the camera was set to, where that makes another kind of photo. */
+  readonly scene?: 'portrait' | 'panorama' | undefined;
 }
 
 type Field = string | readonly number[];
@@ -146,6 +148,9 @@ export function shotOf(bytes: Uint8Array): Shot | null {
   const longitude = degrees(gps.get(4), gps.get(3), 180);
   const height = number(gps, 6);
   const flash = number(camera, 0x9209);
+  // Phones say how they put a photo together where other cameras say that it was.
+  const made = number(camera, 0xa401) ?? 0;
+  const portrait = made === 7 || made === 8 || number(camera, 0xa406) === 2;
   const all: Shot = {
     make: word(main, 0x010f),
     model: word(main, 0x0110),
@@ -163,6 +168,7 @@ export function shotOf(bytes: Uint8Array): Shot | null {
     flash: flash === undefined ? undefined : (flash & 1) === 1,
     place: latitude === undefined || longitude === undefined ? undefined : { latitude, longitude },
     altitude: height === undefined ? undefined : number(gps, 5) === 1 ? -height : height,
+    scene: made === 6 ? 'panorama' : portrait ? 'portrait' : undefined,
   };
   return Object.values(all).some((value) => value !== undefined) ? all : null;
 }

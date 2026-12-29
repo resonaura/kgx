@@ -8,6 +8,9 @@ import {
 } from '@kgx/desktop/programs';
 import type { FsEntry, FsService } from '@kgx/yuzu-host';
 
+/** Deeper than photos are sorted by hand. */
+const DEEPEST = 12;
+
 const seen = ({ name }: FsEntry): boolean => !name.startsWith('.');
 
 /** The disk as the editor asks for it, to open documents and to save them. */
@@ -39,6 +42,26 @@ export const editorDiskOf = (fs: FsService): EditorDisk => ({
 });
 
 /** Pictures, films and pages of the disk, for their small pictures and for the viewer. */
+const mediaEntry = ({ path, name, size, modified }: FsEntry, folder: string): MediaEntry => ({
+  id: path,
+  name,
+  kind: mediaKindOf(name),
+  modified,
+  folder,
+  ...(size === undefined ? {} : { size }),
+});
+
+async function allIn(fs: FsService, folder: string, deep = 0): Promise<readonly MediaEntry[]> {
+  const items = (await fs.list(folder)).filter(seen);
+  const files = items.filter(({ kind }) => kind === 'file').map((item) => mediaEntry(item, folder));
+  if (deep >= DEEPEST) return files;
+  const inside: (readonly MediaEntry[])[] = [];
+  for (const { kind, path, link } of items)
+    // A folder that may not be read has nothing to show, and does not hide the others.
+    if (kind === 'folder' && !link) inside.push(await allIn(fs, path, deep + 1).catch(() => []));
+  return [files, ...inside].flat();
+}
+
 export const mediaBridgeOf = (
   fs: FsService,
   { importLocal, exportLocal }: Pick<MediaBridge, 'importLocal' | 'exportLocal'> = {},
@@ -57,14 +80,11 @@ export const mediaBridgeOf = (
   list: async (folder = fs.places.pictures) =>
     (await fs.list(folder))
       .filter((item) => seen(item) && item.kind === 'file')
-      .map(({ path, name, size, modified }): MediaEntry => ({
-        id: path,
-        name,
-        kind: mediaKindOf(name),
-        modified,
-        folder,
-        ...(size === undefined ? {} : { size }),
-      })),
+      .map((item) => mediaEntry(item, folder)),
+  all: (folder) => allIn(fs, folder),
+  remove: async (path) => {
+    await fs.trash(path);
+  },
   ...(importLocal ? { importLocal } : {}),
   ...(exportLocal ? { exportLocal } : {}),
 });

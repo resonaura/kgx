@@ -92,8 +92,9 @@ export const PROGRAMS: readonly Program[] = [
       'фотографії',
     ],
     opens: ['image/*'],
-    width: 960,
-    height: 640,
+    width: 1040,
+    height: 680,
+    ownTitle: 52,
     limits: { minWidth: 560, minHeight: 380 },
   },
   {
