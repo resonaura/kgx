@@ -53,7 +53,7 @@ export const photos: LayeredIcon = {
     },
     ...([0, 1] as const).map((rest) => ({
       // The first four have nothing below them that glass could bend.
-      glass: { zoom: rest === 0 ? 1 : 1.08, rimZoom: rest === 0 ? 1 : 0.9, bevel: 40 },
+      glass: { zoom: rest === 0 ? 1 : 1.08, rimZoom: rest === 0 ? 1 : 0.9, bevel: 28 },
       layers: PETALS.filter((_, index) => index % 2 === rest).map(({ name, path, middle }) => ({
         path,
         middle,

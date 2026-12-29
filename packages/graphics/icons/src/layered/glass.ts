@@ -10,9 +10,12 @@ import type { IconGlass } from './types.js';
  * nor a GPU are needed, so an icon is the same in a browser, in the engine and in a file.
  */
 
-/** A step moves the picture by less than a point of an icon in the Dock. */
-const stepsOf = ({ zoom, rimZoom }: IconGlass): number =>
-  Math.min(30, Math.ceil(Math.abs(zoom - rimZoom) * 40));
+/**
+ * A step moves the picture by less than a point of an icon in the Dock, and none is thinner than
+ * a point: a renderer without a GPU for SVG draws the whole picture for each of them.
+ */
+const stepsOf = ({ zoom, rimZoom, bevel }: IconGlass): number =>
+  Math.min(12, Math.ceil(Math.abs(zoom - rimZoom) * 40), Math.max(2, Math.ceil(bevel / 6)));
 const CANVAS = 'maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"';
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
@@ -68,7 +71,7 @@ export function glassLight(
     [1, 0.62],
   ] as const;
   const defs =
-    `<mask id="${id}m" ${CANVAS}><path ${shape} fill="#ffffff"/></mask>` +
+    `<clipPath id="${id}m"><path ${shape}/></clipPath>` +
     `<linearGradient id="${id}r" x1="0.2" y1="0" x2="0.8" y2="1">` +
     stops
       .map(
@@ -84,5 +87,5 @@ export function glassLight(
       ? line(ICON_HUES.magenta, 14, 0.4 * dispersion, ' transform="translate(5 5)"') +
         line(ICON_HUES.cyan, 14, 0.4 * dispersion, ' transform="translate(-5 -5)"')
       : '';
-  return [defs, `<g mask="url(#${id}m)">${parted}${line(`url(#${id}r)`, 9, 1)}</g>`];
+  return [defs, `<g clip-path="url(#${id}m)">${parted}${line(`url(#${id}r)`, 9, 1)}</g>`];
 }

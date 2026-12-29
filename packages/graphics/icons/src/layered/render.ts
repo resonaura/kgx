@@ -248,6 +248,15 @@ export function renderLayeredIcon(icon: LayeredIcon, look: LayeredIconLook): str
     defs.push(masks);
     return `<g${opacity}${cut}>${plain}${light}</g>`;
   };
+  /** The layers of a group with nothing but their paint, which `drawLayer` has prepared. */
+  const flat = (layers: readonly IconLayer[], group: IconGroup, index: number): string =>
+    layers
+      .map((layer, at) => {
+        const cut = layer.within === undefined ? '' : ` clip-path="url(#wp${index}-${at})"`;
+        const path = `<path ${shapeOf(layer)} fill="url(#p${index}-${at})" fill-opacity="${round(layer.opacity ?? 1)}"/>`;
+        return cut ? `<g${cut}>${path}</g>` : path;
+      })
+      .join('');
   const shadowsOf = (layers: readonly IconLayer[], group: IconGroup, index: number): string => {
     const opacity = (group.shadow?.opacity ?? 0) * style.shadow;
     if (!group.shadow || opacity <= 0) return '';
@@ -264,6 +273,11 @@ export function renderLayeredIcon(icon: LayeredIcon, look: LayeredIconLook): str
   const open = look.appearance === 'clear';
   const plain = open || look.appearance === 'tinted';
   let drawn = '';
+  /**
+   * The same for lenses, which draw it many times: neither light on its edges nor lenses in it,
+   * which nobody sees in a bent picture this small.
+   */
+  let simple = '';
   /** The picture so far without some shapes. */
   const without = (id: string, layers: readonly IconLayer[], picture: string): string => {
     const holes = layers.map((layer) => `<path ${shapeOf(layer)} fill="#000000"/>`).join('');
@@ -279,17 +293,20 @@ export function renderLayeredIcon(icon: LayeredIcon, look: LayeredIconLook): str
     if (layers.length < seen.length) {
       const cuts = seen.filter(({ cut }) => cut === true);
       drawn = without(`c${index}`, cuts, drawn);
+      if (simple) simple = `<g mask="url(#c${index})">${simple}</g>`;
     }
     if (layers.length === 0) return;
     if (!group.glass) {
       const shapes = layers.map((layer, at) => drawLayer(layer, `p${index}-${at}`, group));
-      drawn += `<g>${shadowsOf(layers, group, index)}${shapes.join('')}</g>`;
+      const shadow = shadowsOf(layers, group, index);
+      drawn += `<g>${shadow}${shapes.join('')}</g>`;
+      simple += shadow + flat(layers, group, index);
       return;
     }
     // What the glass bends. An open ground lies below everything already, so it is not twice.
     const ground = open || icon.unframed ? '' : '<path d="M0 0H1024V1024H0Z" fill="url(#ground)"/>';
     const below = `b${index}`;
-    defs.push(`<g id="${below}">${ground}${drawn}</g>`);
+    defs.push(`<g id="${below}">${ground}${simple}</g>`);
     const glass = group.glass;
     const lenses = layers.map((layer, at) => {
       const id = `p${index}-${at}`;
@@ -305,9 +322,10 @@ export function renderLayeredIcon(icon: LayeredIcon, look: LayeredIconLook): str
     const shadow = shadowsOf(layers, group, index);
     if (open) {
       // The picture shows through open glass only as the glass bends it.
-      const outside = `<use href="#${below}"/>${shadow}`;
+      const outside = drawn + shadow;
       drawn = without(`o${index}`, layers, outside) + lenses.join('');
     } else drawn += shadow + lenses.join('');
+    simple += shadow + flat(layers, group, index);
   });
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="${icon.viewBox?.join(' ') ?? '0 0 1024 1024'}">` +
