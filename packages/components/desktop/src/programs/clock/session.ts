@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { TIME_LOCALE, type TimeLocale } from '../../locale/state.js';
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
 import { defaultWorldCities, WORLD_CITIES } from './cities.js';
@@ -43,10 +44,8 @@ const SNOOZE_MS = 9 * 60_000;
  * multi-timer scheduler, background alarm watcher, and notification/audio coordinator.
  */
 export class ClockSession {
-  private system?: import('../../locale/state.js').TimeLocale;
-  syncTimeLocale(system: import('../../locale/state.js').TimeLocale) {
-    this.system = system;
-  }
+  private system?: TimeLocale;
+  readonly syncTimeLocale = (system: TimeLocale): void => void (this.system = system);
   readonly state: Value<ClockState>;
   readonly view: Value<ClockViewState>;
   readonly sounds: ClockSoundPlayer;
@@ -377,7 +376,7 @@ export class ClockSession {
   private fireAlarm(alarm: ClockAlarm): void {
     const spec = buildAlarmNotification(
       alarm,
-      this.system?.is24HourTime ?? this.state.state().use24Hour,
+      this.system ?? { ...TIME_LOCALE, is24HourTime: this.state.state().use24Hour },
     );
     const notificationId = this.host.notify?.(spec);
     this.pushRingingAlert({

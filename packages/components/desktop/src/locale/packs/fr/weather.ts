@@ -283,4 +283,6 @@ export const weather = {
   'Click a widget to add, or drag anywhere onto the Desktop.':
     'Cliquez sur un widget pour l’ajouter, ou faites-le glisser n’importe où sur le bureau.',
   'Extra Large': 'Très grand',
+  'Offline · Forecast from {time}': 'Hors ligne · Prévisions de {time}',
+  'Offline · Showing an example': 'Hors ligne · Exemple affiché',
 };

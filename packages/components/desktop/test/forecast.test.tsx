@@ -116,7 +116,9 @@ describe('WeatherSession', () => {
     });
     expect(later.activeSnapshot()).toMatchObject({ source: 'live', current: { temperature: 14 } });
     await later.refresh();
-    expect(later.state.state().statusMessage).toMatch(/^Offline · Forecast from /);
+    expect(later.state.state().statusMessage).toMatchObject({
+      text: 'Offline · Forecast from {time}',
+    });
 
     // It does not ask all the time then, but a person can.
     const before = asked.length;

@@ -4,7 +4,6 @@ import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
 import { createOpenMeteoClient } from './api.js';
 import { readKept } from './live/kept.js';
-import { formatLocalTimeFromOffset } from './astro.js';
 import { buildFallbackSnapshot, DEFAULT_WEATHER_LOCATIONS } from './fallback.js';
 import type {
   AtmosphereOverride,
@@ -29,7 +28,11 @@ export interface WeatherState {
   readonly day: string | null;
   readonly sidebarOpen: boolean;
   readonly loadingIds: readonly string[];
-  readonly statusMessage: string | null;
+  /** Why the forecast is not a new one, and when it was brought. */
+  readonly statusMessage: {
+    readonly text: 'Offline · Forecast from {time}' | 'Offline · Showing an example';
+    readonly at: number;
+  } | null;
 }
 
 interface PersistedWeather {
@@ -87,10 +90,6 @@ function readPersisted(store: StorePort | undefined): PersistedWeather {
     return {};
   }
 }
-
-/** In the time of the person who reads it, not of the place. */
-const readAt = ({ fetchedAt }: WeatherSnapshot): string =>
-  formatLocalTimeFromOffset(fetchedAt, -new Date(fetchedAt).getTimezoneOffset() * 60);
 
 /** Reactive session holding saved cities, live Open-Meteo forecasts, and user view settings. */
 export class WeatherSession {
@@ -288,8 +287,8 @@ export class WeatherSession {
           prev.selectedId !== targetId
             ? prev.statusMessage
             : existing?.source === 'live'
-              ? `Offline · Forecast from ${readAt(existing)}`
-              : 'Offline · Showing an example',
+              ? { text: 'Offline · Forecast from {time}', at: existing.fetchedAt }
+              : { text: 'Offline · Showing an example', at: Date.now() },
       }));
     } finally {
       if (this.inflight.get(targetId) === controller) this.inflight.delete(targetId);

@@ -273,4 +273,6 @@ export const weather = {
   'Click a widget to add, or drag anywhere onto the Desktop.':
     '위젯을 클릭하여 추가하거나 데스크탑의 원하는 곳으로 드래그하십시오.',
   'Extra Large': '아주 크게',
+  'Offline · Forecast from {time}': '오프라인 · {time} 예보',
+  'Offline · Showing an example': '오프라인 · 예시 표시 중',
 };

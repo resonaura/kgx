@@ -271,4 +271,6 @@ export const weather = {
   'Click a widget to add, or drag anywhere onto the Desktop.':
     '按一下小工具來將其加入，或將其拖到桌面上的任意位置。',
   'Extra Large': '特大',
+  'Offline · Forecast from {time}': '離線 · {time}的預報',
+  'Offline · Showing an example': '離線 · 正在顯示範例',
 };

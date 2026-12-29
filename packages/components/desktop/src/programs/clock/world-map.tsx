@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { timeText } from '../../locale/hours.js';
+import { useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { resolveColorToCss, resolveColorToSrgb } from '@kgx/host';
 import { colorToken, corners, mixColor, pct, px, SolidMaterial } from '@kgx/ir';
@@ -154,6 +156,7 @@ export const WorldDayNightMap = React.memo(function WorldDayNightMap({
 }: WorldDayNightMapProps): React.ReactElement {
   const t = useTranslation();
   const localize = useLocalize();
+  const system = useSystemTimeLocale();
   const { theme } = useKgxUi();
   const dark = theme.mode === 'dark';
   const twilightSurfaceRef = React.useRef<OffscreenSurface | null>(null);
@@ -270,7 +273,7 @@ export const WorldDayNightMap = React.memo(function WorldDayNightMap({
         ctx.lineWidth = 1.4;
         ctx.stroke();
 
-        const timeStr = info.period ? `${info.digital} ${info.period}` : info.digital;
+        const timeStr = timeText(system, info.hour * 60 + info.minute);
         const labelText = compact ? city.code : `${localize(city.name)}  ${timeStr}`;
         ctx.font = compact
           ? '600 9px Inter, system-ui, sans-serif'
@@ -317,7 +320,20 @@ export const WorldDayNightMap = React.memo(function WorldDayNightMap({
         ctx.fillText(labelText, bx + padX, by + pillH / 2 + 0.5);
       }
     },
-    [cities, now, use24Hour, width, height, compact, mono, dark, selectedCityId, theme],
+    [
+      cities,
+      now,
+      use24Hour,
+      system,
+      localize,
+      width,
+      height,
+      compact,
+      mono,
+      dark,
+      selectedCityId,
+      theme,
+    ],
   );
 
   return (

@@ -17,7 +17,8 @@ export interface MoonInfo {
   readonly name: string;
   readonly nextEventLabel: string;
   readonly nextEventDays: number;
-  readonly nextMoonsetLabel: string;
+  /** The minute of the day when it sets, or why it does not today. */
+  readonly nextMoonset: number | 'Circumpolar' | 'Below Horizon';
   /** Clockwise rotation (degrees) matching how the Moon's axis tilts in the observer's local sky. */
   readonly rotationDeg: number;
 }
@@ -32,8 +33,6 @@ export interface SolarArcInfo {
   /** Approximate solar elevation in degrees (-45..75) for sky color temperature. */
   readonly elevationDeg: number;
   readonly nextLabel: 'SUNRISE' | 'SUNSET';
-  readonly nextTime: string;
-  readonly secondaryLabel: string;
 }
 
 const RAD = Math.PI / 180;
@@ -98,7 +97,7 @@ function solarLunarEphemeris(date: Date): {
  * Computes true lunar phase, illumination, local sky axis rotation (parallactic angle + limb tilt),
  * and real local moonset time for the observer's coordinates without external APIs.
  */
-export function computeMoonInfo(date: Date, observer?: MoonObserver, full = false): MoonInfo {
+export function computeMoonInfo(date: Date, observer?: MoonObserver): MoonInfo {
   const { sunLon, moonLon, moonRa, moonDec, gmstDeg } = solarLunarEphemeris(date);
   const elongationDeg = norm360(moonLon - sunLon);
   const phase = elongationDeg / 360;
@@ -149,12 +148,12 @@ export function computeMoonInfo(date: Date, observer?: MoonObserver, full = fals
     const deltaDeg = norm360(halfArcDeg - currentH);
     return at.getTime() + (deltaDeg / 14.492) * 3_600_000;
   };
-  let nextMoonsetLabel: string;
+  let nextMoonset: MoonInfo['nextMoonset'];
   const firstGuess = moonsetFor(date, hourAngleDeg, moonDec);
   if (firstGuess === 'above') {
-    nextMoonsetLabel = 'Circumpolar';
+    nextMoonset = 'Circumpolar';
   } else if (firstGuess === 'below') {
-    nextMoonsetLabel = 'Below Horizon';
+    nextMoonset = 'Below Horizon';
   } else {
     // Refine once using lunar RA/Dec at the predicted setting instant for ~5-minute accuracy.
     const atSet = solarLunarEphemeris(new Date(firstGuess));
@@ -166,7 +165,7 @@ export function computeMoonInfo(date: Date, observer?: MoonObserver, full = fals
       cosH1 > -1 && cosH1 < 1
         ? firstGuess + ((Math.acos(cosH1) * DEG - setH) / 14.492) * 3_600_000
         : firstGuess;
-    nextMoonsetLabel = formatLocalTimeFromOffset(refinedMs, utcOffsetSec, full);
+    nextMoonset = localMinutes(refinedMs, utcOffsetSec);
   }
 
   return {
@@ -176,7 +175,7 @@ export function computeMoonInfo(date: Date, observer?: MoonObserver, full = fals
     name,
     nextEventLabel,
     nextEventDays,
-    nextMoonsetLabel,
+    nextMoonset,
     rotationDeg,
   };
 }
@@ -189,31 +188,15 @@ export function parseIsoLocalHour(iso: string): number {
   return Math.max(0, Math.min(24, h + (Number.isFinite(m) ? m : 0) / 60));
 }
 
-/** `full` counts the hours to 24, as the person chose for the whole system. */
-export function formatClockHour(decimalHour: number, full = false): string {
-  const wrapped = ((decimalHour % 24) + 24) % 24;
-  const h24 = Math.floor(wrapped);
-  const mins = Math.round((wrapped - h24) * 60) % 60;
-  if (full) return `${String(h24).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
-  const period = h24 >= 12 ? 'PM' : 'AM';
-  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-  return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
-}
-
-export function formatHourShort(hour24: number, full = false): string {
-  const wrapped = ((Math.round(hour24) % 24) + 24) % 24;
-  if (full) return String(wrapped).padStart(2, '0');
-  const period = wrapped >= 12 ? 'PM' : 'AM';
-  const h12 = wrapped % 12 === 0 ? 12 : wrapped % 12;
-  return `${h12}${period}`;
-}
+/** The nearest minute after midnight. */
+export const minutesOf = (decimalHour: number): number =>
+  ((Math.round(decimalHour * 60) % 1440) + 1440) % 1440;
 
 export function computeSolarArc(
   localIsoTime: string,
   sunriseIso: string,
   sunsetIso: string,
   latitude: number,
-  full = false,
 ): SolarArcInfo {
   const currentHour = parseIsoLocalHour(localIsoTime);
   const sunriseHour = parseIsoLocalHour(sunriseIso);
@@ -236,12 +219,6 @@ export function computeSolarArc(
   }
 
   const nextLabel: 'SUNRISE' | 'SUNSET' = isDaylight ? 'SUNSET' : 'SUNRISE';
-  const nextTime = isDaylight
-    ? formatClockHour(sunsetHour, full)
-    : formatClockHour(sunriseHour, full);
-  const secondaryLabel = isDaylight
-    ? `Sunrise: ${formatClockHour(sunriseHour, full)}`
-    : `Sunset: ${formatClockHour(sunsetHour, full)}`;
 
   return {
     sunriseHour,
@@ -251,8 +228,6 @@ export function computeSolarArc(
     dayProgress: currentHour / 24,
     elevationDeg,
     nextLabel,
-    nextTime,
-    secondaryLabel,
   };
 }
 
@@ -276,18 +251,10 @@ export function formatWeekdayShort(isoDate: string, index: number, system: TimeL
   return wallFormat(system, { weekday: 'short' }).format(dt);
 }
 
-export function formatLocalTimeFromOffset(
-  nowMs: number,
-  utcOffsetSeconds: number,
-  full = false,
-): string {
+/** The minute of the day at a place, by its distance from UTC. */
+export function localMinutes(nowMs: number, utcOffsetSeconds: number): number {
   const shifted = new Date(nowMs + utcOffsetSeconds * 1000);
-  const h = shifted.getUTCHours();
-  const m = shifted.getUTCMinutes();
-  if (full) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  const period = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+  return shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
 }
 
 /**

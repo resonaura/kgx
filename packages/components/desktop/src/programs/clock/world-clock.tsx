@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { useSystemTimeLocale, useSystemNow } from '../../locale/system.js';
+import { dayName, useSystemTimeLocale, useSystemNow } from '../../locale/system.js';
+import { TimeLabel, timeText } from '../../locale/hours.js';
 import {
   Box,
   Button,
@@ -54,8 +55,9 @@ const CityCard = React.memo(function CityCard({
 }): React.ReactElement {
   const t = useTranslation();
   const localize = useLocalize();
+  const system = useSystemTimeLocale();
   const [hovered, setHovered] = React.useState(false);
-  const info = zoneTimeInfo(now, city.timezone, use24Hour, useSystemTimeLocale().timeZone);
+  const info = zoneTimeInfo(now, city.timezone, use24Hour, system.timeZone);
   const dialTime = React.useMemo(
     () => ({
       hour: info.hour,
@@ -160,25 +162,19 @@ const CityCard = React.memo(function CityCard({
           tone="secondary"
           style={{ typography: { tabularNums: true, truncate: true, align: 'center' } }}
         >
-          {info.relativeLabel}
+          {`${dayName(system, info.dayDiff)}, ${t('{hours}HRS', { hours: info.relativeHours })}`}
         </Text>
         <Text size={15} weight={600} style={{ typography: { truncate: true, align: 'center' } }}>
           {localize(city.name)}
         </Text>
-        <Row align="end" justify="center" gapPx={3}>
-          <Text size={20} weight={400} style={{ typography: { tabularNums: true } }}>
-            {info.digital}
-          </Text>
-          {info.period !== '' && (
-            <Text
-              size={12}
-              weight={500}
-              tone="secondary"
-              style={{ layout: { padding: insets(0, 0, 2, 0) } }}
-            >
-              {info.period}
-            </Text>
-          )}
+        <Row justify="center">
+          <TimeLabel
+            minutes={info.hour * 60 + info.minute}
+            size={20}
+            periodSize={12}
+            periodWeight={500}
+            quiet
+          />
         </Row>
       </Stack>
     </Card>
@@ -246,7 +242,7 @@ export function AddCityModal({
             ) : (
               matches.slice(0, 60).map((city) => {
                 const info = zoneTimeInfo(now, city.timezone, system.is24HourTime, system.timeZone);
-                const timeText = info.period ? `${info.digital} ${info.period}` : info.digital;
+                const time = timeText(system, info.hour * 60 + info.minute);
                 return (
                   <Pressable
                     key={city.id}
@@ -287,7 +283,7 @@ export function AddCityModal({
                         typography: { tabularNums: true },
                       }}
                     >
-                      {timeText}
+                      {time}
                     </Text>
                   </Pressable>
                 );

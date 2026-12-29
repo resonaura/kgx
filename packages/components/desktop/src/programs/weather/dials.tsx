@@ -5,8 +5,10 @@ import * as React from 'react';
 import type { HostVectorLine } from '@kgx/host';
 import { insets, px } from '@kgx/ir';
 import { Box, Row, Stack, Text, VectorGraphic } from '@kgx/ui';
-import { computeMoonInfo, computeSolarArc } from './astro.js';
-import { compassDirection, formatSpeed, formatSpeedNumber, speedUnitLabel } from './codes.js';
+import { compassPoint } from '../../locale/compass.js';
+import { TimeLabel, timeText } from '../../locale/hours.js';
+import { computeMoonInfo, computeSolarArc, minutesOf } from './astro.js';
+import { formatSpeed, formatSpeedNumber, speedUnitLabel } from './codes.js';
 import {
   INK_MUTED,
   INK_PRIMARY,
@@ -17,11 +19,6 @@ import {
 import { MoonDisc, SolarArcCanvas } from './symbols.js';
 import type { TempUnit, WeatherSnapshot } from './types.js';
 import { useLocalize, useTranslation } from '../../locale/i18n.js';
-
-function splitClockPeriod(label: string): readonly [string, string] {
-  const match = label.trim().match(/^(.+?)\s*(AM|PM)$/i);
-  return match ? [match[1]!, match[2]!.toUpperCase()] : [label, ''];
-}
 
 /** Open-center compass dial with dense tick ring, cardinal cutouts, and split white wind vector. */
 export function WindCompassCard({
@@ -156,14 +153,14 @@ export function WindCompassCard({
           </Box>
           {(
             [
-              ['N', { top: px(5) }, INK_SECONDARY],
-              ['S', { bottom: px(5) }, INK_MUTED],
-              ['E', { right: px(6) }, INK_MUTED],
-              ['W', { left: px(4) }, INK_MUTED],
+              [0, { top: px(5) }, INK_SECONDARY],
+              [180, { bottom: px(5) }, INK_MUTED],
+              [90, { right: px(6) }, INK_MUTED],
+              [270, { left: px(4) }, INK_MUTED],
             ] as const
-          ).map(([label, pos, color]) => (
+          ).map(([degrees, pos, color]) => (
             <Text
-              key={label}
+              key={degrees}
               size={10.5}
               weight={700}
               style={{
@@ -172,14 +169,14 @@ export function WindCompassCard({
                 pointerEvents: 'none',
               }}
             >
-              {label}
+              {compassPoint(systemUnits, degrees)}
             </Text>
           ))}
         </Box>
         <Text size={12} weight={500} style={{ typography: { color: INK_PRIMARY } }}>
           {t('Gusts: {speed} {direction}', {
             speed: formatSpeed(windGusts, windUnit),
-            direction: compassDirection(windDirection),
+            direction: compassPoint(systemUnits, windDirection),
           })}
         </Text>
       </Stack>
@@ -211,9 +208,8 @@ export function MoonPhaseCard({
         lat !== undefined && lon !== undefined && utcOffset !== undefined
           ? { latitude: lat, longitude: lon, utcOffsetSeconds: utcOffset }
           : undefined,
-        system.is24HourTime,
       ),
-    [effectiveDate, lat, lon, utcOffset, system.is24HourTime],
+    [effectiveDate, lat, lon, utcOffset],
   );
   return (
     <WeatherCard id="moon-phase" title={localize(moon.name)} glyph="moon">
@@ -226,7 +222,12 @@ export function MoonPhaseCard({
         />
         <Stack align="center" gapPx={1}>
           <Text size={11.5} weight={500} style={{ typography: { color: INK_SECONDARY } }}>
-            {t('Next Moonset: {time}', { time: localize(moon.nextMoonsetLabel) })}
+            {t('Next Moonset: {time}', {
+              time:
+                typeof moon.nextMoonset === 'number'
+                  ? timeText(system, moon.nextMoonset)
+                  : localize(moon.nextMoonset),
+            })}
           </Text>
           <Text size={10.5} style={{ typography: { color: INK_MUTED, tabularNums: true } }}>
             {t('{percent}% lit · {event} in {days}d', {
@@ -248,42 +249,26 @@ export function SunriseCard({
   readonly snapshot: WeatherSnapshot;
 }): React.ReactElement {
   const localize = useLocalize();
-  const system = useSystemTimeLocale();
   const today = snapshot.daily[0];
   const solar = computeSolarArc(
     snapshot.localIsoTime,
     today?.sunrise ?? '2026-12-24T07:30',
     today?.sunset ?? '2026-12-24T17:00',
     snapshot.location.latitude,
-    system.is24HourTime,
   );
-  const [nextDigits, nextPeriod] = splitClockPeriod(solar.nextTime);
-  const [secMain, secPeriod] = splitClockPeriod(solar.secondaryLabel);
+  const { isDaylight, sunriseHour, sunsetHour } = solar;
 
   return (
     <WeatherCard id="sunrise" title={localize(solar.nextLabel)} glyph="sunrise">
       <Stack justify="between" gapPx={6} style={{ layout: { flexGrow: 1 } }}>
-        <Row align="end" gapPx={1}>
-          <Text
-            size={30}
-            weight={500}
-            style={{ typography: { color: INK_PRIMARY, lineHeight: 1, tabularNums: true } }}
-          >
-            {nextDigits}
-          </Text>
-          {nextPeriod && (
-            <Text
-              size={19}
-              weight={500}
-              style={{
-                layout: { padding: insets(0, 0, 2, 0) },
-                typography: { color: INK_PRIMARY, lineHeight: 1 },
-              }}
-            >
-              {nextPeriod}
-            </Text>
-          )}
-        </Row>
+        <TimeLabel
+          minutes={minutesOf(isDaylight ? sunsetHour : sunriseHour)}
+          size={30}
+          periodSize={19}
+          weight={500}
+          color={INK_PRIMARY}
+          tight
+        />
         <Box style={{ layout: { margin: insets(0, -15) } }}>
           <SolarArcCanvas
             sunriseHour={solar.sunriseHour}
@@ -293,26 +278,24 @@ export function SunriseCard({
             height={66}
           />
         </Box>
-        <Row align="end" gapPx={0}>
+        <Row align="end" gapPx={6}>
           <Text
             size={13}
             weight={500}
-            style={{ typography: { color: INK_PRIMARY, tabularNums: true } }}
+            style={{ typography: { color: INK_PRIMARY, lineHeight: 1.05 } }}
           >
-            {secMain}
+            {localize(isDaylight ? 'Sunrise' : 'Sunset')}
           </Text>
-          {secPeriod && (
-            <Text
-              size={10.5}
-              weight={600}
-              style={{
-                layout: { padding: insets(0, 0, 1, 0) },
-                typography: { color: INK_PRIMARY },
-              }}
-            >
-              {secPeriod}
-            </Text>
-          )}
+          <TimeLabel
+            minutes={minutesOf(isDaylight ? sunriseHour : sunsetHour)}
+            size={13}
+            periodSize={10.5}
+            weight={500}
+            periodWeight={600}
+            lift={1}
+            color={INK_PRIMARY}
+            tight
+          />
         </Row>
       </Stack>
     </WeatherCard>

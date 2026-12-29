@@ -19,7 +19,8 @@ import {
 import { tzVersion, zoneOffset, validZone } from '../../src/locale/zones.js';
 import { matches } from '../../src/settings/navigation.js';
 import { describeAlert } from '../../src/programs/weather/alerts.js';
-import { formatClockHour, formatHourShort } from '../../src/programs/weather/astro.js';
+import { minutesOf } from '../../src/programs/weather/astro.js';
+import { hourText, timeText } from '../../src/locale/hours.js';
 import { spanWords } from '../../src/programs/calendar/library/words.js';
 import { isMessage, localizeMenu, translate } from '../../src/locale/i18n.js';
 import { searchZones } from '../../src/settings/time.js';
@@ -82,9 +83,13 @@ it('writes rain, pressure and the hours of the weather as the region does', () =
   } as const;
   expect(describeAlert(gale, ca)).toBe('Gusts up to 52 km/h.');
   expect(describeAlert(gale, us)).toBe('Gusts up to 32 mph.');
-  expect(formatHourShort(15)).toBe('3PM');
-  expect(formatHourShort(15, true)).toBe('15');
-  expect(formatClockHour(7.5, true)).toBe('07:30');
+  const day = { ...us, is24HourTime: true };
+  expect(hourText(us, 15)).toBe('3PM');
+  expect(hourText(day, 15)).toBe('15');
+  expect(timeText(us, minutesOf(20.25))).toBe('8:15 PM');
+  expect(timeText(day, minutesOf(7.5))).toBe('07:30');
+  // The nearest minute of the last one of an hour is the next hour.
+  expect(timeText(day, minutesOf(7.995))).toBe('08:00');
 });
 it('names a wall time in the language and the hours of the person', () => {
   const ru = updateTimeLocale(TIME_LOCALE, { preferredLanguages: ['ru'], region: 'RU' });

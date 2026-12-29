@@ -140,10 +140,11 @@ export interface ZoneTimeInfo {
   readonly wallMs: number;
   readonly dayOfMonth: number;
   readonly digital: string;
-  readonly period: 'AM' | 'PM' | '';
   readonly isDay: boolean;
-  /** e.g. `Today, +0HRS`, `Today, +9HRS`, `Tomorrow, +14HRS`, `Yesterday, -3HRS`. */
-  readonly relativeLabel: string;
+  /** How many days the calendar there is ahead. */
+  readonly dayDiff: number;
+  /** e.g. `+0`, `-3`, `+5:30`. */
+  readonly relativeHours: string;
   /** Compact offset, e.g. `+9HRS`, `-3HRS`, `+5:30HRS`, `Today`. */
   readonly shortOffset: string;
   /** UTC offset in whole minutes, e.g. `-420`, `+540`, `+330`. */
@@ -271,9 +272,8 @@ export function zoneTimeInfo(
     const targetDayUtc = Date.UTC(target.year, target.month - 1, target.day);
     const localDayUtc = Date.UTC(local.year, local.month - 1, local.day);
     const dayDiff = Math.round((targetDayUtc - localDayUtc) / 86_400_000);
-    const dayWord = dayDiff > 0 ? 'Tomorrow' : dayDiff < 0 ? 'Yesterday' : 'Today';
 
-    const { digital, period } = formatClockDigits(target.hour, target.minute, use24Hour);
+    const { digital } = formatClockDigits(target.hour, target.minute, use24Hour);
     const relHours = formatRelativeHours(diffMinutes);
     return {
       hour: target.hour,
@@ -283,9 +283,9 @@ export function zoneTimeInfo(
       wallMs: target.hour * HOUR_MS + target.minute * MIN_MS + target.second * 1_000 + ms,
       dayOfMonth: target.day || date.getDate(),
       digital,
-      period,
       isDay: target.hour >= 6 && target.hour < 18,
-      relativeLabel: `${dayWord}, ${relHours}`,
+      dayDiff,
+      relativeHours: relHours.replace(/HRS?$/, ''),
       shortOffset: diffMinutes === 0 ? 'Today' : relHours,
       utcOffsetMinutes,
       utcLabel: formatUtcOffset(utcOffsetMinutes),
@@ -294,7 +294,7 @@ export function zoneTimeInfo(
     const hour = date.getHours();
     const minute = date.getMinutes();
     const second = date.getSeconds();
-    const { digital, period } = formatClockDigits(hour, minute, use24Hour);
+    const { digital } = formatClockDigits(hour, minute, use24Hour);
     const utcOffsetMinutes = -date.getTimezoneOffset();
     return {
       hour,
@@ -304,9 +304,9 @@ export function zoneTimeInfo(
       wallMs: hour * HOUR_MS + minute * MIN_MS + second * 1_000 + ms,
       dayOfMonth: date.getDate(),
       digital,
-      period,
       isDay: hour >= 6 && hour < 18,
-      relativeLabel: 'Today, +0HRS',
+      dayDiff: 0,
+      relativeHours: '+0',
       shortOffset: 'Today',
       utcOffsetMinutes,
       utcLabel: formatUtcOffset(utcOffsetMinutes),

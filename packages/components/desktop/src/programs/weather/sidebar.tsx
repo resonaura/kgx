@@ -18,7 +18,8 @@ import {
   WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import { useWindowMaterial } from '../../view/material.js';
-import { computeSolarArc, formatLocalTimeFromOffset } from './astro.js';
+import { computeSolarArc, localMinutes } from './astro.js';
+import { timeText } from '../../locale/hours.js';
 import { describeWmo, formatTemp, glyphForWmo, resolveLiveScene } from './codes.js';
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherMiniSky } from './card.js';
 import { skyGradientMaterial } from './sky.js';
@@ -290,7 +291,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
             snap && solar ? resolveLiveScene(snap.current, solar.elevationDeg) : 'rain';
           const desc = snap ? localize(describeWmo(snap.current.weatherCode).short) : t('Loading');
           const localClock = snap
-            ? formatLocalTimeFromOffset(Date.now(), snap.utcOffsetSeconds, system.is24HourTime)
+            ? timeText(system, localMinutes(Date.now(), snap.utcOffsetSeconds))
             : '';
 
           return (

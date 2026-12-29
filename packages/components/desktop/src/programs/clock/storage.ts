@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { TIME_LOCALE } from '../../locale/state.js';
+import { TIME_LOCALE, type TimeLocale } from '../../locale/state.js';
 import { wallDate } from '../../locale/zones.js';
-import { formatClockDigits } from './cities.js';
+import { timeText } from '../../locale/hours.js';
 import { ALARM_SOUNDS, CLOCK_SOUNDS } from './sounds.js';
 import type {
   ActiveTimer,
@@ -357,12 +357,11 @@ export function upsertRecentTimer(
 /** Builds notification payload for a fired alarm. */
 export function buildAlarmNotification(
   alarm: ClockAlarm,
-  use24Hour: boolean,
+  system: TimeLocale,
 ): ClockNotificationSpec {
-  const { digital, period } = formatClockDigits(alarm.hour, alarm.minute, use24Hour);
   return {
     title: alarm.label.trim() || 'Alarm',
-    body: period ? `${digital} ${period}` : digital,
+    body: timeText(system, alarm.hour * 60 + alarm.minute),
     actions: alarm.snooze
       ? [
           { id: 'snooze', label: 'Snooze' },

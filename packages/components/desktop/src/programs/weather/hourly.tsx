@@ -13,14 +13,10 @@ import {
   Text,
   VectorGraphic,
 } from '@kgx/ui';
-import { formatHourShort, formatWeekdayShort } from './astro.js';
-import {
-  compassDirection,
-  formatSpeedNumber,
-  formatTemp,
-  glyphForWmo,
-  speedUnitLabel,
-} from './codes.js';
+import { compassPoint } from '../../locale/compass.js';
+import { hourText } from '../../locale/hours.js';
+import { formatWeekdayShort } from './astro.js';
+import { formatSpeedNumber, formatTemp, glyphForWmo, speedUnitLabel } from './codes.js';
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherCard } from './card.js';
 import { MetricGlyph, WeatherSymbol } from './symbols.js';
 import type { TempUnit, WeatherMode, WeatherSnapshot } from './types.js';
@@ -287,9 +283,7 @@ export function HourlyConditionsCard({
                     typography: { color: isNow && idx === 0 ? INK_PRIMARY : INK_SECONDARY },
                   }}
                 >
-                  {isNow && idx === 0
-                    ? t('Now')
-                    : formatHourShort(pt.hour, systemUnits.is24HourTime)}
+                  {isNow && idx === 0 ? t('Now') : hourText(systemUnits, pt.hour)}
                 </Text>
 
                 {mode === 'temperature' && (
@@ -398,7 +392,7 @@ export function HourlyConditionsCard({
                       weight={600}
                       style={{ typography: { color: rgba(132, 232, 224, 0.85) } }}
                     >
-                      {compassDirection(pt.windDirection)}
+                      {compassPoint(systemUnits, pt.windDirection)}
                     </Text>
                   </>
                 )}

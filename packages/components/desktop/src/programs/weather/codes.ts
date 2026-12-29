@@ -348,30 +348,6 @@ export function formatDistance(meters: number, unit: TempUnit): string {
   return `${km >= 10 ? Math.round(km) : km.toFixed(1)} km`;
 }
 
-const COMPASS_POINTS = [
-  'N',
-  'NNE',
-  'NE',
-  'ENE',
-  'E',
-  'ESE',
-  'SE',
-  'SSE',
-  'S',
-  'SSW',
-  'SW',
-  'WSW',
-  'W',
-  'WNW',
-  'NW',
-  'NNW',
-] as const;
-
-export function compassDirection(degrees: number): string {
-  const normalized = ((degrees % 360) + 360) % 360;
-  return COMPASS_POINTS[Math.round(normalized / 22.5) % 16] ?? 'N';
-}
-
 export interface ScaleAssessment {
   readonly label: string;
   readonly advice: string;

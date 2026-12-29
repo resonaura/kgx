@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useSystemTimeLocale } from '../../locale/system.js';
+import { formatMoment, useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { corners, insets, pct, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
 import { readScrollTop, type HostBounds } from '@kgx/host';
@@ -21,7 +21,8 @@ import {
 import { useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
 import { useWindowKeys } from '../keys.js';
-import { computeSolarArc, formatLocalTimeFromOffset } from './astro.js';
+import { computeSolarArc, localMinutes } from './astro.js';
+import { timeText } from '../../locale/hours.js';
 import { HERO_TEXT_SHADOW, WeatherBento } from './bento.js';
 import { describeWmo, formatTemp, isRainyScene, isSnowyScene, resolveLiveScene } from './codes.js';
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherSurfaceContext } from './card.js';
@@ -168,7 +169,7 @@ export function WeatherApp({
     },
   }));
 
-  const localClock = formatLocalTimeFromOffset(now, snapshot.utcOffsetSeconds, system.is24HourTime);
+  const localClock = timeText(system, localMinutes(now, snapshot.utcOffsetSeconds));
 
   return (
     <PausedContext.Provider value={!visible}>
@@ -292,7 +293,11 @@ export function WeatherApp({
                         }}
                       >
                         <Text size={10.5} style={{ typography: { color: INK_MUTED } }}>
-                          {state.statusMessage}
+                          {t(state.statusMessage.text, {
+                            time: formatMoment(system, state.statusMessage.at, {
+                              timeStyle: 'short',
+                            }),
+                          })}
                         </Text>
                       </Box>
                     )}

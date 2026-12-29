@@ -335,6 +335,11 @@ export const weather = {
     '{minutes} minutes: {amount} per hour',
     '{minutes} мин: {amount} в час',
   ],
+  'Offline · Forecast from {time}': [
+    'Offline · Forecast from {time}',
+    'Нет сети · Прогноз от {time}',
+  ],
+  'Offline · Showing an example': ['Offline · Showing an example', 'Нет сети · Показан пример'],
   Sleet: ['Sleet', 'Мокрый снег'],
   Downpour: ['Downpour', 'Ливень'],
   Storm: ['Storm', 'Гроза'],

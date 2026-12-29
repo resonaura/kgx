@@ -176,5 +176,10 @@ export function formatMeasurement(
 /** Rain without needless digits: whole millimetres, or hundredths of an inch. */
 export const formatRain = (s: TimeLocale, mm: number) =>
   formatMeasurement(s, mm, 'rain', s.measurementSystem === 'us' ? 2 : 0);
+/** Yesterday, today or tomorrow, as a word that stands first. */
+export function dayName(s: TimeLocale, days: number): string {
+  const [first = '', ...rest] = relativeTime(s, days, 'day');
+  return first.toLocaleUpperCase(systemLocale(s)) + rest.join('');
+}
 export const relativeTime = (s: TimeLocale, n: number, unit: Intl.RelativeTimeFormatUnit) =>
   new Intl.RelativeTimeFormat(systemLocale(s), { numeric: 'auto' }).format(n, unit);

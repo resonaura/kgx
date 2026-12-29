@@ -14,9 +14,10 @@ import {
   type ColorValue,
 } from '@kgx/ir';
 import { Box, Pressable, Row, Stack, Text, VectorGraphic } from '@kgx/ui';
-import { formatClockHour, formatWeekdayShort, parseIsoLocalHour } from './astro.js';
+import { compassPoint } from '../../locale/compass.js';
+import { timeText } from '../../locale/hours.js';
+import { formatWeekdayShort, minutesOf, parseIsoLocalHour } from './astro.js';
 import {
-  compassDirection,
   describeWmo,
   formatSpeed,
   formatSpeedNumber,
@@ -384,14 +385,14 @@ export function TenDayCard({
                     >
                       {t('Wind {speed} {direction}', {
                         speed: formatSpeed(day.windSpeedMax, windUnit),
-                        direction: compassDirection(day.windDirectionDominant),
+                        direction: compassPoint(systemUnits, day.windDirectionDominant),
                       })}
                     </Text>
                     <Text
                       size={11.5}
                       style={{ typography: { color: INK_MUTED, tabularNums: true } }}
                     >
-                      {`☀ ${formatClockHour(parseIsoLocalHour(day.sunrise))} – ${formatClockHour(parseIsoLocalHour(day.sunset))}`}
+                      {`☀ ${[day.sunrise, day.sunset].map((at) => timeText(systemUnits, minutesOf(parseIsoLocalHour(at)))).join(' – ')}`}
                     </Text>
                   </Row>
                 )}

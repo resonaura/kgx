@@ -272,4 +272,6 @@ export const weather = {
   'Click a widget to add, or drag anywhere onto the Desktop.':
     'Клацніть віджет, щоб додати його, або перетягніть будь-куди на робочий стіл.',
   'Extra Large': 'Дуже великий',
+  'Offline · Forecast from {time}': 'Немає мережі · Прогноз від {time}',
+  'Offline · Showing an example': 'Немає мережі · Показано приклад',
 };

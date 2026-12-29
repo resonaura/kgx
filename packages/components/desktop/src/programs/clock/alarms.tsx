@@ -24,6 +24,7 @@ import {
 } from '@kgx/ui';
 import { Ask } from '../ask.js';
 import { formatClockDigits } from './cities.js';
+import { periodName, TimeLabel } from '../../locale/hours.js';
 import { formatAlarmSchedule, type ClockSession } from './session.js';
 import { SoundPickerPanel, SoundTriggerButton } from './sound-picker.js';
 import { soundLabelOf } from './sounds.js';
@@ -55,11 +56,6 @@ const MINUTES_60 = Array.from({ length: 60 }, (_, i) => ({
   label: String(i).padStart(2, '0'),
 }));
 
-const PERIODS = [
-  { value: 'AM', label: 'AM' },
-  { value: 'PM', label: 'PM' },
-] as const;
-
 function AlarmCard({
   alarm,
   use24Hour,
@@ -76,7 +72,7 @@ function AlarmCard({
   const localize = useLocalize();
   const t = useTranslation();
   const [hovered, setHovered] = React.useState(false);
-  const { digital, period } = formatClockDigits(alarm.hour, alarm.minute, use24Hour);
+  const { digital } = formatClockDigits(alarm.hour, alarm.minute, use24Hour);
   const schedule = formatAlarmSchedule(alarm.repeatDays).split(', ').map(localize).join(', ');
   const dimmed = !alarm.enabled;
 
@@ -126,23 +122,13 @@ function AlarmCard({
             cursor: 'pointer',
           }}
         >
-          <Text
+          <TimeLabel
+            minutes={alarm.hour * 60 + alarm.minute}
             size={36}
-            weight={400}
-            style={{ typography: { tabularNums: true, lineHeight: 1.05 } }}
-          >
-            {digital}
-          </Text>
-          {period !== '' && (
-            <Text
-              size={16}
-              weight={400}
-              tone="secondary"
-              style={{ layout: { padding: insets(0, 0, 3, 0) } }}
-            >
-              {period}
-            </Text>
-          )}
+            periodSize={16}
+            lift={3}
+            quiet
+          />
         </Pressable>
 
         <KgxSwitch
@@ -327,7 +313,10 @@ export function AlarmEditorModal({
                     {
                       id: 'alarm-period',
                       label: t('Period'),
-                      options: PERIODS,
+                      options: (['AM', 'PM'] as const).map((value) => ({
+                        value,
+                        label: periodName(system, value),
+                      })),
                       value: isPm ? 'PM' : 'AM',
                       widthPx: 86,
                       onChange: (val: string) => selectPeriodWheel(val as 'AM' | 'PM'),

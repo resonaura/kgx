@@ -277,4 +277,6 @@ export const weather = {
   'Click a widget to add, or drag anywhere onto the Desktop.':
     'Clique num widget para o adicionar ou arraste-o para qualquer lugar da secretária.',
   'Extra Large': 'Extra grande',
+  'Offline · Forecast from {time}': 'Sem ligação · Previsão das {time}',
+  'Offline · Showing an example': 'Sem ligação · É mostrado um exemplo',
 };

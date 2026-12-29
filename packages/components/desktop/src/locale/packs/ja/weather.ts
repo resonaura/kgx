@@ -273,4 +273,6 @@ export const weather = {
   'Click a widget to add, or drag anywhere onto the Desktop.':
     'ウィジェットをクリックして追加するか、デスクトップの好きな場所にドラッグしてください。',
   'Extra Large': '特大',
+  'Offline · Forecast from {time}': 'オフライン · {time}の予報',
+  'Offline · Showing an example': 'オフライン · 例を表示中',
 };
