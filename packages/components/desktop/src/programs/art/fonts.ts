@@ -1,29 +1,51 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { circlePath, hue, rectPath, type LayeredIcon } from '@kgx/icons';
-import { PAPER } from './ground.js';
+import { hue, rectPath, type IconColors, type IconLayer, type LayeredIcon } from '@kgx/icons';
 
-const [CAP, BASE] = [242, 782] as const;
-/** A letter with thin and thick strokes: its body, its bar and its two feet. */
+/** Where the pages with their tabs begin, beside the cover. */
+const PAGES = 858;
+/** In the middle of the cover, which ends before the pages. */
 const LETTER =
-  'M500 242H560L776 750H620L475 404L336 750H292Z' +
-  'M396 584H560L574 618H382Z' +
-  'M206 782V764C264 760 284 748 311 706H353C340 748 356 760 414 764V782Z' +
-  'M548 782V764C606 760 620 748 603 706H758C778 750 792 762 844 764V782Z';
-const line = (y: number): string => rectPath(0, y - 4, 1024, 8, 0);
+  'M217 753L399 271H505L687 753H585L544 635H360L319 753H217Z' + 'M389 551H515L452 369L389 551Z';
 
-/** Our own: a letter on the lines that it is drawn between, and the points that hold it. */
+const tab = (
+  top: number,
+  bottom: number,
+  light: IconColors['light'],
+  dark: IconColors['dark'],
+  tintable: number,
+): IconLayer => ({
+  path: rectPath(PAGES, top, 1024 - PAGES, bottom - top, 0),
+  light,
+  ...(dark === undefined ? {} : { dark }),
+  tintable,
+});
+
+/** Our own: a silver book of letters, with the tabs of its parts at the side. */
 export const fonts: LayeredIcon = {
-  ground: PAPER,
+  ground: {
+    light: [hue('graphite', 0.52), hue('graphite', 0.22)],
+    dark: [hue('graphite', -0.42), hue('graphite', -0.68)],
+  },
   groups: [
     {
       specular: false,
       layers: [
+        tab(0, 360, hue('paper'), hue('graphite', 0.5), 0.9),
+        tab(360, 664, hue('graphite', 0.72), hue('graphite', 0.1), 0.56),
+        tab(664, 1024, hue('graphite', 0.46), hue('graphite', -0.24), 0.32),
+      ],
+    },
+    {
+      shadow: { kind: 'neutral', opacity: 0.3 },
+      specular: false,
+      layers: [
         {
-          path: line(CAP) + line(BASE),
-          light: hue('blue'),
+          // The edge of the cover.
+          path: rectPath(PAGES - 8, 0, 8, 1024, 0),
+          light: hue('graphite', 0.7),
+          dark: hue('graphite', -0.1),
           tintable: 0.5,
-          opacity: 0.55,
         },
       ],
     },
@@ -32,21 +54,9 @@ export const fonts: LayeredIcon = {
       layers: [
         {
           path: LETTER,
-          run: [0, CAP, 0, BASE],
-          light: [hue('graphite', -0.62), hue('graphite', -0.9)],
-          dark: [hue('paper'), hue('graphite', 0.7)],
-          tintable: [1, 0.86],
-        },
-      ],
-    },
-    {
-      shadow: { kind: 'neutral', opacity: 0.3 },
-      layers: [
-        {
-          path: circlePath(530, CAP, 34) + circlePath(206, BASE, 34) + circlePath(844, BASE, 34),
-          light: [hue('cyan', 0.1), hue('blue')],
-          run: [0, CAP - 34, 0, BASE + 34],
-          tintable: 1,
+          evenOdd: true,
+          light: [hue('paper'), hue('graphite', 0.9)],
+          tintable: [1, 0.9],
         },
       ],
     },

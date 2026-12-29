@@ -274,19 +274,20 @@ const launchpad: LayeredIcon = {
 /** The sign that a shell waits with, one outline so that the light runs around it once. */
 const PROMPT = polygonPath(
   [
-    [240, 246],
-    [414, 336],
-    [414, 368],
-    [240, 458],
-    [240, 406],
-    [344, 352],
+    [229, 245],
+    [393, 328],
+    [393, 372],
+    [229, 455],
+    [229, 409],
+    [336, 350],
+    [229, 291],
   ],
-  7,
+  8,
 );
 
 /** A dark tile with a prompt of glass, and the place to write at. */
 const terminal: LayeredIcon = {
-  ground: { light: ['#2a2a2c', '#050506'], dark: ['#262628', '#050506'] },
+  ground: { light: ['#313132', '#0c0c0d'], dark: ['#2c2c2d', '#0a0a0b'] },
   groups: [
     {
       shadow: { kind: 'neutral', opacity: 0.6 },
@@ -300,10 +301,10 @@ const terminal: LayeredIcon = {
           opacity: 0.94,
         },
         {
-          path: rectPath(440, 474, 194, 42, 10),
-          run: [0, 466, 0, 524],
-          light: ['#ffffff', '#e4e6ec'],
-          tintable: [0.86, 0.66],
+          path: rectPath(420, 495, 192, 32, 8),
+          run: [0, 495, 0, 527],
+          light: ['#c4c5c9', '#a2a4a9'],
+          tintable: [0.7, 0.56],
           opacity: 0.94,
         },
       ],
@@ -377,5 +378,6 @@ const ART: Readonly<Record<string, LayeredIcon>> = {
 
 /** What the programs of the system look like. */
 export const APP_ART: Readonly<Record<string, LayeredIcon>> = Object.fromEntries(
-  Object.entries(ART).map(([id, icon]) => [id, vivid(icon)]),
+  // The green of the monitor glows already.
+  Object.entries(ART).map(([id, icon]) => [id, icon === monitor ? icon : vivid(icon)]),
 );

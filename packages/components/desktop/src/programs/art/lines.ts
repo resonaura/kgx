@@ -7,9 +7,9 @@ import {
   rectPath,
   tracePath,
   type IconHue,
-  type IconLayer,
   type LayeredIcon,
 } from '@kgx/icons';
+import { glassEdge, softLines } from './grid.js';
 import { GRAPHITE } from './ground.js';
 
 /** Icons on graphite that show a line of measurements or of sound. */
@@ -66,12 +66,12 @@ export const stocks: LayeredIcon = {
           tintable: 0,
           opacity: 0.42,
         },
-        {
-          path: [212, 392, 572, 846].map((x) => rectPath(x - 4, 0, 8, 1024, 0)).join(''),
-          light: hue('paper'),
-          tintable: 0.6,
-          opacity: 0.2,
-        },
+        ...softLines(
+          [176, 336, 496, 852],
+          true,
+          { light: hue('paper'), tintable: 0.6 },
+          { strength: 1.5, lean: 0.05 },
+        ),
         {
           path: `M${COURSE.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}V1024H20Z`,
           light: hue('slate', 0.3),
@@ -80,6 +80,7 @@ export const stocks: LayeredIcon = {
           fade: 0,
           opacity: 0.4,
         },
+        ...glassEdge,
       ],
     },
     {
@@ -177,50 +178,16 @@ export const voice: LayeredIcon = {
   ],
 };
 
-/**
- * A line of the grid as it is seen through a thick plate: it leans outwards near the edge, where
- * `spread` makes it wider. Wider and fainter lines on each other are what a soft one looks like.
- */
-function gridLine(at: number, stands: boolean, spread: number): string {
-  const point = (along: number, side: number): string => {
-    // 0 in the middle and 1 at the edge of the plate.
-    const out = Math.abs(along - 512) / 461;
-    const bend = Math.max(0, (out - 0.78) / 0.22) ** 2.2;
-    const width = 6 + spread * Math.min(1, Math.max(0, (out - 0.6) / 0.36));
-    const across = 512 + (at - 512) * (1 + 0.2 * bend) + side * width * 0.5;
-    const [a, b] = [Math.round(along * 10) / 10, Math.round(across * 10) / 10];
-    return stands ? `${b} ${a}` : `${a} ${b}`;
-  };
-  const steps = Array.from({ length: 25 }, (_, index) => 51 + index * 38.42);
-  return (
-    `M${steps.map((along) => point(along, -1)).join('L')}` +
-    `L${steps
-      .toReversed()
-      .map((along) => point(along, 1))
-      .join('L')}Z`
-  );
-}
 /** Closer to each other at the edge, as the plate gathers them there. */
 const GRID = [142, 328, 512, 696, 882] as const;
-/** Sharp in the middle, and gone softly at the edge: how wide a line gets, and how much it covers. */
-const GRID_LINES = [
-  [0, 0.14, 0.15],
-  [12, 0.035, 0.9],
-  [26, 0.03, 0.9],
-  [42, 0.022, 0.9],
-] as const;
 /** Green with a breath of mint. */
 const beat = (lift: number): string => mixHex(hue('green', lift), hue('mint', lift), 0.35);
-const grid = GRID_LINES.flatMap(([spread, opacity, fade]): IconLayer[] =>
-  [true, false].map((stands) => ({
-    path: GRID.map((at) => gridLine(at, stands, spread)).join(''),
-    light: beat(0.24),
-    tintable: 0.5,
-    glow: [512, 512, 500],
-    opacity,
-    fade,
-  })),
-);
+const grid = [
+  ...[true, false].flatMap((stands) =>
+    softLines(GRID, stands, { light: beat(0.3), tintable: 0.42 }, { strength: 1.5, lean: 0.2 }),
+  ),
+  ...glassEdge,
+];
 
 /** One beat with a soft wave before and after it: the middle, the width and the height of each. */
 const WAVES = [
@@ -250,13 +217,13 @@ export const monitor: LayeredIcon = {
       layers: grid,
     },
     {
-      shadow: { kind: 'chromatic', opacity: 0.5 },
+      shadow: { kind: 'chromatic', opacity: 0.4 },
       layers: [
         {
           path: tracePath(PULSE, 30),
           run: [0, 200, 0, 800],
-          light: [beat(0.48), beat(0.04)],
-          dark: [beat(0.38), beat(0)],
+          light: [beat(0.44), beat(0.1)],
+          dark: [beat(0.38), beat(0.04)],
           tintable: [1, 0.9],
         },
       ],
