@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { Display, DisplaysState } from '../displays/arrange.js';
 import type { BluetoothMore } from '../bluetooth/port.js';
 import type { ColorMatrix } from '../system/colors.js';
 import type { WifiMore } from '../wireless/wifi.js';
@@ -161,6 +162,12 @@ export interface DisplayPort extends Port<DisplayState> {
   readonly setBrightness: (brightness: number) => void;
 }
 
+/** Where several displays stand. A host that has only one, or cannot move them, has no such port. */
+export interface DisplaysPort extends Port<DisplaysState> {
+  readonly arrange: (displays: readonly Display[]) => void;
+  readonly setMain: (id: string) => void;
+}
+
 export interface InputPort extends Port<readonly InputSource[]> {
   readonly configure?: (ids: readonly import('../settings/preferences.js').Layout[]) => void;
   readonly select: (source: string) => void;
@@ -223,6 +230,7 @@ export interface DesktopPorts {
   readonly sound: SoundPort;
   readonly battery: BatteryPort;
   readonly display: DisplayPort;
+  readonly displays?: DisplaysPort;
   readonly input: InputPort;
   readonly notifications: NotificationsPort;
   readonly session: SessionPort;

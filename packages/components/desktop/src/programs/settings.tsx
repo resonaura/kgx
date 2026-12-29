@@ -46,6 +46,7 @@ import {
 import { MenuSettings, Sources } from '../settings/menu.js';
 import { DeskGestures, LoginItems } from '../settings/desk.js';
 import { ColorFilters, NightShift } from '../settings/sight.js';
+import { DisplaysArrangement } from '../displays/page.js';
 import { BluetoothPage } from '../bluetooth/page.js';
 import { NetworkPage } from '../wireless/network.js';
 import { WifiPage } from '../wireless/page.js';
@@ -367,6 +368,7 @@ function SettingsWindow({
               <DeskGestures {...props} />
             </>
           )}
+          {page === 'Displays' && ports?.displays && <DisplaysArrangement port={ports.displays} />}
           {page === 'Displays' && <NightShift {...props} can={state.canColor === true} />}
           {page === 'Accessibility' && <ColorFilters {...props} can={state.canColor === true} />}
           {page === 'Login Items & Extensions' && (

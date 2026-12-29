@@ -44,7 +44,7 @@ import {
 } from '../programs/clock/index.js';
 import { fontsMenus, FontsSession, type FontsHost } from '../programs/fonts/index.js';
 import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
-import type { SessionEnd, StorePort } from '../core/ports.js';
+import type { DisplaysPort, SessionEnd, StorePort } from '../core/ports.js';
 import {
   calendarMenus,
   CalendarSession,
@@ -95,6 +95,7 @@ export interface MockDesktopProps {
   readonly startMs?: number;
   /** The computer is on the network by cable, and not only by radio. */
   readonly cable?: boolean;
+  readonly displays?: DisplaysPort;
   readonly pages?: readonly SettingsPage[];
   readonly store?: StorePort;
   readonly notes?: StorePort;
@@ -130,6 +131,7 @@ export function MockDesktop({
   wishes,
   startMs,
   cable,
+  displays,
   pages,
   store,
   notes,
@@ -390,6 +392,7 @@ export function MockDesktop({
       liveIcons: machine.icons,
       battery: power,
       cable,
+      displays,
       startMs,
       onOpen: (app, what) => {
         const { links, files: paths } = splitLinks(what);

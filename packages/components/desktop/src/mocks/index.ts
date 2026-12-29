@@ -42,3 +42,4 @@ export { createPageTerminal, type ShellDisk } from './shell/index.js';
 export { WebPlatformLockAdapter } from '../lock/web.js';
 export { UserAvatarSettings } from '../lock/profile.js';
 export { BiometricsSettings } from '../lock/biometrics.js';
+export { createPageDisplays, type PageDisplays } from './displays.js';

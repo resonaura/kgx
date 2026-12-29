@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import {
   createMockFiles,
   createPageHost,
+  createPageDisplays,
   createPageStore,
   createPageTerminal,
   installBrowserCapture,
@@ -160,20 +161,38 @@ const PAGES: readonly SettingsPage[] = [
   },
 ];
 
+/** With `?screens=2` the page is two displays, which stand as the settings arrange them. */
+const DISPLAYS =
+  wanted.get('screens') === '2'
+    ? createPageDisplays(
+        [
+          {
+            id: 'main',
+            frame: { x: 0, y: 0, width: Math.round(innerWidth * 0.58), height: innerHeight },
+            scale: devicePixelRatio,
+          },
+          {
+            id: 'side',
+            frame: {
+              x: Math.round(innerWidth * 0.58),
+              y: 0,
+              width: innerWidth - Math.round(innerWidth * 0.58),
+              height: Math.round(innerHeight * 0.86),
+            },
+            scale: devicePixelRatio,
+          },
+        ],
+        createPageStore('kgx.desktop.displays.v1'),
+      )
+    : undefined;
+
 function layout(): readonly ScreenLayout[] {
   const { innerWidth: width, innerHeight: height } = globalThis;
-  if (wanted.get('screens') !== '2') {
-    return [{ id: 'main', frame: { x: 0, y: 0, width, height }, scale: devicePixelRatio }];
-  }
-  const first = Math.round(width * 0.58);
-  return [
-    { id: 'main', frame: { x: 0, y: 0, width: first, height }, scale: devicePixelRatio },
-    {
-      id: 'side',
-      frame: { x: first + 8, y: 0, width: width - first - 8, height: Math.round(height * 0.86) },
-      scale: devicePixelRatio,
-    },
-  ];
+  return (
+    DISPLAYS?.layout(width, height) ?? [
+      { id: 'main', frame: { x: 0, y: 0, width, height }, scale: devicePixelRatio },
+    ]
+  );
 }
 
 /** Whether the browser says that this computer is on a cable. Most of them do not say. */
@@ -377,12 +396,17 @@ function Page({
   React.useEffect(() => {
     const resize = (): void => setScreens(layout());
     window.addEventListener('resize', resize);
-    return () => window.removeEventListener('resize', resize);
+    const leave = DISPLAYS?.port.subscribe(resize);
+    return () => {
+      window.removeEventListener('resize', resize);
+      leave?.();
+    };
   }, []);
   return (
     <KgxUiProvider design={mizu} mode="dark" {...(host ? { contentHost: host } : {})}>
       <MockDesktop
         cable={onCable()}
+        displays={DISPLAYS?.port}
         screens={screens}
         wishes={{
           dark: wanted.has('dark'),

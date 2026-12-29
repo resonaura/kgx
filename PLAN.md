@@ -1086,7 +1086,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Osage among them. Checked by `test/locale` and in the studio. Next: fuller packs, review by speakers.
 - [~] K11.25 Several displays: the Dock comes to the display where the pointer pushes at its edge, and a
   Displays page to place them, choose the main one, mirror, scale and turn them.
-  Done: the Dock and Launchpad go to the called display, or to the outer one at a side.
+  Done: the Dock and Launchpad go to the called display, or to the outer one at a side; the Displays
+  page places them by a drag or the keys and chooses the main one, and the studio with `?screens=2`
+  really stands so. Next: several outputs in the compositor, which has one; until then YuzuOS has no
+  such port and its page does not offer it. Mirroring, scale and turning come with those outputs.
 - [+] K11.26 The whole Wi-Fi page: details of a network, forgetting and joining by itself, passwords,
   other networks by name, asking to join, private addresses, by NetworkManager. A cable has its own
   sign in the menu bar, whose menu stays the one of Wi-Fi, and its details on the Network page.

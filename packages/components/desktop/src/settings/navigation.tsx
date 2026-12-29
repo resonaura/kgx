@@ -99,7 +99,8 @@ const synonyms: Partial<Record<Route, string>> = {
   Search: 'spotlight',
   'Lock Screen': 'login hint sleep password message вход пароль подсказка сон сообщение',
   Dock: 'widgets size magnification hot corners reveal виджеты размер увеличение горячие углы',
-  Displays: 'night shift warm brightness ночной режим тёплые цвета яркость',
+  Displays:
+    'monitor arrange main screen resolution монитор основной расположение разрешение night shift warm brightness ночной режим тёплые цвета яркость',
   'Login Items & Extensions': 'autostart startup автозапуск автозагрузка',
   Privacy: 'camera security камера безопасность',
 };

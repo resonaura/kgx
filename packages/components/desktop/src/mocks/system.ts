@@ -26,6 +26,7 @@ import { APP_ART } from '../programs/art.js';
 import { PROGRAMS } from '../programs/catalogue.js';
 import { LayeredIcons } from '../programs/icons.js';
 import { LIVE, type LivePart } from '../programs/live.js';
+import type { DisplaysPort } from '../core/ports.js';
 import { createMockBluetooth } from '../bluetooth/mock.js';
 import { createMockWifi } from '../wireless/mock.js';
 import { createValue, type Value } from '../core/value.js';
@@ -71,6 +72,7 @@ export interface MockOptions {
   readonly battery?: Value<BatteryState>;
   /** The computer is on the network by cable. */
   readonly cable?: boolean;
+  readonly displays?: DisplaysPort;
   /** What icons show of this moment, beside those that always do. */
   readonly liveIcons?: Readonly<Record<string, LivePart>>;
 }
@@ -138,6 +140,7 @@ export function createMockSystem({
   controlsStore,
   battery: given,
   cable,
+  displays,
   liveIcons,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
@@ -291,6 +294,7 @@ export function createMockSystem({
         setLowPower: (lowPower) =>
           battery.set((state) => (state.lowPower === undefined ? state : { ...state, lowPower })),
       },
+      ...(displays ? { displays } : {}),
       display: {
         ...display,
         setBrightness: (brightness) => {

@@ -21,12 +21,14 @@ import { menus } from './menus.js';
 import { monitor } from './monitor.js';
 import { sight } from './sight.js';
 import { wireless } from './connections/wifi.js';
+import { displayWords } from './connections/displays.js';
 import { bluetoothWords } from './connections/bluetooth.js';
 const messages = {
   ...monitor,
   ...sight,
   ...wireless,
   ...bluetoothWords,
+  ...displayWords,
   ...cities,
   ...weather,
   ...clock,
