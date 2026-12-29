@@ -33,7 +33,6 @@ import {
   visibleMapTiles,
   worldPxToLatLon,
 } from '../src/programs/weather/tiles.js';
-import { computeVirtualWindow } from '../src/programs/weather/sidebar.js';
 import { resolveTimelineBlend } from '../src/programs/weather/radar-draw.js';
 import { createMemoryStore, MockDesktop } from '../src/mocks/index.js';
 import { screen, type Screen } from './fixtures/screen.js';
@@ -374,10 +373,6 @@ describe('WeatherSession persistence and WeatherApp UI', () => {
     page.click(sidebarBtn);
     expect(page.all('[data-kgx-kind="weather-sidebar"]').length).toBe(1);
     expect(page.all('[data-kgx-kind="weather-mini-sky"]').length).toBeGreaterThanOrEqual(1);
-
-    // Virtual window clamps rendered region count when many cities are saved.
-    expect(computeVirtualWindow(40, 0, 360)).toEqual([0, 5]);
-    expect(computeVirtualWindow(40, 900, 360)).toEqual([9, 15]);
 
     session.dispose();
   });

@@ -74,6 +74,8 @@ export function languageFor(language: string, region: string): string | undefine
   return [`${language}-${region}`, language].find(isLanguage);
 }
 
+const RIGHT_TO_LEFT =
+  /^[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
 const own = new Map<string, string>();
 /** What its speakers call it. */
 export function ownName(tag: string): string {
@@ -88,8 +90,10 @@ export function ownName(tag: string): string {
     NAMES[tag] ??
     english.of(tag) ??
     tag;
-  own.set(tag, name);
-  return name;
+  // The last bracket has no direction of its own, and would go with the text around it.
+  const whole = RIGHT_TO_LEFT.test(name) && name.endsWith(')') ? `${name}\u200f` : name;
+  own.set(tag, whole);
+  return whole;
 }
 
 /** What it is called in the language of the person. */

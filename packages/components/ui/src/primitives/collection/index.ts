@@ -97,3 +97,9 @@ export {
   type SortDirection,
 } from './table.js';
 export * from './list-outline.js';
+export {
+  VirtualList,
+  virtualRange,
+  type VirtualListProps,
+  type VirtualRangeOptions,
+} from './virtual-list.js';

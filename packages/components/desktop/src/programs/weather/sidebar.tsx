@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { readScrollTop } from '@kgx/host';
 import { corners, insets, pct, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
 import {
   Box,
@@ -10,7 +9,7 @@ import {
   KgxSpinner,
   Pressable,
   Row,
-  ScrollView,
+  VirtualList,
   SearchField,
   Stack,
   Text,
@@ -32,25 +31,8 @@ import { useLocalize, useTranslation } from '../../locale/i18n.js';
 export const WEATHER_SIDEBAR_WIDTH = 264;
 const CARD_HEIGHT = 82;
 const CARD_GAP = 8;
-const CARD_STRIDE = CARD_HEIGHT + CARD_GAP;
 const LIST_TOP_PAD = 2;
 const LIST_BOTTOM_PAD = 12;
-const VIRTUAL_OVERSCAN = 1;
-
-/** Computes the inclusive virtualized index window for the sidebar city list. */
-export function computeVirtualWindow(
-  total: number,
-  scrollTop: number,
-  viewportHeight: number,
-): readonly [number, number] {
-  if (total <= 0) return [0, -1];
-  const start = Math.max(0, Math.floor(scrollTop / CARD_STRIDE) - VIRTUAL_OVERSCAN);
-  const end = Math.min(
-    total - 1,
-    Math.ceil((scrollTop + Math.max(CARD_STRIDE, viewportHeight)) / CARD_STRIDE) + VIRTUAL_OVERSCAN,
-  );
-  return [start, end];
-}
 
 /**
  * Collapsible KGX vibrancy sidebar with zero-key Open-Meteo city search and a virtualized
@@ -73,9 +55,6 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
   const localize = useLocalize();
   const system = useSystemTimeLocale();
   const vibrancy = useWindowMaterial('vibrancy');
-  const listScrollRef = React.useRef<unknown>(null);
-  const [listScrollTop, setListScrollTop] = React.useState(0);
-  const [listViewportHeight, setListViewportHeight] = React.useState(520);
   const [query, setQuery] = React.useState('');
   const [results, setResults] = React.useState<readonly WeatherLocation[]>([]);
   const [searching, setSearching] = React.useState(false);
@@ -145,14 +124,6 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
       { timeout: 6000 },
     );
   };
-
-  const totalCount = state.locations.length;
-  const totalHeight =
-    totalCount > 0
-      ? LIST_TOP_PAD + totalCount * CARD_STRIDE - CARD_GAP + LIST_BOTTOM_PAD
-      : LIST_TOP_PAD + LIST_BOTTOM_PAD;
-  const [startIdx, endIdx] = computeVirtualWindow(totalCount, listScrollTop, listViewportHeight);
-  const visibleLocations = endIdx >= startIdx ? state.locations.slice(startIdx, endIdx + 1) : [];
 
   return (
     <Box
@@ -291,210 +262,183 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
         </Box>
       )}
 
-      <Box
-        onLayout={(m) => {
-          if (m.height > 0) setListViewportHeight(Math.round(m.height));
-        }}
-        style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100), display: 'flex' } }}
-      >
-        <ScrollView
-          scrollRef={listScrollRef}
-          onScroll={() => setListScrollTop(readScrollTop(listScrollRef.current))}
-          style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
-          hideScrollBar
-        >
-          <Box
-            dataKind="weather-sidebar-virtual"
-            dataAttrs={{
-              'data-total': String(totalCount),
-              'data-rendered': String(visibleLocations.length),
-            }}
-            style={{ layout: { position: 'relative', width: pct(100), height: px(totalHeight) } }}
-          >
-            {visibleLocations.map((loc, offset) => {
-              const index = startIdx + offset;
-              const snap = state.snapshots[loc.id];
-              const selected = loc.id === state.selectedId;
-              const today = snap?.daily[0];
-              const solar = snap
-                ? computeSolarArc(
-                    snap.localIsoTime,
-                    today?.sunrise ?? '2026-12-24T07:30',
-                    today?.sunset ?? '2026-12-24T17:00',
-                    loc.latitude,
-                  )
-                : null;
-              const miniScene =
-                snap && solar ? resolveLiveScene(snap.current, solar.elevationDeg) : 'rain';
-              const desc = snap
-                ? localize(describeWmo(snap.current.weatherCode).short)
-                : t('Loading');
-              const localClock = snap
-                ? formatLocalTimeFromOffset(Date.now(), snap.utcOffsetSeconds, system.is24HourTime)
-                : '';
+      <VirtualList
+        items={state.locations}
+        getKey={({ id }) => id}
+        rowHeight={CARD_HEIGHT}
+        gapPx={CARD_GAP}
+        overscan={1}
+        paddingTopPx={LIST_TOP_PAD}
+        paddingBottomPx={LIST_BOTTOM_PAD}
+        ariaLabel={t('Saved Locations')}
+        dataKind="weather-sidebar-virtual"
+        hideScrollBar
+        style={{ layout: { flexGrow: 1 } }}
+        renderItem={(loc, index) => {
+          const snap = state.snapshots[loc.id];
+          const selected = loc.id === state.selectedId;
+          const today = snap?.daily[0];
+          const solar = snap
+            ? computeSolarArc(
+                snap.localIsoTime,
+                today?.sunrise ?? '2026-12-24T07:30',
+                today?.sunset ?? '2026-12-24T17:00',
+                loc.latitude,
+              )
+            : null;
+          const miniScene =
+            snap && solar ? resolveLiveScene(snap.current, solar.elevationDeg) : 'rain';
+          const desc = snap ? localize(describeWmo(snap.current.weatherCode).short) : t('Loading');
+          const localClock = snap
+            ? formatLocalTimeFromOffset(Date.now(), snap.utcOffsetSeconds, system.is24HourTime)
+            : '';
 
-              return (
-                <Box
-                  key={loc.id}
-                  dataKind="weather-sidebar-card"
+          return (
+            <Box
+              dataKind="weather-sidebar-card"
+              style={{
+                layout: {
+                  position: 'relative',
+                  width: pct(100),
+                  height: pct(100),
+                  overflow: 'hidden',
+                },
+                corners: corners(14, 'superellipse', 1.35),
+                material: skyGradientMaterial(miniScene),
+                border: {
+                  width: selected ? 1.5 : 0.75,
+                  style: 'solid',
+                  color: selected ? rgba(255, 255, 255, 0.78) : rgba(255, 255, 255, 0.18),
+                },
+              }}
+            >
+              <WeatherMiniSky
+                scene={miniScene}
+                windSpeed={snap?.current.windSpeed ?? 12}
+                seed={index}
+              />
+
+              <Pressable
+                ariaLabel={`${localize(loc.name)}, ${snap ? formatTemp(snap.current.temperature, state.unit) : ''}`}
+                ariaSelected={selected}
+                onActivate={() => session.selectLocation(loc.id)}
+                style={{
+                  layout: {
+                    position: 'relative',
+                    zIndex: 1,
+                    width: pct(100),
+                    height: pct(100),
+                    padding: insets(9, 12),
+                    display: 'flex',
+                    direction: 'column',
+                    justifyContent: 'between',
+                  },
+                  corners: corners(14, 'superellipse', 1.35),
+                  material: new SolidMaterial(rgba(6, 12, 22, 0.18)),
+                  border: { width: 0, style: 'none', color: transparentColor },
+                  cursor: 'pointer',
+                }}
+              >
+                <Row
+                  justify="between"
+                  align="start"
+                  gapPx={6}
+                  style={{ layout: { width: pct(100) } }}
+                >
+                  <Stack gapPx={1} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
+                    <Row align="center" gapPx={4}>
+                      {loc.isHome && <KgxIcon name="home" size={11} color={INK_PRIMARY} />}
+                      <Text
+                        size={14}
+                        weight={700}
+                        style={{ typography: { color: INK_PRIMARY, truncate: true } }}
+                      >
+                        {localize(loc.name)}
+                      </Text>
+                    </Row>
+                    <Text
+                      size={10.5}
+                      style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
+                    >
+                      {localClock}
+                    </Text>
+                  </Stack>
+                  {snap && (
+                    <Text
+                      size={26}
+                      weight={400}
+                      style={{
+                        typography: { color: INK_PRIMARY, lineHeight: 1, tabularNums: true },
+                      }}
+                    >
+                      {formatTemp(snap.current.temperature, state.unit)}
+                    </Text>
+                  )}
+                </Row>
+
+                <Row
+                  justify="between"
+                  align="center"
+                  gapPx={6}
                   style={{
                     layout: {
-                      position: 'absolute',
-                      inset: {
-                        left: px(0),
-                        right: px(0),
-                        top: px(LIST_TOP_PAD + index * CARD_STRIDE),
-                      },
-                      height: px(CARD_HEIGHT),
-                      overflow: 'hidden',
-                    },
-                    corners: corners(14, 'superellipse', 1.35),
-                    material: skyGradientMaterial(miniScene),
-                    border: {
-                      width: selected ? 1.5 : 0.75,
-                      style: 'solid',
-                      color: selected ? rgba(255, 255, 255, 0.78) : rgba(255, 255, 255, 0.18),
+                      width: pct(100),
+                      padding: insets(0, state.locations.length > 1 && !loc.isHome ? 22 : 0, 0, 0),
                     },
                   }}
                 >
-                  <WeatherMiniSky
-                    scene={miniScene}
-                    windSpeed={snap?.current.windSpeed ?? 12}
-                    seed={index}
-                  />
-
-                  <Pressable
-                    ariaLabel={`${localize(loc.name)}, ${snap ? formatTemp(snap.current.temperature, state.unit) : ''}`}
-                    ariaSelected={selected}
-                    onActivate={() => session.selectLocation(loc.id)}
-                    style={{
-                      layout: {
-                        position: 'relative',
-                        zIndex: 1,
-                        width: pct(100),
-                        height: pct(100),
-                        padding: insets(9, 12),
-                        display: 'flex',
-                        direction: 'column',
-                        justifyContent: 'between',
-                      },
-                      corners: corners(14, 'superellipse', 1.35),
-                      material: new SolidMaterial(rgba(6, 12, 22, 0.18)),
-                      border: { width: 0, style: 'none', color: transparentColor },
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Row
-                      justify="between"
-                      align="start"
-                      gapPx={6}
-                      style={{ layout: { width: pct(100) } }}
+                  <Row align="center" gapPx={5}>
+                    {snap && (
+                      <WeatherSymbol
+                        kind={glyphForWmo(snap.current.weatherCode, snap.current.isDay)}
+                        size={16}
+                      />
+                    )}
+                    <Text size={11.5} weight={500} style={{ typography: { color: INK_SECONDARY } }}>
+                      {desc}
+                    </Text>
+                  </Row>
+                  {today && (
+                    <Text
+                      size={11}
+                      weight={500}
+                      style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
                     >
-                      <Stack gapPx={1} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
-                        <Row align="center" gapPx={4}>
-                          {loc.isHome && <KgxIcon name="home" size={11} color={INK_PRIMARY} />}
-                          <Text
-                            size={14}
-                            weight={700}
-                            style={{ typography: { color: INK_PRIMARY, truncate: true } }}
-                          >
-                            {localize(loc.name)}
-                          </Text>
-                        </Row>
-                        <Text
-                          size={10.5}
-                          style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
-                        >
-                          {localClock}
-                        </Text>
-                      </Stack>
-                      {snap && (
-                        <Text
-                          size={26}
-                          weight={400}
-                          style={{
-                            typography: { color: INK_PRIMARY, lineHeight: 1, tabularNums: true },
-                          }}
-                        >
-                          {formatTemp(snap.current.temperature, state.unit)}
-                        </Text>
-                      )}
-                    </Row>
-
-                    <Row
-                      justify="between"
-                      align="center"
-                      gapPx={6}
-                      style={{
-                        layout: {
-                          width: pct(100),
-                          padding: insets(
-                            0,
-                            state.locations.length > 1 && !loc.isHome ? 22 : 0,
-                            0,
-                            0,
-                          ),
-                        },
-                      }}
-                    >
-                      <Row align="center" gapPx={5}>
-                        {snap && (
-                          <WeatherSymbol
-                            kind={glyphForWmo(snap.current.weatherCode, snap.current.isDay)}
-                            size={16}
-                          />
-                        )}
-                        <Text
-                          size={11.5}
-                          weight={500}
-                          style={{ typography: { color: INK_SECONDARY } }}
-                        >
-                          {desc}
-                        </Text>
-                      </Row>
-                      {today && (
-                        <Text
-                          size={11}
-                          weight={500}
-                          style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
-                        >
-                          {t('H:{high} L:{low}', {
-                            high: formatTemp(today.tempMax, state.unit),
-                            low: formatTemp(today.tempMin, state.unit),
-                          })}
-                        </Text>
-                      )}
-                    </Row>
-                  </Pressable>
-
-                  {state.locations.length > 1 && !loc.isHome && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      isIconOnly
-                      aria-label={t('Remove {name}', { name: localize(loc.name) })}
-                      onPress={() => session.removeLocation(loc.id)}
-                      style={{
-                        layout: {
-                          position: 'absolute',
-                          inset: { right: px(6), bottom: px(6) },
-                          width: px(20),
-                          height: px(20),
-                          padding: insets(0),
-                          zIndex: 2,
-                        },
-                        typography: { color: INK_MUTED },
-                      }}
-                    >
-                      <KgxIcon name="close" size={11} color={INK_MUTED} />
-                    </Button>
+                      {t('H:{high} L:{low}', {
+                        high: formatTemp(today.tempMax, state.unit),
+                        low: formatTemp(today.tempMin, state.unit),
+                      })}
+                    </Text>
                   )}
-                </Box>
-              );
-            })}
-          </Box>
-        </ScrollView>
-      </Box>
+                </Row>
+              </Pressable>
+
+              {state.locations.length > 1 && !loc.isHome && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  isIconOnly
+                  aria-label={t('Remove {name}', { name: localize(loc.name) })}
+                  onPress={() => session.removeLocation(loc.id)}
+                  style={{
+                    layout: {
+                      position: 'absolute',
+                      inset: { right: px(6), bottom: px(6) },
+                      width: px(20),
+                      height: px(20),
+                      padding: insets(0),
+                      zIndex: 2,
+                    },
+                    typography: { color: INK_MUTED },
+                  }}
+                >
+                  <KgxIcon name="close" size={11} color={INK_MUTED} />
+                </Button>
+              )}
+            </Box>
+          );
+        }}
+      />
     </Box>
   );
 });

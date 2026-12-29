@@ -41,6 +41,7 @@ describe('the languages', () => {
     expect(['uk', 'zu', 'ka'].map(ownName)).toEqual(['Українська', 'isiZulu', 'ქართული']);
     expect(ownName('zh-Hans')).toBe('简体中文');
     expect(ownName('fa-AF')).toBe('دری');
+    expect(ownName('ar-YE')).toBe('العربية (اليمن)\u200f');
     expect(searchLanguages('canadian english', 'US', english)).toEqual(['en-CA']);
   });
 
