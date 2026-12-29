@@ -6,7 +6,7 @@ import { hue, rectPath, type IconColors, type IconLayer, type LayeredIcon } from
 const PAGES = 858;
 /** In the middle of the cover, which ends before the pages. */
 const LETTER =
-  'M217 753L399 271H505L687 753H585L544 635H360L319 753H217Z' + 'M389 551H515L452 369L389 551Z';
+  'M271 696L413 320L495 320L637 696L558 696L526 604L382 604L350 696Z' + 'M405 538L503 538L454 396Z';
 
 const tab = (
   top: number,

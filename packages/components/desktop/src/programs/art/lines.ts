@@ -9,7 +9,7 @@ import {
   type IconHue,
   type LayeredIcon,
 } from '@kgx/icons';
-import { glassEdge, softLines } from './grid.js';
+import { softLines } from './grid.js';
 import { GRAPHITE } from './ground.js';
 
 /** Icons on graphite that show a line of measurements or of sound. */
@@ -70,7 +70,7 @@ export const stocks: LayeredIcon = {
           [176, 336, 496, 852],
           true,
           { light: hue('paper'), tintable: 0.6 },
-          { strength: 1.5, lean: 0.05 },
+          { strength: 2, lean: 0.05 },
         ),
         {
           path: `M${COURSE.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}V1024H20Z`,
@@ -80,7 +80,6 @@ export const stocks: LayeredIcon = {
           fade: 0,
           opacity: 0.4,
         },
-        ...glassEdge,
       ],
     },
     {
@@ -182,12 +181,9 @@ export const voice: LayeredIcon = {
 const GRID = [142, 328, 512, 696, 882] as const;
 /** Green with a breath of mint. */
 const beat = (lift: number): string => mixHex(hue('green', lift), hue('mint', lift), 0.35);
-const grid = [
-  ...[true, false].flatMap((stands) =>
-    softLines(GRID, stands, { light: beat(0.3), tintable: 0.42 }, { strength: 1.5, lean: 0.2 }),
-  ),
-  ...glassEdge,
-];
+const grid = [true, false].flatMap((stands) =>
+  softLines(GRID, stands, { light: beat(0.3), tintable: 0.42 }, { strength: 2, lean: 0.2 }),
+);
 
 /** One beat with a soft wave before and after it: the middle, the width and the height of each. */
 const WAVES = [

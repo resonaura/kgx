@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { appIconContourRadius, hue, type IconColors, type IconLayer } from '@kgx/icons';
+import type { IconColors, IconLayer } from '@kgx/icons';
 
 /**
  * A line of the grid as it is seen through a thick plate: it leans outwards near the edge, where
@@ -27,10 +27,9 @@ function gridLine(at: number, stands: boolean, spread: number, lean: number): st
 }
 /** Sharp in the middle, and gone softly at the edge: how wide a line gets, and how much it covers. */
 const GRID_LINES = [
-  [0, 0.14, 0.15],
-  [12, 0.035, 0.9],
-  [26, 0.03, 0.9],
-  [42, 0.022, 0.9],
+  [0, 0.13, 0],
+  [7, 0.03, 0],
+  [14, 0.02, 0],
 ] as const;
 
 /** Lines across the whole plate that lose themselves towards its edges. */
@@ -47,23 +46,3 @@ export const softLines = (
     opacity: opacity * strength,
     fade,
   }));
-
-/** The outline of the plate, this far inside of its edge. */
-const outline = (inset: number): string => {
-  const points = Array.from({ length: 120 }, (_, step) => {
-    const angle = (step * Math.PI) / 60;
-    const r = appIconContourRadius(angle, inset);
-    return `${(512 + r * Math.cos(angle)).toFixed(1)} ${(512 + r * Math.sin(angle)).toFixed(1)}`;
-  });
-  return `M${points.join('L')}Z`;
-};
-/** The light that a thick plate of glass gathers all around its edge. */
-export const glassEdge: readonly IconLayer[] = [6, 12, 19, 27, 36, 46, 58, 72].map((inset) => ({
-  path: outline(0) + outline(inset),
-  evenOdd: true,
-  run: [260, 60, 764, 964],
-  light: hue('paper'),
-  tintable: 0.5,
-  opacity: 0.034,
-  fade: 0.5,
-}));
