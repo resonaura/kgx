@@ -16,7 +16,7 @@ const TRANSLATED: Readonly<Record<string, Load>> = {
   pt: () => import('../packs/pt-br/index.js'),
   'pt-PT': () => import('../packs/pt-pt/index.js'),
   uk: () => import('../packs/uk/index.js'),
-  zh: () => import('../packs/zh-hans.js'),
+  zh: () => import('../packs/zh-hans/index.js'),
   'zh-Hant': () => import('../packs/zh-hant.js'),
 };
 
@@ -60,6 +60,7 @@ export const WHOLE: ReadonlySet<string> = new Set([
   'pt',
   'pt-PT',
   'uk',
+  'zh',
 ]);
 export const isDraft = (pack: string): boolean => Object.hasOwn(DRAFTS, pack);
 

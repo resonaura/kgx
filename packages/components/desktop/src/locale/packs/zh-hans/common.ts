@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-export const words: Readonly<Record<string, string>> = {
+export const common = {
   Settings: '设置',
   'System Settings': '系统设置',
   Search: '搜索',
@@ -23,7 +23,7 @@ export const words: Readonly<Record<string, string>> = {
   Storage: '储存空间',
   'Date & Time': '日期与时间',
   'Language & Region': '语言与地区',
-  'Desktop & Dock': '桌面与 Dock',
+  'Desktop & Dock': '桌面与程序坞',
   Back: '返回',
   Forward: '前进',
   'Preferred Languages': '首选语言',
@@ -63,7 +63,7 @@ export const words: Readonly<Record<string, string>> = {
   'Move to Trash': '移到废纸篓',
   Hide: '隐藏',
   Quit: '退出',
-  'Keep in Dock': '在 Dock 中保留',
+  'Keep in Dock': '在程序坞中保留',
   Options: '选项',
   Off: '关闭',
   On: '打开',
