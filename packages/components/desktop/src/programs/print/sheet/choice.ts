@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { PAPERS, paperOf, sizeOf, type PaperId, type PrintSource } from '../../../core/printing.js';
+import type { FilterBook } from '../../filters/filter.js';
+import { filterPdf } from '../../filters/pdf.js';
 import { openPdf } from '../../viewer/pdf/paper.js';
 import { effectivePageSize, type PdfDocumentModel } from '../../viewer/pdf/types.js';
 import { arrange, PER_SHEET, readRange, type PerSheet, type Sheet } from '../paper/arrange.js';
@@ -15,6 +17,8 @@ export interface PrintChoice {
   readonly landscape: boolean | null;
   readonly scale: 'fit' | number;
   readonly perSheet: PerSheet;
+  /** The filter that all colours go through, or none. */
+  readonly filter: string | null;
 }
 export interface Preset {
   readonly name: string;
@@ -32,6 +36,7 @@ export const usualChoice = (paper: PaperId): PrintChoice => ({
   landscape: null,
   scale: 'fit',
   perSheet: 1,
+  filter: null,
 });
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -53,6 +58,7 @@ function readChoice(value: unknown, paper: PaperId): PrintChoice {
     landscape: typeof landscape === 'boolean' ? landscape : null,
     scale: whole(value.scale, SCALES.min, SCALES.max) ?? 'fit',
     perSheet: PER_SHEET.find((one) => one === value.perSheet) ?? usual.perSheet,
+    filter: typeof value.filter === 'string' ? value.filter : null,
   };
 }
 
@@ -85,10 +91,13 @@ export async function layOut(
   source: PrintSource,
   choice: PrintChoice,
   pages: string,
+  filters?: FilterBook,
 ): Promise<LaidOut | null> {
   const paper = sizeOf(paperOf(choice.paper));
   const lying = source.flows && choice.landscape === true && choice.perSheet === 1;
-  const bytes = await source.make(lying ? { width: paper.height, height: paper.width } : paper);
+  const made = await source.make(lying ? { width: paper.height, height: paper.width } : paper);
+  const filter = filters?.find(choice.filter);
+  const bytes = filter ? await filterPdf(made, filter) : made;
   const { pdf: model } = await openPdf(bytes);
   const sizes = model.pages.map((page) => effectivePageSize(page));
   const [first] = sizes;

@@ -7,6 +7,7 @@ import type { PrintSource } from '../../../core/printing.js';
 import { useTranslation } from '../../../locale/i18n.js';
 import { phraseWords, type Said } from '../../../locale/phrase.js';
 import { PdfPageThumb } from '../../media/thumbnails.js';
+import type { FilterBook } from '../../filters/filter.js';
 import { openPdf } from '../../viewer/pdf/paper.js';
 import type { PdfPageModel } from '../../viewer/pdf/types.js';
 import { reasonOf } from '../desk.js';
@@ -27,9 +28,14 @@ const FIRST: Laid = { laid: null, pages: [], busy: true, none: false, trouble: n
 const WAIT = 140;
 
 /** The sheets as they will come out, made anew when something about them is changed. */
-export function useLaid(source: PrintSource, choice: PrintChoice, range: string): Laid {
+export function useLaid(
+  source: PrintSource,
+  choice: PrintChoice,
+  range: string,
+  filters?: FilterBook,
+): Laid {
   const [state, setState] = React.useState(FIRST);
-  const { paper, landscape, scale, perSheet } = choice;
+  const { paper, landscape, scale, perSheet, filter } = choice;
   const latest = React.useRef(choice);
   latest.current = choice;
   const first = React.useRef(true);
@@ -37,7 +43,7 @@ export function useLaid(source: PrintSource, choice: PrintChoice, range: string)
     let wanted = true;
     setState((now) => ({ ...now, busy: true }));
     const make = async (): Promise<Laid> => {
-      const laid = await layOut(source, latest.current, range);
+      const laid = await layOut(source, latest.current, range, filters);
       if (!laid) return { ...FIRST, busy: false, none: true };
       const { pdf } = await openPdf(await impose(laid.model, laid.sheets));
       return { laid, pages: pdf.pages, busy: false, none: false, trouble: null };
@@ -57,7 +63,7 @@ export function useLaid(source: PrintSource, choice: PrintChoice, range: string)
       wanted = false;
       clearTimeout(timer);
     };
-  }, [source, range, paper, landscape, scale, perSheet]);
+  }, [source, range, paper, landscape, scale, perSheet, filter, filters]);
   return state;
 }
 

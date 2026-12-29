@@ -2,7 +2,7 @@
 
 import { encodePng } from '../../media/png.js';
 import { decodeImageBytes } from '../../viewer/decode.js';
-import { canvasBytes } from '../../viewer/export.js';
+import { canvasBytes } from '../../media/canvas.js';
 import { picturePdf } from '../../viewer/pdf/picture.js';
 import { Trouble } from '../actions/types.js';
 import { fileOf, type Doc } from './items.js';

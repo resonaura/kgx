@@ -1165,6 +1165,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       Limits: UDisks2, CUPS, journald and the tools the report asks were not tried on a real Linux; there
       is no Polkit agent, so changes that need a password are refused; the printers of a page are virtual.
 - [~] K11.38 ColorSync Utility, Digital Colour Meter, Magnifier and VoiceOver Utility.
+      Done of it: ColorSync Utility with own ICC profiles, First Aid, the body of colours, devices of colord,
+      filters (also in Viewer's export and the print sheet) and the calculator.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

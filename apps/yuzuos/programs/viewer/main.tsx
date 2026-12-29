@@ -16,6 +16,7 @@ export default defineProgram({
     const session = new ViewerSession(
       { ...mediaOf(host), print: desk.ask },
       openStore(signaturesFile(process.env), report),
+      desk.host.filters,
     );
     const take = (given: readonly string[]): void => {
       session.openFiles(splitLinks(given).files).catch(report);

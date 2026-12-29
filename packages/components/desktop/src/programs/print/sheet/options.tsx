@@ -5,6 +5,8 @@ import { px } from '@kgx/ir';
 import { Box, Input, Row, SegmentedControl, Select, Stack, Stepper, Text, Toggle } from '@kgx/ui';
 import { PAPERS, type PaperId, type Printer } from '../../../core/printing.js';
 import { useLocalize, useTranslation, type Message } from '../../../locale/i18n.js';
+import type { FilterBook } from '../../filters/filter.js';
+import { FilterSelect } from '../../filters/select.js';
 import { PER_SHEET, type PerSheet } from '../paper/arrange.js';
 import { MOST_COPIES, SCALES, type PrintChoice } from './choice.js';
 
@@ -77,6 +79,7 @@ export interface OptionsProps {
   readonly range: string | null;
   readonly set: (patch: Partial<PrintChoice>) => void;
   readonly setRange: (range: string | null) => void;
+  readonly filters: FilterBook | undefined;
 }
 
 /** The names of a sheet; its size is told beside names that nobody knows by heart. */
@@ -94,7 +97,7 @@ export function usePaperItems(printer: Printer | undefined): readonly {
 
 export function Options(props: OptionsProps): React.ReactElement {
   const t = useTranslation();
-  const { printer, choice, landscape, range, set, setRange } = props;
+  const { printer, choice, landscape, range, set, setRange, filters } = props;
   const { copies, sides, color, paper, scale, perSheet } = choice;
   const papers = usePaperItems(printer);
   return (
@@ -206,6 +209,15 @@ export function Options(props: OptionsProps): React.ReactElement {
           }
         />
       </Line>
+      {filters && (
+        <Line label="Filter">
+          <FilterSelect
+            book={filters}
+            value={choice.filter}
+            onChange={(next) => set({ filter: next?.id ?? null })}
+          />
+        </Line>
+      )}
     </Stack>
   );
 }

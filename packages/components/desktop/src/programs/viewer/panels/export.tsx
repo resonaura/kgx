@@ -16,6 +16,8 @@ import {
   useUiLanguage,
 } from '@kgx/ui';
 import { useTranslation } from '../../../locale/i18n.js';
+import { FilterSelect } from '../../filters/select.js';
+import type { ColorFilter } from '../../filters/filter.js';
 import type { ExportChoice, ExportFormat } from '../export.js';
 import type { ViewerSession, ViewerState } from '../session.js';
 
@@ -48,6 +50,7 @@ export function ExportSheet({
   const [password, setPassword] = React.useState('');
   const [again, setAgain] = React.useState('');
   const [size, setSize] = React.useState<number | string | null>(null);
+  const [filter, setFilter] = React.useState<ColorFilter>();
   const [busy, setBusy] = React.useState(false);
 
   const paged = state.kind === 'pdf';
@@ -61,6 +64,7 @@ export function ExportSheet({
     quality: quality / 100,
     dpi,
     password: secret ? password : '',
+    ...(filter ? { filter } : {}),
   };
   const close = (): void => session.set({ exportSheet: null });
 
@@ -69,20 +73,28 @@ export function ExportSheet({
     setSize(null);
     const timer = setTimeout(() => {
       // The password changes nothing about the size that anyone would notice.
-      session.measureExport({ format, quality: quality / 100, dpi, password: '' }).then(
-        (bytes) => {
-          if (wanted) setSize(bytes);
-        },
-        (error: unknown) => {
-          if (wanted) setSize(error instanceof Error ? error.message : String(error));
-        },
-      );
+      session
+        .measureExport({
+          format,
+          quality: quality / 100,
+          dpi,
+          password: '',
+          ...(filter ? { filter } : {}),
+        })
+        .then(
+          (bytes) => {
+            if (wanted) setSize(bytes);
+          },
+          (error: unknown) => {
+            if (wanted) setSize(error instanceof Error ? error.message : String(error));
+          },
+        );
     }, REST_MS);
     return () => {
       wanted = false;
       clearTimeout(timer);
     };
-  }, [session, format, quality, dpi]);
+  }, [session, format, quality, dpi, filter]);
 
   const field = (label: string, value: string, change: (text: string) => void) => (
     <Row align="center" justify="between" gapPx={10}>
@@ -132,6 +144,12 @@ export function ExportSheet({
             onChange={setFormat}
           />
         </Row>
+        {session.filters && (
+          <Row align="center" justify="between" gapPx={10}>
+            <Text size={12}>{t('Filter')}</Text>
+            <FilterSelect book={session.filters} value={filter?.id ?? null} onChange={setFilter} />
+          </Row>
+        )}
         {paged && format !== 'pdf' && (
           <Row align="center" justify="between" gapPx={10}>
             <Text size={12}>{t('Resolution (pixels/inch)')}</Text>

@@ -9,6 +9,7 @@ import {
 } from '../../core/printing.js';
 import { createValue } from '../../core/value.js';
 import type { Said } from '../../locale/phrase.js';
+import type { FilterBook } from '../filters/filter.js';
 import { impose } from './paper/impose.js';
 import { fileSource, htmlSource } from './source.js';
 import {
@@ -24,6 +25,8 @@ import {
 export interface PrintDeskHost {
   /** Where the presets stay. */
   readonly store?: StorePort;
+  /** What a print can be seen through. */
+  readonly filters?: FilterBook;
   readonly region: () => string;
   /** The window that has the keyboard, where many are drawn in one place. */
   readonly window?: () => number | null;
@@ -145,7 +148,7 @@ export class PrintDesk {
         ? (known.papers[0] ?? usual.paper)
         : usual.paper;
     const choice = { ...usual, paper, color: known?.color ?? true };
-    const laid = await layOut(source, choice, '');
+    const laid = await layOut(source, choice, '', this.host.filters);
     if (!laid || laid.sheets.length === 0) throw new Error(WHY);
     return this.print(printer, source.title, laid, choice);
   }

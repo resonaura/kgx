@@ -254,8 +254,9 @@ export function MockDesktop({
           }),
       ),
   );
+  const { filters: own } = printing.host;
   const [pictures] = React.useState(
-    () => new ViewerSession(unifiedMedia, createPageStoreIfAny('yuzu.viewer.signatures.v1')),
+    () => new ViewerSession(unifiedMedia, createPageStoreIfAny('yuzu.viewer.signatures.v1'), own),
   );
   shows.current = pictures;
   const [photos] = React.useState(

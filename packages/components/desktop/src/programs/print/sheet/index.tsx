@@ -68,7 +68,7 @@ function Sheet({
     ...(printer?.duplex === false ? { sides: 'one' as const } : {}),
     ...(printer?.color === false ? { color: false } : {}),
   };
-  const state = useLaid(source, choice, range ?? '');
+  const state = useLaid(source, choice, range ?? '', desk.host.filters);
   const { laid } = state;
   const ready = laid !== null && laid.sheets.length > 0 && !state.busy && !busy;
 
@@ -226,6 +226,7 @@ function Sheet({
             range={range}
             set={set}
             setRange={setRange}
+            filters={desk.host.filters}
           />
         </Stack>
       </Row>

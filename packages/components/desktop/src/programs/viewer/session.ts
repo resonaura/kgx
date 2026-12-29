@@ -16,6 +16,7 @@ import {
   type ExportFormat,
   type ExportPicture,
 } from './export.js';
+import type { FilterBook } from '../filters/filter.js';
 import type { StorePort } from '../../core/ports.js';
 import { readSignatures, writeSignatures } from './markup/keep.js';
 import { decodeImageBytes } from './decode.js';
@@ -50,6 +51,7 @@ export class ViewerSession extends ViewerTabs {
     private bridge: MediaBridge,
     /** Where the signatures stay. */
     private readonly store?: StorePort,
+    readonly filters?: FilterBook,
   ) {
     super();
     const signatures = readSignatures(store?.load() ?? null);

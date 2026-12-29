@@ -69,6 +69,8 @@ export * from './disk/index.js';
 export * from './console/index.js';
 export * from './print/index.js';
 export * from './sysinfo/index.js';
+export * from './colorsync/index.js';
+export * from './filters/index.js';
 export * from './stocks/index.js';
 export {
   photosMenus,

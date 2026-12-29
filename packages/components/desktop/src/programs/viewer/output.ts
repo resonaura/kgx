@@ -8,7 +8,7 @@ import { fileSource, pdfSource } from '../print/source.js';
 import { decodeImageBytes } from './decode.js';
 import { withDensity } from '../media/density.js';
 import { withExif } from '../media/exif.js';
-import { canvasBytes } from './export.js';
+import { canvasBytes } from '../media/canvas.js';
 import { LONGEST } from './panels/units.js';
 import { bakePhoto, type BakedPhoto } from './image-ops.js';
 import { lockPdf } from './pdf/lock.js';

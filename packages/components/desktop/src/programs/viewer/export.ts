@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { filterPixels, type ColorFilter } from '../filters/filter.js';
+import { filterPdf } from '../filters/pdf.js';
+import { canvasBytes } from '../media/canvas.js';
 import { withDensity } from '../media/density.js';
 import { withExif } from '../media/exif.js';
 import { withKeywords } from '../media/keywords.js';
 import { encodePng } from '../media/png.js';
-import { base64ToBytes, mimeOf } from '../media/types.js';
+import { mimeOf } from '../media/types.js';
 import { decodeImageBytes } from './decode.js';
 import { bakePhoto, type BakedPhoto } from './image-ops.js';
 import { renderMarkupLayer } from './markup/draw.js';
@@ -26,6 +29,8 @@ export interface ExportChoice {
   readonly dpi: number;
   /** Protects a PDF. Empty for none. */
   readonly password: string;
+  /** All colours go through this one. */
+  readonly filter?: ColorFilter;
 }
 
 export interface Exported {
@@ -52,18 +57,6 @@ const ENDINGS: Readonly<Record<ExportFormat, string>> = {
   webp: 'webp',
   pdf: 'pdf',
 };
-
-/** The picture in a format of the canvas. Null when the host cannot write that one. */
-export function canvasBytes(
-  canvas: HTMLCanvasElement,
-  mime: string,
-  quality: number,
-): Uint8Array | null {
-  const head = `data:${mime};base64,`;
-  // One that does not know the format answers with a PNG.
-  const url = canvas.toDataURL(mime, quality);
-  return url.startsWith(head) ? base64ToBytes(url.slice(head.length)) : null;
-}
 
 /** A JPEG has no holes: they become paper, and not black. */
 function onPaper(from: HTMLCanvasElement): HTMLCanvasElement {
@@ -116,6 +109,21 @@ export async function pictureToExport(
   return { width, height, pixels, canvas, dpi: (width / seen.width) * 72, holes: false };
 }
 
+/** The same picture through a filter; the one that was drawn stays for the next one. */
+function filtered(picture: ExportPicture, filter: ColorFilter): ExportPicture {
+  const { width, height, canvas: drawn, ...rest } = picture;
+  const pixels = new Uint8Array(picture.pixels);
+  filterPixels(pixels, filter);
+  if (!drawn) return { ...rest, width, height, pixels };
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('This picture cannot be drawn here.');
+  context.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0);
+  return { ...rest, width, height, pixels, canvas };
+}
+
 function encoded(
   picture: ExportPicture,
   mime: string,
@@ -135,9 +143,10 @@ function encoded(
 export async function exported(
   state: ViewerState,
   original: Uint8Array | null,
-  picture: ExportPicture | null,
-  { format, quality, password }: ExportChoice,
+  plain: ExportPicture | null,
+  { format, quality, password, filter }: ExportChoice,
 ): Promise<Exported> {
+  const picture = plain && filter ? filtered(plain, filter) : plain;
   const stem = state.name.replace(/\.[^.]+$/, '');
   const mime = MIMES[format];
   const many = format !== 'pdf' && (state.pdf?.pages.length ?? 0) > 1;
@@ -150,8 +159,10 @@ export async function exported(
     return { bytes: state.pdf ? bytes : withKeywords(bytes, words), name, mime };
   }
   let bytes: Uint8Array;
-  if (state.kind === 'pdf' && state.pdf) bytes = writePdf(state.pdf);
-  else if (picture) {
+  if (state.kind === 'pdf' && state.pdf) {
+    bytes = writePdf(state.pdf);
+    if (filter) bytes = await filterPdf(bytes, filter);
+  } else if (picture) {
     const { canvas, holes } = picture;
     const jpeg = canvas && !holes ? canvasBytes(canvas, 'image/jpeg', quality) : null;
     bytes = picturePdf({ ...picture, jpeg }, stem);

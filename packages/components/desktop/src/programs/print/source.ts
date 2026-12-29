@@ -4,7 +4,7 @@ import type { PrintSource } from '../../core/printing.js';
 import { mediaKindOf } from '../media/types.js';
 import { dataBytes } from '../notes/host.js';
 import { decodeImageBytes } from '../viewer/decode.js';
-import { canvasBytes } from '../viewer/export.js';
+import { canvasBytes } from '../media/canvas.js';
 import { flowPdf, type LoadPicture } from './paper/flow.js';
 import { Ink, type PaperPicture } from './paper/ink.js';
 

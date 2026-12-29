@@ -13,6 +13,7 @@ import {
 } from '../../programs/print/index.js';
 import type { VfsBytes } from '../dialogs.js';
 import type { FilesOver, Guest, GuestHome } from '../guests.js';
+import { FilterBook } from '../../programs/filters/index.js';
 import { useProgramWindow, type Props } from '../window.js';
 
 const APP = 'print';
@@ -86,6 +87,7 @@ export function createPagePrinting(home: {
   const presets = keep?.('print-presets');
   return new PrintDesk(new PagePrinting('yuzu', keep?.('printers')), {
     ...(presets ? { store: presets } : {}),
+    filters: new FilterBook(keep?.('filters')),
     region,
     window: () => shell()?.state().desktop.focused ?? null,
     save: async (name, pdf) => {

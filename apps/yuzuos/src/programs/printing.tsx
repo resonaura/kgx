@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import * as React from 'react';
 import type { ProgramWindow } from '@kgx/desktop/programs';
-import { PrintDesk, PrintSheet } from '@kgx/desktop/programs';
+import { FilterBook, PrintDesk, PrintSheet } from '@kgx/desktop/programs';
 import type { YuzuHost } from '@kgx/yuzu-host';
 import type { DesktopLook } from '@kgx/yuzu-host/program';
-import { presetsFile } from '../apps/folders.js';
+import { filtersFile, presetsFile } from '../apps/folders.js';
 import { settingsFrom } from '../host/settings.js';
 import { cupsPrinting } from '../services/printing/start.js';
 import { openStore } from '../services/store.js';
@@ -31,6 +31,7 @@ export function printingOf(
   let front = 0;
   const desk = new PrintDesk(cupsPrinting(report), {
     store: openStore(presetsFile(process.env), report),
+    filters: new FilterBook(openStore(filtersFile(process.env), report)),
     region: () => settings.state().wishes.timeLocale.region,
     window: () => front,
     save: async (name, pdf) => {

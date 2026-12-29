@@ -17,7 +17,9 @@ export function useWindowKeys(
   React.useEffect(() => {
     const node = ground.current;
     if (!active || typeof node !== 'object' || node === null) return;
-    if ('focus' in node && typeof node.focus === 'function') node.focus();
+    if ('focus' in node && typeof node.focus === 'function')
+      // A window that reaches below the screen does not pull the desktop up.
+      node.focus({ preventScroll: true });
   }, [active, place]);
   return ground;
 }
