@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { readdirSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   coverageOf,
   languageNames,
@@ -102,6 +102,15 @@ describe('the packs of words', () => {
         expect(ENGLISH.has(word) || isMessage(word), `${tag}: ${word}`).toBe(true);
         expect(text.trim(), `${tag}: ${word}`).not.toBe('');
       }
+  });
+
+  it('are waited for by everybody who asks', async () => {
+    vi.resetModules();
+    const fresh = await import('../../src/locale/languages/words.js');
+    const first = fresh.loadWords(['gn']);
+    await fresh.loadWords(['gn']);
+    expect(fresh.wordsOf('gn')).toBeDefined();
+    await first;
   });
 
   it('give way to the next language of the person where they have no word', async () => {

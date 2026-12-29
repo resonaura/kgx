@@ -4,7 +4,7 @@
 export type Words = Readonly<Record<string, string>>;
 type Load = () => Promise<{ readonly words: Words }>;
 
-/** The words that are met most. The rest of the system speaks the next language of the person. */
+/** Where a word is missing, the system speaks the next language of the person. */
 const TRANSLATED: Readonly<Record<string, Load>> = {
   de: () => import('../packs/de/index.js'),
   es: () => import('../packs/es/index.js'),
@@ -13,8 +13,8 @@ const TRANSLATED: Readonly<Record<string, Load>> = {
   ja: () => import('../packs/ja.js'),
   ko: () => import('../packs/ko.js'),
   pl: () => import('../packs/pl/index.js'),
-  pt: () => import('../packs/pt-br.js'),
-  'pt-PT': () => import('../packs/pt-pt.js'),
+  pt: () => import('../packs/pt-br/index.js'),
+  'pt-PT': () => import('../packs/pt-pt/index.js'),
   uk: () => import('../packs/uk/index.js'),
   zh: () => import('../packs/zh-hans.js'),
   'zh-Hant': () => import('../packs/zh-hant.js'),
@@ -49,11 +49,20 @@ export function packOf(tag: string): string | null {
   return null;
 }
 /** Packs that speak the whole system. New words may come before their translation; a test allows a few. */
-export const WHOLE: ReadonlySet<string> = new Set(['de', 'es', 'fr', 'it', 'pl', 'uk']);
+export const WHOLE: ReadonlySet<string> = new Set([
+  'de',
+  'es',
+  'fr',
+  'it',
+  'pl',
+  'pt',
+  'pt-PT',
+  'uk',
+]);
 export const isDraft = (pack: string): boolean => Object.hasOwn(DRAFTS, pack);
 
 const loaded = new Map<string, Words>();
-const asked = new Set<string>();
+const asked = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -71,18 +80,23 @@ export const wordsOf = (tag: string): Words | undefined => {
 export async function loadWords(tags: readonly string[]): Promise<void> {
   const packs = [...new Set(tags.flatMap((tag) => packOf(tag) ?? []))];
   await Promise.all(
-    packs.map(async (pack) => {
+    packs.map((pack) => {
       const load = PACKS[pack];
-      if (!load || asked.has(pack)) return;
-      asked.add(pack);
-      try {
-        loaded.set(pack, (await load()).words);
-        version += 1;
-        for (const listener of listeners) listener();
-      } catch (error) {
-        asked.delete(pack);
-        console.error(`The words of ${pack} did not come.`, error);
-      }
+      if (!load) return undefined;
+      const coming = asked.get(pack) ?? bring(pack, load);
+      asked.set(pack, coming);
+      return coming;
     }),
   );
+}
+
+async function bring(pack: string, load: Load): Promise<void> {
+  try {
+    loaded.set(pack, (await load()).words);
+    version += 1;
+    for (const listener of listeners) listener();
+  } catch (error) {
+    asked.delete(pack);
+    console.error(`The words of ${pack} did not come.`, error);
+  }
 }
