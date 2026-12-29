@@ -11,6 +11,7 @@
 
 import type { ReactNode } from 'react';
 import type { UiContentHost } from '@kgx/host';
+import { fontBatches, preferredLanguages, type FontManifest } from './fonts.js';
 
 export interface WasmPreview {
   /** The engine's content host, for the provider that wraps each scene. */
@@ -67,15 +68,6 @@ async function boot(frame: HTMLElement): Promise<WasmPreview> {
   };
 }
 
-interface FontManifest {
-  readonly emojiFont?: string | null;
-  readonly families?: readonly {
-    readonly slug?: string;
-    readonly pack?: string;
-    readonly faces?: readonly { readonly weight?: number; readonly file?: string }[];
-  }[];
-}
-
 async function fetchFontBatch(files: readonly string[]): Promise<Uint8Array[]> {
   const results = await Promise.all(
     files.map(async (file) => {
@@ -95,53 +87,21 @@ async function fetchFontBatch(files: readonly string[]): Promise<Uint8Array[]> {
   return blobs;
 }
 
-/**
- * Loads the primary UI and monospace fonts BEFORE the first WASM frame paints so the
- * desktop never flashes a fallback font, then streams emoji, multi-script, specimen, and
- * CJK (Japanese/Korean/Chinese) faces in prioritized background waves.
- */
+/** Brings the first fonts before the first frame, so nothing flashes, and the rest behind it. */
 async function preloadWasmFonts(registerFont: (bytes: Uint8Array) => void): Promise<void> {
+  const bring = async (files: readonly string[]): Promise<void> => {
+    for (const bytes of await fetchFontBatch(files)) registerFont(bytes);
+  };
   try {
     const res = await fetch('/fonts/manifest.json');
     if (!res.ok) return;
-    const manifest = (await res.json()) as FontManifest;
-    const families = manifest.families ?? [];
-
-    const primarySlugs = new Set(['inter', 'jetbrains-mono']);
-    const primaryFiles = families
-      .filter((f) => f.slug !== undefined && primarySlugs.has(f.slug))
-      .flatMap((f) => (f.faces ?? []).map((face) => face.file))
-      .filter((file): file is string => typeof file === 'string' && file.length > 0);
-
-    // Register primary UI + mono faces synchronously before the initial render.
-    const primaryBlobs = await fetchFontBatch(primaryFiles);
-    for (const bytes of primaryBlobs) registerFont(bytes);
-
-    // Wave 1 (background): remaining non-CJK fonts + color emoji + Japanese regular.
-    const wave1Files = families
-      .filter((f) => f.pack !== 'cjk' && !(f.slug !== undefined && primarySlugs.has(f.slug)))
-      .flatMap((f) => (f.faces ?? []).map((face) => face.file))
-      .filter((file): file is string => typeof file === 'string' && file.length > 0);
-    if (manifest.emojiFont) wave1Files.push(manifest.emojiFont);
-
-    const cjkFamilies = families.filter((f) => f.pack === 'cjk');
-    const cjkPrimaryFiles: string[] = [];
-    const cjkExtraFiles: string[] = [];
-    for (const family of cjkFamilies) {
-      for (const face of family.faces ?? []) {
-        if (!face.file) continue;
-        if (face.weight === 400) cjkPrimaryFiles.push(face.file);
-        else cjkExtraFiles.push(face.file);
-      }
-    }
-
+    const [first = [], ...rest] = fontBatches(
+      (await res.json()) as FontManifest,
+      preferredLanguages(localStorage.getItem('kgx.desktop.shell.v1')),
+    );
+    await bring(first);
     void (async () => {
-      const wave1 = await fetchFontBatch(wave1Files);
-      for (const bytes of wave1) registerFont(bytes);
-      const cjkRegular = await fetchFontBatch(cjkPrimaryFiles);
-      for (const bytes of cjkRegular) registerFont(bytes);
-      const cjkBold = await fetchFontBatch(cjkExtraFiles);
-      for (const bytes of cjkBold) registerFont(bytes);
+      for (const files of rest) await bring(files);
     })();
   } catch {
     // Manifest missing in minimal/test environments.
