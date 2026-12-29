@@ -143,6 +143,18 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 620, minHeight: 380 },
   },
   {
+    id: 'mail',
+    categories: ['Office', 'Network'],
+    name: 'Mail',
+    title: 'Mail',
+    keywords: ['email', 'e-mail', 'letter', 'inbox', 'imap', 'почта', 'письмо', 'пошта', 'лист'],
+    opens: ['message/rfc822', 'x-scheme-handler/mailto'],
+    width: 1140,
+    height: 700,
+    ownTitle: 52,
+    limits: { minWidth: 420, minHeight: 400 },
+  },
+  {
     id: 'reminders',
     categories: ['Office'],
     name: 'Reminders',

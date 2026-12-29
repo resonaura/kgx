@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { Block, Marks, Run } from './types.js';
+import { TOGGLES, type Block, type Marks, type Run } from './types.js';
 
-const KEYS = ['bold', 'italic', 'underline', 'strike', 'highlight', 'link'] as const;
+const KEYS = [...TOGGLES, 'highlight', 'link', 'face', 'scale', 'ink'] as const;
 
 export const sameMarks = (a: Marks, b: Marks): boolean => KEYS.every((key) => a[key] === b[key]);
 

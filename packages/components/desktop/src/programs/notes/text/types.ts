@@ -6,6 +6,22 @@ export type Highlight = (typeof HIGHLIGHTS)[number];
 export const TOGGLES = ['bold', 'italic', 'underline', 'strike'] as const;
 export type Toggle = (typeof TOGGLES)[number];
 
+export const FACES = ['serif', 'mono', 'rounded'] as const;
+/** The kind of a font, so that it is there on any computer. */
+export type Face = (typeof FACES)[number];
+export const INKS = [
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'teal',
+  'blue',
+  'violet',
+  'rose',
+  'gray',
+] as const;
+export type Ink = (typeof INKS)[number];
+
 /** How letters look. What is not said is off. */
 export interface Marks {
   readonly bold?: true;
@@ -14,6 +30,11 @@ export interface Marks {
   readonly strike?: true;
   readonly highlight?: Highlight;
   readonly link?: string;
+  // What letters to others have, and notes do not offer.
+  readonly face?: Face;
+  /** Beside the size of the line: 1.5 is half as large again. */
+  readonly scale?: number;
+  readonly ink?: Ink;
 }
 
 /** Letters of one look. */

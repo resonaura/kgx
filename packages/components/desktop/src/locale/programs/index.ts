@@ -15,6 +15,7 @@ import { counts } from './counts.js';
 import { details } from './details.js';
 import { notices } from './notices.js';
 import { reminders } from './apps/reminders.js';
+import { mail } from './apps/mail.js';
 import { voice } from './apps/voice.js';
 
 const words = {
@@ -33,6 +34,7 @@ const words = {
   ...details,
   ...notices,
   ...reminders,
+  ...mail,
   ...voice,
 };
 

@@ -47,6 +47,10 @@ export interface EditorProps {
   /** Rises when the text is to take the keyboard. */
   readonly wanted: number;
   readonly above?: React.ReactNode;
+  /** Goes on after the text, and scrolls with it. */
+  readonly below?: React.ReactNode;
+  /** Said where nothing is written yet. */
+  readonly placeholder?: string;
   readonly onCopy: (text: string) => void;
   readonly onPaste?: () => string | null | Promise<string | null>;
   readonly onLink: (url: string) => void;
@@ -97,6 +101,8 @@ export function Editor({
   hit,
   wanted,
   above,
+  below,
+  placeholder,
   onCopy,
   onPaste,
   onLink,
@@ -395,7 +401,7 @@ export function Editor({
                   colors={colors}
                   caretRef={caretRef}
                   result={results?.get(block.id)}
-                  placeholder={index === 0 && blocks.length === 1 ? t('Title') : undefined}
+                  placeholder={index === 0 && blocks.length === 1 ? (placeholder ?? t('Title')) : undefined}
                   readOnly={readOnly}
                   onCheck={onCheck}
                 />
@@ -436,6 +442,7 @@ export function Editor({
             </Box>
           );
         })}
+        {below}
         <Box
           style={{
             layout: {

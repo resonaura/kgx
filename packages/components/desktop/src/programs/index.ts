@@ -62,6 +62,7 @@ export {
 export { smallPicture } from './media/thumb.js';
 export { createOpenMeteoClient } from './weather/api.js';
 export type { Guests } from './calendar/guests.js';
+export * from './mail/index.js';
 export {
   photosMenus,
   PhotosApp,

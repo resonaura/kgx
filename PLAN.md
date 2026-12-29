@@ -1143,7 +1143,7 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       programs on a real Linux session.
 - [~] K11.35 Mail, Reminders and Voice Memos. Reminders and Voice Memos work in the browser and as
       programs of the system. Not tried yet on real hardware: the microphone and the sound over
-      PipeWire. Mail is left.
+      PipeWire. Mail works in the browser; the service with IMAP, SMTP and JMAP is left.
 - [ ] K11.36 Stocks with a widget, Stickies and Shortcuts.
 - [ ] K11.37 Disk Utility over one storage service shared with Settings, Print Center with the sheet of
       the system, Console and System Information.

@@ -69,14 +69,15 @@ export function TintPicker<T extends Ground>({
 }
 
 const sizes = { small: 32, profile: 42, login: 78, preview: 116 };
-export const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
+export const initials = (name: string) => {
+  const parts = name.trim().split(/\s+/);
+  const words = parts.filter((part) => /^[\p{L}\p{N}]/u.test(part));
+  return (words.length > 0 ? words : parts)
     .slice(0, 2)
-    .map((n) => Array.from(n)[0])
+    .map((part) => Array.from(part)[0])
     .join('')
     .toLocaleUpperCase();
+};
 export function UserAvatar({
   account,
   size = 'login',

@@ -2,7 +2,9 @@
 
 import {
   ALIGNMENTS,
+  FACES,
   HIGHLIGHTS,
+  INKS,
   KINDS,
   newId,
   textBlock,
@@ -47,6 +49,13 @@ function readMarks(value: unknown): Marks {
   const link = text(value.link);
   if (highlight) marks = withMark(marks, 'highlight', highlight);
   if (link !== undefined && isLink(link)) marks = withMark(marks, 'link', link);
+  const face = FACES.find((one) => one === value.face);
+  const ink = INKS.find((one) => one === value.ink);
+  const { scale } = value;
+  if (face) marks = withMark(marks, 'face', face);
+  if (ink) marks = withMark(marks, 'ink', ink);
+  if (typeof scale === 'number' && scale >= 0.5 && scale <= 4)
+    marks = withMark(marks, 'scale', scale);
   return marks;
 }
 
