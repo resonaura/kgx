@@ -23,7 +23,7 @@ import { WindowBridge } from './bridge.js';
 import { calmState, initialShellState, readSavedShell, WindowSubscribers } from './calm.js';
 import { firstApps, startSystem } from '../system/start.js';
 import { ShellEnvironmentClock } from './clock.js';
-import { changedKeys, shownKeys, type KeyMap } from './keys.js';
+import { changedKeys, makeNew, shownKeys, type KeyMap } from './keys.js';
 import type { DesktopPorts, SessionEnd } from './ports.js';
 import { listenKeys, stepApp } from './switcher.js';
 import { attachGlobalShortcutManager, ShortcutManager } from '../shortcuts/manager.js';
@@ -239,8 +239,8 @@ export class DesktopShell {
         this.set({ emojiPicker: !this.current.emojiPicker, search: false, bar: null });
         return;
       case 'new-window':
-        if (front !== undefined) this.launch(front);
-        return;
+      case 'another-window':
+        return makeNew(this, front, name === 'new-window');
       case 'switch-app':
       case 'switch-app-back':
         return stepApp(this, name === 'switch-app' ? 1 : -1);

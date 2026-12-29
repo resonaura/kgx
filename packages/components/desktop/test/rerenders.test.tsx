@@ -102,10 +102,12 @@ describe('DOM desktop StrictMode and re-render isolation', () => {
       shell!.open('photos');
       shell!.open('settings');
       shell!.open('calculator');
+      // The shell draws the title of this one; the others bring their own.
+      system.compositor.open({ appId: 'plain', title: 'Plain', width: 500, height: 400 });
       vi.advanceTimersByTime(50);
     });
-    expect(page.all('[data-kgx-kind="desktop-window"]')).toHaveLength(3);
-    expect([...commits.keys()].sort()).toEqual(['calculator', 'photos', 'settings']);
+    expect(page.all('[data-kgx-kind="desktop-window"]')).toHaveLength(4);
+    expect([...commits.keys()].sort()).toEqual(['calculator', 'photos', 'plain', 'settings']);
     commits.clear();
 
     // 1. Minute tick in the menu bar clock must not re-render open apps.
@@ -139,15 +141,16 @@ describe('DOM desktop StrictMode and re-render isolation', () => {
       (w) => w.app === 'settings',
     )!;
     const title = page.all(
-      '[data-kgx-kind="desktop-window"][data-app="photos"] [data-kgx-kind="window-title"]',
+      '[data-kgx-kind="desktop-window"][data-app="plain"] [data-kgx-kind="window-title"]',
     )[0];
-    if (!title) throw new Error('missing photos window title');
+    if (!title) throw new Error('missing the title of the window');
     page.pointer(title, 'pointerdown', 400, 120);
     for (let i = 1; i <= 8; i += 1) {
       page.pointer(title, 'pointermove', 400 + i * 5, 120 + i * 4);
     }
     page.pointer(title, 'pointerup', 440, 152);
     expect(commits.get('settings') ?? 0).toBe(0);
+    expect(commits.get('photos') ?? 0).toBe(0);
     expect(commits.get('calculator') ?? 0).toBe(0);
 
     // 6. Focus switch between photos and settings must not re-render untouched calculator.

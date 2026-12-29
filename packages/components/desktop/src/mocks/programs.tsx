@@ -234,7 +234,14 @@ export function withNewWindowMenu(
   );
   if (has) return list;
   const fileIdx = list.findIndex((m) => m.id === 'file');
-  const entry = { label: 'New Window', shortcut: '⌘N', onSelect: onNewWindow };
+  const taken = list.some(({ items }) =>
+    items.some((it) => typeof it === 'object' && 'shortcut' in it && it.shortcut === '⌘N'),
+  );
+  const entry = {
+    label: 'New Window',
+    shortcut: taken ? '⌥⌘N' : '⌘N',
+    onSelect: onNewWindow,
+  };
   if (fileIdx >= 0) {
     return list.map((m, i) =>
       i === fileIdx ? { ...m, items: [entry, 'separator' as const, ...m.items] } : m,

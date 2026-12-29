@@ -2,6 +2,7 @@
 
 import type { HostKeyEvent } from '@kgx/host';
 import { detectKeyStyle, type KeyStyle } from '@kgx/ui';
+import type { DesktopShell } from './shell.js';
 import { keyStyle, type Wishes } from './wishes.js';
 
 const MODIFIERS = ['ctrl', 'alt', 'shift', 'super'] as const;
@@ -22,6 +23,7 @@ export const KEYS: Readonly<Record<string, readonly string[]>> = {
   search: ['super-space'],
   'emoji-picker': ['ctrl-super-space'],
   'new-window': ['super-n'],
+  'another-window': ['alt-super-n'],
   'switch-app': ['super-tab', 'alt-tab'],
   'switch-app-back': ['shift-super-tab', 'alt-shift-tab'],
   'next-window': ['super-`', 'alt-`'],
@@ -192,3 +194,20 @@ export const shownKeys = (
   { keys, keyboard }: Pick<Wishes, 'keys' | 'keyboard'>,
   shortcuts: { readonly toLegacyKeyOverrides: () => Readonly<Record<string, readonly string[]>> },
 ): KeyMap => keyMap({ keys: { ...keys, ...shortcuts.toLegacyKeyOverrides() }, keyboard });
+
+/**
+ * What the program in front makes when it is asked for something new, as a note or a letter; another
+ * window where it makes nothing, or where only a window is wanted.
+ */
+export function makeNew(shell: DesktopShell, app: string | undefined, anything: boolean): void {
+  if (app === undefined) return;
+  const window = shell.state().desktop.focused ?? undefined;
+  const menus = anything ? shell.ports.apps.menus?.(app, window) : undefined;
+  for (const { items } of menus ?? [])
+    for (const item of items) {
+      if (typeof item !== 'object' || !('onSelect' in item) || !item.onSelect) continue;
+      if (item.shortcut !== '⌘N' || item.label === 'New Window' || item.disabled) continue;
+      return item.onSelect();
+    }
+  shell.launch(app);
+}

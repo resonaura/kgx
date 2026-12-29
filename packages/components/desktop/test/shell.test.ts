@@ -28,6 +28,12 @@ const open = (app: string): number => {
   if (focused === null) throw new Error(`${app} has no window`);
   return focused;
 };
+/** A window of a program that leaves its title to the shell. */
+const framed = (): number => {
+  const id = system.compositor.open({ appId: 'plain', title: 'Plain', width: 960, height: 600 });
+  vi.advanceTimersByTime(1);
+  return id;
+};
 const client = (id: number) => system.compositor.state().windows.find((one) => one.id === id);
 const model = (id: number) => shell.state().desktop.windows[id];
 
@@ -58,9 +64,9 @@ describe('windows between the shell and the compositor', () => {
   });
 
   it('leaves room for the title bar that it draws, and none where the program draws one', () => {
-    const photos = open('photos');
-    const rect = model(photos)?.rect;
-    expect(client(photos)).toMatchObject({
+    const plain = framed();
+    const rect = model(plain)?.rect;
+    expect(client(plain)).toMatchObject({
       x: rect?.x,
       y: (rect?.y ?? 0) + TITLE,
       height: (rect?.height ?? 0) - TITLE,
@@ -70,14 +76,14 @@ describe('windows between the shell and the compositor', () => {
   });
 
   it('gives a snapped window its size at the compositor', () => {
-    const id = open('photos');
+    const id = framed();
     shell.command('left');
     expect(client(id)).toMatchObject({ x: 8, y: 30 + 8 + TITLE });
     expect(client(id)?.width).toBe(708);
   });
 
   it('takes a size that the program chose by itself, but not an answer that is on its way', () => {
-    const id = open('photos');
+    const id = framed();
     expect(model(id)?.rect.width).toBe(960);
     system.compositor.change(id, { width: 620 });
     expect(model(id)?.rect.width).toBe(960);

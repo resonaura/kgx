@@ -25,6 +25,13 @@ const start = (app: string): void => {
   page.click(tile(app));
   wait(20);
 };
+/** A window of a program that leaves its title to the shell. */
+const startPlain = (): number => {
+  act(() => shell.open('dice'));
+  page.click(page.named('Open', 'button'));
+  wait(400);
+  return shell.state().desktop.focused ?? 0;
+};
 const press = (keys: string): void => act(() => void system.compositor.press(keys));
 
 beforeEach(() => {
@@ -79,15 +86,15 @@ describe('a walk through the desktop', () => {
     expect(drawn()).toEqual(['calculator', 'notes']);
   });
 
-  it('opens programs from the dock and moves a window by its title', () => {
-    start('photos');
-    const before = shell.state().desktop.windows[1]?.rect;
-    const title = windowOf('photos').querySelector('[data-kgx-kind="window-title"]');
+  it('moves a window by its title', () => {
+    const id = startPlain();
+    const before = shell.state().desktop.windows[id]?.rect;
+    const title = windowOf('dice').querySelector('[data-kgx-kind="window-title"]');
     if (!title) throw new Error('the window has no title');
     page.pointer(title, 'pointerdown', 500, 150);
     page.pointer(title, 'pointermove', 560, 200, { metaKey: true });
     page.pointer(title, 'pointerup', 560, 200, { metaKey: true });
-    expect(shell.state().desktop.windows[1]?.rect).toEqual({
+    expect(shell.state().desktop.windows[id]?.rect).toEqual({
       ...before,
       x: (before?.x ?? 0) + 60,
       y: (before?.y ?? 0) + 50,
@@ -95,7 +102,7 @@ describe('a walk through the desktop', () => {
   });
 
   it('draws nothing but the window that moves', () => {
-    start('photos');
+    const id = startPlain();
     const [title] = page.all('[data-kgx-kind="window-title"]');
     if (!title) throw new Error('no title');
     page.pointer(title, 'pointerdown', 500, 150);
@@ -111,24 +118,24 @@ describe('a walk through the desktop', () => {
     page.pointer(title, 'pointerup', 522, 262);
     expect(icons).not.toHaveBeenCalled();
     expect(content).not.toHaveBeenCalled();
-    expect(shell.calm().desktop.windows[1]?.rect).toEqual(shell.state().desktop.windows[1]?.rect);
+    expect(shell.calm().desktop.windows[id]?.rect).toEqual(shell.state().desktop.windows[id]?.rect);
     act(() => shell.wish({ icons: 'dark' }));
     expect(icons).toHaveBeenCalled();
   });
 
   it('shows where a window will go, and puts it there', () => {
-    start('photos');
-    const title = windowOf('photos').querySelector('[data-kgx-kind="window-title"]');
+    const id = startPlain();
+    const title = windowOf('dice').querySelector('[data-kgx-kind="window-title"]');
     if (!title) throw new Error('the window has no title');
     // The page has no layout here: the window's corner is at 0, 0, wherever the shell put it.
-    const { x = 0, y = 0 } = shell.state().desktop.windows[1]?.rect ?? {};
+    const { x = 0, y = 0 } = shell.state().desktop.windows[id]?.rect ?? {};
     page.pointer(title, 'pointerdown', 100, 10);
     page.pointer(title, 'pointermove', 1279 - x, 400 - y);
     expect(title.isConnected).toBe(true);
     part('snap-preview');
     page.pointer(title, 'pointerup', 1279 - x, 400 - y);
     expect(page.all('[data-kgx-kind="snap-preview"]')).toHaveLength(0);
-    expect(shell.state().desktop.windows[1]?.zone).toBe('right');
+    expect(shell.state().desktop.windows[id]?.zone).toBe('right');
   });
 
   it('minimises a window into the dock and takes it out again', () => {
@@ -239,16 +246,15 @@ describe('a walk through the desktop', () => {
     act(() => shell.wish({ material: 'solid' }));
     expect(filter()).not.toContain('blur');
     // The other programs keep a ground of their own.
-    start('photos');
-    expect(windowOf('photos').querySelector('[data-kgx-kind="window-backdrop"]')).toBeNull();
+    startPlain();
+    expect(windowOf('dice').querySelector('[data-kgx-kind="window-backdrop"]')).toBeNull();
   });
 
   it('gives windows a little of the colour of the wallpaper', () => {
-    start('photos');
+    startPlain();
     const ground = (): string =>
-      windowOf('photos')
-        .querySelector('[data-kgx-kind="window-title"] > *')
-        ?.getAttribute('style') ?? '';
+      windowOf('dice').querySelector('[data-kgx-kind="window-title"] > *')?.getAttribute('style') ??
+      '';
     const sea = (tintWindows: boolean): string => {
       act(() => shell.wish({ wallpaper: 'sea', tintWindows }));
       return ground();
