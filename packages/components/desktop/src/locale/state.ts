@@ -91,7 +91,7 @@ const deviceEnglish = englishOf(deviceRegion);
 export const TIME_LOCALE: TimeLocale = {
   ...regionalDefaults(deviceRegion),
   preferredLanguages: [
-    ...new Set([languageFor(device.language, device.region ?? '') ?? deviceEnglish, deviceEnglish]),
+    ...new Set([languageFor(device.toString()) ?? deviceEnglish, deviceEnglish]),
   ],
   applyLanguageToLoginWindow: true,
   autoTime: true,
@@ -115,7 +115,13 @@ export function readTimeLocale(raw: unknown, base = TIME_LOCALE): TimeLocale {
           r.preferredLanguages
             .slice(0, 10)
             // English had no variants once; it is that of the region.
-            .map((lang: unknown) => (lang === 'en' ? englishOf(region) : lang))
+            .map((lang: unknown) =>
+              lang === 'en'
+                ? englishOf(region)
+                : typeof lang === 'string'
+                  ? languageFor(lang)
+                  : undefined,
+            )
             .filter(isLanguage),
         ),
       ]

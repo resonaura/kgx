@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   coverageOf,
   languageNames,
+  languageFor,
   LANGUAGES,
   nameIn,
   ownName,
@@ -23,6 +24,23 @@ describe('the languages', () => {
     expect(LANGUAGES.length).toBeGreaterThan(1000);
     expect(new Set(LANGUAGES).size).toBe(LANGUAGES.length);
     for (const tag of LANGUAGES) expect(ownName(tag), tag).not.toBe(tag);
+  });
+
+  it('are found for a device by its country and script', () => {
+    const found = (tag: string) => languageFor(new Intl.Locale(tag).maximize().toString());
+    expect(['zh-TW', 'zh-HK', 'zh-CN'].map(found)).toEqual(['zh-Hant', 'zh-Hant-HK', 'zh']);
+    expect(['pt-BR', 'pt-PT', 'es-MX', 'uk-UA', 'sr-RS'].map(found)).toEqual([
+      'pt',
+      'pt-PT',
+      'es-MX',
+      'uk',
+      'sr',
+    ]);
+    expect(languageFor('not a language')).toBeUndefined();
+    const { preferredLanguages } = readTimeLocale({
+      preferredLanguages: ['pt-BR', 'zh-TW', 'xx-YY', 7],
+    });
+    expect(preferredLanguages).toEqual(['pt', 'zh-Hant']);
   });
 
   it('have the variants of the countries', () => {

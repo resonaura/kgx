@@ -69,9 +69,27 @@ const known: ReadonlySet<string> = new Set(LANGUAGES);
 export const isLanguage = (tag: unknown): tag is string =>
   typeof tag === 'string' && known.has(tag);
 
-/** The variant of the country when there is one, and the language itself when not. */
-export function languageFor(language: string, region: string): string | undefined {
-  return [`${language}-${region}`, language].find(isLanguage);
+/**
+ * The nearest language that is known: the variant of the country, that of another script, as in Taiwan,
+ * or the language itself.
+ */
+export function languageFor(tag: string): string | undefined {
+  let asked: Intl.Locale;
+  try {
+    asked = new Intl.Locale(tag).maximize();
+  } catch {
+    // It is not a tag of a language.
+    return undefined;
+  }
+  const { language, script, region } = asked;
+  const usual = new Intl.Locale(language).maximize().script === script;
+  return [
+    tag,
+    ...(usual ? [] : [`${language}-${script}-${region}`]),
+    `${language}-${region}`,
+    ...(usual ? [] : [`${language}-${script}`]),
+    language,
+  ].find(isLanguage);
 }
 
 const RIGHT_TO_LEFT =
