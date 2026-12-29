@@ -214,4 +214,12 @@ export const viewer = {
   'Search results': 'Risultati della ricerca',
   'Insert Pages from File…': 'Inserisci pagine da file…',
   'Nothing is open': 'Nessun elemento aperto',
+  'Highlight Style': 'Stile evidenziazione',
+  'Edit note {number}': 'Modifica nota {number}',
+  Pink: 'Rosa',
+  'Form field': 'Campo modulo',
+  'Sign on white paper and hold it to the camera until the signature shows below.':
+    'Firma su un foglio bianco e tienilo davanti alla fotocamera finché la firma non appare qui sotto.',
+  Hold: 'Blocca',
+  'Try Again': 'Riprova',
 };

@@ -145,9 +145,11 @@ export async function parsePdf(bytes: Uint8Array): Promise<PdfDocumentModel> {
       // The page as it was before the markup was drawn into it.
       entries['Contents'] = entries['YuzuContents'] ?? null;
       entries['Resources'] = entries['YuzuResources'] ?? EMPTY;
+      if (entries['YuzuAnnots'] !== undefined) entries['Annots'] = entries['YuzuAnnots'];
       baked = true;
     }
-    for (const key of ['YuzuMarkup', 'YuzuContents', 'YuzuResources']) delete entries[key];
+    for (const key of ['YuzuMarkup', 'YuzuAnnots', 'YuzuContents', 'YuzuResources'])
+      delete entries[key];
 
     const [left, bottom, right, top] = boxOf(deref(entries['MediaBox']), deref(entries['CropBox']));
     const turn = deref(entries['Rotate']);

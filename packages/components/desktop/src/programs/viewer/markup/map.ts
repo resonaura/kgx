@@ -52,6 +52,11 @@ function mapItem(item: MarkupItem, map: PointMap): MarkupItem {
       const to = map({ x: item.x2, y: item.y2 });
       return { ...item, x1: from.x, y1: from.y, x2: to.x, y2: to.y };
     }
+    case 'mark':
+      return {
+        ...item,
+        quads: item.quads.map(([a, b, c, d]) => [map(a), map(b), map(c), map(d)] as const),
+      };
     case 'text':
     case 'note':
       return { ...item, ...map(item) };

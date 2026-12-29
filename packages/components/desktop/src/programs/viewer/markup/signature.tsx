@@ -12,11 +12,23 @@ import {
   transparentColor,
 } from '@kgx/ir';
 import type { HostSurfacePointerEvent } from '@kgx/host';
-import { AlertDialog, Box, Button, CanvasSurface, Input, Row, Stack, Text } from '@kgx/ui';
+import {
+  AlertDialog,
+  Box,
+  Button,
+  CanvasSurface,
+  Input,
+  Row,
+  SegmentedControl,
+  Stack,
+  Text,
+} from '@kgx/ui';
 import { asCanvasLike, presentCanvas } from '../../media/types.js';
 import type { ViewerSession } from '../session.js';
 import type { MarkupPoint } from '../types.js';
 import { useTranslation } from '../../../locale/i18n.js';
+import type { FoundInk } from './ink.js';
+import { SignatureScan } from './scan.js';
 
 const PAD_W = 360;
 const PAD_H = 150;
@@ -30,6 +42,9 @@ export function SignaturePadDialog({
   const t = useTranslation();
   const [strokes, setStrokes] = React.useState<readonly (readonly MarkupPoint[])[]>([]);
   const [label, setLabel] = React.useState<string>(t('My Signature'));
+  const [way, setWay] = React.useState<'draw' | 'camera'>('draw');
+  const [found, setFound] = React.useState<FoundInk | null>(null);
+  const [held, setHeld] = React.useState(false);
   const drawing = React.useRef<MarkupPoint[] | null>(null);
   const canvasRef = React.useRef<unknown>(null);
 
@@ -51,6 +66,23 @@ export function SignaturePadDialog({
       ctx.lineTo(PAD_W - 20, PAD_H - 34);
       ctx.stroke();
 
+      if (way === 'camera') {
+        if (!found) return presentCanvas(canvas);
+        const scale = Math.min((PAD_W - 40) / found.aspect, PAD_H - 30);
+        const [wide, high] = [scale * found.aspect, scale];
+        const [left, top] = [(PAD_W - wide) / 2, (PAD_H - high) / 2];
+        ctx.fillStyle = '#141720';
+        ctx.beginPath();
+        for (const line of found.outlines) {
+          line.forEach(({ x, y }, at) => {
+            if (at === 0) ctx.moveTo(left + x * wide, top + y * high);
+            else ctx.lineTo(left + x * wide, top + y * high);
+          });
+          ctx.closePath();
+        }
+        ctx.fill('evenodd');
+        return presentCanvas(canvas);
+      }
       ctx.strokeStyle = '#141720';
       ctx.lineWidth = 2.6;
       ctx.lineCap = 'round';
@@ -68,7 +100,7 @@ export function SignaturePadDialog({
       }
       presentCanvas(canvas);
     },
-    [strokes],
+    [strokes, way, found],
   );
 
   React.useLayoutEffect(() => {
@@ -87,9 +119,15 @@ export function SignaturePadDialog({
   });
 
   const close = (): void => session.set({ signaturePadOpen: false });
+  const name = label.trim() || t('Signature');
+  const empty = way === 'draw' ? strokes.length === 0 : found === null;
   const save = (): void => {
+    if (way === 'camera') {
+      if (found) session.addSignature(found.outlines, name, found.aspect, true);
+      return;
+    }
     if (strokes.length === 0) return;
-    session.addSignature(strokes, label.trim() || t('Signature'));
+    session.addSignature(strokes, name);
   };
 
   return (
@@ -101,19 +139,21 @@ export function SignaturePadDialog({
       }}
       title={t('Create Signature')}
       description={t('Draw your signature below. It can be stamped onto any PDF page or image.')}
-      style={{ layout: { width: px(416) } }}
+      style={{ layout: { maxWidth: px(402) } }}
       actions={
         <Row justify="between" style={{ layout: { width: pct(100) } }}>
-          <Button
-            variant="secondary"
-            disabled={strokes.length === 0}
-            onClick={() => setStrokes([])}
-          >
-            {t('Clear')}
-          </Button>
+          {way === 'draw' ? (
+            <Button variant="secondary" disabled={empty} onClick={() => setStrokes([])}>
+              {t('Clear')}
+            </Button>
+          ) : (
+            <Button variant="secondary" disabled={empty} onClick={() => setHeld(!held)}>
+              {held ? t('Try Again') : t('Hold')}
+            </Button>
+          )}
           <Row gapPx={8}>
             <Button onClick={close}>{t('Cancel')}</Button>
-            <Button variant="primary" disabled={strokes.length === 0} onClick={save}>
+            <Button variant="primary" disabled={empty} onClick={save}>
               {t('Done')}
             </Button>
           </Row>
@@ -121,6 +161,19 @@ export function SignaturePadDialog({
       }
     >
       <Stack gapPx={10}>
+        <SegmentedControl<'draw' | 'camera'>
+          even
+          aria-label={t('Create Signature')}
+          items={[
+            { value: 'draw', label: t('Draw') },
+            { value: 'camera', label: t('Camera') },
+          ]}
+          value={way}
+          onChange={setWay}
+        />
+        {way === 'camera' && (
+          <SignatureScan width={PAD_W} height={200} held={held} onFound={setFound} />
+        )}
         <Box
           style={{
             layout: { width: px(PAD_W), height: px(PAD_H), overflow: 'hidden' },
@@ -141,6 +194,7 @@ export function SignaturePadDialog({
               cursor: 'default',
             }}
             onPointerDownEvent={(event) => {
+              if (way === 'camera') return;
               event.setPointerCapture();
               const pt = toPoint(event);
               drawing.current = [pt];
@@ -190,6 +244,11 @@ export function TextAnnotationDialog({
   const close = (): void => session.set({ textPrompt: null });
   const commit = (): void => {
     const text = value.trim();
+    if (prompt.id !== undefined) {
+      session.writeNote(prompt.id, text);
+      close();
+      return;
+    }
     if (!text) {
       close();
       return;
@@ -231,12 +290,24 @@ export function TextAnnotationDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title={prompt.kind === 'note' ? t('Add Sticky Note') : t('Add Text Annotation')}
+      title={
+        prompt.id !== undefined
+          ? prompt.kind === 'note'
+            ? t('Note')
+            : t('Text')
+          : prompt.kind === 'note'
+            ? t('Add Sticky Note')
+            : t('Add Text Annotation')
+      }
       actions={
         <Row justify="end" gapPx={8}>
           <Button onClick={close}>{t('Cancel')}</Button>
-          <Button variant="primary" disabled={!value.trim()} onClick={commit}>
-            {t('Add')}
+          <Button
+            variant="primary"
+            disabled={!value.trim() && prompt.id === undefined}
+            onClick={commit}
+          >
+            {prompt.id === undefined ? t('Add') : t('Save')}
           </Button>
         </Row>
       }

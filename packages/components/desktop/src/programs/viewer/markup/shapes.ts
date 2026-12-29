@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { MarkupFont, MarkupItem, MarkupPoint } from '../pdf/types.js';
+import type { MarkupFont, MarkupItem, MarkupPoint, Quad, TextMark } from '../pdf/types.js';
 
 type Callout = Extract<MarkupItem, { kind: 'callout' }>;
 type Loupe = Extract<MarkupItem, { kind: 'loupe' }>;
@@ -105,4 +105,43 @@ export function drawLoupe(
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.stroke();
+}
+
+/** The line under words or through them, in the size of the page, and how thick it is. */
+export function lineOnWords(
+  [a, b, c, d]: Quad,
+  style: Exclude<TextMark, 'highlight'>,
+  width: number,
+  height: number,
+): { readonly from: MarkupPoint; readonly to: MarkupPoint; readonly high: number } {
+  const part = style === 'underline' ? 0.93 : 0.55;
+  const on = (top: MarkupPoint, low: MarkupPoint): MarkupPoint => ({
+    x: (top.x + (low.x - top.x) * part) * width,
+    y: (top.y + (low.y - top.y) * part) * height,
+  });
+  const tall = Math.hypot((d.x - a.x) * width, (d.y - a.y) * height);
+  return { from: on(a, d), to: on(b, c), high: Math.max(0.6, tall * 0.07) };
+}
+
+export function drawMark(
+  ctx: CanvasRenderingContext2D,
+  { quads, style }: Extract<MarkupItem, { kind: 'mark' }>,
+  width: number,
+  height: number,
+): void {
+  if (style === 'highlight') ctx.globalCompositeOperation = 'multiply';
+  for (const quad of quads) {
+    ctx.beginPath();
+    if (style === 'highlight') {
+      for (const { x, y } of quad) ctx.lineTo(x * width, y * height);
+      ctx.closePath();
+      ctx.fill();
+      continue;
+    }
+    const { from, to, high } = lineOnWords(quad, style, width, height);
+    ctx.lineWidth = high;
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
 }

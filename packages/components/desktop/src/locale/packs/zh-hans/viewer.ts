@@ -213,4 +213,12 @@ export const viewer = {
   'Search results': '搜索结果',
   'Insert Pages from File…': '从文件插入页面…',
   'Nothing is open': '没有打开的项目',
+  'Highlight Style': '高亮样式',
+  'Edit note {number}': '编辑备注 {number}',
+  Pink: '粉色',
+  'Form field': '表单栏',
+  'Sign on white paper and hold it to the camera until the signature shows below.':
+    '在白纸上签名，然后将其对准摄像头，直到签名显示在下方。',
+  Hold: '定格',
+  'Try Again': '重试',
 };

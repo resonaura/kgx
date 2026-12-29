@@ -4,7 +4,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import { KgxIcon, Pressable, Row, Stack, Text } from '@kgx/ui';
 import { useLocalize, useTranslation } from '../../../locale/i18n.js';
-import type { MarkupItem } from '../pdf/types.js';
+import type { MarkupItem, TextMark } from '../pdf/types.js';
 import type { ViewerSession, ViewerState } from '../session.js';
 
 const NAMES: Readonly<Record<MarkupItem['kind'], string>> = {
@@ -17,9 +17,16 @@ const NAMES: Readonly<Record<MarkupItem['kind'], string>> = {
   loupe: 'Loupe',
   line: 'Line',
   arrow: 'Arrow',
+  mark: 'Highlight',
   text: 'Text',
   note: 'Note',
   signature: 'Signature',
+};
+
+const MARKS: Readonly<Record<TextMark, string>> = {
+  highlight: 'Highlight',
+  underline: 'Underline',
+  strike: 'Strikethrough',
 };
 
 /** Everything that was drawn or written on a picture, or on all the pages of a document. */
@@ -48,7 +55,7 @@ export function NotesTab({
     if (state.pdf && page !== state.pageIndex) session.goPage(page);
     session.set({
       selectedMarkupId: id,
-      markupOpen: true,
+      ...(state.pdf ? {} : { markupOpen: true }),
       pick: null,
       markupStyle: { ...state.markupStyle, tool: 'select' },
     });
@@ -63,7 +70,9 @@ export function NotesTab({
             </Text>
           )}
           {markup.map((item, at) => {
-            const kind = localize(NAMES[item.kind]);
+            const kind = localize(item.kind === 'mark' ? MARKS[item.style] : NAMES[item.kind]);
+            const note = item.kind === 'mark' ? item.note : undefined;
+            const written = item.kind === 'mark' || item.kind === 'note' || item.kind === 'text';
             const selected = item.id === state.selectedMarkupId;
             const words = 'text' in item ? item.text.replace(/\s+/g, ' ').trim() : '';
             return (
@@ -103,7 +112,24 @@ export function NotesTab({
                       {words}
                     </Text>
                   )}
+                  {note && <Text size={11}>{note}</Text>}
                 </Pressable>
+                {written && (
+                  <Pressable
+                    ariaLabel={t('Edit note {number}', { number: at + 1 })}
+                    onActivate={() => {
+                      show(index, item.id);
+                      session.editNote(item.id);
+                    }}
+                    style={{
+                      layout: { padding: insets(3) },
+                      corners: corners(5),
+                      material: new SolidMaterial(transparentColor),
+                    }}
+                  >
+                    <KgxIcon name="pencil" size={12} color={colorToken('textSecondary')} />
+                  </Pressable>
+                )}
                 <Pressable
                   ariaLabel={t('Remove annotation {number}', { number: at + 1 })}
                   onActivate={() => {

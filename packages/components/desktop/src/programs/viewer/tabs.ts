@@ -2,7 +2,7 @@
 
 import type { MediaEntry } from '../media/types.js';
 import type { ViewerHistory } from './edits.js';
-import { ViewerPicks } from './select/picks.js';
+import { ViewerReader } from './select/reader.js';
 import { INITIAL_VIEWER_STATE, type ViewerState } from './session-state.js';
 
 interface Parked {
@@ -22,6 +22,8 @@ const windowOf = (state: ViewerState): Partial<ViewerState> => ({
   inspectorTab: state.inspectorTab,
   markupOpen: state.markupOpen,
   markupStyle: state.markupStyle,
+  textMark: state.textMark,
+  markColor: state.markColor,
   signatures: state.signatures,
   activeSignatureId: state.activeSignatureId,
   muted: state.muted,
@@ -35,7 +37,7 @@ const windowOf = (state: ViewerState): Partial<ViewerState> => ({
  * Several documents in one window. The one that is shown is the state of the session; the others are
  * put aside whole, with their changes and the way back from them.
  */
-export abstract class ViewerTabs extends ViewerPicks {
+export abstract class ViewerTabs extends ViewerReader {
   /** Raised to leave behind what is still being read. */
   protected loadToken = 0;
   /** The document as it was read. A photo is saved from it, and not from what the screen shows. */

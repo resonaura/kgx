@@ -49,6 +49,12 @@ export const programsFile = (env: Env): string =>
 export const widgetsFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/widgets.json');
 
+/** The signatures that the person signs documents with. */
+export const signaturesFile = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/viewer/signatures.json');
+};
+
 /** The settings of a program that runs on another desktop, which no shell keeps. */
 export const aloneFile = (env: Env, app: string): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/alone', `${app}.json`);

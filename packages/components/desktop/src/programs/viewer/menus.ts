@@ -4,6 +4,11 @@ import type { BarMenu } from '@kgx/shell';
 import type { ViewerSession } from './session.js';
 import type { SidebarMode } from './types.js';
 
+const MARKS = [
+  ['highlight', 'Highlight', 'H'],
+  ['underline', 'Underline', 'U'],
+  ['strike', 'Strikethrough', 'S'],
+] as const;
 const SIDEBAR_MODES: readonly (readonly [SidebarMode, string])[] = [
   ['thumbnails', 'Thumbnails'],
   ['contents', 'Table of Contents'],
@@ -87,6 +92,19 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
           : []),
         ...(isPdf
           ? [
+              RULE,
+              {
+                label: 'Copy',
+                shortcut: '⌘C',
+                disabled: s.words === null,
+                onSelect: () => void session.copyWords(),
+              },
+              {
+                label: 'Select All',
+                shortcut: '⌘A',
+                disabled: !s.letters?.spans.length,
+                onSelect: () => session.allWords(),
+              },
               RULE,
               { label: 'Insert Blank Page', onSelect: () => session.insertBlankPage() },
               { label: 'Insert Pages from File…', onSelect: () => void session.insertFromFiles() },
@@ -187,6 +205,17 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
                 checked: s.cropping,
                 onSelect: () => (s.pick ? session.cropToPick() : session.crop(!s.cropping)),
               },
+            ]
+          : []),
+        ...(isPdf
+          ? [
+              RULE,
+              ...MARKS.map(([style, label, key]) => ({
+                label,
+                shortcut: `⌃⌘${key}`,
+                checked: s.marking && s.textMark === style,
+                onSelect: () => session.markWords(style),
+              })),
             ]
           : []),
         RULE,

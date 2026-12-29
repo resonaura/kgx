@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { calloutPoints, fontOf, type TextFace } from '../markup/shapes.js';
+import { calloutPoints, fontOf, type TextFace, lineOnWords } from '../markup/shapes.js';
 import { pdfString, winAnsi } from './text.js';
 import {
   effectivePageSize,
@@ -37,7 +37,7 @@ const faceOf = ({ font, bold, italic }: TextFace): string =>
   FACES[font ?? 'sans'][(bold === false ? 0 : 1) + (italic ? 2 : 0)] ?? 'YVF1';
 
 /** How wide a line is: only lines that are not at the left need to know. */
-function widthOf(line: string, size: number, face: TextFace): number {
+export function widthOf(line: string, size: number, face: TextFace): number {
   const pen =
     typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   if (!pen) return line.length * size * (face.font === 'mono' ? 0.6 : 0.5);
@@ -71,7 +71,7 @@ function inkOf(
   return { name, width: canvas.width, height: canvas.height, color: parseHexColor(color), alpha };
 }
 
-function writeLine(
+export function writeLine(
   line: string,
   x: number,
   y: number,
@@ -112,6 +112,9 @@ function parseHexColor(color: string): readonly [number, number, number] {
   }
   return [0.1, 0.1, 0.12];
 }
+
+/** The state in which a colour lets the letters under it through. */
+export const MULTIPLY = 'YVM';
 
 function gsNameFor(opacity: number): string {
   const step = Math.max(10, Math.min(100, Math.round(opacity * 10) * 10));
@@ -163,7 +166,19 @@ function compileMarkup(
     ops.push(`${f(r)} ${f(g)} ${f(b)} RG ${f(r)} ${f(g)} ${f(b)} rg`);
     ops.push('1 J 1 j');
 
-    if (item.kind === 'pen' || item.kind === 'highlighter') {
+    if (item.kind === 'mark') {
+      if (item.style === 'highlight') ops.push(`/${MULTIPLY} gs`);
+      for (const quad of item.quads) {
+        if (item.style === 'highlight') {
+          ops.push(`${outline(quad.map(({ x, y }) => ({ x: px(x), y: py(y) })))} f`);
+          continue;
+        }
+        const { from, to, high } = lineOnWords(quad, item.style, pageW, pageH);
+        ops.push(
+          `${f(high)} w ${f(from.x)} ${f(pageH - from.y)} m ${f(to.x)} ${f(pageH - to.y)} l S`,
+        );
+      }
+    } else if (item.kind === 'pen' || item.kind === 'highlighter') {
       if (item.points.length >= 2) {
         const width =
           item.kind === 'highlighter' ? Math.max(8, item.strokeWidth * 3) : item.strokeWidth;
@@ -260,8 +275,20 @@ function compileMarkup(
         ),
       );
     } else if (item.kind === 'signature') {
+      if (item.filled) {
+        for (const stroke of item.strokes)
+          ops.push(
+            outline(
+              stroke.map(({ x, y }) => ({
+                x: px(item.x + x * item.width),
+                y: py(item.y + y * item.height),
+              })),
+            ),
+          );
+        ops.push('f*');
+      }
       ops.push(`${f(Math.max(1.5, item.strokeWidth))} w`);
-      for (const stroke of item.strokes) {
+      for (const stroke of item.filled ? [] : item.strokes) {
         if (stroke.length < 2) continue;
         const first = stroke[0]!;
         ops.push(

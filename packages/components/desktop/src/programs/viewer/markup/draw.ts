@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { handlesOf } from './handles.js';
-import { drawCallout, drawLoupe, fontOf } from './shapes.js';
-import type { MarkupItem, MarkupPoint } from '../types.js';
+import { drawCallout, drawLoupe, drawMark, fontOf } from './shapes.js';
+import type { MarkupItem, MarkupPoint, Quad } from '../types.js';
 
 export interface MarkupRenderOptions {
   readonly selectedId?: string | null;
@@ -37,6 +37,19 @@ export function markupBoundsOf(item: MarkupItem): MarkupBounds {
         y: Math.max(0, minY - 0.015),
         width: Math.max(0.03, maxX - minX + 0.03),
         height: Math.max(0.03, maxY - minY + 0.03),
+      };
+    }
+    case 'mark': {
+      const points = item.quads.flat();
+      const [left, top] = [
+        Math.min(...points.map(({ x }) => x)),
+        Math.min(...points.map(({ y }) => y)),
+      ];
+      return {
+        x: left,
+        y: top,
+        width: Math.max(...points.map(({ x }) => x)) - left,
+        height: Math.max(...points.map(({ y }) => y)) - top,
       };
     }
     case 'rect':
@@ -81,6 +94,18 @@ export function markupBoundsOf(item: MarkupItem): MarkupBounds {
   }
 }
 
+/** Between the lines of a mark there is the page, and not the mark. */
+const onWords = (quads: readonly Quad[], nx: number, ny: number): boolean =>
+  quads.some((quad) => {
+    const [xs, ys] = [quad.map(({ x }) => x), quad.map(({ y }) => y)];
+    return (
+      nx >= Math.min(...xs) &&
+      nx <= Math.max(...xs) &&
+      ny >= Math.min(...ys) &&
+      ny <= Math.max(...ys)
+    );
+  });
+
 export function hitTestMarkup(
   items: readonly MarkupItem[],
   nx: number,
@@ -88,6 +113,10 @@ export function hitTestMarkup(
 ): MarkupItem | null {
   for (let i = items.length - 1; i >= 0; i -= 1) {
     const item = items[i]!;
+    if (item.kind === 'mark') {
+      if (onWords(item.quads, nx, ny)) return item;
+      continue;
+    }
     const b = markupBoundsOf(item);
     if (nx >= b.x && nx <= b.x + b.width && ny >= b.y && ny <= b.y + b.height) return item;
   }
@@ -126,6 +155,8 @@ export function moveMarkupItem(item: MarkupItem, dx: number, dy: number): Markup
         tailX: item.tailX + dx,
         tailY: item.tailY + dy,
       };
+    case 'mark':
+      return item;
     case 'text':
     case 'note':
     case 'loupe':
@@ -188,6 +219,8 @@ export function renderMarkupLayer(
     if (item.kind === 'pen') {
       ctx.lineWidth = strokePx(item.strokeWidth);
       drawSmoothStroke(ctx, item.points, 0, 0, width, height);
+    } else if (item.kind === 'mark') {
+      drawMark(ctx, item, width, height);
     } else if (item.kind === 'highlighter') {
       ctx.globalCompositeOperation = 'multiply';
       ctx.globalAlpha = Math.min(0.42, item.opacity * 0.42);
@@ -332,8 +365,19 @@ export function renderMarkupLayer(
       const oy = item.y * height;
       const sw = item.width * width;
       const sh = item.height * height;
+      if (item.filled) {
+        ctx.beginPath();
+        for (const stroke of item.strokes) {
+          stroke.forEach(({ x, y }, at) => {
+            if (at === 0) ctx.moveTo(ox + x * sw, oy + y * sh);
+            else ctx.lineTo(ox + x * sw, oy + y * sh);
+          });
+          ctx.closePath();
+        }
+        ctx.fill('evenodd');
+      }
       ctx.lineWidth = strokePx(Math.max(1.8, item.strokeWidth));
-      for (const stroke of item.strokes) {
+      for (const stroke of item.filled ? [] : item.strokes) {
         drawSmoothStroke(ctx, stroke, ox, oy, sw, sh);
       }
     }

@@ -9,6 +9,8 @@ import type {
   PdfDocumentModel,
   PdfPageModel,
   PdfTextSpan,
+  Quad,
+  TextMark,
 } from './pdf/types.js';
 
 export type {
@@ -20,6 +22,8 @@ export type {
   PdfDocumentModel,
   PdfPageModel,
   PdfTextSpan,
+  Quad,
+  TextMark,
 };
 
 export type FilterPresetId =
@@ -167,6 +171,8 @@ export interface SavedSignature {
   readonly strokes: readonly (readonly MarkupPoint[])[];
   /** Its width by its height. */
   readonly aspect?: number;
+  /** The strokes are outlines of ink that was seen on paper, to be filled. */
+  readonly filled?: boolean;
 }
 
 /** What the sidebar shows of a document. */
@@ -188,6 +194,15 @@ export interface MarkupStyle {
   readonly italic: boolean;
   readonly align: 'left' | 'center' | 'right';
 }
+
+/** The inks of a marker, and what they are called. */
+export const MARK_COLORS = [
+  ['#ffe14d', 'Yellow'],
+  ['#8fe38a', 'Green'],
+  ['#8ecbff', 'Blue'],
+  ['#ff9ec4', 'Pink'],
+  ['#cfa8ff', 'Purple'],
+] as const;
 
 export const MARKUP_COLORS = [
   '#ff3b30',

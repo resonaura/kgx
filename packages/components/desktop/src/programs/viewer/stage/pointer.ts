@@ -75,6 +75,23 @@ export function useStagePointer(
     };
   };
 
+  const presses = React.useRef({ count: 0, at: 0, x: 0, y: 0 });
+  const pressesOf = (event: HostSurfacePointerEvent): number => {
+    const last = presses.current;
+    const now = performance.now();
+    const again =
+      now - last.at < 420 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 6;
+    const count = again ? last.count + 1 : 1;
+    presses.current = { count, at: now, x: event.clientX, y: event.clientY };
+    return count;
+  };
+
+  /** Chooses words: a second press takes the whole word, and a third one its line. */
+  const read = (event: HostSurfacePointerEvent, start: MarkupPoint, count: number): Pull | null => {
+    if (!session.beginWords(start, count, event.shiftKey === true)) return null;
+    return { start, move: (at) => session.pullWords(at), end: () => session.endWords() };
+  };
+
   const hold = (start: MarkupPoint): Pull | null => {
     const chosen = session.activeMarkup().find(({ id }) => id === state.selectedMarkupId);
     const handle = chosen ? handleAt(chosen, start, reach, aspect) : null;
@@ -87,6 +104,22 @@ export function useStagePointer(
     const hit = hitTestMarkup(session.activeMarkup(), start.x, start.y);
     session.set({ selectedMarkupId: hit?.id ?? null });
     if (!hit) return null;
+    if (hit.kind === 'mark') {
+      // It stays on its words. A pull from it chooses words, as from anywhere on them.
+      let begun = false;
+      return {
+        start,
+        move: (at) => {
+          if (!begun && Math.hypot((at.x - start.x) * displayW, (at.y - start.y) * displayH) < 4)
+            return;
+          if (!begun) session.set({ selectedMarkupId: null });
+          if (!begun) session.beginWords(start, 1, false);
+          begun = true;
+          session.pullWords(at);
+        },
+        end: () => begun && session.endWords(),
+      };
+    }
     return {
       start,
       move: (at) =>
@@ -108,8 +141,18 @@ export function useStagePointer(
       pull.current = cut(at, state.cropDraft);
       return;
     }
-    if (!state.markupOpen || (!isImage && state.kind !== 'pdf')) return;
+    if (!isImage && state.kind !== 'pdf') return;
     const { tool } = state.markupStyle;
+    const count = pressesOf(event);
+    const holds = !state.markupOpen || tool === 'select';
+    // A second press on a mark opens what is written about it.
+    if (count === 2 && holds && state.selectedMarkupId && session.editNote(state.selectedMarkupId))
+      return;
+    if (!isImage && holds) {
+      pull.current = (state.marking ? null : hold(at)) ?? read(event, at, count);
+      return;
+    }
+    if (!state.markupOpen) return;
     if (isPickTool(tool)) {
       if (isImage) pull.current = pick(tool, at, event.shiftKey === true);
       return;

@@ -4,6 +4,7 @@ import { createValue } from '../../core/value.js';
 import { croppedFrom, flipped, mapMarkup, turned, turnedRect } from './markup/map.js';
 import { restyled } from './markup/style.js';
 import { normalizeRotation, type PdfDocumentModel, type PdfPageModel } from './pdf/types.js';
+import { fillField, type FormField } from './pdf/forms.js';
 import { autoLevelsOf } from './grade/tones.js';
 import { computeAutoEnhance, DEFAULT_PHOTO_EDIT, isPhotoEdited, presetById } from './presets.js';
 import {
@@ -234,6 +235,15 @@ export class ViewerEdits {
     this.notify(phrase('Crop applied'));
   }
 
+  /** Writes a value into a form on the page that is shown. */
+  fillField(field: FormField, value: string): void {
+    const { pdf, pageIndex } = this.state();
+    const page = pdf?.pages[pageIndex];
+    if (!pdf || !page || field.value === value) return;
+    this.pushHistory();
+    this.set({ pdf: fillField(pdf, page, field, value), dirty: true });
+  }
+
   activeMarkup(): readonly MarkupItem[] {
     const s = this.state();
     return s.kind === 'pdf' && s.pdf
@@ -292,8 +302,16 @@ export class ViewerEdits {
     strokes: readonly (readonly MarkupPoint[])[],
     label = 'Signature',
     aspect = 2.4,
+    filled = false,
   ): void {
-    const sig: SavedSignature = { id: nextMarkupId('sig'), label, strokes, aspect };
+    const sig: SavedSignature = {
+      // The ones that were kept have the numbers of other days.
+      id: `sig-${Date.now().toString(36)}-${nextMarkupId('')}`,
+      label,
+      strokes,
+      aspect,
+      ...(filled ? { filled } : {}),
+    };
     this.set({
       signatures: [sig, ...this.state().signatures],
       activeSignatureId: sig.id,
@@ -301,13 +319,18 @@ export class ViewerEdits {
       markupOpen: true,
       markupStyle: { ...this.state().markupStyle, tool: 'signature' },
     });
+    this.keepSignatures();
     this.notify(phrase('Signature saved — click anywhere on the document to place it'));
   }
+
+  /** What was signed with before is there again when the program is opened. */
+  protected keepSignatures(): void {}
 
   /** Marks made with it stay where they are. */
   dropSignature(id: string): void {
     const signatures = this.state().signatures.filter((one) => one.id !== id);
     this.set({ signatures, activeSignatureId: signatures[0]?.id ?? '' });
+    this.keepSignatures();
   }
 
   goPage(index: number): void {

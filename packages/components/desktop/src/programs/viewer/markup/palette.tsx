@@ -31,7 +31,7 @@ const INKS: readonly (readonly [string, IconHue])[] = [
   ['White', 'paper'],
 ];
 
-function Drop({
+export function Drop({
   color,
   size,
   chosen,

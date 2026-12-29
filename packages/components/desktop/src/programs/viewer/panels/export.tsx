@@ -104,7 +104,7 @@ export function ExportSheet({
         if (!open) close();
       }}
       title={t('Export “{name}”', { name: state.name })}
-      style={{ layout: { width: px(372) } }}
+      style={{ layout: { maxWidth: px(372) } }}
       actions={
         <Row justify="end" gapPx={8}>
           <Button onClick={close}>{t('Cancel')}</Button>

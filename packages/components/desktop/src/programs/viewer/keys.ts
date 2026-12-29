@@ -2,7 +2,7 @@
 
 import type { HostKeyEvent } from '@kgx/host';
 import type { ViewerSession, ViewerState } from './session.js';
-import type { SidebarMode } from './types.js';
+import type { SidebarMode, TextMark } from './types.js';
 
 /** What the keys from 1 to 6 write on a Mac while Option is held. */
 const WITH_OPTION = '¡™£¢∞§';
@@ -11,6 +11,7 @@ const digitOf = (key: string): string | undefined => {
   const at = key.length === 1 ? WITH_OPTION.indexOf(key) : -1;
   return at < 0 ? undefined : String(at + 1);
 };
+const MARKS: Readonly<Record<string, TextMark>> = { h: 'highlight', u: 'underline', s: 'strike' };
 const MODES: readonly SidebarMode[] = ['thumbnails', 'contents', 'notes'];
 
 export function handleViewerKeys(
@@ -91,6 +92,19 @@ export function handleViewerKeys(
     return true;
   }
   const picked = state.pick !== null && !state.pick.loose;
+  if (mod && key === 'a' && state.pdf) {
+    session.allWords();
+    return true;
+  }
+  if (mod && key === 'c' && state.words) {
+    void session.copyWords();
+    return true;
+  }
+  const mark = event.metaKey && event.ctrlKey && state.pdf ? MARKS[key] : undefined;
+  if (mark) {
+    session.markWords(mark);
+    return true;
+  }
   if (mod && key === 'a' && state.markupOpen && state.kind === 'image') {
     session.pickAll();
     return true;
@@ -128,7 +142,8 @@ export function handleViewerKeys(
     return true;
   }
   if (event.key === 'Escape') {
-    if (state.pdfSearchOpen)
+    if (state.words || state.marking) session.set({ words: null, marking: false });
+    else if (state.pdfSearchOpen)
       session.set({ pdfSearchOpen: false, pdfSearchQuery: '', pdfMatches: [] });
     else if (state.cropping) session.set({ cropping: false });
     else if (state.pick) session.setPick(null);

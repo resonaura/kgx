@@ -214,4 +214,12 @@ export const viewer = {
   'Search results': '검색 결과',
   'Insert Pages from File…': '파일에서 페이지 삽입…',
   'Nothing is open': '열린 항목 없음',
+  'Highlight Style': '하이라이트 스타일',
+  'Edit note {number}': '메모 {number} 편집',
+  Pink: '분홍색',
+  'Form field': '양식 필드',
+  'Sign on white paper and hold it to the camera until the signature shows below.':
+    '흰 종이에 서명한 다음 아래에 서명이 나타날 때까지 카메라에 비추십시오.',
+  Hold: '고정',
+  'Try Again': '다시 시도',
 };

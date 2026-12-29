@@ -7,8 +7,9 @@ import type { MediaEntry } from '../media/types.js';
 import { decodeImageBytes } from './decode.js';
 import type { DecodedBitmap } from './image-ops.js';
 import type { MaskOutline } from './select/outline.js';
+import { cutSpan, type WordRange } from './select/words.js';
 import { mapMarkup, turned } from './markup/map.js';
-import { openPdf, textOf } from './pdf/paper.js';
+import { openPdf, wordsOn } from './pdf/paper.js';
 import { normalizeRotation, type PdfDocumentModel, type PdfTextSpan } from './pdf/types.js';
 import { createBlankPdfPage } from './pdf/writer.js';
 import { DEFAULT_PHOTO_EDIT, isPhotoEdited } from './presets.js';
@@ -16,6 +17,9 @@ import type { ExportFormat } from './export.js';
 import type { CinemaClip } from '../media/clips.js';
 import type { MediaKind } from '../media/types.js';
 import {
+  MARK_COLORS,
+  type Quad,
+  type TextMark,
   DEFAULT_MARKUP_STYLE,
   type CropRect,
   type InspectorTab,
@@ -48,6 +52,8 @@ export interface TextPromptState {
   readonly x: number;
   readonly y: number;
   readonly value: string;
+  /** What is written again. */
+  readonly id?: string;
 }
 
 export interface AboutPicture {
@@ -55,6 +61,13 @@ export interface AboutPicture {
   readonly keywords: readonly string[];
 }
 const NOTHING: AboutPicture = { shot: null, keywords: [] };
+
+export interface ChosenWords {
+  readonly page: string;
+  readonly range: WordRange;
+  /** Where they are on the page as it is seen. */
+  readonly quads: readonly Quad[];
+}
 
 export interface ViewerTab {
   readonly id: number;
@@ -106,6 +119,14 @@ export interface ViewerState {
   readonly pdfMatches: readonly PdfSearchMatch[];
   readonly pdfMatchIndex: number;
   readonly textContent: string | null;
+  /** The text of the page that is shown. */
+  readonly letters: { readonly page: string; readonly spans: readonly PdfTextSpan[] } | null;
+  /** What is chosen of it. */
+  readonly words: ChosenWords | null;
+  readonly textMark: TextMark;
+  readonly markColor: string;
+  /** Everything that is chosen is marked at once. */
+  readonly marking: boolean;
   readonly sidebar: boolean;
   readonly sidebarMode: SidebarMode;
   readonly contactSheet: boolean;
@@ -202,6 +223,11 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   pdfMatches: [],
   pdfMatchIndex: 0,
   textContent: null,
+  letters: null,
+  words: null,
+  textMark: 'highlight',
+  markColor: MARK_COLORS[0][0],
+  marking: false,
   sidebar: true,
   sidebarMode: 'thumbnails',
   contactSheet: false,
@@ -244,15 +270,12 @@ export async function findInPdf(
   if (!pdf || !needle) return [];
   const hits: PdfSearchMatch[] = [];
   for (const [pageIndex, page] of pdf.pages.entries()) {
-    for (const span of await textOf(page)) {
+    for (const span of await wordsOn(page)) {
       const line = span.text.toLowerCase();
-      const wide = span.width / Math.max(1, line.length);
       for (let at = line.indexOf(needle); at >= 0; at = line.indexOf(needle, at + needle.length)) {
-        const text = span.text.slice(at, at + needle.length);
-        const place = { x: span.x + at * wide, width: needle.length * wide };
         hits.push({
           pageIndex,
-          span: { ...span, ...place, text },
+          span: cutSpan(span, at, at + needle.length),
           before: beginning(span.text.slice(0, at)),
           after: span.text.slice(at + needle.length, at + needle.length + 80),
         });

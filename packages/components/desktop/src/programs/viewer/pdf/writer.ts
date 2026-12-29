@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { bakeMarkup, type PdfInk } from './bake.js';
+import { bakeMarkup, type PdfInk, MULTIPLY } from './bake.js';
+import { commentsOf, hasComments } from './comments.js';
 import {
   getField,
   isDict,
@@ -254,6 +255,8 @@ export function writePdf(doc: PdfDocumentModel): Uint8Array {
     out.write(at, dict({ Type: name('ExtGState'), ca: alpha / 100, CA: alpha / 100 }));
     states[`GS${alpha}`] = at;
   }
+  const multiply = out.reserve();
+  out.write(multiply, dict({ Type: name('ExtGState'), BM: name('Multiply') }));
   const prefixed = (group: Readonly<Record<string, PdfRef>>): Record<string, PdfRef> =>
     Object.fromEntries(
       Object.entries(group).map(([key, at]) => [`YV${key.replace('GS', 'G')}`, at]),
@@ -309,6 +312,7 @@ export function writePdf(doc: PdfDocumentModel): Uint8Array {
       ? {}
       : { Font: fonts, ExtGState: states };
     const before = [...content];
+    let remarks: readonly PdfValue[] | null = null;
     if (page.markup.length > 0) {
       const { content: drawn, inks } = bakeMarkup(page);
       const resources = joinResources(out, page, own);
@@ -317,12 +321,22 @@ export function writePdf(doc: PdfDocumentModel): Uint8Array {
       entries['YuzuMarkup'] = saved;
       entries['YuzuContents'] = before;
       entries['YuzuResources'] = resources;
+      if (hasComments(page)) {
+        const blank = out.reserve();
+        out.writeStream(blank, '/Type /XObject /Subtype /Form /BBox [0 0 1 1]', new Uint8Array());
+        const had = source ? getField(source.dict, 'Annots') : undefined;
+        const list = isRef(had) && source ? source.file.objects.get(had.ref) : had;
+        const kept =
+          source && Array.isArray(list) ? list.map((one) => out.adopt(one, source.file)) : [];
+        remarks = [...kept, ...commentsOf(page, blank)];
+        entries['YuzuAnnots'] = kept;
+      }
       // The page may leave its own space changed; the markup starts from a clean one.
       content.unshift(plain('q'));
       content.push(plain(`Q\n${drawn}`));
       own = {
         Font: { ...own['Font'], ...prefixed(fonts) },
-        ExtGState: { ...own['ExtGState'], ...prefixed(states) },
+        ExtGState: { ...own['ExtGState'], ...prefixed(states), [MULTIPLY]: multiply },
         ...(inks.length > 0
           ? { XObject: Object.fromEntries(inks.map((ink) => [ink.name, writeInk(out, ink)])) }
           : {}),
@@ -359,6 +373,7 @@ export function writePdf(doc: PdfDocumentModel): Uint8Array {
         ...(page.rotation === 0 ? {} : { Rotate: page.rotation }),
         Resources: joinResources(out, page, own),
         Contents: content,
+        ...(remarks ? { Annots: remarks } : {}),
       }),
     );
   });

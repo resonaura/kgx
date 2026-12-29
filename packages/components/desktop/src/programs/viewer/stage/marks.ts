@@ -3,7 +3,7 @@
 import { turnedPhoto } from '../image-ops.js';
 import { placeOnPicture } from '../select/place.js';
 import type { PickState } from '../session-state.js';
-import type { ImageTransform, MarkupPoint } from '../types.js';
+import type { ImageTransform, MarkupPoint, Quad } from '../types.js';
 
 /** Seen on any picture: dark, and light in its gaps. */
 function strokeDashed(ctx: CanvasRenderingContext2D): void {
@@ -29,6 +29,24 @@ export function drawLine(
   for (const { x, y } of line) ctx.lineTo(x * width, y * height);
   ctx.closePath();
   strokeDashed(ctx);
+}
+
+/** The words that are chosen. The letters stay as dark as they are. */
+export function drawWords(
+  ctx: CanvasRenderingContext2D,
+  quads: readonly Quad[],
+  width: number,
+  height: number,
+): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = '#a8d1ff';
+  for (const quad of quads) {
+    ctx.beginPath();
+    for (const { x, y } of quad) ctx.lineTo(x * width, y * height);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** What is chosen: a colour over it while it is pulled at, and a line around it after that. */

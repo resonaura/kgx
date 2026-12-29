@@ -4,7 +4,9 @@ import { splitLinks, ViewerApp, viewerMenus, ViewerSession } from '@kgx/desktop/
 import { mediaBridgeOf } from '@kgx/yuzu-files';
 import type { YuzuHost } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
+import { signaturesFile } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
+import { openStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Viewer: ${String(error)}`);
 
@@ -32,7 +34,10 @@ const mediaOf = ({ fs, dialogs }: YuzuHost) =>
 
 export default defineProgram({
   start: ({ host, files }) => {
-    const session = new ViewerSession(mediaOf(host));
+    const session = new ViewerSession(
+      mediaOf(host),
+      openStore(signaturesFile(process.env), report),
+    );
     const take = (given: readonly string[]): void => {
       session.openFiles(splitLinks(given).files).catch(report);
     };

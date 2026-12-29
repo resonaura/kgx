@@ -213,4 +213,12 @@ export const viewer = {
   'Search results': '搜尋結果',
   'Insert Pages from File…': '從檔案插入頁面…',
   'Nothing is open': '沒有開啟的項目',
+  'Highlight Style': '醒目標示樣式',
+  'Edit note {number}': '編輯註解 {number}',
+  Pink: '粉紅色',
+  'Form field': '表單欄位',
+  'Sign on white paper and hold it to the camera until the signature shows below.':
+    '在白紙上簽名，然後將其對準攝影機，直到簽名顯示在下方。',
+  Hold: '定格',
+  'Try Again': '再試一次',
 };

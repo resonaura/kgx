@@ -31,6 +31,11 @@ export type MarkupTool =
 /** Families of letters that every page and every printer has. */
 export type MarkupFont = 'sans' | 'serif' | 'mono';
 
+/** How words are marked. */
+export type TextMark = 'highlight' | 'underline' | 'strike';
+/** The corners of a piece of a line, from where its first letter begins and around with the clock. */
+export type Quad = readonly [MarkupPoint, MarkupPoint, MarkupPoint, MarkupPoint];
+
 interface MarkupBase {
   readonly id: string;
   readonly color: string;
@@ -100,6 +105,16 @@ export type MarkupItem =
       readonly text: string;
     })
   | (MarkupBase & {
+      /** Lies on words and stays on them. */
+      readonly kind: 'mark';
+      readonly style: TextMark;
+      readonly quads: readonly Quad[];
+      /** The words themselves. */
+      readonly text: string;
+      /** What the reader wrote about them. */
+      readonly note?: string;
+    })
+  | (MarkupBase & {
       readonly kind: 'signature';
       readonly x: number;
       readonly y: number;
@@ -107,6 +122,8 @@ export type MarkupItem =
       readonly height: number;
       /** Strokes in 0..1 local signature pad space. */
       readonly strokes: readonly (readonly MarkupPoint[])[];
+      /** They are outlines of ink that was seen on paper, to be filled. */
+      readonly filled?: boolean;
     });
 
 /** Where a page of an opened file comes from. Saving copies its objects as they were. */
@@ -126,6 +143,8 @@ export interface PdfFile {
   readonly info: PdfDict;
   /** Protected files can be read, but their objects cannot be copied. */
   readonly encrypted: boolean;
+  /** The one it was before its form was filled in. */
+  readonly first?: PdfFile;
   /** The bytes to draw pages from: without the markup, which is drawn over them. */
   readonly paper: () => Uint8Array;
 }

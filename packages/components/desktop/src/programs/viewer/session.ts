@@ -10,6 +10,8 @@ import {
   type ExportFormat,
   type ExportPicture,
 } from './export.js';
+import type { StorePort } from '../../core/ports.js';
+import { readSignatures, writeSignatures } from './markup/keep.js';
 import { pagesFrom } from './pdf/insert.js';
 import { PdfLockedError } from './pdf/paper.js';
 import { DEFAULT_PHOTO_EDIT } from './presets.js';
@@ -36,8 +38,18 @@ export class ViewerSession extends ViewerTabs {
   /** What was asked for while there were changes that are not saved. */
   private waiting: (() => void | Promise<void>) | null = null;
 
-  constructor(private bridge: MediaBridge) {
+  constructor(
+    private bridge: MediaBridge,
+    /** Where the signatures stay. */
+    private readonly store?: StorePort,
+  ) {
     super();
+    const signatures = readSignatures(store?.load() ?? null);
+    if (signatures) this.set({ signatures, activeSignatureId: signatures[0]?.id ?? '' });
+  }
+
+  protected override keepSignatures(): void {
+    this.store?.save(writeSignatures(this.state().signatures));
   }
 
   setBridge(bridge: MediaBridge): void {
@@ -156,6 +168,9 @@ export class ViewerSession extends ViewerTabs {
       pdfSearchOpen: false,
       pdfSearchQuery: '',
       pdfMatches: [],
+      letters: null,
+      words: null,
+      marking: false,
       bitmap: null,
       pdf: null,
       locked: null,

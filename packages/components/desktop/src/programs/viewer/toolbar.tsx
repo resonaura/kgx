@@ -12,6 +12,7 @@ import {
   WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import type { ViewerSession, ViewerState } from './session.js';
+import { Marker } from './markup/marker.js';
 import { ViewerPill, ViewerTool } from './tool.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
@@ -247,6 +248,8 @@ export function ViewerToolbar({
           />
         </ViewerPill>
       )}
+
+      {isPdf && width >= 480 && <Marker session={session} state={state} />}
 
       {isVideo && (
         <ViewerPill>

@@ -214,4 +214,12 @@ export const viewer = {
   'Search results': '検索結果',
   'Insert Pages from File…': 'ファイルからページを挿入…',
   'Nothing is open': '何も開いていません',
+  'Highlight Style': 'ハイライトのスタイル',
+  'Edit note {number}': 'メモ{number}を編集',
+  Pink: 'ピンク',
+  'Form field': 'フォームのフィールド',
+  'Sign on white paper and hold it to the camera until the signature shows below.':
+    '白い紙に署名し、下に署名が表示されるまでカメラにかざしてください。',
+  Hold: '固定',
+  'Try Again': 'やり直す',
 };

@@ -199,7 +199,9 @@ export function usePaper(page: PdfPageModel | undefined, scale: number): Paper |
   const [shown, setShown] = React.useState<{ readonly id: string; readonly paper: Paper } | null>(
     null,
   );
-  const id = page && `${page.source ? nameOf(page.source.file) : ''}:${page.id}:${page.rotation}`;
+  // A form that is filled in is the same page all the while.
+  const base = page?.source && nameOf(page.source.file.first ?? page.source.file);
+  const id = page && `${base ?? ''}:${page.id}:${page.rotation}`;
   const latest = React.useRef(page);
   latest.current = page;
   const inner = page?.source;
@@ -220,8 +222,21 @@ export function usePaper(page: PdfPageModel | undefined, scale: number): Paper |
   return shown !== null && shown.id === id ? shown.paper : null;
 }
 
-/** The lines of a page and where they are, for the search: on the page as it lies in the file. */
-export async function textOf(page: PdfPageModel): Promise<readonly PdfTextSpan[]> {
+const read = new WeakMap<object, Promise<readonly PdfTextSpan[]>>();
+
+/** The lines of a page and where they are: on the page as it lies in the file. Read once. */
+export function wordsOn(page: PdfPageModel): Promise<readonly PdfTextSpan[]> {
+  // What is written over a page makes another page of it, but its text stays.
+  const key = page.source ?? page;
+  const known = read.get(key);
+  if (known) return known;
+  const made = textOf(page);
+  read.set(key, made);
+  made.catch(() => read.delete(key));
+  return made;
+}
+
+async function textOf(page: PdfPageModel): Promise<readonly PdfTextSpan[]> {
   if (!page.source || !canDraw()) return extractPdfPageText(page);
   const proxy = await documentOf(page.source.file);
   const sheet = await proxy.getPage(page.source.index + 1);

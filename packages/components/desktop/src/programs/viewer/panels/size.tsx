@@ -110,7 +110,7 @@ export function SizeSheet({
         if (!open) close();
       }}
       title={t('Image Dimensions')}
-      style={{ layout: { width: px(372) } }}
+      style={{ layout: { maxWidth: px(372) } }}
       actions={
         <Row justify="end" gapPx={8}>
           <Button onClick={close}>{t('Cancel')}</Button>

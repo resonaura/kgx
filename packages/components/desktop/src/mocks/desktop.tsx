@@ -67,7 +67,7 @@ import {
 import { createMockFiles, createMockMediaBridge } from './disk.js';
 import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
-import { createPageClipboard } from './page.js';
+import { createPageClipboard, createPageStore } from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import { createPrograms, withNewWindowMenu, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
@@ -271,7 +271,15 @@ export function MockDesktop({
           }),
       ),
   );
-  const [pictures] = React.useState(() => new ViewerSession(unifiedMedia));
+  const [pictures] = React.useState(
+    () =>
+      new ViewerSession(
+        unifiedMedia,
+        typeof localStorage === 'undefined'
+          ? undefined
+          : createPageStore('yuzu.viewer.signatures.v1'),
+      ),
+  );
   const [photos] = React.useState(
     () =>
       new PhotosSession({

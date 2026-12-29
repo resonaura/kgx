@@ -8,7 +8,7 @@ import { effectivePageSize, type PdfPageModel } from '../pdf/types.js';
 import { isGraded } from '../presets.js';
 import { isPickTool } from '../select/tools.js';
 import { nextMarkupId, type ViewerState } from '../session.js';
-import { drawPick, drawLine } from './marks.js';
+import { drawPick, drawLine, drawWords } from './marks.js';
 import type { MarkupItem, MarkupPoint, MarkupTool } from '../types.js';
 
 export function stageNaturalSize(state: ViewerState): {
@@ -242,6 +242,7 @@ export function paintStageCanvas(
       }
       ctx.restore();
       const allMarkup = liveDraft ? [...page.markup, liveDraft] : page.markup;
+      if (state.words?.page === page.id) drawWords(ctx, state.words.quads, displayW, displayH);
       renderMarkupLayer(ctx, allMarkup, displayW, displayH, {
         selectedId: state.selectedMarkupId,
         unit: scale,

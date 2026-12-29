@@ -214,4 +214,12 @@ export const viewer = {
   'Search results': 'Результати пошуку',
   'Insert Pages from File…': 'Вставити сторінки з файлу…',
   'Nothing is open': 'Нічого не відкрито',
+  'Highlight Style': 'Стиль виділення',
+  'Edit note {number}': 'Змінити нотатку {number}',
+  Pink: 'Рожевий',
+  'Form field': 'Поле форми',
+  'Sign on white paper and hold it to the camera until the signature shows below.':
+    'Розпишіться на білому папері й піднесіть його до камери, доки підпис не з’явиться нижче.',
+  Hold: 'Зафіксувати',
+  'Try Again': 'Повторити',
 };

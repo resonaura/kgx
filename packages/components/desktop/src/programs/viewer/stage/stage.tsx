@@ -12,6 +12,7 @@ import {
   transparentColor,
 } from '@kgx/ir';
 import type { HostSurfaceWheelEvent } from '@kgx/host';
+import { Fields } from './fields.js';
 import { Box, Button, CanvasSurface, KgxIcon, Row, ScrollView, Stack, Text } from '@kgx/ui';
 import { asCanvasLike, pixelRatio, presentCanvas, sharpContext } from '../../media/types.js';
 import { gradeImagePixels } from '../image-ops.js';
@@ -107,6 +108,11 @@ export function ViewerStage({
   React.useLayoutEffect(() => {
     paintStatic(canvasRef.current);
   }, [paintStatic]);
+
+  const paperId = page?.id;
+  React.useEffect(() => {
+    if (paperId !== undefined) void session.readPage();
+  }, [session, state.activeId, paperId]);
 
   const turning = React.useRef({ sum: 0, at: 0 });
   /** Zooms with Command or a pinch. A page that fits turns; what does not fit scrolls. */
@@ -255,7 +261,11 @@ export function ViewerStage({
               style={{
                 layout: { width: px(displayW), height: px(displayH) },
                 material: new SolidMaterial(transparentColor),
-                cursor: state.comparing ? 'ew-resize' : 'default',
+                cursor: state.comparing
+                  ? 'ew-resize'
+                  : state.pdf && !state.markupOpen && state.letters?.spans.length
+                    ? 'text'
+                    : 'default',
               }}
               onPointerDownEvent={pointer.down}
               onPointerMoveEvent={pointer.move}
@@ -263,6 +273,16 @@ export function ViewerStage({
               onPointerCancel={pointer.up}
               onWheelEvent={wheel}
             />
+            {page && !state.markupOpen && !state.marking && (
+              <Fields
+                key={page.id}
+                session={session}
+                page={page}
+                width={displayW}
+                height={displayH}
+                scale={scale}
+              />
+            )}
             {state.comparing && state.kind === 'image' && (
               <>
                 <Box

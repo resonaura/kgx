@@ -230,4 +230,14 @@ export const viewer = {
   'Search results': ['Search results', 'Результаты поиска'],
   'Insert Pages from File…': ['Insert Pages from File…', 'Вставить страницы из файла…'],
   'Nothing is open': ['Nothing is open', 'Ничего не открыто'],
+  'Highlight Style': ['Highlight Style', 'Стиль выделения'],
+  'Edit note {number}': ['Edit note {number}', 'Изменить заметку {number}'],
+  Pink: ['Pink', 'Розовый'],
+  'Form field': ['Form field', 'Поле формы'],
+  'Sign on white paper and hold it to the camera until the signature shows below.': [
+    'Sign on white paper and hold it to the camera until the signature shows below.',
+    'Распишитесь на белой бумаге и поднесите её к камере, пока подпись не появится ниже.',
+  ],
+  Hold: ['Hold', 'Зафиксировать'],
+  'Try Again': ['Try Again', 'Повторить'],
 } as const;

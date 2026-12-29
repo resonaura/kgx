@@ -166,7 +166,9 @@ export class ViewerPicks extends ViewerEdits {
       width,
       height,
       strokes: chosen.strokes,
-      color: this.state().markupStyle.color,
+      ...(chosen.filled ? { filled: true } : {}),
+      // Signed with ink, whatever is drawn with; another colour can be given to it after that.
+      color: '#141720',
       strokeWidth: 2.2,
       opacity: 1,
     });
