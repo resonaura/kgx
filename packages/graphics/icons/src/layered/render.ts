@@ -2,6 +2,8 @@
 
 import { resolveIconTintColor, type IconAppearance, type IconTintColor } from '../appearance.js';
 import { UNIFIED_ICON_SQUIRCLE_PATH } from '../squircle.js';
+import { glassLight, lensOf } from './glass.js';
+import { colorOf, mixHex } from './mix.js';
 import type { IconColors, IconGroup, IconLayer, IconPaint, LayeredIcon } from './types.js';
 
 export interface LayeredIconLook {
@@ -14,6 +16,8 @@ export interface LayeredIconLook {
   readonly wash?: string;
   /** `false` where whoever shows the picture lights its edge. */
   readonly rim?: boolean;
+  /** For a few points across: without what is too fine for it. */
+  readonly small?: boolean;
 }
 
 type Stop = readonly [color: string, opacity: number];
@@ -21,7 +25,6 @@ type Ramp = readonly [top: Stop, bottom: Stop];
 
 /** What the ground of a dark icon is where the icon does not say. */
 const DARK_GROUND: IconPaint = ['#313133', '#141414'];
-const HEX = /^#[0-9a-f]{6}$/i;
 const PATH = /^[MmLlHhVvCcSsQqTtAaZz\d\s.,+-]+$/;
 const SHADE = { light: '#ffffff', dark: '#000000' } as const;
 
@@ -29,24 +32,10 @@ const round = (value: number): number => Math.round(value * 1000) / 1000;
 const pair = <Value>(value: Value | readonly [Value, Value]): readonly [Value, Value] =>
   Array.isArray(value) ? [value[0], value[1]] : [value as Value, value as Value];
 
-/** Icons may come from a program's own file, so nothing but a colour or a path gets through. */
-function colorOf(color: string): string {
-  if (!HEX.test(color)) throw new TypeError(`Not a colour of an icon: ${color}`);
-  return color;
-}
+/** Nor does anything but a path. */
 function pathOf(path: string): string {
   if (!PATH.test(path)) throw new TypeError('An icon has a layer that is no path.');
   return path;
-}
-
-export function mixHex(from: string, to: string, part: number): string {
-  const channels = [1, 3, 5].map((at) => {
-    const [a, b] = [from, to].map((color) => Number.parseInt(colorOf(color).slice(at, at + 2), 16));
-    return Math.round((a ?? 0) + ((b ?? 0) - (a ?? 0)) * part)
-      .toString(16)
-      .padStart(2, '0');
-  });
-  return `#${channels.join('')}`;
 }
 
 const solid = (paint: IconPaint): Ramp => {
@@ -163,11 +152,23 @@ export function iconColor(
   return { color, opacity };
 }
 
-const gradient = (id: string, [top, bottom]: Ramp, more: string): string => {
+const gradient = (id: string, [top, bottom]: Ramp, more: string, kind = 'linear'): string => {
   const stop = ([color, opacity]: Stop, offset: number): string =>
     `<stop offset="${offset}" stop-color="${color}" stop-opacity="${round(opacity)}"/>`;
-  return `<linearGradient id="${id}" ${more}>${stop(top, 0)}${stop(bottom, 1)}</linearGradient>`;
+  return `<${kind}Gradient id="${id}" ${more}>${stop(top, 0)}${stop(bottom, 1)}</${kind}Gradient>`;
 };
+
+/** The gradient of a layer: down the canvas unless the layer says where it runs. */
+function paintOf(id: string, ramp: Ramp, { run, glow }: IconLayer): string {
+  const units = 'gradientUnits="userSpaceOnUse"';
+  if (glow) {
+    const [x, y, r] = glow.map(round);
+    return gradient(id, ramp, `cx="${x}" cy="${y}" r="${r}" ${units}`, 'radial');
+  }
+  // Along the canvas, so that shapes side by side are of one light.
+  const [x1, y1, x2, y2] = (run ?? [0, 160, 0, 864]).map(round);
+  return gradient(id, ramp, `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${units}`);
+}
 
 /**
  * Light from above along the edges of each shape: what a copy that moved down leaves free at the
@@ -180,8 +181,8 @@ function edgeLight(id: string, shape: string, strength: number): readonly [strin
       `<path ${shape} fill="#ffffff"/><path ${shape} fill="#000000" transform="translate(0 ${dy})"/></mask>`,
     `<path ${shape} fill="#ffffff" fill-opacity="${round(strength * opacity)}" mask="url(#${id}${name})"/>`,
   ];
-  const [bottomMask, bottom] = part('b', -6, 0.26);
-  const [topMask, top] = part('t', 9, 0.72);
+  const [bottomMask, bottom] = part('b', -4, 0.2);
+  const [topMask, top] = part('t', 5, 0.62);
   return [bottomMask + topMask, bottom + top];
 }
 
@@ -226,45 +227,93 @@ export function renderLayeredIcon(icon: LayeredIcon, look: LayeredIconLook): str
       'x1="0" y1="0" x2="0" y2="1"',
     ),
   ];
-  const drawLayer = (layer: IconLayer, id: string, group: IconGroup): string => {
+  const shapeOf = ({ path, evenOdd }: IconLayer): string =>
+    `d="${pathOf(path)}"${evenOdd ? ' fill-rule="evenodd"' : ''}`;
+  /** The paint of a layer, and what cuts it to another shape. */
+  const prepare = (layer: IconLayer, id: string, group: IconGroup): string => {
     const [top, bottom] = style.paint(layer);
-    const through = 1 - (group.translucency ?? 0);
-    // Along the canvas, so that shapes side by side are of one light.
-    defs.push(
-      gradient(
-        id,
-        [top, [bottom[0], bottom[1] * through]],
-        'x1="0" y1="160" x2="0" y2="864" gradientUnits="userSpaceOnUse"',
-      ),
-    );
-    const rule = layer.evenOdd ? ' fill-rule="evenodd"' : '';
+    const through = (1 - (group.translucency ?? 0)) * (layer.fade ?? 1);
+    defs.push(paintOf(id, [top, [bottom[0], bottom[1] * through]], layer));
+    if (layer.within === undefined) return '';
+    defs.push(`<clipPath id="w${id}"><path d="${pathOf(layer.within)}"/></clipPath>`);
+    return ` clip-path="url(#w${id})"`;
+  };
+  const drawLayer = (layer: IconLayer, id: string, group: IconGroup): string => {
+    const cut = prepare(layer, id, group);
     const opacity = layer.opacity === undefined ? '' : ` opacity="${round(layer.opacity)}"`;
-    const shape = `d="${pathOf(layer.path)}"${rule}`;
+    const shape = shapeOf(layer);
     const plain = `<path ${shape} fill="url(#${id})"/>`;
-    if (group.specular === false) return `<g${opacity}>${plain}</g>`;
+    if (group.specular === false) return `<g${opacity}${cut}>${plain}</g>`;
     const [masks, light] = edgeLight(`l${id}`, shape, style.light);
     defs.push(masks);
-    return `<g${opacity}>${plain}${light}</g>`;
+    return `<g${opacity}${cut}>${plain}${light}</g>`;
   };
-  const groups = icon.groups.map((group, index) => {
-    const layers = group.layers.map((layer, at) => drawLayer(layer, `p${index}-${at}`, group));
+  const shadowsOf = (layers: readonly IconLayer[], group: IconGroup, index: number): string => {
     const opacity = (group.shadow?.opacity ?? 0) * style.shadow;
-    if (!group.shadow || opacity <= 0) return `<g>${layers.join('')}</g>`;
+    if (!group.shadow || opacity <= 0) return '';
     const chromatic = group.shadow.kind === 'chromatic';
-    const shadows = group.layers.map(({ path, evenOdd, opacity: own = 1 }, at) =>
+    const shadows = layers.map((layer, at) =>
       shadowOf(
-        `d="${pathOf(path)}"${evenOdd ? ' fill-rule="evenodd"' : ''}`,
+        shapeOf(layer),
         chromatic ? `url(#p${index}-${at})` : '#000000',
-        opacity * own * (chromatic ? 1 : 0.55),
+        opacity * (layer.opacity ?? 1) * (chromatic ? 1 : 0.55),
       ),
     );
-    return `<g><g data-part="shadow" transform="translate(0 18)">${shadows.join('')}</g>${layers.join('')}</g>`;
+    return `<g data-part="shadow" transform="translate(0 18)">${shadows.join('')}</g>`;
+  };
+  const open = look.appearance === 'clear';
+  const plain = open || look.appearance === 'tinted';
+  let drawn = '';
+  /** The picture so far without some shapes. */
+  const without = (id: string, layers: readonly IconLayer[], picture: string): string => {
+    const holes = layers.map((layer) => `<path ${shapeOf(layer)} fill="#000000"/>`).join('');
+    defs.push(
+      `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">` +
+        `<path d="M0 0H1024V1024H0Z" fill="#ffffff"/>${holes}</mask>`,
+    );
+    return `<g mask="url(#${id})">${picture}</g>`;
+  };
+  icon.groups.forEach((group, index) => {
+    const seen = look.small ? group.layers.filter(({ fine }) => fine !== true) : group.layers;
+    const layers = plain ? seen.filter(({ cut }) => cut !== true) : seen;
+    if (layers.length < seen.length) {
+      const cuts = seen.filter(({ cut }) => cut === true);
+      drawn = without(`c${index}`, cuts, drawn);
+    }
+    if (layers.length === 0) return;
+    if (!group.glass) {
+      const shapes = layers.map((layer, at) => drawLayer(layer, `p${index}-${at}`, group));
+      drawn += `<g>${shadowsOf(layers, group, index)}${shapes.join('')}</g>`;
+      return;
+    }
+    // What the glass bends. An open ground lies below everything already, so it is not twice.
+    const ground = open || icon.unframed ? '' : '<path d="M0 0H1024V1024H0Z" fill="url(#ground)"/>';
+    const below = `b${index}`;
+    defs.push(`<g id="${below}">${ground}${drawn}</g>`);
+    const glass = group.glass;
+    const lenses = layers.map((layer, at) => {
+      const id = `p${index}-${at}`;
+      const cut = prepare(layer, id, group);
+      const shape = shapeOf(layer);
+      const [bent, picture] = lensOf(`g${index}-${at}`, shape, below, glass, layer.middle, open);
+      const colors = look.appearance === 'tinted' ? 0 : (glass.dispersion ?? 0);
+      const [edges, light] = glassLight(`h${index}-${at}`, shape, style.light, colors);
+      defs.push(bent, edges);
+      const tint = `<path ${shape} fill="url(#${id})" fill-opacity="${round(layer.opacity ?? 1)}"/>`;
+      return `<g data-part="lens"${cut}>${picture}${tint}${light}</g>`;
+    });
+    const shadow = shadowsOf(layers, group, index);
+    if (open) {
+      // The picture shows through open glass only as the glass bends it.
+      const outside = `<use href="#${below}"/>${shadow}`;
+      drawn = without(`o${index}`, layers, outside) + lenses.join('');
+    } else drawn += shadow + lenses.join('');
   });
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="${icon.viewBox?.join(' ') ?? '0 0 1024 1024'}">` +
     `<defs>${defs.join('')}</defs>` +
     (icon.unframed ? '' : `<path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="url(#ground)"/>`) +
-    `<g${icon.unframed ? '' : ' clip-path="url(#tile)"'}>${groups.join('')}` +
+    `<g${icon.unframed ? '' : ' clip-path="url(#tile)"'}>${drawn}` +
     (icon.unframed || look.glass || look.rim === false
       ? ''
       : `<path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="none" stroke="url(#rim)" stroke-width="10"/>`) +

@@ -29,8 +29,12 @@ export class LayeredIcons {
     if (!icon) return undefined;
     const glass = look.appearance === 'clear' || look.appearance === 'tinted';
     const part = this.live[id];
+    const draw = (small: boolean): string =>
+      `data:image/svg+xml,${encodeURIComponent(renderLayeredIcon(icon, { ...look, glass, rim: false, small }))}`;
+    const fine = icon.groups.some(({ layers }) => layers.some((layer) => layer.fine));
     const picture: IconPicture = {
-      src: `data:image/svg+xml,${encodeURIComponent(renderLayeredIcon(icon, { ...look, glass, rim: false }))}`,
+      src: draw(false),
+      ...(fine ? { small: draw(true) } : {}),
       glass: glass && !icon.unframed,
       rim: !icon.unframed,
       ...(part ? { live: part(look) } : {}),

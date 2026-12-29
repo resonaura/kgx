@@ -89,6 +89,55 @@ describe('an icon in layers', () => {
     expect(draw({}, { ...ICON, groups: ICON.groups.slice(1) })).not.toContain('data-part="shadow"');
   });
 
+  it('bends what lies behind glass, and lets nothing straight through where it is open', () => {
+    const LENS: LayeredIcon = {
+      ...ICON,
+      groups: [
+        ...ICON.groups,
+        {
+          glass: { zoom: 1.5, rimZoom: 1, bevel: 40 },
+          layers: [
+            { path: 'M2 2H8V8Z', middle: [100, 200], light: '#ffffff', opacity: 0.1, tintable: 1 },
+          ],
+        },
+      ],
+    };
+    const solid = draw({}, LENS);
+    // The picture behind is drawn once and used by each step of the bend.
+    expect(solid.match(/<g id="b2">/g)).toHaveLength(1);
+    expect(solid.match(/<use href="#b2"/g)?.length).toBeGreaterThan(6);
+    // The middle of the lens stays where it is: 100 - 100 * 1.5.
+    expect(solid).toContain('translate(-50 -100) scale(1.5 1.5)');
+    expect(solid).not.toContain('id="o2"');
+    expect(draw({ appearance: 'clear' }, LENS)).toContain('mask="url(#o2)"');
+    expect(() =>
+      draw({}, { ...ICON, groups: [{ layers: [{ ...LENS.groups[2]!.layers[0]!, within: '"' }] }] }),
+    ).toThrow(TypeError);
+  });
+
+  it('cuts holes instead of dark parts where colours are gone, and drops the fine ones', () => {
+    const marks: LayeredIcon = {
+      ...ICON,
+      groups: [
+        ICON.groups[0]!,
+        {
+          layers: [
+            { path: 'M3 3H4V4Z', light: '#123456', tintable: 0, cut: true },
+            { path: 'M5 5H6V6Z', light: '#654321', tintable: 1, fine: true },
+          ],
+        },
+      ],
+    };
+    expect(draw({}, marks)).toContain('#123456');
+    for (const appearance of ['clear', 'tinted'] as const) {
+      const svg = draw({ appearance }, marks);
+      expect(svg).toContain('mask="url(#c1)"');
+      expect(svg).toContain('<path d="M3 3H4V4Z" fill="#000000"/>');
+    }
+    expect(draw({}, marks)).toContain('#654321');
+    expect(draw({ small: true }, marks)).not.toContain('#654321');
+  });
+
   it('has no filters, for which a renderer on the CPU needs a second each', () => {
     for (const appearance of ['default', 'dark', 'clear', 'tinted'] as const) {
       expect(draw({ appearance })).not.toContain('<filter');

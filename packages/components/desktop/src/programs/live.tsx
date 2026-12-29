@@ -2,84 +2,16 @@
 
 import { useSystemTimeLocale, formatSystemDate } from '../locale/system.js';
 import { iconColor, type IconColors, type LayeredIconLook } from '@kgx/icons';
-import {
-  corners,
-  insets,
-  LIQUID_GLASS_RECIPES,
-  LiquidGlassMaterial,
-  rgba,
-  type ColorValue,
-} from '@kgx/ir';
+import { insets, rgba, type ColorValue } from '@kgx/ir';
 import { ClockHands, useClock } from '@kgx/shell';
-import { Box, Text, useKgxUi } from '@kgx/ui';
+import { Box, Text } from '@kgx/ui';
 import * as React from 'react';
-import { LOUPE_INNER_R, LOUPE_X, LOUPE_Y } from './viewer/icon.js';
 
 /** What of an icon shows this moment, above its picture and in the colours of its theme. */
 export type LivePart = (look: LayeredIconLook) => (size: number) => React.ReactElement;
 
 const INK: IconColors = { light: '#1c1c1e', dark: '#f5f5f7', tintable: 1 };
 const RED: IconColors = { light: '#ff3b30', dark: '#ff453a', tintable: 0.86 };
-const viewerLensCache = new WeakMap<object, Map<number, LiquidGlassMaterial>>();
-
-function cachedViewerLensMaterial(
-  theme: ReturnType<typeof useKgxUi>['theme'],
-  radius: number,
-): LiquidGlassMaterial {
-  const bucket = Math.round(radius * 2) / 2;
-  let byRadius = viewerLensCache.get(theme);
-  if (!byRadius) {
-    byRadius = new Map();
-    viewerLensCache.set(theme, byRadius);
-  }
-  let mat = byRadius.get(bucket);
-  if (!mat) {
-    const recipe = LIQUID_GLASS_RECIPES.appIcons;
-    mat = new LiquidGlassMaterial({
-      blurRadius: 0.4,
-      refractionStrength: recipe.refractionStrength,
-      chromaticDispersion: recipe.dispersion,
-      saturation: recipe.saturation,
-      ior: recipe.ior,
-      bevelWidth: Math.max(1, bucket * 0.24),
-      tintColor: theme.color('glassClear'),
-      tintOpacity: 0.04,
-      rimPreset: 'none',
-    });
-    byRadius.set(bucket, mat);
-  }
-  return mat;
-}
-
-const ViewerLens = React.memo(function ViewerLens({
-  size,
-}: {
-  readonly size: number;
-}): React.ReactElement | null {
-  const { theme, viewport } = useKgxUi();
-  const radius = (size * LOUPE_INNER_R) / 1024;
-  const material = React.useMemo(() => cachedViewerLensMaterial(theme, radius), [theme, radius]);
-  if (viewport.reducedTransparency) return null;
-  const scale = size / 1024;
-  return (
-    <Box
-      dataKind="viewer-icon-lens"
-      style={{
-        layout: {
-          position: 'absolute',
-          inset: insets(
-            (LOUPE_Y - LOUPE_INNER_R) * scale,
-            (1024 - LOUPE_X - LOUPE_INNER_R) * scale,
-            (1024 - LOUPE_Y - LOUPE_INNER_R) * scale,
-            (LOUPE_X - LOUPE_INNER_R) * scale,
-          ),
-        },
-        corners: corners(radius),
-        material,
-      }}
-    />
-  );
-});
 function colorOf(colors: IconColors, look: LayeredIconLook): ColorValue {
   const { color, opacity } = iconColor(colors, look);
   const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) =>
@@ -167,7 +99,6 @@ const ClockNumerals = React.memo(function ClockNumerals({
   );
 });
 export const LIVE: Readonly<Record<string, LivePart>> = {
-  viewer: () => (size) => <ViewerLens size={size} />,
   clock: (look) => {
     const ink = colorOf(INK, look);
     const hour = { length: 0.5, width: 0.075, tail: 0.05, color: ink };

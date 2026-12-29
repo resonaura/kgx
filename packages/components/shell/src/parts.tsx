@@ -39,6 +39,8 @@ export interface IconGlassShape {
 /** A picture with what a picture cannot do: the glass below it, and what moves above it. */
 export interface IconPicture {
   readonly src: string;
+  /** The same without what is too fine for a few points, for the rows of lists and menus. */
+  readonly small?: string;
   /** Its ground lets through what is behind: the glass of KGX lies there. */
   readonly glass?: boolean;
   /** Optional custom silhouette for the glass plate behind unframed icons such as Trash. */
@@ -59,6 +61,9 @@ const hueOf = (name: string): ColorValue => {
   for (const letter of name) sum = (sum * 31 + (letter.codePointAt(0) ?? 0)) >>> 0;
   return colorToken(HUES[sum % HUES.length] ?? 'hueBlue');
 };
+
+/** Up to how many points across an icon goes without its finest parts. */
+const SMALL_ICON = 24;
 
 /** What the tile of an icon takes of its canvas, and its corners, as the icon engine makes them. */
 export const ICON_TILE = { part: 0.9, radius: 0.26 } as const;
@@ -253,7 +258,8 @@ export function Picture({
   readonly opacity?: number;
   readonly separate?: boolean;
 }): React.ReactElement {
-  const { src, glass = false, glassShape, rim = glass, live } = icon;
+  const { glass = false, glassShape, rim = glass, live } = icon;
+  const src = size <= SMALL_ICON ? (icon.small ?? icon.src) : icon.src;
   return (
     <Box
       ariaHidden

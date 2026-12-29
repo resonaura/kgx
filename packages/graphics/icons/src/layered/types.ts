@@ -27,6 +27,34 @@ export interface IconLayer extends IconColors {
   readonly path: string;
   readonly evenOdd?: boolean;
   readonly opacity?: number;
+  /** Only the part inside of this other path is drawn. */
+  readonly within?: string;
+  /** Where the paint runs from its top to its bottom colour: x1, y1, x2, y2. */
+  readonly run?: readonly [number, number, number, number];
+  /** Paint that runs from a middle outwards instead: x, y and the radius. */
+  readonly glow?: readonly [number, number, number];
+  /** How much is left of the paint at its bottom, or at the edge of a glow. */
+  readonly fade?: number;
+  /** The middle that a lens of this shape magnifies around. That of the canvas unless given. */
+  readonly middle?: readonly [number, number];
+  /** Too fine for the smallest icons, which go without it. */
+  readonly fine?: boolean;
+  /** A hole in all that lies below, down to the plate, where the theme takes the colours away. */
+  readonly cut?: boolean;
+}
+
+/** Glass that bends the picture behind it. */
+export interface IconGlass {
+  /** How much larger the picture is in the middle of the glass. */
+  readonly zoom: number;
+  /** How much larger it is at the edge. Below 1, the edge gathers what lies outside of it. */
+  readonly rimZoom: number;
+  /** How far the bend reaches in from the edge. */
+  readonly bevel: number;
+  /** Colours that part at the edge, 0 to 1. */
+  readonly dispersion?: number;
+  /** A bar bends the picture across itself only: `x` for one that stands, `y` for one that lies. */
+  readonly across?: 'x' | 'y';
 }
 
 /** Layers that lie on one plate of glass: one shadow, one light, one translucency. */
@@ -39,6 +67,8 @@ export interface IconGroup {
   readonly specular?: boolean;
   /** How much of what lies behind shows through towards the bottom, 0 to 1. */
   readonly translucency?: number;
+  /** The shapes are lenses, and their paint is what the glass is tinted with. */
+  readonly glass?: IconGlass;
 }
 
 /**

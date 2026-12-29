@@ -10,8 +10,12 @@ import {
   type IconPaint,
   type LayeredIcon,
 } from '@kgx/icons';
+import { colorsync, magnifier, meter } from './art/colors.js';
+import { mail, reminders, shortcuts, stickies } from './art/daily.js';
+import { audio, monitor, stocks, voice } from './art/lines.js';
+import { photos } from './art/photos.js';
+import { console, disk, print, sysinfo, voiceover } from './art/tools.js';
 import { editor } from './editor/icon.js';
-import { monitor } from './monitor/icon.js';
 import { viewer } from './viewer/icon.js';
 
 /** Icons of our own for the programs of the shell, in layers: every theme comes from these. */
@@ -161,46 +165,6 @@ const notes: LayeredIcon = {
   ],
 };
 
-/** A picture of an evening in the mountains, over the whole tile. */
-const photos: LayeredIcon = {
-  ground: { light: ['#2f6fd6', '#ffc08a'], dark: ['#101f4d', '#8a4a5e'] },
-  groups: [
-    {
-      shadow: { kind: 'chromatic', opacity: 0.7 },
-      layers: [
-        {
-          path: circlePath(660, 398, 92),
-          light: ['#fff6dc', '#ffdf9c'],
-          dark: ['#fff1d6', '#f0c48c'],
-          tintable: 1,
-        },
-      ],
-    },
-    {
-      shadow: { kind: 'neutral', opacity: 0.25 },
-      translucency: 0.1,
-      layers: [
-        {
-          path: 'M0 700L218 486Q262 444 306 486L470 646L580 548Q622 512 664 548L1024 846V1024H0Z',
-          light: ['#8c8fd0', '#6a62a8'],
-          dark: ['#4d4f92', '#38335f'],
-          tintable: [0.6, 0.44],
-        },
-      ],
-    },
-    {
-      shadow: { kind: 'neutral', opacity: 0.4 },
-      layers: [
-        {
-          path: 'M0 836Q180 690 372 724T700 742T1024 664V1024H0Z',
-          light: ['#38447e', '#1b2350'],
-          dark: ['#1d2550', '#0c1130'],
-          tintable: [0.3, 0.2],
-        },
-      ],
-    },
-  ],
-};
 /** Keep the marks on an inset squircle matching the icon tile. */
 const clockMark = (at: number, length: number, width: number): string => {
   const outer = appIconContourRadius((at * Math.PI) / 180, 48);
@@ -403,6 +367,21 @@ export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   photos,
   fonts,
   terminal,
+  audio,
   monitor,
   settings,
+  mail,
+  reminders,
+  voice,
+  stocks,
+  stickies,
+  shortcuts,
+  disk,
+  print,
+  console,
+  sysinfo,
+  colorsync,
+  meter,
+  magnifier,
+  voiceover,
 };

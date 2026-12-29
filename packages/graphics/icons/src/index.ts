@@ -55,5 +55,14 @@ export {
   type RenderedAllBaseLayers,
 } from './engine/enclosure.js';
 export * from './layered/paths.js';
+export { hue, ICON_HUES, ramp, type IconHue } from './layered/hues.js';
+export { mixHex } from './layered/mix.js';
 export { iconColor, renderLayeredIcon, type LayeredIconLook } from './layered/render.js';
-export type { IconColors, IconGroup, IconLayer, IconPaint, LayeredIcon } from './layered/types.js';
+export type {
+  IconColors,
+  IconGlass,
+  IconGroup,
+  IconLayer,
+  IconPaint,
+  LayeredIcon,
+} from './layered/types.js';
