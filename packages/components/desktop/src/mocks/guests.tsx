@@ -24,6 +24,7 @@ import { remindersGuest } from './guests/reminders.js';
 import { shortcutsGuest } from './guests/shortcuts.js';
 import { stickiesGuest } from './guests/stickies.js';
 import { stocksGuest } from './guests/stocks.js';
+import { sysinfoGuest } from './guests/sysinfo.js';
 import { voiceGuest } from './guests/voice.js';
 import type { WidgetProvider } from '../widgets/sdk/types.js';
 import type { MockSystem } from './system.js';
@@ -86,7 +87,9 @@ export class Guests {
     this.reminders = session;
     const { page, ...mail } = mailGuest(home);
     const { page: uses, ...disk } = diskGuest(home);
-    this.pages = [page, uses];
+    const { logs, ...told } = consoleGuest(home);
+    const { page: about, ...info } = sysinfoGuest(home, logs);
+    this.pages = [page, uses, about];
     const { widget, ...stocks } = stocksGuest(home);
     this.widgets = [widget];
     const { port, ...shortcuts } = shortcutsGuest(home);
@@ -94,13 +97,14 @@ export class Guests {
     const { over, ...print } = printGuest(home);
     this.over = over;
     this.all = [
-      consoleGuest(home),
+      told,
       disk,
       mail,
       print,
       reminders,
       shortcuts,
       stickiesGuest(home),
+      info,
       stocks,
       voiceGuest(home),
     ];

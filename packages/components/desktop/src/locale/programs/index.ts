@@ -23,6 +23,7 @@ import { stickies } from './apps/stickies.js';
 import { disk } from './apps/disk.js';
 import { consoles } from './apps/console.js';
 import { print } from './apps/print.js';
+import { sysinfo } from './apps/sysinfo.js';
 import { stocks } from './apps/stocks.js';
 
 const words = {
@@ -49,6 +50,7 @@ const words = {
   ...disk,
   ...consoles,
   ...print,
+  ...sysinfo,
   ...stocks,
 };
 

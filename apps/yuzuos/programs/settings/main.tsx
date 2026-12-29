@@ -11,6 +11,7 @@ import {
   ShortcutManager,
 } from '@kgx/desktop';
 import {
+  AboutPage,
   FIRST_PAGE,
   internetPage,
   linkToAccount,
@@ -33,6 +34,7 @@ import { openBluetooth } from '../../src/services/bluetooth/manager.js';
 import { borrowDisplays, DISPLAYS } from '../../src/services/displays/shared.js';
 import { openWifi } from '../../src/services/network/manager.js';
 import { startStorage } from '../../src/services/storage/start.js';
+import { startInfo } from '../../src/services/sysinfo/start.js';
 import { openShortcutsConfig } from '../../src/services/system/shortcuts-config.js';
 import {
   discoverDiskWallpapers,
@@ -143,7 +145,23 @@ export default defineProgram({
       report,
     });
     const disks = startStorage(host.fs.places, report);
+    const info = startInfo({
+      storage: disks.port,
+      wishes: () => settings.state().wishes,
+      report,
+    });
     const more = [
+      {
+        id: 'About',
+        label: 'About',
+        icon: 'info',
+        content: (
+          <AboutPage
+            port={info}
+            onReport={() => void host.registry.open(appIdOf('sysinfo'), []).catch(report)}
+          />
+        ),
+      } as const,
       internetPage(accounts.port),
       {
         id: 'Storage',

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.sysinfo"
+name = "System Information"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["about", "hardware", "report", "serial", "memory", "profiler", "сведения", "о системе", "железо", "отчет", "відомості", "звіт"]
+categories = ["System", "Utility"]
+permissions = []
+single = true
+
+[window]
+width = 1000
+height = 640
+minWidth = 460
+minHeight = 380
+title = 52

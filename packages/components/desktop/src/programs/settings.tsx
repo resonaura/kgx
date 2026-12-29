@@ -391,10 +391,9 @@ function SettingsWindow({
               'Appearance',
               'Accessibility',
               'Focus',
-              'About',
               'Transfer or Reset',
             ].includes(page) ||
-            (!extra && ['Biometrics', 'Storage', 'Users & Groups'].includes(page))) && (
+            (!extra && ['About', 'Biometrics', 'Storage', 'Users & Groups'].includes(page))) && (
             <Other {...details} />
           )}
           {extra?.content}

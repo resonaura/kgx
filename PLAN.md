@@ -1156,9 +1156,15 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       the automations of Haus, whose scenes and devices they reach through the Hub over HTTP. Checked
       on the page and with tests. Not tried: a real Linux desktop (speech, clipboard, dialogs) and a
       real Hub. Scripts in JavaScript need Node on the computer there.
-- [~] K11.37 Disk Utility over one storage service shared with Settings, Print Center with the sheet of
+- [+] K11.37 Disk Utility over one storage service shared with Settings, Print Center with the sheet of
       the system, Console and System Information.
-- [ ] K11.38 ColorSync Utility, Digital Colour Meter, Magnifier and VoiceOver Utility.
+      Paths: `packages/components/desktop/src/{core/{storage,printing}.ts,core/log,programs/{disk,print,console,sysinfo}}`,
+      `apps/yuzuos/{programs/{disk,print,console,sysinfo},src/services/{storage,printing,logs,sysinfo}}`.
+      Checks: PASS `vitest run test/{sysinfo,locale,console}` in desktop (53, in the tree of the commit) and
+      `test/sysinfo` in yuzuos (15), earlier ones of the parts; seen in the studio with DOM and WASM.
+      Limits: UDisks2, CUPS, journald and the tools the report asks were not tried on a real Linux; there
+      is no Polkit agent, so changes that need a password are refused; the printers of a page are virtual.
+- [~] K11.38 ColorSync Utility, Digital Colour Meter, Magnifier and VoiceOver Utility.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

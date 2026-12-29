@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { osLog } from '../../core/log/bus.js';
-import type { LogEntry } from '../../core/log/types.js';
+import type { LogEntry, LogPort } from '../../core/log/types.js';
 import type { ShortcutsPort } from '../../core/shortcuts.js';
 import {
   ConsoleApp,
@@ -161,7 +161,7 @@ function followShortcuts(port: ShortcutsPort): () => void {
   });
 }
 
-export function consoleGuest(home: GuestHome): Guest {
+export function consoleGuest(home: GuestHome): Guest & { readonly logs: LogPort } {
   const { keep, dialogs, io } = home;
   const page = new PageLog({
     target: window,
@@ -172,7 +172,8 @@ export function consoleGuest(home: GuestHome): Guest {
       ['Page', location.pathname],
     ],
   });
-  const session = new ConsoleSession(pageLogPort(page, 'YuzuOS'), {
+  const logs = pageLogPort(page, 'YuzuOS');
+  const session = new ConsoleSession(logs, {
     copy: createPageHost().copy,
     save: async (name, text) => {
       const path = await dialogs.savePath({ defaultName: name, prompt: 'Save' });
@@ -181,6 +182,7 @@ export function consoleGuest(home: GuestHome): Guest {
   });
   return {
     id: 'console',
+    logs,
     draw: (props) => <Console {...props} session={session} />,
     menus: () => consoleMenus(session),
     start: (system) => {
