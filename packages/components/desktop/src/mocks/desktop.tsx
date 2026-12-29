@@ -305,6 +305,16 @@ export function MockDesktop({
     }),
   );
   React.useEffect(() => () => privacyStack.dispose(), [privacyStack]);
+  const [guests] = React.useState(
+    () =>
+      new Guests({
+        keep: keep ?? createMemoryStore,
+        dialogs: fileDialogs,
+        io: vfsIo,
+        calendar: events,
+        locale: () => shell.current?.state().wishes.timeLocale ?? TIME_LOCALE,
+      }),
+  );
   const [parts] = React.useState(() => ({
     notes: session,
     calendar: events,
@@ -329,16 +339,6 @@ export function MockDesktop({
   });
   const [power] = React.useState(() => createValue(NO_BATTERY));
   React.useEffect(() => followBattery(power), [power]);
-  const [guests] = React.useState(
-    () =>
-      new Guests({
-        keep: keep ?? createMemoryStore,
-        dialogs: fileDialogs,
-        io: vfsIo,
-        calendar: events,
-        locale: () => shell.current?.state().wishes.timeLocale ?? TIME_LOCALE,
-      }),
-  );
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
       content: createGuardedPrograms(
