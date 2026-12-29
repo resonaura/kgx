@@ -332,7 +332,7 @@ export function TimersTab({
                     variant="secondary"
                     onClick={() => applyPreset(preset.ms)}
                   >
-                    {preset.label}
+                    {localize(preset.label)}
                   </Button>
                 ))}
               </Row>

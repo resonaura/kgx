@@ -4,6 +4,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Image, KgxIcon, Pressable, Text, type SemanticIconName } from '@kgx/ui';
 import type { PhotoSourceKind, UnifiedPhoto } from '../sync/index.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 export const PHOTOS_CLEAR = rgba(0, 0, 0, 0);
 
@@ -39,9 +40,10 @@ export function SidebarItem({
   readonly dotColor?: 'hueGreen' | 'hueBlue' | 'hueViolet';
   readonly onClick: () => void;
 }): React.ReactElement {
+  const localize = useLocalize();
   return (
     <Pressable
-      ariaLabel={label}
+      ariaLabel={localize(label)}
       ariaSelected={active}
       onActivate={onClick}
       style={{
@@ -75,7 +77,7 @@ export function SidebarItem({
           },
         }}
       >
-        {label}
+        {localize(label)}
       </Text>
       {dotColor && (
         <Box
@@ -110,6 +112,8 @@ export const PhotoTile = React.memo(function PhotoTile({
   readonly onOpen: () => void;
   readonly onToggleFavorite: () => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const rawThumb = photo.primaryThumbnailUrl ?? photo.primaryOriginalUrl;
   const needsAuthHydration = Boolean(
     resolveThumb && !photo.localPath && photo.sources.includes('immich'),
@@ -212,7 +216,7 @@ export const PhotoTile = React.memo(function PhotoTile({
                   weight={600}
                   style={{ typography: { color: rgba(255, 255, 255) } }}
                 >
-                  {label}
+                  {localize(label)}
                 </Text>
               </Box>
             );
@@ -220,7 +224,7 @@ export const PhotoTile = React.memo(function PhotoTile({
         </Box>
 
         <Pressable
-          ariaLabel={photo.favorite ? 'Unfavorite' : 'Favorite'}
+          ariaLabel={photo.favorite ? t('Unfavorite') : t('Favorite')}
           stopPropagation
           onActivate={onToggleFavorite}
           style={{

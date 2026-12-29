@@ -60,14 +60,14 @@ export const DesktopEffectsOverlay = React.memo(
                   }}
                 />
                 <Text size={12.5} weight={600}>
-                  Voice Memo Recording
+                  {t('Voice Memo Recording')}
                 </Text>
                 <Button
                   size="sm"
                   variant="danger"
                   onClick={() => void shell.controls.toggleVoiceMemo()}
                 >
-                  Stop
+                  {t('Stop')}
                 </Button>
               </Row>
             </Glass>
@@ -91,14 +91,14 @@ export const DesktopEffectsOverlay = React.memo(
               <Stack gapPx={6}>
                 <Row justify="between" align="center">
                   <Text size={11.5} weight={600} tone="secondary">
-                    Accessibility Keyboard
+                    {t('Accessibility Keyboard')}
                   </Text>
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => shell.controls.toggleAccessibility('accessibilityKeyboard')}
                   >
-                    Close
+                    {t('Close')}
                   </Button>
                 </Row>
                 {KEYBOARD_ROWS.map((row, rIdx) => (
@@ -146,7 +146,7 @@ export const DesktopEffectsOverlay = React.memo(
         {(display.displaySleeping || display.screenSaverActive) && (
           <Box
             role="dialog"
-            ariaLabel={display.displaySleeping ? 'Display Asleep' : 'Screen Saver'}
+            ariaLabel={display.displaySleeping ? t('Display Asleep') : t('Screen Saver')}
             onPress={() => {
               shell.controls.setDisplayEffect('displaySleeping', false);
               shell.controls.setDisplayEffect('screenSaverActive', false);

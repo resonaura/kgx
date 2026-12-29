@@ -21,6 +21,7 @@ import {
 import type { FontRoles } from '../../core/fonts.js';
 import type { FontsDetailTab, FontsSession } from './session.js';
 import type { FontFamilyRecord } from './types.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 export { GoogleCatalogView } from './google.js';
 
 const DETAIL_TABS: readonly { readonly id: FontsDetailTab; readonly label: string }[] = [
@@ -45,6 +46,8 @@ export function FontDetailView({
   readonly specimenSize: number;
   readonly sampleText: string;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const isUi = roles.ui === font.family;
   const isMono = roles.mono === font.family;
   const isEmoji = roles.emoji === font.family;
@@ -67,10 +70,10 @@ export function FontDetailView({
             <Heading level={2} size={24} style={{ typography: { fontFamilyName: font.family } }}>
               {font.family}
             </Heading>
-            {isUi && <KgxBadge label="System UI" tone="accent" />}
-            {isMono && <KgxBadge label="System Mono" tone="accent" />}
-            {isEmoji && <KgxBadge label="Active Emoji" tone="success" />}
-            {font.isVariable && <KgxBadge label="Variable" />}
+            {isUi && <KgxBadge label={t('System UI')} tone="accent" />}
+            {isMono && <KgxBadge label={t('System Mono')} tone="accent" />}
+            {isEmoji && <KgxBadge label={t('Active Emoji')} tone="success" />}
+            {font.isVariable && <KgxBadge label={t('Variable')} />}
           </Row>
           <Text size={12.5} tone="secondary">
             {font.designer} · {font.faces.length} {font.faces.length === 1 ? 'style' : 'styles'} ·{' '}
@@ -86,7 +89,7 @@ export function FontDetailView({
               disabled={isEmoji}
               onPress={() => applyRole('emoji')}
             >
-              {isEmoji ? 'Active Emoji Font' : 'Use as System Emoji'}
+              {isEmoji ? t('Active Emoji Font') : t('Use as System Emoji')}
             </Button>
           ) : canSetMono ? (
             <Button
@@ -95,7 +98,7 @@ export function FontDetailView({
               disabled={isMono}
               onPress={() => applyRole('mono')}
             >
-              {isMono ? 'Active Mono Font' : 'Use as System Mono'}
+              {isMono ? t('Active Mono Font') : t('Use as System Mono')}
             </Button>
           ) : (
             <Button
@@ -104,7 +107,7 @@ export function FontDetailView({
               disabled={isUi}
               onPress={() => applyRole('ui')}
             >
-              {isUi ? 'Active System Font' : 'Use as System UI'}
+              {isUi ? t('Active System Font') : t('Use as System UI')}
             </Button>
           )}
           {font.source !== 'system' && (
@@ -119,7 +122,7 @@ export function FontDetailView({
                 });
               }}
             >
-              Remove
+              {t('Remove')}
             </Button>
           )}
         </Row>
@@ -156,7 +159,7 @@ export function FontDetailView({
                   weight={active ? 600 : 400}
                   tone={active ? 'primary' : 'secondary'}
                 >
-                  {tab.label}
+                  {localize(tab.label)}
                 </Text>
               </Pressable>
             );
@@ -165,7 +168,7 @@ export function FontDetailView({
 
         {font.source !== 'system' && (
           <Toggle
-            label={font.enabled ? 'Enabled' : 'Disabled'}
+            label={font.enabled ? t('Enabled') : t('Disabled')}
             isOn={font.enabled}
             onIsOnChange={(next) => void session.host.setEnabled(font.id, next)}
           />
@@ -197,7 +200,7 @@ export function FontDetailView({
                 }}
               >
                 <Text size={11.5} tone="secondary">
-                  {sample.label}
+                  {localize(sample.label)}
                 </Text>
               </Pressable>
             ))}
@@ -253,7 +256,7 @@ export function FontDetailView({
           ].map(([k, v]) => (
             <Row key={k} align="center" justify="between" gapPx={12}>
               <Text size={12.5} tone="muted">
-                {k}
+                {localize(k)}
               </Text>
               <Text size={12.5} weight={500}>
                 {v}
@@ -262,7 +265,7 @@ export function FontDetailView({
           ))}
           <Stack gapPx={6} style={{ layout: { padding: insets(8, 0, 0, 0) } }}>
             <Text size={11.5} weight={600} tone="muted" style={{ typography: { uppercase: true } }}>
-              Styles ({font.faces.length})
+              {t('Styles ({count})', { count: font.faces.length })}
             </Text>
             <Row gapPx={6} wrap>
               {font.faces.map((face) => (
@@ -286,6 +289,7 @@ export function EmojiStudioView({
   readonly roles: FontRoles;
   readonly session: FontsSession;
 }): React.ReactElement {
+  const t = useTranslation();
   const emojiFonts = families.filter((f) => f.isEmoji || f.category === 'emoji');
   const [copied, setCopied] = React.useState<string | null>(null);
 
@@ -309,14 +313,14 @@ export function EmojiStudioView({
               🥳
             </Text>
             <Heading level={3} size={17}>
-              System Emoji Font
+              {t('System Emoji Font')}
             </Heading>
             <KgxBadge label={roles.emoji} tone="accent" />
           </Row>
           <Text size={12.5} tone="secondary">
-            Default uses Fluent Emoji (Modern) with automatic Twemoji fallback for country flags and
-            missing glyphs. Install any custom color emoji font (e.g. Apple Color Emoji .ttc or Noto
-            Color Emoji .ttf) to override system-wide on both Linux and Web.
+            {t(
+              'Default uses Fluent Emoji (Modern) with automatic Twemoji fallback for country flags and missing glyphs. Install any custom color emoji font (e.g. Apple Color Emoji .ttc or Noto Color Emoji .ttf) to override system-wide on both Linux and Web.',
+            )}
           </Text>
         </Stack>
         <Row align="center" gapPx={8}>
@@ -326,7 +330,7 @@ export function EmojiStudioView({
             icon={<KgxIcon name="upload" size={13} />}
             onPress={() => void session.installFromPicker(true)}
           >
-            Install Emoji Font…
+            {t('Install Emoji Font…')}
           </Button>
           {roles.emoji !== 'Yuzu Color Emoji' && (
             <Button
@@ -334,7 +338,7 @@ export function EmojiStudioView({
               variant="glass"
               onPress={() => void session.host.setRole('emoji', 'Yuzu Color Emoji')}
             >
-              Restore Default
+              {t('Restore Default')}
             </Button>
           )}
         </Row>
@@ -344,7 +348,7 @@ export function EmojiStudioView({
         {/* Installed Emoji fonts list */}
         <Stack gapPx={8} style={{ layout: { flexGrow: 1, minWidth: px(260) } }}>
           <Text size={11.5} weight={600} tone="muted" style={{ typography: { uppercase: true } }}>
-            Installed Emoji Fonts ({emojiFonts.length})
+            {t('Installed Emoji Fonts ({count})', { count: emojiFonts.length })}
           </Text>
           {emojiFonts.map((font) => {
             const active = roles.emoji === font.family;
@@ -372,7 +376,7 @@ export function EmojiStudioView({
                     <Text size={14} weight={600}>
                       {font.family}
                     </Text>
-                    {active && <KgxBadge label="Active" tone="success" />}
+                    {active && <KgxBadge label={t('Active')} tone="success" />}
                   </Row>
                   <Text
                     fontFamilyName={font.family}
@@ -392,7 +396,7 @@ export function EmojiStudioView({
                       variant="glass"
                       onPress={() => void session.host.setRole('emoji', font.family)}
                     >
-                      Activate
+                      {t('Activate')}
                     </Button>
                   )}
                   {font.source !== 'system' && (
@@ -413,11 +417,11 @@ export function EmojiStudioView({
         <Stack gapPx={8}>
           <Row align="center" justify="between">
             <Text size={11.5} weight={600} tone="muted" style={{ typography: { uppercase: true } }}>
-              Emoji Picker Preview
+              {t('Emoji Picker Preview')}
             </Text>
             {copied && (
               <Text size={11.5} tone="accent">
-                Copied {copied}
+                {t('Copied {text}', { text: copied })}
               </Text>
             )}
           </Row>

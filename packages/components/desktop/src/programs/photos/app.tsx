@@ -10,6 +10,7 @@ import { PhotosAccountsDialog } from './accounts-dialog.js';
 import { PhotoLightbox } from './lightbox.js';
 import { PHOTOS_CLEAR, PhotoTile, SidebarItem } from './parts.js';
 import { PhotosSession, type PhotosFilter } from './session.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const SIDEBAR_W = 216;
 
@@ -23,6 +24,7 @@ export interface PhotosAppProps {
  * live cross-provider deduplication, album browsing, lightbox inspection, and account setup.
  */
 export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElement {
+  const t = useTranslation();
   const [fallbackSession] = React.useState(() => new PhotosSession());
   const session = given ?? fallbackSession;
   React.useEffect(() => {
@@ -66,31 +68,31 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
         tone="muted"
         style={{ layout: { padding: insets(8, 10, 4, 10) } }}
       >
-        Library
+        {t('Library')}
       </Text>
       <SidebarItem
-        label="All Photos"
+        label={t('All Photos')}
         icon="image"
         count={state.photos.length}
         active={state.filter === 'all'}
         onClick={() => setFilter('all')}
       />
       <SidebarItem
-        label="Favorites"
+        label={t('Favorites')}
         icon="star"
         count={favoritesCount}
         active={state.filter === 'favorites'}
         onClick={() => setFilter('favorites')}
       />
       <SidebarItem
-        label="Videos"
+        label={t('Videos')}
         icon="film"
         count={videosCount}
         active={state.filter === 'videos'}
         onClick={() => setFilter('videos')}
       />
       <SidebarItem
-        label="Deduplicated"
+        label={t('Deduplicated')}
         icon="sparkles"
         count={dedupCount}
         active={state.filter === 'deduplicated'}
@@ -103,10 +105,10 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
         tone="muted"
         style={{ layout: { padding: insets(14, 10, 4, 10) } }}
       >
-        Sources
+        {t('Sources')}
       </Text>
       <SidebarItem
-        label="On This Computer"
+        label={t('On This Computer')}
         icon="monitor"
         count={countBySource('local')}
         active={state.filter === 'local'}
@@ -114,7 +116,7 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
         onClick={() => setFilter('local')}
       />
       <SidebarItem
-        label={state.immich.connected ? 'Immich' : 'Connect Immich…'}
+        label={state.immich.connected ? 'Immich' : t('Connect Immich…')}
         icon="cloud"
         count={countBySource('immich')}
         active={state.filter === 'immich'}
@@ -124,7 +126,7 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
         }
       />
       <SidebarItem
-        label={state.icloud.connected ? 'iCloud Photos' : 'Connect iCloud…'}
+        label={state.icloud.connected ? t('iCloud Photos') : t('Connect iCloud…')}
         icon="cloud"
         count={countBySource('icloud')}
         active={state.filter === 'icloud'}
@@ -142,7 +144,7 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
             tone="muted"
             style={{ layout: { padding: insets(14, 10, 4, 10) } }}
           >
-            Albums
+            {t('Albums')}
           </Text>
           {state.albums.map((album) => (
             <SidebarItem
@@ -199,7 +201,7 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
           }}
         >
           <Text size={14} weight={600} tone="primary">
-            Photos
+            {t('Photos')}
           </Text>
           {state.stats.duplicatesRemoved > 0 && (
             <Box
@@ -211,7 +213,9 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
               }}
             >
               <Text size={11} weight={600} tone="accent">
-                {`${state.stats.duplicatesRemoved} duplicates merged`}
+                {t('Duplicates merged: {count}', {
+                  count: state.stats.duplicatesRemoved,
+                })}
               </Text>
             </Box>
           )}
@@ -224,24 +228,24 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
         >
           <Input
             clearable
-            aria-label="Search photos"
-            placeholder="Search photos, camera, location…"
+            aria-label={t('Search photos')}
+            placeholder={t('Search photos, camera, location…')}
             icon={<KgxIcon name="search" size={13} />}
             value={state.query}
             onChange={(query) => session.set({ query })}
             style={{ layout: { width: px(200) } }}
           />
           <Button size="sm" disabled={state.syncing} onClick={() => void session.refreshAll()}>
-            {state.syncing ? 'Syncing…' : 'Sync'}
+            {state.syncing ? t('Syncing…') : t('Sync')}
           </Button>
           <Button size="sm" variant="primary" onClick={() => session.set({ accountsOpen: true })}>
-            Accounts
+            {t('Accounts')}
           </Button>
         </Box>
       </Box>
 
       <ScrollView
-        ariaLabel="Photo Grid"
+        ariaLabel={t('Photo Grid')}
         style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
       >
         {visible.length === 0 ? (
@@ -266,13 +270,13 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
           >
             <KgxIcon name="image" size={34} color={colorToken('textMuted')} />
             <Text size={14} weight={600} tone="primary">
-              No Photos Here Yet
+              {t('No Photos Here Yet')}
             </Text>
             <Text size={12} tone="secondary">
-              Connect Immich or iCloud Photos, or add images to your Pictures folder.
+              {t('Connect Immich or iCloud Photos, or add images to your Pictures folder.')}
             </Text>
             <Button variant="primary" onClick={() => session.set({ accountsOpen: true })}>
-              Connect Immich / iCloud
+              {t('Connect Immich / iCloud')}
             </Button>
           </Box>
         ) : (

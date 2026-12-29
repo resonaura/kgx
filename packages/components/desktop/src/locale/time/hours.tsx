@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { insets, type rgba } from '@kgx/ir';
 import { Row, Text } from '@kgx/ui';
-import { useSystemTimeLocale, wallFormat } from './system.js';
-import type { TimeLocale } from './state.js';
+import { useSystemTimeLocale, wallFormat } from '../system.js';
+import type { TimeLocale } from '../state.js';
 
 export interface TimePart {
   readonly text: string;

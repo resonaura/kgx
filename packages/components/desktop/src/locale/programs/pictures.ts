@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+export const pictures = {
+  'Photo Library Accounts': ['Photo Library Accounts', 'Аккаунты медиатеки'],
+  'Connect Immich and iCloud Photos simultaneously. Identical shots across providers are automatically deduplicated by checksum, timestamp, filename, and EXIF metadata.':
+    [
+      'Connect Immich and iCloud Photos simultaneously. Identical shots across providers are automatically deduplicated by checksum, timestamp, filename, and EXIF metadata.',
+      'Подключите Immich и Фото iCloud одновременно. Одинаковые снимки из разных мест объединяются сами: по контрольной сумме, времени, имени файла и данным EXIF.',
+    ],
+  'Connected · {name}': ['Connected · {name}', 'Подключено · {name}'],
+  'Photos: {count}{version}': ['Photos: {count}{version}', 'Фото: {count}{version}'],
+  'Immich Server URL': ['Immich Server URL', 'Адрес сервера Immich'],
+  'Immich API Key': ['Immich API Key', 'Ключ API Immich'],
+  'Immich API Key (x-api-key)': ['Immich API Key (x-api-key)', 'Ключ API Immich (x-api-key)'],
+  'Connect Immich': ['Connect Immich', 'Подключить Immich'],
+  'CloudKit photos synced: {count}': [
+    'CloudKit photos synced: {count}',
+    'Фото CloudKit получено: {count}',
+  ],
+  'Enter the 6-digit Apple verification code sent to your trusted devices.': [
+    'Enter the 6-digit Apple verification code sent to your trusted devices.',
+    'Введите код подтверждения Apple из 6 цифр, отправленный на ваши доверенные устройства.',
+  ],
+  'Apple ID Password (SRP-6a, never stored)': [
+    'Apple ID Password (SRP-6a, never stored)',
+    'Пароль Apple ID (SRP-6a, не сохраняется)',
+  ],
+  'Use CloudKit session cookie instead': [
+    'Use CloudKit session cookie instead',
+    'Войти по куки сеанса CloudKit',
+  ],
+  'Sign In with SRP': ['Sign In with SRP', 'Войти через SRP'],
+  'All Photos': ['All Photos', 'Все фото'],
+  Favorites: ['Favorites', 'Избранное'],
+  Videos: ['Videos', 'Видео'],
+  Deduplicated: ['Deduplicated', 'Без повторов'],
+  Sources: ['Sources', 'Источники'],
+  'Connect Immich…': ['Connect Immich…', 'Подключить Immich…'],
+  'iCloud Photos': ['iCloud Photos', 'Фото iCloud'],
+  'Connect iCloud…': ['Connect iCloud…', 'Подключить iCloud…'],
+  Albums: ['Albums', 'Альбомы'],
+  'Duplicates merged: {count}': ['Duplicates merged: {count}', 'Объединено повторов: {count}'],
+  'Search photos': ['Search photos', 'Поиск фото'],
+  'Search photos, camera, location…': [
+    'Search photos, camera, location…',
+    'Поиск по фото, камере, месту…',
+  ],
+  'Syncing…': ['Syncing…', 'Синхронизация…'],
+  Accounts: ['Accounts', 'Аккаунты'],
+  'Photo Grid': ['Photo Grid', 'Сетка фото'],
+  'No Photos Here Yet': ['No Photos Here Yet', 'Здесь пока нет фото'],
+  'Connect Immich or iCloud Photos, or add images to your Pictures folder.': [
+    'Connect Immich or iCloud Photos, or add images to your Pictures folder.',
+    'Подключите Immich или Фото iCloud либо добавьте изображения в папку «Изображения».',
+  ],
+  'Connect Immich / iCloud': ['Connect Immich / iCloud', 'Подключить Immich / iCloud'],
+  Back: ['Back', 'Назад'],
+  'Remove from Favorites': ['Remove from Favorites', 'Убрать из избранного'],
+  'Add to Favorites': ['Add to Favorites', 'Добавить в избранное'],
+  'Open in Viewer': ['Open in Viewer', 'Открыть в Просмотре'],
+  'Previous photo': ['Previous photo', 'Предыдущее фото'],
+  'Next photo': ['Next photo', 'Следующее фото'],
+  'Deduplicated ({count} copies): {sources}': [
+    'Deduplicated ({count} copies): {sources}',
+    'Объединено (копий: {count}): {sources}',
+  ],
+  Unfavorite: ['Unfavorite', 'Убрать из избранного'],
+  Favorite: ['Favorite', 'В избранное'],
+  'Photo Library': ['Photo Library', 'Медиатека'],
+} as const;

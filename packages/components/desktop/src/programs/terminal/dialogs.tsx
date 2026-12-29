@@ -17,6 +17,7 @@ import {
 } from '@kgx/ui';
 import { COLOURS, type Colours } from './colours.js';
 import { HISTORIES, type Ground, type TerminalSession, type TerminalWishes } from './session.js';
+import { useTranslation, useLocalize, localizeItems } from '../../locale/i18n.js';
 
 export const useTerminalWishes = ({ wishes }: TerminalSession): TerminalWishes =>
   React.useSyncExternalStore(wishes.subscribe, wishes.state, wishes.state);
@@ -39,37 +40,39 @@ export function TerminalSettings({
   readonly session: TerminalSession;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const wishes = useTerminalWishes(session);
   const command = useKeyStyle() === 'command';
   const change = (next: Partial<TerminalWishes>): void => session.change(next);
   return (
     <AlertDialog
       open
-      title="Terminal Settings"
+      title={t('Terminal Settings')}
       style={{ layout: { maxWidth: px(440) } }}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      actions={<Button onPress={onClose}>Done</Button>}
+      actions={<Button onPress={onClose}>{t('Done')}</Button>}
     >
       <ScrollView style={{ layout: { maxHeight: px(360) } }}>
         <Stack gapPx={12}>
           <Section header="Look">
             <Picker<Colours>
-              label="Colours"
+              label={t('Colours')}
               selection={wishes.colours}
-              options={COLOURS}
+              options={localizeItems(COLOURS, localize)}
               onSelectionChange={(colours) => change({ colours })}
             />
             <Picker<Ground>
-              label="Background"
+              label={t('Background')}
               selection={wishes.ground}
-              options={GROUND_NAMES}
+              options={localizeItems(GROUND_NAMES, localize)}
               onSelectionChange={(ground) => change({ ground })}
             />
             {wishes.ground !== 'solid' && (
               <Slider
-                label="Density"
+                label={t('Density')}
                 minLabel="Clear"
                 maxLabel="Dense"
                 min={0}
@@ -80,34 +83,34 @@ export function TerminalSettings({
               />
             )}
             <ValueStepper
-              label="Size of the letters"
+              label={t('Size of the letters')}
               value={wishes.size}
               min={8}
               max={32}
               onChange={(size) => change({ size })}
             />
             <Picker<TerminalWishes['caret']>
-              label="Caret"
+              label={t('Caret')}
               selection={wishes.caret}
-              options={CARETS}
+              options={localizeItems(CARETS, localize)}
               onSelectionChange={(caret) => change({ caret })}
             />
             <Toggle
-              label="Bright colours for bold letters"
+              label={t('Bright colours for bold letters')}
               isOn={wishes.boldBright}
               onIsOnChange={(boldBright) => change({ boldBright })}
             />
           </Section>
           <Section header="Keyboard">
             <Toggle
-              label="Alt is the Meta key"
+              label={t('Alt is the Meta key')}
               isOn={wishes.altIsMeta ?? !command}
               onIsOnChange={(altIsMeta) => change({ altIsMeta })}
             />
           </Section>
-          <Section header="Tabs" footer="The number of lines counts for new tabs.">
+          <Section header="Tabs" footer={t('The number of lines counts for new tabs.')}>
             <Picker<string>
-              label="Lines to go back"
+              label={t('Lines to go back')}
               selection={String(wishes.history)}
               options={HISTORIES.map((count) => ({
                 value: String(count),
@@ -116,12 +119,12 @@ export function TerminalSettings({
               onSelectionChange={(history) => change({ history: Number(history) })}
             />
             <Toggle
-              label="Close a tab when its shell ends"
+              label={t('Close a tab when its shell ends')}
               isOn={wishes.closeAtEnd}
               onIsOnChange={(closeAtEnd) => change({ closeAtEnd })}
             />
             <Toggle
-              label="Ask before something that runs is ended"
+              label={t('Ask before something that runs is ended')}
               isOn={wishes.confirm}
               onIsOnChange={(confirm) => change({ confirm })}
             />
@@ -142,23 +145,26 @@ export function EndDialog({
   readonly what: 'tab' | 'window';
   readonly onDone: (end: boolean) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <AlertDialog
       open
-      title={`Close this ${what}?`}
+      title={t(what === 'tab' ? 'Close this tab?' : 'Close this window?')}
       onOpenChange={(open) => {
         if (!open) onDone(false);
       }}
       actions={
         <>
           <Button variant="secondary" onPress={() => onDone(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
-          <Button onPress={() => onDone(true)}>Close</Button>
+          <Button onPress={() => onDone(true)}>{t('Close')}</Button>
         </>
       }
     >
-      <Text size={13}>{`It ends what still runs in it: ${names.join(', ')}.`}</Text>
+      <Text size={13}>
+        {t('It ends what still runs in it: {names}.', { names: names.join(', ') })}
+      </Text>
     </AlertDialog>
   );
 }

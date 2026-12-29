@@ -11,6 +11,7 @@ import { excerptOf, shortTime, titleOf } from '../library/view.js';
 import { noteMenu } from '../menus.js';
 import type { NotesSession } from '../session.js';
 import { useLibrary, usePicked, useView } from './parts.js';
+import { useTranslation, useLocalize, localizeMenu } from '../../../locale/i18n.js';
 
 export function pictureOf(note: Note, library: Library): string | undefined {
   for (const block of note.blocks) {
@@ -47,6 +48,7 @@ function Row({
   readonly session: NotesSession;
   readonly onHere: () => void;
 }) {
+  const localize = useLocalize();
   const system = useSystemTimeLocale();
   const library = session.store.state();
   const { sort } = library.preferences;
@@ -57,7 +59,7 @@ function Row({
   return (
     <ContextMenu
       aria-label={title}
-      items={noteMenu(session, note)}
+      items={localizeMenu(noteMenu(session, note), localize)}
       style={{ layout: { width: pct(100) } }}
     >
       <Pressable
@@ -204,20 +206,21 @@ export function NoteList({
   readonly here: boolean;
   readonly onHere: () => void;
 }) {
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   useLibrary(session);
   const { note, query } = useView(session);
   const groups = session.groups(system);
   const keys = useListKeys(session);
-  if (groups.length === 0) return <Nothing>{query ? 'No Results' : 'No Notes'}</Nothing>;
+  if (groups.length === 0) return <Nothing>{query ? t('No Results') : t('No Notes')}</Nothing>;
   return (
     <ScrollView
-      ariaLabel="Notes"
+      ariaLabel={t('Notes')}
       style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
     >
       <Box
         role="listbox"
-        ariaLabel="Notes"
+        ariaLabel={t('Notes')}
         onKeyDown={keys}
         style={{ layout: { width: pct(100), padding: insets(0, 8, 10, 8) } }}
       >

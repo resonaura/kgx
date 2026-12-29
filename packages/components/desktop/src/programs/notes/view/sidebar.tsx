@@ -17,6 +17,7 @@ import { ALL, FIRST_FOLDER, TRASH } from '../library/types.js';
 import { allTags, notesIn } from '../library/view.js';
 import type { NotesSession } from '../session.js';
 import { useLibrary, usePicked, useView } from './parts.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 function Place({
   id,
@@ -131,6 +132,8 @@ export function Places({
   readonly here: boolean;
   readonly onHere: () => void;
 }) {
+  const t = useTranslation();
+  const localize = useLocalize();
   const library = useLibrary(session);
   const { place } = useView(session);
   const { counts } = library.preferences;
@@ -151,12 +154,12 @@ export function Places({
     />
   );
   const folderMenu = (folder: string): readonly MenuEntry[] => [
-    { label: 'Rename…', onSelect: () => session.set({ dialog: { kind: 'rename', folder } }) },
+    { label: t('Rename…'), onSelect: () => session.set({ dialog: { kind: 'rename', folder } }) },
     ...(folder === FIRST_FOLDER
       ? []
       : [
           {
-            label: 'Delete Folder…',
+            label: t('Delete Folder…'),
             destructive: true,
             onSelect: () => session.set({ dialog: { kind: 'remove-folder', folder } }),
           },
@@ -167,28 +170,30 @@ export function Places({
   const tags = allTags(library);
   const deleted = notesIn(library, TRASH, session.now()).length > 0;
   return (
-    <Box role="listbox" ariaLabel="Folders" style={{ layout: { width: pct(100) } }}>
-      <Title>On This Computer</Title>
-      {row(ALL, 'All Notes', 'folder')}
-      {own.map(({ id, name }) => row(id, name, 'folder', folderMenu(id)))}
+    <Box role="listbox" ariaLabel={t('Folders')} style={{ layout: { width: pct(100) } }}>
+      <Title>{t('On This Computer')}</Title>
+      {row(ALL, t('All Notes'), 'folder')}
+      {own.map(({ id, name }) =>
+        row(id, id === FIRST_FOLDER ? localize(name) : name, 'folder', folderMenu(id)),
+      )}
       {(deleted || place === TRASH) &&
-        row(TRASH, 'Recently Deleted', 'trash', [
+        row(TRASH, t('Recently Deleted'), 'trash', [
           {
-            label: 'Empty…',
+            label: t('Empty…'),
             destructive: true,
             onSelect: () => session.set({ dialog: { kind: 'empty' } }),
           },
         ])}
-      {smart.length > 0 && <Title>Smart Folders</Title>}
+      {smart.length > 0 && <Title>{t('Smart Folders')}</Title>}
       {smart.map(({ id, name, rule = '' }) =>
-        row(id, name, RULE_ICONS[rule] ?? 'tags', folderMenu(id)),
+        row(id, localize(name), RULE_ICONS[rule] ?? 'tags', folderMenu(id)),
       )}
-      {tags.length > 0 && <Title>Tags</Title>}
+      {tags.length > 0 && <Title>{t('Tags')}</Title>}
       {tags.map((tag) => row(`tag:${tag}`, `#${tag}`, 'tags'))}
-      <Title>Synced Sources</Title>
+      <Title>{t('Synced Sources')}</Title>
       <Pressable
         role="button"
-        ariaLabel="Sync Accounts (iCloud, Obsidian, ResoMD)"
+        ariaLabel={t('Sync Accounts (iCloud, Obsidian, ResoMD)')}
         onActivate={() => session.set({ dialog: { kind: 'sync' } })}
         style={{
           layout: {
@@ -207,7 +212,7 @@ export function Places({
       >
         <KgxIcon name="cloud" size={16} strokeWidth={1.8} color={colorToken('accent')} />
         <Text size={13} weight={500} tone="primary" style={{ layout: { flexGrow: 1 } }}>
-          iCloud · Obsidian · ResoMD
+          {'iCloud · Obsidian · ResoMD'}
         </Text>
       </Pressable>
     </Box>

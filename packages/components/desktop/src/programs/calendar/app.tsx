@@ -26,6 +26,7 @@ import { CalendarDialogs } from './view/dialogs.js';
 import { Found } from './view/found.js';
 import { Lists } from './view/sidebar.js';
 import { useCalendar, useLook } from './view/parts.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const SIDEBAR = 176;
 /** What the days and the tools above them need. */
@@ -63,6 +64,7 @@ export function CalendarApp({
   readonly window: ProgramWindow;
   readonly session: CalendarSession;
 }): React.ReactElement {
+  const t = useTranslation();
   const library = useCalendar(session);
   const { day, picked, query, searching } = useLook(session);
   const { problem } = session.store;
@@ -85,7 +87,7 @@ export function CalendarApp({
         const color = listOf(library, one.event.calendar)?.color ?? 'hueBlue';
         return {
           id: nameOf(one),
-          title: what.title || 'New Event',
+          title: what.title || t('New Event'),
           start: dateOfWall(one.start),
           // The last day of whole ones, within which they end on a screen.
           end: dateOfWall(what.allDay ? one.end - 60_000 : one.end),
@@ -106,7 +108,7 @@ export function CalendarApp({
   const date = React.useMemo(() => dateOfWall(day), [day]);
   const toggle = (
     <Tool
-      label={sidebar ? 'Hide Calendars' : 'Show Calendars'}
+      label={sidebar ? t('Hide Calendars') : t('Show Calendars')}
       icon="panel-left"
       action={() => (narrow ? setAside(!aside) : session.prefer({ sidebar: !sidebar }))}
     />
@@ -173,14 +175,19 @@ export function CalendarApp({
             {!sidebar && buttons}
             {!sidebar && <Tools>{toggle}</Tools>}
             <Tools>
-              <Tool label="New Event" icon="plus" keys="Meta+N" action={() => session.create()} />
+              <Tool
+                label={t('New Event')}
+                icon="plus"
+                keys="Meta+N"
+                action={() => session.create()}
+              />
             </Tools>
             {space}
             <SearchField
               key={searching}
               autoFocus={searching > 0}
-              aria-label="Search Events"
-              placeholder="Search"
+              aria-label={t('Search Events')}
+              placeholder={t('Search')}
               value={query}
               onChange={(next) => session.set({ query: next })}
               style={{ layout: { width: px(170), flexShrink: 1, minWidth: px(90) } }}
@@ -196,7 +203,7 @@ export function CalendarApp({
           {query.trim() === '' ? (
             <Box style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}>
               <Agenda
-                aria-label="Calendar"
+                aria-label={t('Calendar')}
                 timeZone={session.zone}
                 view={view}
                 onViewChange={(next) => {

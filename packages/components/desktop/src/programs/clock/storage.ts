@@ -2,7 +2,7 @@
 
 import { TIME_LOCALE, type TimeLocale } from '../../locale/state.js';
 import { wallDate } from '../../locale/zones.js';
-import { timeText } from '../../locale/hours.js';
+import { timeText } from '../../locale/time/hours.js';
 import { ALARM_SOUNDS, CLOCK_SOUNDS } from './sounds.js';
 import type {
   ActiveTimer,

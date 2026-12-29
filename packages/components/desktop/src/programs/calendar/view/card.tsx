@@ -11,6 +11,7 @@ import { alarmWords, ruleWords, spanWords } from '../library/words.js';
 import type { CalendarSession } from '../session.js';
 import { Tool } from '../../tools.js';
 import { Swatch, useCalendar } from './parts.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 function Fact({ icon, children }: { readonly icon: string; readonly children: React.ReactNode }) {
   return (
@@ -34,6 +35,7 @@ export function EventCard({
   /** Where it does not lie over the event. */
   readonly side: 'left' | 'right';
 }) {
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   const library = useCalendar(session);
   const { event, what } = one;
@@ -46,7 +48,7 @@ export function EventCard({
   return (
     <Box
       role="dialog"
-      ariaLabel={what.title || 'New Event'}
+      ariaLabel={what.title || t('New Event')}
       style={{
         layout: {
           position: 'absolute',
@@ -75,9 +77,9 @@ export function EventCard({
           tone="primary"
           style={{ layout: { flexGrow: 1, minWidth: px(0) } }}
         >
-          {what.title || 'New Event'}
+          {what.title || t('New Event')}
         </Text>
-        <Tool label="Close" icon="close" action={() => session.set({ picked: null })} />
+        <Tool label={t('Close')} icon="close" action={() => session.set({ picked: null })} />
       </Row>
       <Fact icon="clock">{line(spanWords(one.start, one.end, what, system))}</Fact>
       {event.zone !== null && event.zone !== session.zone && (
@@ -102,10 +104,10 @@ export function EventCard({
       )}
       <Row justify="end" gapPx={8}>
         <Button size="sm" destructive onClick={() => session.remove(one)}>
-          Delete
+          {t('Delete')}
         </Button>
         <Button size="sm" variant="primary" onClick={() => session.open()}>
-          Edit…
+          {t('Edit…')}
         </Button>
       </Row>
     </Box>

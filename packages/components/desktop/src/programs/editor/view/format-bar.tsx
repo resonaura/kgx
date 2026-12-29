@@ -31,6 +31,7 @@ import { CLEAR } from '../surface/look.js';
 import { MarkdownFormatBar } from './markdown-bar.js';
 import { useEditorState } from './parts.js';
 import { ColorTools, FormatButton } from './ruler.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 const STYLE_LABELS: Readonly<Record<BlockKind, string>> = {
   title: 'Title',
@@ -63,6 +64,8 @@ const Divider = () => (
 
 /** Rich Text formatting ribbon. */
 export function FormatBar({ session }: { readonly session: EditorSession }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { preferences } = useEditorState(session);
   const tab = session.activeTab();
   const { draft } = React.useSyncExternalStore(
@@ -91,7 +94,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
   return (
     <Box
       role="toolbar"
-      ariaLabel="Formatting"
+      ariaLabel={t('Formatting')}
       dataKind="editor-format-bar"
       motion={{
         initial: { opacity: 0.85, y: -4 },
@@ -122,7 +125,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
       <ActionMenu
         open={styleOpen}
         onOpenChange={setStyleOpen}
-        aria-label="Paragraph Style"
+        aria-label={t('Paragraph Style')}
         items={(
           [
             ['title', 'Title'],
@@ -138,7 +141,11 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
           onSelect: () => session.act((d) => setKind(d, id)),
         }))}
         trigger={
-          <FormatButton label="Paragraph Style" onClick={() => setStyleOpen(!styleOpen)} width={76}>
+          <FormatButton
+            label={t('Paragraph Style')}
+            onClick={() => setStyleOpen(!styleOpen)}
+            width={76}
+          >
             <Text size={12} weight={500} tone="primary">
               {STYLE_LABELS[kind]}
             </Text>
@@ -150,14 +157,14 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
       <ActionMenu
         open={fontOpen}
         onOpenChange={setFontOpen}
-        aria-label="Font Family"
+        aria-label={t('Font Family')}
         items={(['sans', 'display', 'mono'] as const).map((fam) => ({
           label: FONT_LABELS[fam],
           checked: curFont === fam,
           onSelect: () => session.act((d) => setFontFamily(d, fam)),
         }))}
         trigger={
-          <FormatButton label="Font Family" onClick={() => setFontOpen(!fontOpen)} width={56}>
+          <FormatButton label={t('Font Family')} onClick={() => setFontOpen(!fontOpen)} width={56}>
             <Text size={12} tone="primary">
               {FONT_LABELS[curFont]}
             </Text>
@@ -169,14 +176,14 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
       <ActionMenu
         open={sizeOpen}
         onOpenChange={setSizeOpen}
-        aria-label="Font Size"
+        aria-label={t('Font Size')}
         items={FONT_SIZES.map((sz) => ({
-          label: `${sz} pt`,
+          label: t('{size} pt', { size: sz }),
           checked: curSize === sz,
           onSelect: () => session.act((d) => setFontSize(d, sz)),
         }))}
         trigger={
-          <FormatButton label="Font Size" onClick={() => setSizeOpen(!sizeOpen)} width={44}>
+          <FormatButton label={t('Font Size')} onClick={() => setSizeOpen(!sizeOpen)} width={44}>
             <Text size={12} tone="primary" style={{ typography: { tabularNums: true } }}>
               {String(curSize)}
             </Text>
@@ -188,7 +195,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
       <Divider />
 
       <FormatButton
-        label="Bold"
+        label={t('Bold')}
         active={marks.bold === true}
         onClick={() => session.act((d) => toggleMark(d, 'bold'))}
       >
@@ -203,7 +210,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
         </Text>
       </FormatButton>
       <FormatButton
-        label="Italic"
+        label={t('Italic')}
         active={marks.italic === true}
         onClick={() => session.act((d) => toggleMark(d, 'italic'))}
       >
@@ -220,7 +227,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
         </Text>
       </FormatButton>
       <FormatButton
-        label="Underline"
+        label={t('Underline')}
         active={marks.underline === true}
         onClick={() => session.act((d) => toggleMark(d, 'underline'))}
       >
@@ -237,7 +244,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
         </Text>
       </FormatButton>
       <FormatButton
-        label="Strikethrough"
+        label={t('Strikethrough')}
         active={marks.strike === true}
         onClick={() => session.act((d) => toggleMark(d, 'strike'))}
       >
@@ -254,7 +261,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
         </Text>
       </FormatButton>
       <FormatButton
-        label="Inline Code"
+        label={t('Inline Code')}
         active={marks.code === true}
         onClick={() => session.act((d) => toggleMark(d, 'code'))}
       >
@@ -284,7 +291,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
       ).map(([id, label, icon]) => (
         <FormatButton
           key={id}
-          label={label}
+          label={localize(label)}
           active={curAlign === id}
           onClick={() => session.act((d) => align(d, id))}
         >
@@ -301,35 +308,35 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
       <ActionMenu
         open={listOpen}
         onOpenChange={setListOpen}
-        aria-label="Lists"
+        aria-label={t('Lists')}
         items={[
           {
-            label: '• Bulleted List',
+            label: t('• Bulleted List'),
             checked: kind === 'bullet',
             onSelect: () => session.act((d) => setKind(d, 'bullet')),
           },
           {
-            label: '– Dashed List',
+            label: t('– Dashed List'),
             checked: kind === 'dash',
             onSelect: () => session.act((d) => setKind(d, 'dash')),
           },
           {
-            label: '1. Numbered List',
+            label: t('1. Numbered List'),
             checked: kind === 'number',
             onSelect: () => session.act((d) => setKind(d, 'number')),
           },
           {
-            label: '☑ Checklist',
+            label: t('☑ Checklist'),
             checked: kind === 'check',
             onSelect: () => session.act((d) => setKind(d, 'check')),
           },
           'separator',
-          { label: 'Block Quote', onSelect: () => session.act(toggleQuote) },
-          { label: 'Increase Indent', onSelect: () => session.act((d) => indentRich(d, 1)) },
-          { label: 'Decrease Indent', onSelect: () => session.act((d) => indentRich(d, -1)) },
+          { label: t('Block Quote'), onSelect: () => session.act(toggleQuote) },
+          { label: t('Increase Indent'), onSelect: () => session.act((d) => indentRich(d, 1)) },
+          { label: t('Decrease Indent'), onSelect: () => session.act((d) => indentRich(d, -1)) },
         ]}
         trigger={
-          <FormatButton label="Lists & Quote" onClick={() => setListOpen(!listOpen)}>
+          <FormatButton label={t('Lists & Quote')} onClick={() => setListOpen(!listOpen)}>
             <KgxIcon name="list" size={14} />
           </FormatButton>
         }
@@ -338,7 +345,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
       <ActionMenu
         open={spacingOpen}
         onOpenChange={setSpacingOpen}
-        aria-label="Line Spacing"
+        aria-label={t('Line Spacing')}
         items={SPACINGS.map((sp) => ({
           label: `${sp.toFixed(sp === 1 || sp === 2 ? 1 : 2)}×`,
           checked: curSpacing === sp,
@@ -346,7 +353,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
         }))}
         trigger={
           <FormatButton
-            label="Line Spacing"
+            label={t('Line Spacing')}
             onClick={() => setSpacingOpen(!spacingOpen)}
             width={40}
           >
@@ -357,14 +364,14 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
         }
       />
 
-      <FormatButton label="Insert Table" onClick={() => session.act(insertTable)}>
+      <FormatButton label={t('Insert Table')} onClick={() => session.act(insertTable)}>
         <KgxIcon name="table" size={14} />
       </FormatButton>
-      <FormatButton label="Insert Horizontal Rule" onClick={() => session.act(insertRule)}>
+      <FormatButton label={t('Insert Horizontal Rule')} onClick={() => session.act(insertRule)}>
         <KgxIcon name="minus" size={14} />
       </FormatButton>
       <FormatButton
-        label="Insert Link"
+        label={t('Insert Link')}
         active={marks.link !== undefined}
         onClick={() => session.set({ dialog: { kind: 'link' } })}
       >

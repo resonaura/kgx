@@ -42,6 +42,7 @@ import { Themed } from './themed.js';
 import { DesktopWindow } from './window.js';
 import { DesktopWidgetLayer } from '../widgets/view/desktop-layer.js';
 import { DesktopPrivacyOverlays } from '../privacy/overlays.js';
+import { useTranslation } from '../locale/i18n.js';
 
 const NO_WINDOWS: readonly ModelWindow[] = [];
 const NO_SPREADS: readonly Spread[] = [];
@@ -166,6 +167,7 @@ const HeldPreview = React.memo(function HeldPreview({
 });
 
 const Surface = React.memo(function Surface({ slides }: { readonly slides: Slides }) {
+  const t = useTranslation();
   const shell = useShell();
   const { desktop, view, heldId } = useShellSelector<SurfaceSlice>(
     (state) => ({ desktop: state.desktop, view: state.view, heldId: state.held?.window ?? null }),
@@ -302,7 +304,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
       <Box
         boxRef={root}
         role="application"
-        ariaLabel="Desktop"
+        ariaLabel={t('Desktop')}
         dataKind="desktop"
         dataAttrs={{ 'data-view': view }}
         tabIndex={-1}

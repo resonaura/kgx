@@ -9,6 +9,7 @@ import { LineWords, type FoundRange, type LineColors } from './line.js';
 import { ACCENT, baseTypography, CLEAR, lookKeyOf } from './look.js';
 import type { Places } from './places.js';
 import { wordsOfRuns } from './words.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 export const RICH_INDENT_STEP = 24;
 
@@ -25,12 +26,13 @@ function Marker({
   readonly readOnly: boolean;
   readonly onCheck: (id: string) => void;
 }) {
+  const t = useTranslation();
   if (block.kind === 'check') {
     const round = Math.round(size * 1.14);
     return (
       <Pressable
         role="checkbox"
-        ariaLabel={blockText(block) || 'Checklist item'}
+        ariaLabel={blockText(block) || t('Checklist item')}
         ariaChecked={block.checked}
         disabled={readOnly}
         stopPropagation

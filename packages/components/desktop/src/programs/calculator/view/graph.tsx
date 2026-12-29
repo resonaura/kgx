@@ -20,6 +20,7 @@ import {
 import { marksOf } from '../formulas/work.js';
 import { showNumber } from '../model/numbers.js';
 import { wheelBy, ZoomButtons } from './zoom.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 export interface Drawn {
   readonly id: number;
@@ -117,6 +118,7 @@ export function Graph({
   readonly chosen: number;
   readonly size: Size;
 }) {
+  const t = useTranslation();
   const { theme } = useKgxUi();
   const [view, setView] = React.useState<View>(FIRST_VIEW);
   const [over, setOver] = React.useState<{ readonly left: number; readonly top: number } | null>(
@@ -182,7 +184,11 @@ export function Graph({
     <Box style={{ layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' } }}>
       <Box
         role="img"
-        ariaLabel={curves.length === 0 ? 'An empty graph' : `A graph of ${curves.length}`}
+        ariaLabel={
+          curves.length === 0
+            ? t('An empty graph')
+            : t('Graph, curves: {count}', { count: curves.length })
+        }
         dataKind="calculator-graph"
         onPointerDownEvent={(event) => {
           // The window is moved by its top.

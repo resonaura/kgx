@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useTranslation } from '../../locale/i18n.js';
+import { useTranslation, useLocalize, type Message } from '../../locale/i18n.js';
 import * as React from 'react';
 import { colorToken, corners, GradientMaterial, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import {
@@ -45,7 +45,7 @@ const QUICK_MOMENTS = (state: SolarState) =>
     { id: 'noon', label: 'Noon', minutes: 12 * 60 },
     { id: 'sunset', label: 'Sunset', minutes: Math.round(state.sunsetMinutes) },
     { id: 'midnight', label: 'Night', minutes: 23 * 60 },
-  ] as const;
+  ] satisfies readonly { id: string; label: Message; minutes: number }[];
 
 /**
  * Interactive 24-hour solar arc + live time scrubber so users can see sunrise/sunset timing
@@ -56,6 +56,7 @@ export function SolarPreviewBar({
   onChange,
   subtitle,
 }: SolarPreviewBarProps): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
 
   const state = React.useMemo(() => computeSolarState(new Date(), solar), [solar]);
@@ -69,7 +70,9 @@ export function SolarPreviewBar({
       header={t('Solar Cycle')}
       footer={
         subtitle ??
-        'Scrubbing previews sunrise, daylight, golden hour, and night transitions live across your desktop.'
+        t(
+          'Scrubbing previews sunrise, daylight, golden hour, and night transitions live across your desktop.',
+        )
       }
     >
       <Stack gapPx={10} style={{ layout: { padding: insets(8, 12) } }}>
@@ -96,14 +99,16 @@ export function SolarPreviewBar({
                   weight={600}
                   style={{ typography: { color: colorToken('infoForeground') } }}
                 >
-                  PREVIEW
+                  {t('PREVIEW')}
                 </Text>
               </Box>
             )}
           </Row>
           <Text tone="secondary" size={12}>
-            Sunrise {formatSolarMinutes(state.sunriseMinutes)} · Sunset{' '}
-            {formatSolarMinutes(state.sunsetMinutes)}
+            {t('Sunrise {sunrise} · Sunset {sunset}', {
+              sunrise: formatSolarMinutes(state.sunriseMinutes),
+              sunset: formatSolarMinutes(state.sunsetMinutes),
+            })}
           </Text>
         </Row>
 
@@ -173,7 +178,7 @@ export function SolarPreviewBar({
             variant={!previewing ? 'primary' : 'secondary'}
             onClick={() => onChange({ previewMinutes: null })}
           >
-            Live Clock
+            {t('Live Clock')}
           </Button>
           {QUICK_MOMENTS(state).map((moment) => (
             <Button
@@ -182,7 +187,7 @@ export function SolarPreviewBar({
               variant="secondary"
               onClick={() => onChange({ previewMinutes: moment.minutes })}
             >
-              {moment.label}
+              {localize(moment.label)}
             </Button>
           ))}
         </Row>

@@ -6,6 +6,7 @@ import { AppIcon } from '@kgx/shell';
 import { Box, KgxIcon, Text } from '@kgx/ui';
 import type { SearchHit, SearchIcon } from '../../core/search.js';
 import { useApps } from '../context.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 export const ROW = 46;
 const TITLE = 26;
@@ -85,6 +86,7 @@ export interface ResultsProps {
 
 /** What was found, by groups. The lines move under the frame, so that the chosen one is in it. */
 export function Results({ id, hits, chosen, height, onChoose, onRun }: ResultsProps) {
+  const t = useTranslation();
   const { lines, all } = React.useMemo(() => {
     const next = linesOf(hits);
     return { lines: next, all: next.reduce((sum, line) => sum + heightOf(line), 0) };
@@ -116,7 +118,7 @@ export function Results({ id, hits, chosen, height, onChoose, onRun }: ResultsPr
     <Box
       id={id}
       role="listbox"
-      ariaLabel="Results"
+      ariaLabel={t('Results')}
       onWheelEvent={({ deltaY }) => setTop(Math.max(0, Math.min(most, shown + deltaY)))}
       style={{
         layout: { position: 'relative', height: px(height), overflow: 'hidden' },

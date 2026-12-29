@@ -8,6 +8,7 @@ import { COLORS, type CalendarList } from '../library/types.js';
 import type { CalendarSession } from '../session.js';
 import { EventEditor } from './editor.js';
 import { Swatch, useCalendar, useLook } from './parts.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 const COLOR_NAMES = COLORS.map((color) => [color, color.replace('hue', '')] as const);
 
@@ -20,6 +21,7 @@ function ListEditor({
   readonly list: CalendarList | undefined;
   readonly onClose: () => void;
 }) {
+  const t = useTranslation();
   const [name, setName] = React.useState(list?.name ?? '');
   const [color, setColor] = React.useState(list?.color ?? COLORS[2]);
   const done = (): void => {
@@ -27,7 +29,7 @@ function ListEditor({
   };
   return (
     <Ask
-      title={list ? 'Edit Calendar' : 'New Calendar'}
+      title={list ? t('Edit Calendar') : t('New Calendar')}
       confirm={list ? 'Save' : 'Create'}
       disabled={name.trim() === ''}
       onConfirm={done}
@@ -37,13 +39,13 @@ function ListEditor({
         <Input
           autoFocus
           fullWidth
-          aria-label="Name"
-          placeholder="Name"
+          aria-label={t('Name')}
+          placeholder={t('Name')}
           value={name}
           onChange={setName}
           onSubmit={done}
         />
-        <Row gapPx={10} role="radiogroup" ariaLabel="Colour">
+        <Row gapPx={10} role="radiogroup" ariaLabel={t('Colour')}>
           {COLOR_NAMES.map(([one, label]) => (
             <Pressable
               key={one}
@@ -72,6 +74,7 @@ function WhichTimes({
   readonly onChoose: (scope: 'this' | 'following' | 'all') => void;
   readonly onClose: () => void;
 }) {
+  const t = useTranslation();
   return (
     <AlertDialog
       open
@@ -79,21 +82,21 @@ function WhichTimes({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={removing ? 'Delete a repeating event' : 'Change a repeating event'}
-      description="It comes more than once. Which times do you mean?"
+      title={removing ? t('Delete a repeating event') : t('Change a repeating event')}
+      description={t('It comes more than once. Which times do you mean?')}
     >
       <Stack gapPx={8}>
         <Button fullWidth variant="primary" destructive={removing} onClick={() => onChoose('this')}>
-          Only This One
+          {t('Only This One')}
         </Button>
         <Button fullWidth onClick={() => onChoose('following')}>
-          This and All After It
+          {t('This and All After It')}
         </Button>
         <Button fullWidth onClick={() => onChoose('all')}>
-          All of Them
+          {t('All of Them')}
         </Button>
         <Button fullWidth onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </Button>
       </Stack>
     </AlertDialog>
@@ -108,6 +111,7 @@ export function CalendarDialogs({
   readonly session: CalendarSession;
   readonly height: number;
 }) {
+  const t = useTranslation();
   const { dialog, notice } = useLook(session);
   const { lists } = useCalendar(session);
   const close = (): void => session.set({ dialog: null });
@@ -145,8 +149,8 @@ export function CalendarDialogs({
       return (
         <Ask
           destructive
-          title={`Delete “${list?.name ?? ''}”?`}
-          description="Its events go with it."
+          title={t('Delete “{name}”?', { name: list?.name ?? '' })}
+          description={t('Its events go with it.')}
           confirm="Delete"
           onConfirm={() => session.removeList(dialog.list)}
           onClose={close}
@@ -162,11 +166,11 @@ export function CalendarDialogs({
       onOpenChange={(open) => {
         if (!open) dismiss();
       }}
-      title="Calendar"
+      title={t('Calendar')}
       actions={
         <Row justify="end">
           <Button variant="primary" onClick={dismiss}>
-            OK
+            {t('OK')}
           </Button>
         </Row>
       }

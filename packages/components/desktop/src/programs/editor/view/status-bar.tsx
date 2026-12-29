@@ -9,6 +9,7 @@ import { documentStats } from '../model/outline.js';
 import type { EditorSession } from '../session.js';
 import { ACCENT, CLEAR } from '../surface/look.js';
 import { useEditorState } from './parts.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 function StatusChip({
   label,
@@ -21,10 +22,11 @@ function StatusChip({
   readonly onClick?: () => void;
   readonly accented?: boolean;
 }) {
+  const localize = useLocalize();
   return (
     <Pressable
-      ariaLabel={title ?? label}
-      title={title ?? label}
+      ariaLabel={localize(title) ?? localize(label)}
+      title={localize(title) ?? localize(label)}
       disabled={!onClick}
       onActivate={onClick}
       style={{
@@ -53,13 +55,15 @@ function StatusChip({
           },
         }}
       >
-        {label}
+        {localize(label)}
       </Text>
     </Pressable>
   );
 }
 
 function LanguagePicker({ session }: { readonly session: EditorSession }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const tab = session.activeTab();
   const [open, setOpen] = React.useState(false);
   const [filter, setFilter] = React.useState('');
@@ -91,8 +95,8 @@ function LanguagePicker({ session }: { readonly session: EditorSession }) {
       align="end"
       trigger={
         <StatusChip
-          label={currentLabel}
-          title="Select syntax language or switch mode"
+          label={localize(currentLabel)}
+          title={t('Select syntax language or switch mode')}
           accented={tab.mode === 'code'}
           onClick={() => setOpen(!open)}
         />
@@ -114,8 +118,8 @@ function LanguagePicker({ session }: { readonly session: EditorSession }) {
           autoFocus
           fullWidth
           clearable
-          aria-label="Filter languages"
-          placeholder="Search language…"
+          aria-label={t('Filter languages')}
+          placeholder={t('Search language…')}
           value={filter}
           onChange={setFilter}
         />
@@ -147,7 +151,7 @@ function LanguagePicker({ session }: { readonly session: EditorSession }) {
                   }}
                 >
                   <Text size={12} weight={600} tone="primary">
-                    Auto-Detect Language
+                    {t('Auto-Detect Language')}
                   </Text>
                   {tab.languageAuto && tab.mode !== 'rich' && (
                     <KgxIcon name="check" size={12} color={ACCENT} />
@@ -177,7 +181,7 @@ function LanguagePicker({ session }: { readonly session: EditorSession }) {
                   }}
                 >
                   <Text size={12} tone="primary">
-                    Rich Text Document
+                    {t('Rich Text Document')}
                   </Text>
                   {tab.mode === 'rich' && <KgxIcon name="check" size={12} color={ACCENT} />}
                 </Pressable>
@@ -209,7 +213,7 @@ function LanguagePicker({ session }: { readonly session: EditorSession }) {
                   }}
                 >
                   <Text size={12} tone="primary">
-                    {lang.label}
+                    {localize(lang.label)}
                   </Text>
                   {selected && <KgxIcon name="check" size={12} color={ACCENT} />}
                 </Pressable>
@@ -224,6 +228,8 @@ function LanguagePicker({ session }: { readonly session: EditorSession }) {
 
 /** Crisp bottom status bar showing cursor position, word counts, language, indentation, EOL, and zoom. */
 export function StatusBar({ session }: { readonly session: EditorSession }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { preferences, zoom } = useEditorState(session);
   const tab = session.activeTab();
   const { draft } = React.useSyncExternalStore(
@@ -272,15 +278,22 @@ export function StatusBar({ session }: { readonly session: EditorSession }) {
         <StatusChip
           label={
             pos.selectedChars > 0
-              ? `Ln ${pos.line}, Col ${pos.column} (${pos.selectedChars} sel)`
-              : `Ln ${pos.line}, Col ${pos.column}`
+              ? t('Ln {line}, Col {column} ({count} selected)', {
+                  line: pos.line,
+                  column: pos.column,
+                  count: pos.selectedChars,
+                })
+              : t('Ln {line}, Col {column}', { line: pos.line, column: pos.column })
           }
-          title="Go to Line (⌘L)"
+          title={t('Go to Line (⌘L)')}
           onClick={() => session.set({ dialog: { kind: 'goto' } })}
         />
         <StatusChip
-          label={`${stats.words} words · ${stats.characters} chars`}
-          title="Document Statistics"
+          label={t('Words: {words} · Characters: {characters}', {
+            words: stats.words,
+            characters: stats.characters,
+          })}
+          title={t('Document Statistics')}
           onClick={() => session.set({ dialog: { kind: 'info' } })}
         />
       </Box>
@@ -292,41 +305,41 @@ export function StatusBar({ session }: { readonly session: EditorSession }) {
           <ActionMenu
             open={indentOpen}
             onOpenChange={setIndentOpen}
-            aria-label="Indentation"
+            aria-label={t('Indentation')}
             items={[
               {
-                label: 'Indent Using Spaces: 2',
+                label: t('Indent Using Spaces: 2'),
                 checked: !tab.indent.useTabs && tab.indent.width === 2,
                 onSelect: () => session.setIndent({ useTabs: false, width: 2 }, false),
               },
               {
-                label: 'Indent Using Spaces: 4',
+                label: t('Indent Using Spaces: 4'),
                 checked: !tab.indent.useTabs && tab.indent.width === 4,
                 onSelect: () => session.setIndent({ useTabs: false, width: 4 }, false),
               },
               {
-                label: 'Indent Using Tabs: 4',
+                label: t('Indent Using Tabs: 4'),
                 checked: tab.indent.useTabs && tab.indent.width === 4,
                 onSelect: () => session.setIndent({ useTabs: true, width: 4 }, false),
               },
               'separator',
               {
-                label: 'Convert Document to 2 Spaces',
+                label: t('Convert Document to 2 Spaces'),
                 onSelect: () => session.setIndent({ useTabs: false, width: 2 }, true),
               },
               {
-                label: 'Convert Document to 4 Spaces',
+                label: t('Convert Document to 4 Spaces'),
                 onSelect: () => session.setIndent({ useTabs: false, width: 4 }, true),
               },
               {
-                label: 'Convert Document to Tabs',
+                label: t('Convert Document to Tabs'),
                 onSelect: () => session.setIndent({ useTabs: true, width: tab.indent.width }, true),
               },
             ]}
             trigger={
               <StatusChip
-                label={indentLabel}
-                title="Indentation settings"
+                label={localize(indentLabel)}
+                title={t('Indentation settings')}
                 onClick={() => setIndentOpen(!indentOpen)}
               />
             }
@@ -336,15 +349,15 @@ export function StatusBar({ session }: { readonly session: EditorSession }) {
         {tab.mode !== 'rich' && (
           <StatusChip
             label={tab.eol.toUpperCase()}
-            title="Switch line ending (LF / CRLF)"
+            title={t('Switch line ending (LF / CRLF)')}
             onClick={() => session.setEol(tab.eol === 'lf' ? 'crlf' : 'lf')}
           />
         )}
 
         {tab.mode !== 'rich' && tab.language === 'markdown' && tab.markdownView === 'split' && (
           <StatusChip
-            label={preferences.syncScroll ? 'Scroll Sync' : 'Sync Off'}
-            title="Toggle bidirectional Markdown scroll synchronization"
+            label={preferences.syncScroll ? t('Scroll Sync') : t('Sync Off')}
+            title={t('Toggle bidirectional Markdown scroll synchronization')}
             accented={preferences.syncScroll}
             onClick={() => session.prefer({ syncScroll: !preferences.syncScroll })}
           />
@@ -352,8 +365,8 @@ export function StatusBar({ session }: { readonly session: EditorSession }) {
 
         {preferences.autoSave && tab.path && (
           <StatusChip
-            label={tab.dirty ? 'Saving…' : 'Auto-Saved'}
-            title="Auto-save is enabled (click to turn off)"
+            label={tab.dirty ? t('Saving…') : t('Auto-Saved')}
+            title={t('Auto-save is enabled (click to turn off)')}
             accented={!tab.dirty}
             onClick={() => session.prefer({ autoSave: false })}
           />
@@ -364,7 +377,7 @@ export function StatusBar({ session }: { readonly session: EditorSession }) {
         {zoom !== 1 && (
           <StatusChip
             label={`${Math.round(zoom * 100)}%`}
-            title="Reset zoom (⌘0)"
+            title={t('Reset zoom (⌘0)')}
             onClick={() => session.zoom(0)}
           />
         )}

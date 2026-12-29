@@ -5,6 +5,7 @@ import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, KgxBadge, Pressable, Row, Stack, Text } from '@kgx/ui';
 import type { FontRoles } from '../../core/fonts.js';
 import type { FontFamilyRecord } from './types.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 function previewGlyphOf(font: FontFamilyRecord): string {
   if (font.isEmoji || font.category === 'emoji') return '😀🥳🚀🇺🇦';
@@ -33,6 +34,7 @@ export function FontsSpecimenGrid({
   readonly columns: number;
   readonly onSelect: (id: string) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <Box
       style={{
@@ -50,7 +52,10 @@ export function FontsSpecimenGrid({
         return (
           <Pressable
             key={font.id}
-            ariaLabel={`${font.family}, ${font.faces.length} styles`}
+            ariaLabel={t('{family}, styles: {count}', {
+              family: font.family,
+              count: font.faces.length,
+            })}
             onActivate={() => onSelect(font.id)}
             style={{
               layout: {
@@ -79,7 +84,7 @@ export function FontsSpecimenGrid({
               <Text size={11} tone="muted">
                 {font.faces.length} {font.faces.length === 1 ? 'style' : 'styles'}
               </Text>
-              {isActive && <KgxBadge label="Active" tone="accent" />}
+              {isActive && <KgxBadge label={t('Active')} tone="accent" />}
             </Row>
             <Box
               style={{
@@ -124,6 +129,8 @@ export function FontsSpecimenList({
   readonly families: readonly FontFamilyRecord[];
   readonly onSelect: (id: string) => void;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   return (
     <Stack gapPx={4} style={{ layout: { width: pct(100) } }}>
       {families.map((font) => (
@@ -152,7 +159,10 @@ export function FontsSpecimenList({
               {font.family}
             </Text>
             <Text size={11} tone="muted">
-              {font.faces.length} styles · {font.category}
+              {t('Styles: {count} · {category}', {
+                count: font.faces.length,
+                category: localize(font.category),
+              })}
             </Text>
           </Stack>
           <Box style={{ layout: { flexGrow: 1, minWidth: px(0), overflow: 'hidden' } }}>

@@ -79456,6 +79456,134 @@
       "available": true
     },
     {
+      "name": "VirtualList",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A long list that draws only the rows in sight, on every renderer. Use it instead of a button that\nshows more. The row with the focus stays while it is scrolled away.",
+      "props": [
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "json"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "rowHeight",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "Of every row, in points. Rows are cut to it."
+        },
+        {
+          "name": "gapPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0
+        },
+        {
+          "name": "overscan",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 4
+        },
+        {
+          "name": "paddingTopPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0
+        },
+        {
+          "name": "paddingBottomPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0
+        },
+        {
+          "name": "resetKey",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Another value takes the list back to its top, as another query does."
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "hideScrollBar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "dataKind",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "virtual-list"
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true,
+          "doc": "Of the whole list. It needs a height, its own or that of what it grows in."
+        }
+      ],
+      "events": [
+        {
+          "name": "onEndReached",
+          "payload": [],
+          "optional": true,
+          "doc": "The end comes near: time to add more items. Called once for each length of the list."
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "getKey",
+          "reason": "a function that returns a value",
+          "optional": false
+        },
+        {
+          "name": "renderItem",
+          "reason": "a function that returns a value",
+          "optional": false
+        }
+      ],
+      "available": false
+    },
+    {
       "name": "VoiceVisualizer",
       "package": "@kgx/ui",
       "aliases": [],

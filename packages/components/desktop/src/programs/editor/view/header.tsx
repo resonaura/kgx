@@ -17,6 +17,7 @@ import { TEMPLATES } from '../samples.js';
 import type { EditorSession, EditorTab } from '../session.js';
 import { CLEAR } from '../surface/look.js';
 import { HEADER, MenuTool, Tool, Tools, useEditorState } from './parts.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 const space = <Box style={{ layout: { flexGrow: 1, minWidth: px(6) } }} />;
 
@@ -42,6 +43,8 @@ function MarkdownModeSwitch({
   readonly value: MarkdownView;
   readonly onChange: (next: MarkdownView) => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const options: readonly (readonly [MarkdownView, string, string])[] = [
     ['edit', 'Edit', 'Meta+1'],
     ['split', 'Split', 'Meta+2'],
@@ -52,7 +55,7 @@ function MarkdownModeSwitch({
       {options.map(([id, label, keys]) => (
         <Tool
           key={id}
-          label={`Markdown ${label}`}
+          label={t('Markdown: {name}', { name: localize(label) })}
           keys={keys}
           on={value === id}
           width={44}
@@ -63,7 +66,7 @@ function MarkdownModeSwitch({
             weight={value === id ? 600 : 500}
             tone={value === id ? 'primary' : 'secondary'}
           >
-            {label}
+            {localize(label)}
           </Text>
         </Tool>
       ))}
@@ -82,6 +85,8 @@ export function EditorHeader({
   readonly narrow?: boolean;
   readonly controls?: WindowControlsProps;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const state = useEditorState(session);
   const tab = session.activeTab();
   const { preferences } = state;
@@ -89,12 +94,12 @@ export function EditorHeader({
   const isMarkdown = !rich && tab.language === 'markdown';
 
   const exportItems = [
-    { label: 'Rich Text Format (.rtf)', onSelect: () => void session.exportActive('rtf') },
-    { label: 'Word Document (.docx)', onSelect: () => void session.exportActive('docx') },
-    { label: 'OpenDocument Text (.odt)', onSelect: () => void session.exportActive('odt') },
-    { label: 'HTML Web Page (.html)', onSelect: () => void session.exportActive('html') },
-    { label: 'Markdown (.md)', onSelect: () => void session.exportActive('md') },
-    { label: 'Plain Text (.txt)', onSelect: () => void session.exportActive('txt') },
+    { label: t('Rich Text Format (.rtf)'), onSelect: () => void session.exportActive('rtf') },
+    { label: t('Word Document (.docx)'), onSelect: () => void session.exportActive('docx') },
+    { label: t('OpenDocument Text (.odt)'), onSelect: () => void session.exportActive('odt') },
+    { label: t('HTML Web Page (.html)'), onSelect: () => void session.exportActive('html') },
+    { label: t('Markdown (.md)'), onSelect: () => void session.exportActive('md') },
+    { label: t('Plain Text (.txt)'), onSelect: () => void session.exportActive('txt') },
   ];
 
   return (
@@ -124,27 +129,32 @@ export function EditorHeader({
       <Tools>
         {!preferences.showSidebar && (
           <Tool
-            label="Show Sidebar"
+            label={t('Show Sidebar')}
             icon="panel-left"
             keys="Alt+Meta+S"
             action={() => session.prefer({ showSidebar: true })}
           />
         )}
         <MenuTool
-          label="New Document"
+          label={t('New Document')}
           icon="compose"
           items={[
-            { label: 'New Rich Document', onSelect: () => session.newDocument('rich') },
-            { label: 'New Plain / Code File', onSelect: () => session.newDocument('plain') },
+            { label: t('New Rich Document'), onSelect: () => session.newDocument('rich') },
+            { label: t('New Plain / Code File'), onSelect: () => session.newDocument('plain') },
             'separator',
             ...TEMPLATES.map((tpl) => ({
-              label: tpl.label,
+              label: localize(tpl.label),
               onSelect: () => session.newDocument(undefined, tpl.id),
             })),
           ]}
         />
-        <Tool label="Open" icon="folder" keys="Meta+O" action={() => session.askToOpen()} />
-        <Tool label="Save" icon="save" keys="Meta+S" action={() => void session.saveActive()} />
+        <Tool label={t('Open')} icon="folder" keys="Meta+O" action={() => session.askToOpen()} />
+        <Tool
+          label={t('Save')}
+          icon="save"
+          keys="Meta+S"
+          action={() => void session.saveActive()}
+        />
       </Tools>
 
       {space}
@@ -163,8 +173,8 @@ export function EditorHeader({
         }}
       >
         <Pressable
-          ariaLabel="Rename document"
-          title="Click to rename"
+          ariaLabel={t('Rename document')}
+          title={t('Click to rename')}
           onActivate={() => session.set({ dialog: { kind: 'rename', tabId: tab.id } })}
           style={{
             layout: {
@@ -185,7 +195,7 @@ export function EditorHeader({
           </Text>
           {tab.dirty && (
             <Box
-              ariaLabel="Unsaved changes"
+              ariaLabel={t('Unsaved changes')}
               style={{
                 layout: { width: px(6), height: px(6), flexShrink: 0 },
                 corners: corners(3, 'round'),
@@ -197,11 +207,11 @@ export function EditorHeader({
 
         {!narrow && (
           <Pressable
-            ariaLabel={rich ? 'Switch to Plain or Code mode' : 'Switch to Rich Text mode'}
+            ariaLabel={rich ? t('Switch to Plain or Code mode') : t('Switch to Rich Text mode')}
             title={
               rich
-                ? 'Rich Text — click to convert to Plain/Code (⇧⌘T)'
-                : 'Code/Plain — click to convert to Rich Text (⇧⌘T)'
+                ? t('Rich Text — click to convert to Plain/Code (⇧⌘T)')
+                : t('Code/Plain — click to convert to Rich Text (⇧⌘T)')
             }
             onActivate={() => session.toggleRichPlain()}
             style={{
@@ -235,13 +245,13 @@ export function EditorHeader({
           />
           <Tools>
             <Tool
-              label={preferences.showFormatBar ? 'Hide Format Bar' : 'Show Format Bar'}
+              label={preferences.showFormatBar ? t('Hide Format Bar') : t('Show Format Bar')}
               on={preferences.showFormatBar}
               width={34}
               action={() => session.prefer({ showFormatBar: !preferences.showFormatBar })}
             >
               <Text size={12.5} weight={600} tone="primary">
-                Aa
+                {'Aa'}
               </Text>
             </Tool>
           </Tools>
@@ -251,24 +261,24 @@ export function EditorHeader({
       {rich && (
         <Tools>
           <Tool
-            label={preferences.showFormatBar ? 'Hide Format Bar' : 'Show Format Bar'}
+            label={preferences.showFormatBar ? t('Hide Format Bar') : t('Show Format Bar')}
             on={preferences.showFormatBar}
             width={34}
             action={() => session.prefer({ showFormatBar: !preferences.showFormatBar })}
           >
             <Text size={12.5} weight={600} tone="primary">
-              Aa
+              {'Aa'}
             </Text>
           </Tool>
           <Tool
-            label={preferences.wrapToPage ? 'Wrap to Window' : 'Wrap to Page'}
+            label={preferences.wrapToPage ? t('Wrap to Window') : t('Wrap to Page')}
             icon="book-open"
             on={preferences.wrapToPage}
             keys="Meta+Shift+W"
             action={() => session.prefer({ wrapToPage: !preferences.wrapToPage })}
           />
           <Tool
-            label={preferences.showRuler ? 'Hide Ruler' : 'Show Ruler'}
+            label={preferences.showRuler ? t('Hide Ruler') : t('Show Ruler')}
             icon="sliders"
             on={preferences.showRuler}
             keys="Meta+R"
@@ -279,18 +289,18 @@ export function EditorHeader({
 
       <Tools>
         <Tool
-          label="Find and Replace"
+          label={t('Find and Replace')}
           icon="search"
           keys="Meta+F"
           on={state.find !== null}
           action={() => (state.find ? session.closeFind() : session.openFind(false))}
         />
         <MenuTool
-          label="Document Actions"
+          label={t('Document Actions')}
           icon="more-horizontal"
           items={[
             {
-              label: rich ? 'Make Plain Text' : 'Make Rich Text',
+              label: rich ? t('Make Plain Text') : t('Make Rich Text'),
               shortcut: '⇧⌘T',
               onSelect: () => session.toggleRichPlain(),
             },
@@ -298,23 +308,23 @@ export function EditorHeader({
             ...(session.picksInside
               ? [
                   {
-                    label: 'Import from Computer…',
+                    label: t('Import from Computer…'),
                     onSelect: () => void session.openFromHost(),
                   },
                 ]
               : []),
-            { label: 'Save As…', shortcut: '⇧⌘S', onSelect: () => session.askToSaveAs() },
-            { label: 'Export As', submenu: exportItems },
+            { label: t('Save As…'), shortcut: '⇧⌘S', onSelect: () => session.askToSaveAs() },
+            { label: t('Export As'), submenu: exportItems },
             ...(session.host.print
-              ? [{ label: 'Print…', shortcut: '⌘P', onSelect: () => session.printActive() }]
+              ? [{ label: t('Print…'), shortcut: '⌘P', onSelect: () => session.printActive() }]
               : []),
             'separator',
             {
-              label: 'Document Info…',
+              label: t('Document Info…'),
               onSelect: () => session.set({ dialog: { kind: 'info' } }),
             },
             {
-              label: 'Editor Settings…',
+              label: t('Editor Settings…'),
               shortcut: '⌘,',
               onSelect: () => session.set({ dialog: { kind: 'settings' } }),
             },
@@ -327,13 +337,14 @@ export function EditorHeader({
 
 /** Multi-document tab bar shown when more than one document is open. */
 export function TabStrip({ session }: { readonly session: EditorSession }) {
+  const t = useTranslation();
   const { tabs, activeId } = useEditorState(session);
   if (tabs.length <= 1) return null;
 
   return (
     <Box
       role="tablist"
-      ariaLabel="Open documents"
+      ariaLabel={t('Open documents')}
       dataKind="editor-tabs"
       style={{
         layout: {
@@ -416,7 +427,7 @@ export function TabStrip({ session }: { readonly session: EditorSession }) {
               )}
             </Pressable>
             <Pressable
-              ariaLabel={`Close ${tab.name}`}
+              ariaLabel={t('Close {name}', { name: tab.name })}
               onActivate={() => session.closeTab(tab.id)}
               style={{
                 layout: {
@@ -438,8 +449,8 @@ export function TabStrip({ session }: { readonly session: EditorSession }) {
         );
       })}
       <Pressable
-        ariaLabel="New tab"
-        title="New tab"
+        ariaLabel={t('New tab')}
+        title={t('New tab')}
         onActivate={() => session.newDocument()}
         style={{
           layout: {

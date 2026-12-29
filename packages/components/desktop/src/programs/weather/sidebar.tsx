@@ -19,7 +19,7 @@ import {
 } from '@kgx/ui';
 import { useWindowMaterial } from '../../view/material.js';
 import { computeSolarArc, localMinutes } from './astro.js';
-import { timeText } from '../../locale/hours.js';
+import { timeText } from '../../locale/time/hours.js';
 import { describeWmo, formatTemp, glyphForWmo, resolveLiveScene } from './codes.js';
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherMiniSky } from './card.js';
 import { skyGradientMaterial } from './sky.js';
@@ -207,7 +207,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
             <Row align="center" gapPx={8} paddingPx={6}>
               <KgxSpinner size="sm" />
               <Text size={12} style={{ typography: { color: INK_SECONDARY } }}>
-                Searching Open-Meteo…
+                {t('Searching Open-Meteo…')}
               </Text>
             </Row>
           ) : results.length === 0 ? (

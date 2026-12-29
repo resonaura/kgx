@@ -13,6 +13,7 @@ import { CodeSurface } from '../surface/code-surface.js';
 import { CLEAR } from '../surface/look.js';
 import { column, useEditorState } from './parts.js';
 import { MarkdownPreview } from './preview.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 const DOUBLE_CLICK_MS = 350;
 
@@ -31,6 +32,7 @@ export function MarkdownWorkspace({
   readonly hits: readonly FindHit[];
   readonly hitIndex: number;
 }): React.ReactElement {
+  const t = useTranslation();
   const state = useEditorState(session);
   const { draft } = React.useSyncExternalStore(
     tab.writer.subscribe,
@@ -225,7 +227,7 @@ export function MarkdownWorkspace({
 
       <Box
         role="separator"
-        ariaLabel="Resize editor and preview panes (double-click to reset)"
+        ariaLabel={t('Resize editor and preview panes (double-click to reset)')}
         dataKind="editor-split-divider"
         onPointerDownEvent={onHandleDown}
         onPointerMoveEvent={onHandleMove}

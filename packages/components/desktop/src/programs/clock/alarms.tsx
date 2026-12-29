@@ -24,7 +24,7 @@ import {
 } from '@kgx/ui';
 import { Ask } from '../ask.js';
 import { formatClockDigits } from './cities.js';
-import { periodName, TimeLabel } from '../../locale/hours.js';
+import { periodName, TimeLabel } from '../../locale/time/hours.js';
 import { formatAlarmSchedule, type ClockSession } from './session.js';
 import { SoundPickerPanel, SoundTriggerButton } from './sound-picker.js';
 import { soundLabelOf } from './sounds.js';

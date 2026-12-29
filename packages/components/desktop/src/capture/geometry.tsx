@@ -5,6 +5,7 @@ import { corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
 import type { ModelWindow, Screen } from '@kgx/spaces';
 import { Box, Glass, Text } from '@kgx/ui';
 import type { CaptureRect } from './types.js';
+import { useTranslation } from '../locale/i18n.js';
 
 export type FrameHandle = 'move' | 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
@@ -200,11 +201,12 @@ export function CaptureCountdownOverlay({
   readonly seconds: number;
   readonly onCancel: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <Box
       role="status"
       ariaLive="assertive"
-      ariaLabel={`Capture starting in ${seconds} seconds`}
+      ariaLabel={t('Capture starting in {seconds} s', { seconds })}
       onKeyDown={(e) => {
         if (e.key === 'Escape') onCancel();
       }}

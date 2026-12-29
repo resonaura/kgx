@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { programWords } from './programs/index.js';
+
 export const labels = {
+  ...programWords,
   accent: ['Accent', 'Акцент'],
   controlFill: ['No Color', 'Без цвета'],
   hueBlue: ['Blue', 'Синий'],

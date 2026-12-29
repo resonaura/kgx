@@ -34,9 +34,10 @@ export function RemoveBadge({
   readonly label: string;
   readonly onRemove: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <Pressable
-      ariaLabel={`Remove ${label}`}
+      ariaLabel={t('Remove {name}', { name: label })}
       onActivate={onRemove}
       style={{
         layout: {

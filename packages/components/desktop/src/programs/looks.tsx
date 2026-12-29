@@ -199,7 +199,7 @@ export function Appearance({
                       ? {
                           latitude: preset.latitude,
                           longitude: preset.longitude,
-                          label: preset.label,
+                          label: localize(preset.label),
                         }
                       : undefined,
                   });
@@ -285,7 +285,9 @@ export function Appearance({
         />
       </Section>
       <Section header={t('Wallpaper')}>
-        <LabeledContent label={activeWallpaper.variant.fullName ?? activeWallpaper.variant.name}>
+        <LabeledContent
+          label={activeWallpaper.variant.fullName ?? localize(activeWallpaper.variant.name)}
+        >
           <Row gapPx={10} style={{ layout: { alignItems: 'center' } }}>
             <Box
               ariaHidden

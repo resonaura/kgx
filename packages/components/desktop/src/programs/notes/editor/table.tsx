@@ -5,6 +5,7 @@ import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { ActionMenu, Box, TextInput, type MenuEntry } from '@kgx/ui';
 import type { TableBlock } from '../text/types.js';
 import { CLEAR, ACCENT } from './look.js';
+import { useTranslation, useLocalize, localizeMenu } from '../../../locale/i18n.js';
 
 type Rows = TableBlock['rows'];
 
@@ -63,6 +64,8 @@ export function Table({
   /** Out of the table, to the line before or after it. */
   readonly onLeave: (by: -1 | 1) => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { rows } = block;
   const cells = React.useRef(new Map<string, unknown>());
   const wanted = React.useRef<string | null>(null);
@@ -105,7 +108,10 @@ export function Table({
     >
       <Box
         role="table"
-        ariaLabel={`Table of ${rows.length} rows and ${wide} columns`}
+        ariaLabel={t('Table of {rows} rows and {columns} columns', {
+          rows: rows.length,
+          columns: wide,
+        })}
         style={{
           layout: { flexGrow: 1, minWidth: px(0), overflow: 'hidden' },
           corners: corners(6, 'round'),
@@ -137,7 +143,7 @@ export function Table({
               >
                 <TextInput
                   inputRef={(node: unknown) => void cells.current.set(`${y}:${x}`, node)}
-                  ariaLabel={`Row ${y + 1}, column ${x + 1}`}
+                  ariaLabel={t('Row {y}, column {x}', { y: y + 1, x: x + 1 })}
                   value={text}
                   readOnly={readOnly}
                   onFocus={() => setLast([y, x])}
@@ -171,12 +177,15 @@ export function Table({
       </Box>
       {!readOnly && (
         <ActionMenu
-          aria-label="Rows and Columns"
-          items={tableMenu(
-            rows,
-            [Math.min(last[0], rows.length - 1), Math.min(last[1], wide - 1)],
-            (next) => onRows(next, false),
-            onRemove,
+          aria-label={t('Rows and Columns')}
+          items={localizeMenu(
+            tableMenu(
+              rows,
+              [Math.min(last[0], rows.length - 1), Math.min(last[1], wide - 1)],
+              (next) => onRows(next, false),
+              onRemove,
+            ),
+            localize,
           )}
         />
       )}

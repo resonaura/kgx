@@ -15,6 +15,7 @@ import { plainText } from '@kgx/shell';
 import { Box, Image, Text } from '@kgx/ui';
 import type { SearchHit, SearchPreview } from '../../core/search.js';
 import { HitIcon } from './list.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const MOST_TEXT = 1200;
 const LINE = 17;
@@ -51,6 +52,7 @@ export function Preview({
   readonly preview: SearchPreview | null;
   readonly height: number;
 }) {
+  const t = useTranslation();
   const {
     title,
     detail,
@@ -66,7 +68,7 @@ export function Preview({
   return (
     <Box
       role="group"
-      ariaLabel="Preview"
+      ariaLabel={t('Preview')}
       dataKind="search-preview"
       style={{
         layout: {

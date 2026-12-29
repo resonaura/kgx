@@ -8,6 +8,7 @@ import { HIGHLIGHTS, TEXT_COLORS, type Marks } from '../model/types.js';
 import type { EditorSession } from '../session.js';
 import { ACCENT, CLEAR, highlightColor, textColorValue } from '../surface/look.js';
 import { useEditorState } from './parts.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 export function FormatButton({
   label,
@@ -22,10 +23,11 @@ export function FormatButton({
   readonly children: React.ReactNode;
   readonly width?: number;
 }) {
+  const localize = useLocalize();
   return (
     <Pressable
-      ariaLabel={label}
-      title={label}
+      ariaLabel={localize(label)}
+      title={localize(label)}
       ariaPressed={active}
       onActivate={onClick}
       style={{
@@ -62,6 +64,8 @@ export function ColorTools({
   readonly session: EditorSession;
   readonly marks: Marks;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const [colorOpen, setColorOpen] = React.useState(false);
   const [highlightOpen, setHighlightOpen] = React.useState(false);
 
@@ -74,7 +78,7 @@ export function ColorTools({
         placement="bottom"
         align="center"
         trigger={
-          <FormatButton label="Text Color" onClick={() => setColorOpen(!colorOpen)}>
+          <FormatButton label={t('Text Color')} onClick={() => setColorOpen(!colorOpen)}>
             <Box
               style={{
                 layout: { display: 'flex', direction: 'column', alignItems: 'center', gap: px(1) },
@@ -111,7 +115,7 @@ export function ColorTools({
             return (
               <Pressable
                 key={name}
-                ariaLabel={`Text color ${name}`}
+                ariaLabel={t('Text color: {name}', { name: localize(name) })}
                 ariaPressed={active}
                 onActivate={() => {
                   session.act((d) => setTextColor(d, name));
@@ -141,7 +145,7 @@ export function ColorTools({
         align="center"
         trigger={
           <FormatButton
-            label="Highlight Color"
+            label={t('Highlight Color')}
             active={marks.highlight !== undefined}
             onClick={() => setHighlightOpen(!highlightOpen)}
           >
@@ -165,7 +169,7 @@ export function ColorTools({
           }}
         >
           <Pressable
-            ariaLabel="No highlight"
+            ariaLabel={t('No highlight')}
             onActivate={() => {
               session.act((d) => setHighlight(d, undefined));
               setHighlightOpen(false);
@@ -191,7 +195,7 @@ export function ColorTools({
             return (
               <Pressable
                 key={name}
-                ariaLabel={`Highlight ${name}`}
+                ariaLabel={t('Highlight in {name}', { name: localize(name) })}
                 ariaPressed={active}
                 onActivate={() => {
                   session.act((d) => setHighlight(d, active ? undefined : name));

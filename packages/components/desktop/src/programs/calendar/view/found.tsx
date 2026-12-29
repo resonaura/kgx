@@ -8,9 +8,11 @@ import { spanWords } from '../library/words.js';
 import { dayOf } from '../time/zone.js';
 import { nameOf, type CalendarSession } from '../session.js';
 import { Swatch, useCalendar, useLook } from './parts.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 /** What a search found. A press goes to the day of it. */
 export function Found({ session }: { readonly session: CalendarSession }) {
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   const library = useCalendar(session);
   useLook(session);
@@ -18,7 +20,7 @@ export function Found({ session }: { readonly session: CalendarSession }) {
   return (
     <Box
       role="listbox"
-      ariaLabel="Found events"
+      ariaLabel={t('Found events')}
       style={{
         layout: {
           flexGrow: 1,
@@ -36,7 +38,7 @@ export function Found({ session }: { readonly session: CalendarSession }) {
           }}
         >
           <Text size={13} tone="muted">
-            No events
+            {t('No events')}
           </Text>
         </Box>
       )}

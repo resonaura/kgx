@@ -11,6 +11,7 @@ import { FREQUENCIES, lastOf, type Rule } from '../time/rule.js';
 import { DAY, HOUR, readWall, weekdayOf, writeDay } from '../time/zone.js';
 import { dateOfWall, wallOfDate, type CalendarSession } from '../session.js';
 import { useCalendar } from './parts.js';
+import { useTranslation, useLocalize, localizeItems, type Message } from '../../../locale/i18n.js';
 
 const REPEATS = [
   { value: 'never', label: 'Never' },
@@ -20,6 +21,12 @@ const REPEATS = [
   { value: 'yearly', label: 'Every Year' },
 ] as const;
 const ALARMS = [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10_080];
+const HOW_MANY: Partial<Record<Rule['every'], Message>> = {
+  daily: 'Every how many days',
+  weekly: 'Every how many weeks',
+  monthly: 'Every how many months',
+  yearly: 'Every how many years',
+};
 const ENDS = [
   { value: 'never', label: 'Never' },
   { value: 'count', label: 'After' },
@@ -64,6 +71,8 @@ function RuleFields({
   readonly start: number;
   readonly onChange: (rule: Rule | undefined) => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   const plain = !rule || isPlain(rule);
   const choose = (value: string): void => {
@@ -85,9 +94,12 @@ function RuleFields({
   return (
     <Section>
       <Picker
-        label="Repeat"
+        label={t('Repeat')}
         selection={plain ? (rule?.every ?? 'never') : 'own'}
-        options={[...REPEATS, ...(plain ? [] : [{ value: 'own', label: 'Custom' }])]}
+        options={[
+          ...localizeItems(REPEATS, localize),
+          ...(plain ? [] : [{ value: 'own', label: t('Custom') }]),
+        ]}
         onSelectionChange={choose}
       />
       {rule && !plain && (
@@ -97,11 +109,9 @@ function RuleFields({
       )}
       {rule && plain && (
         <Row align="center" justify="between">
-          <Text
-            size={13}
-          >{`Every how many ${rule.every === 'daily' ? 'days' : `${rule.every.slice(0, -2)}s`}`}</Text>
+          <Text size={13}>{t(HOW_MANY[rule.every] ?? 'Interval')}</Text>
           <Input
-            aria-label="Interval"
+            aria-label={t('Interval')}
             type="number"
             value={String(rule.interval)}
             onChange={(text) => onChange({ ...rule, interval: number(text, 999) })}
@@ -114,7 +124,7 @@ function RuleFields({
           {DAY_NAMES.map((name, day) => (
             <Toggle
               key={name}
-              label={name}
+              label={localize(name)}
               isOn={chosen.includes(day)}
               onIsOnChange={(on) => {
                 const days = on ? [...chosen, day] : chosen.filter((one) => one !== day);
@@ -128,12 +138,19 @@ function RuleFields({
           ))}
         </Stack>
       )}
-      {rule && <Picker label="Ends" selection={end} options={ENDS} onSelectionChange={setEnd} />}
+      {rule && (
+        <Picker
+          label={t('Ends')}
+          selection={end}
+          options={localizeItems(ENDS, localize)}
+          onSelectionChange={setEnd}
+        />
+      )}
       {rule?.count !== undefined && (
         <Row align="center" justify="between">
-          <Text size={13}>How many times</Text>
+          <Text size={13}>{t('How many times')}</Text>
           <Input
-            aria-label="How many times"
+            aria-label={t('How many times')}
             type="number"
             value={String(rule.count)}
             onChange={(text) => onChange({ ...rule, count: number(text, 9999) })}
@@ -143,9 +160,9 @@ function RuleFields({
       )}
       {rule?.until !== undefined && (
         <Row align="center" justify="between">
-          <Text size={13}>Last day</Text>
+          <Text size={13}>{t('Last day')}</Text>
           <DateField
-            aria-label="Last day"
+            aria-label={t('Last day')}
             value={dateOfWall(lastOf(rule.until))}
             onChange={(date) => date && onChange({ ...rule, until: writeDay(wallOfDate(date)) })}
           />
@@ -171,6 +188,8 @@ export function EventEditor({
   readonly onDone: (draft: Draft) => void;
   readonly onClose: () => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { lists } = useCalendar(session);
   const [draft, setDraft] = React.useState(first);
   const change = (next: Partial<Draft>): void => setDraft((before) => ({ ...before, ...next }));
@@ -201,20 +220,20 @@ export function EventEditor({
   const alarms = [...new Set([...ALARMS, ...(alarm === undefined ? [] : [alarm])])];
   const when = (label: string, wall: number, set: (wall: number) => void) => (
     <Row align="center" justify="between">
-      <Text size={13}>{label}</Text>
+      <Text size={13}>{localize(label)}</Text>
       <DateField
-        aria-label={label}
+        aria-label={localize(label)}
         granularity={draft.allDay ? 'day' : 'minute'}
         value={dateOfWall(wall)}
         onChange={(date) => date && set(wallOfDate(date))}
       />
     </Row>
   );
-  const done = (): void => onDone({ ...draft, title: draft.title.trim() || 'New Event' });
+  const done = (): void => onDone({ ...draft, title: draft.title.trim() || t('New Event') });
 
   return (
     <Ask
-      title={isNew ? 'New Event' : 'Edit Event'}
+      title={isNew ? t('New Event') : t('Edit Event')}
       confirm={isNew ? 'Add' : 'Save'}
       width={400}
       within={within}
@@ -225,32 +244,32 @@ export function EventEditor({
         <Input
           autoFocus
           fullWidth
-          aria-label="Title"
-          placeholder="Title"
+          aria-label={t('Title')}
+          placeholder={t('Title')}
           value={draft.title}
           onChange={(title) => change({ title })}
           onSubmit={done}
         />
         <Input
           fullWidth
-          aria-label="Place"
-          placeholder="Place"
+          aria-label={t('Place')}
+          placeholder={t('Place')}
           value={draft.place}
           onChange={(place) => change({ place })}
         />
       </Stack>
       <Form formStyle="grouped">
         <Section>
-          <Toggle label="All day" isOn={draft.allDay} onIsOnChange={setAllDay} />
+          <Toggle label={t('All day')} isOn={draft.allDay} onIsOnChange={setAllDay} />
           {when('Starts', start, setStart)}
           {when('Ends', last, setEnd)}
           {!draft.allDay && (
             <Picker
-              label="Time zone"
+              label={t('Time zone')}
               selection={draft.zone ?? FLOATING}
               options={[
                 ...zones.map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') })),
-                { value: FLOATING, label: 'The same everywhere' },
+                { value: FLOATING, label: t('The same everywhere') },
               ]}
               onSelectionChange={(zone) => change({ zone: zone === FLOATING ? null : zone })}
             />
@@ -265,16 +284,16 @@ export function EventEditor({
         />
         <Section>
           <Picker
-            label="Calendar"
+            label={t('Calendar')}
             selection={draft.calendar}
             options={lists.map(({ id, name }) => ({ value: id, label: name }))}
             onSelectionChange={(calendar) => change({ calendar })}
           />
           <Picker
-            label="Alert"
+            label={t('Alert')}
             selection={alarm === undefined ? 'none' : String(alarm)}
             options={[
-              { value: 'none', label: 'None' },
+              { value: 'none', label: t('None') },
               ...alarms
                 .toSorted((a, b) => a - b)
                 .map((before) => ({ value: String(before), label: alarmWords(before) })),
@@ -288,15 +307,15 @@ export function EventEditor({
       <Stack gapPx={8}>
         <Input
           fullWidth
-          aria-label="Link"
+          aria-label={t('Link')}
           placeholder="https://"
           value={draft.url}
           onChange={(url) => change({ url })}
         />
         <Input
           fullWidth
-          aria-label="Notes"
-          placeholder="Notes"
+          aria-label={t('Notes')}
+          placeholder={t('Notes')}
           value={draft.text}
           onChange={(text) => change({ text })}
         />

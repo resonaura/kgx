@@ -20,6 +20,7 @@ import { boxOf, Places, type Probe } from './places.js';
 import { Measure } from './probe.js';
 import { RICH_INDENT_STEP, RichLine } from './rich-line.js';
 import { EditableTable, HorizontalRule } from './table.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 export interface RichSurfaceProps {
   readonly writer: EditorWriter;
@@ -80,6 +81,7 @@ function RichSurfaceInner({
   onPaste,
   onLink,
 }: RichSurfaceProps) {
+  const t = useTranslation();
   const { theme } = useKgxUi();
   const dark = theme.mode === 'dark';
   const { draft } = React.useSyncExternalStore(writer.subscribe, writer.state, writer.state);
@@ -356,7 +358,7 @@ function RichSurfaceInner({
               found={hitsOf(block.id)}
               colors={colors}
               caretRef={caretRef}
-              placeholder={index === 0 && blocks.length === 1 ? 'Start writing…' : undefined}
+              placeholder={index === 0 && blocks.length === 1 ? t('Start writing…') : undefined}
               readOnly={readOnly}
               onCheck={onCheck}
             />

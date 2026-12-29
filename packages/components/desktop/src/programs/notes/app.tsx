@@ -33,6 +33,7 @@ import { NoteList } from './view/list.js';
 import { NotePane } from './view/note.js';
 import { column, HEADER, MenuTool, Tool, Tools, useLibrary, useView } from './view/parts.js';
 import { Places } from './view/sidebar.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const SIDEBAR = 200;
 const LIST = 246;
@@ -79,6 +80,7 @@ function NoteTools({
   /** There is no room for all: some are in the menu instead. */
   readonly few: boolean;
 }) {
+  const t = useTranslation();
   const { query, searching, place } = useView(session);
   const note = session.note();
   const usable = session.writer() !== null && note?.deleted === undefined;
@@ -86,14 +88,14 @@ function NoteTools({
     usable ? () => session.act(change) : undefined;
   const texts = [
     {
-      label: 'Checklist',
+      label: t('Checklist'),
       icon: 'checklist',
       keys: 'Meta+Shift+L',
       action: act((now) => setKind(now, 'check')),
     },
-    { label: 'Table', icon: 'table', action: act(insertTable) },
+    { label: t('Table'), icon: 'table', action: act(insertTable) },
     {
-      label: 'Attach File',
+      label: t('Attach File'),
       icon: 'paperclip',
       action: usable ? () => void session.chooseFiles() : undefined,
     },
@@ -102,7 +104,7 @@ function NoteTools({
     <>
       <Tools>
         <Tool
-          label="New Note"
+          label={t('New Note')}
           icon="compose"
           keys="Meta+N"
           action={place === TRASH ? undefined : () => session.create()}
@@ -116,9 +118,11 @@ function NoteTools({
       {space}
       {note && (
         <Tools>
-          {session.writer() && <MenuTool label="Share" icon="share" items={shareMenu(session)} />}
+          {session.writer() && (
+            <MenuTool label={t('Share')} icon="share" items={shareMenu(session)} />
+          )}
           <MenuTool
-            label="Note Options"
+            label={t('Note Options')}
             icon="more-horizontal"
             items={[
               ...(few
@@ -133,8 +137,8 @@ function NoteTools({
                 : []),
               ...noteMenu(session, note),
               'separator',
-              { label: 'Find in Note…', shortcut: '⌘F', onSelect: () => startFind(session) },
-              { label: 'Recent Notes', submenu: recentMenu(session) },
+              { label: t('Find in Note…'), shortcut: '⌘F', onSelect: () => startFind(session) },
+              { label: t('Recent Notes'), submenu: recentMenu(session) },
             ]}
           />
         </Tools>
@@ -142,8 +146,8 @@ function NoteTools({
       <SearchField
         key={searching}
         autoFocus={searching > 0}
-        aria-label="Search Notes"
-        placeholder="Search"
+        aria-label={t('Search Notes')}
+        placeholder={t('Search')}
         value={query}
         onChange={(next) => session.set({ query: next, files: false, reading: false })}
         style={{ layout: { width: px(150), flexShrink: 1, minWidth: px(90) } }}
@@ -163,6 +167,7 @@ export function NotesApp({
   readonly window: ProgramWindow;
   readonly session: NotesSession;
 }): React.ReactElement {
+  const t = useTranslation();
   const library = useLibrary(session);
   const view = useView(session);
   const { problem } = session.store;
@@ -183,25 +188,25 @@ export function NotesApp({
   const title = (
     <Box style={{ layout: { minWidth: px(0), flexShrink: 1 } }}>
       <Text size={14} weight={700} tone="primary" style={{ typography: { truncate: true } }}>
-        {view.files ? 'Attachments' : placeName(library, view.place)}
+        {view.files ? t('Attachments') : placeName(library, view.place)}
       </Text>
       {counts && !view.files && (
         <Text size={11} tone="muted" role="status" style={{ typography: { truncate: true } }}>
-          {count === 1 ? '1 note' : `${count} notes`}
+          {count === 1 ? t('1 note') : t('{count} notes', { count })}
         </Text>
       )}
     </Box>
   );
   const folders = (
     <Tool
-      label={sidebar ? 'Hide Folders' : 'Show Folders'}
+      label={sidebar ? t('Hide Folders') : t('Show Folders')}
       icon="panel-left"
       action={() => (narrow ? setAside(!aside) : session.prefer({ sidebar: !sidebar }))}
     />
   );
   const options = (
     <Tools>
-      <MenuTool label="List Options" icon="list-filter" items={listMenu(session)} />
+      <MenuTool label={t('List Options')} icon="list-filter" items={listMenu(session)} />
     </Tools>
   );
   const lead = (
@@ -211,7 +216,7 @@ export function NotesApp({
       {gallery && view.reading && !view.files && (
         <Tools>
           <Tool
-            label="Back to Gallery"
+            label={t('Back to Gallery')}
             icon="chevron-left"
             action={() => session.set({ reading: false })}
           />
@@ -245,7 +250,7 @@ export function NotesApp({
                     {space}
                     <Tools>
                       <Tool
-                        label="New Folder"
+                        label={t('New Folder')}
                         icon="folder-plus"
                         keys="Meta+Shift+N"
                         action={() => session.set({ dialog: { kind: 'folder' } })}

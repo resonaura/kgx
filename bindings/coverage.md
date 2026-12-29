@@ -5,8 +5,8 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 899; usable from other languages: 871.
-- Props, events and slots: 6650 cross; 296 are TypeScript-only.
+- Components: 900; usable from other languages: 871.
+- Props, events and slots: 6662 cross; 298 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
 - Named types: 347.
 
@@ -43,6 +43,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | SystemDialogHostProvider | @kgx/ui | `host`: upsert: the argument spec is render: a function that returns a value |
 | TimelineView | @kgx/ui | `children`: a function that returns a value |
 | TypingField | @kgx/ui | `handle`: a React Ref; `onKey`: a function that returns a value |
+| VirtualList | @kgx/ui | `getKey`: a function that returns a value; `renderItem`: a function that returns a value |
 | WallpaperSurface | @kgx/ui | `wallpaper`: backdropMaterial: an instance of the class GradientMaterial |
 
 ## TypeScript-only props
@@ -345,6 +346,8 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | VideoSurface | `composer` | a function that returns a value |
 | VideoSurface | `videoRef` | a React Ref |
 | VideoSurface | `frameSource` | a result that is the platform type AsyncIterable |
+| VirtualList | `getKey` | a function that returns a value |
+| VirtualList | `renderItem` | a function that returns a value |
 | WallpaperSurface | `wallpaper` | backdropMaterial: an instance of the class GradientMaterial |
 | Window | `controls` | zoomMenu: a function that returns a value |
 | WindowControls | `zoomMenu` | a function that returns a value |

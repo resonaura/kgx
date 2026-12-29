@@ -27,6 +27,7 @@ import { renderClipFrame, type CinemaClip } from './clips.js';
 import { PdfPageThumb } from './thumbnails.js';
 import { asCanvasLike, formatDuration, mimeOf, presentCanvas } from './types.js';
 import { effectivePageSize, type PdfDocumentModel } from '../viewer/pdf/types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 export function QuickVideoPlayer({
   clip,
@@ -39,6 +40,7 @@ export function QuickVideoPlayer({
   readonly name: string;
   readonly room: { readonly width: number; readonly height: number };
 }): React.ReactElement {
+  const t = useTranslation();
   const [playing, setPlaying] = React.useState(true);
   const [muted, setMuted] = React.useState(false);
   const [time, setTime] = React.useState(0);
@@ -159,7 +161,7 @@ export function QuickVideoPlayer({
         }}
       >
         <Pressable
-          ariaLabel={playing ? 'Pause' : 'Play'}
+          ariaLabel={playing ? t('Pause') : t('Play')}
           onActivate={() => setPlaying((p) => !p)}
           style={{
             layout: {
@@ -180,7 +182,7 @@ export function QuickVideoPlayer({
         </Text>
         <Box style={{ layout: { flexGrow: 1, minWidth: px(60) } }}>
           <Slider
-            aria-label="Scrub video"
+            aria-label={t('Scrub video')}
             min={0}
             max={Math.max(0.1, duration)}
             step={0.05}
@@ -195,7 +197,7 @@ export function QuickVideoPlayer({
           {formatDuration(duration)}
         </Text>
         <Pressable
-          ariaLabel={muted ? 'Unmute' : 'Mute'}
+          ariaLabel={muted ? t('Unmute') : t('Mute')}
           onActivate={() => setMuted((m) => !m)}
           style={{ layout: { padding: insets(3) }, material: new SolidMaterial(transparentColor) }}
         >
@@ -217,6 +219,7 @@ export function QuickPdfCanvas({
   readonly pageIndex: number;
   readonly onPageChange: (index: number) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const page = doc.pages[pageIndex] ?? doc.pages[0];
   const dim = page ? effectivePageSize(page) : { width: 612, height: 792 };
   const scale = Math.min((room.width - 110) / dim.width, (room.height - 44) / dim.height);
@@ -239,10 +242,13 @@ export function QuickPdfCanvas({
               disabled={pageIndex <= 0}
               onClick={() => onPageChange(pageIndex - 1)}
             >
-              Prev
+              {t('Prev')}
             </Button>
             <Text size={11} mono tone="secondary">
-              Page {pageIndex + 1} / {doc.pages.length}
+              {t('Page {page} / {count}', {
+                page: pageIndex + 1,
+                count: doc.pages.length,
+              })}
             </Text>
             <Button
               size="sm"
@@ -250,7 +256,7 @@ export function QuickPdfCanvas({
               disabled={pageIndex >= doc.pages.length - 1}
               onClick={() => onPageChange(pageIndex + 1)}
             >
-              Next
+              {t('Next')}
             </Button>
           </Row>
         )}
@@ -264,7 +270,7 @@ export function QuickPdfCanvas({
             {doc.pages.map((p, idx) => (
               <Pressable
                 key={p.id}
-                ariaLabel={`Jump to page ${idx + 1}`}
+                ariaLabel={t('Open Page {page}', { page: idx + 1 })}
                 onActivate={() => onPageChange(idx)}
                 style={{
                   layout: { padding: insets(3) },

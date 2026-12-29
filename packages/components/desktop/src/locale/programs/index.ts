@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { desk } from './desk.js';
+import { calculator } from './calculator.js';
+import { calendar } from './calendar.js';
+import { files } from './files.js';
+import { editor } from './editor.js';
+import { notes } from './notes.js';
+import { pictures } from './pictures.js';
+import { viewer } from './viewer.js';
+
+const words = {
+  ...desk,
+  ...calculator,
+  ...calendar,
+  ...files,
+  ...editor,
+  ...notes,
+  ...pictures,
+  ...viewer,
+};
+
+/** What the programs themselves say. Of one type each, or the union of them all is too large. */
+export const programWords: Readonly<Record<keyof typeof words, readonly [string, string]>> = words;

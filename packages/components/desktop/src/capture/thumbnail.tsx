@@ -234,10 +234,10 @@ const ThumbnailCard = React.memo(function ThumbnailCard({
               </Box>
               <Row justify="between" align="center" style={{ layout: { padding: insets(0, 3) } }}>
                 <Text size={10.5} tone="secondary" style={{ typography: { truncate: true } }}>
-                  {artifact.kind === 'video' ? 'Recording' : 'Screenshot'}
+                  {artifact.kind === 'video' ? t('Recording') : t('Screenshot')}
                 </Text>
                 <Text size={10} tone="muted">
-                  Click to edit
+                  {t('Click to edit')}
                 </Text>
               </Row>
             </Stack>

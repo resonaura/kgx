@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { dayName, useSystemTimeLocale, useSystemNow } from '../../locale/system.js';
-import { TimeLabel, timeText } from '../../locale/hours.js';
+import { TimeLabel, timeText } from '../../locale/time/hours.js';
 import {
   Box,
   Button,

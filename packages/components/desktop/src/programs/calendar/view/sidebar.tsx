@@ -5,25 +5,28 @@ import { Box, ContextMenu, Pressable, Text } from '@kgx/ui';
 import { listMenu } from '../menus.js';
 import type { CalendarSession } from '../session.js';
 import { Swatch, useCalendar } from './parts.js';
+import { useTranslation, useLocalize, localizeMenu } from '../../../locale/i18n.js';
 
 /** The calendars. A press shows the events of one, or hides them. */
 export function Lists({ session }: { readonly session: CalendarSession }) {
+  const t = useTranslation();
+  const localize = useLocalize();
   const { lists } = useCalendar(session);
   return (
-    <Box role="group" ariaLabel="Calendars" style={{ layout: { width: pct(100) } }}>
+    <Box role="group" ariaLabel={t('Calendars')} style={{ layout: { width: pct(100) } }}>
       <Text
         size={11}
         weight={600}
         tone="muted"
         style={{ layout: { padding: insets(14, 10, 4, 10) } }}
       >
-        On This Computer
+        {t('On This Computer')}
       </Text>
       {lists.map((list) => (
         <ContextMenu
           key={list.id}
           aria-label={list.name}
-          items={listMenu(session, list)}
+          items={localizeMenu(listMenu(session, list), localize)}
           style={{ layout: { width: pct(100) } }}
         >
           <Pressable

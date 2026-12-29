@@ -13,6 +13,7 @@ import { LeaveDialog } from './leave.js';
 import { SignaturePadDialog, TextAnnotationDialog } from './signature.js';
 import { ViewerStage } from './stage.js';
 import { handleViewerKeys, HEADER, ViewerPill, ViewerTool, ViewerToolbar } from './toolbar.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const SIDEBAR = 192;
 
@@ -27,6 +28,7 @@ export function ViewerApp({
   readonly window: ProgramWindow;
   readonly session: ViewerSession;
 }): React.ReactElement {
+  const t = useTranslation();
   const state = React.useSyncExternalStore(
     session.view.subscribe,
     session.view.state,
@@ -78,13 +80,13 @@ export function ViewerApp({
                     {buttons}
                     <ViewerPill>
                       <ViewerTool
-                        label="Hide Thumbnails"
+                        label={t('Hide Thumbnails')}
                         icon="panel-left"
                         on={state.sidebar}
                         onPress={() => session.set({ sidebar: false })}
                       />
                       <ViewerTool
-                        label="Contact Sheet"
+                        label={t('Contact Sheet')}
                         icon="layout-grid"
                         on={state.contactSheet}
                         onPress={() => session.set({ contactSheet: !state.contactSheet })}

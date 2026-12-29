@@ -5,6 +5,7 @@ import { insets, px } from '@kgx/ir';
 import { Row, SearchField, Text } from '@kgx/ui';
 import type { Screen } from '@kgx/console';
 import { Tool, Tools } from '../notes/view/parts.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const HOW = { caseSensitive: false, wholeWord: false, regex: false } as const;
 
@@ -16,6 +17,7 @@ export function SearchBar({
   readonly screen: Screen;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const [query, setQuery] = React.useState('');
   const [found, setFound] = React.useState({ count: 0, at: -1 });
   const look = (text: string): void => {
@@ -45,19 +47,23 @@ export function SearchBar({
     >
       <SearchField
         autoFocus
-        aria-label="Find in the terminal"
-        placeholder="Find"
+        aria-label={t('Find in the terminal')}
+        placeholder={t('Find')}
         value={query}
         onChange={look}
         style={{ layout: { flexGrow: 1, minWidth: px(120) } }}
       />
       <Text size={12} tone="muted" role="status">
-        {query === '' ? '' : found.count === 0 ? 'Not found' : `${found.at + 1} of ${found.count}`}
+        {query === ''
+          ? ''
+          : found.count === 0
+            ? t('Not found')
+            : t('{at} of {count}', { at: found.at + 1, count: found.count })}
       </Text>
       <Tools>
-        <Tool label="Earlier" icon="chevron-up" action={() => step(-1)} />
-        <Tool label="Later" icon="chevron-down" action={() => step(1)} />
-        <Tool label="Close the search" icon="close" action={onClose} />
+        <Tool label={t('Earlier')} icon="chevron-up" action={() => step(-1)} />
+        <Tool label={t('Later')} icon="chevron-down" action={() => step(1)} />
+        <Tool label={t('Close the search')} icon="close" action={onClose} />
       </Tools>
     </Row>
   );

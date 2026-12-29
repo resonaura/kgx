@@ -16,6 +16,7 @@ import {
 } from '@kgx/ui';
 import { getDefaultSyncProxy } from '../../sync/index.js';
 import type { NotesSession } from '../session.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 type SyncTab = 'icloud' | 'obsidian' | 'resomd';
 
@@ -26,6 +27,8 @@ export function NotesSyncDialog({
   readonly session: NotesSession;
   readonly close: () => void;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const syncState = React.useSyncExternalStore(
     session.sync.state.subscribe,
     session.sync.state.state,
@@ -97,11 +100,11 @@ export function NotesSyncDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Notes Sync & External Sources"
+      title={t('Notes Sync & External Sources')}
       actions={
         <Row justify="end">
           <Button variant="primary" onClick={close}>
-            Done
+            {t('Done')}
           </Button>
         </Row>
       }
@@ -125,10 +128,10 @@ export function NotesSyncDialog({
           >
             <Stack gapPx={2}>
               <Text size={12} weight={600} tone="primary">
-                Shared Disk Folder: {session.folderSync.root}
+                {t('Shared Disk Folder: {path}', { path: session.folderSync.root })}
               </Text>
               <Text size={11} tone="secondary">
-                All unlocked notes are mirrored as `.md` files editable in Editor & Files.
+                {t('All unlocked notes are mirrored as `.md` files editable in Editor & Files.')}
               </Text>
             </Stack>
             <Button
@@ -137,7 +140,7 @@ export function NotesSyncDialog({
                 void session.folderSync?.syncFromDisk().then(() => session.folderSync?.syncToDisk())
               }
             >
-              Sync Folder
+              {t('Sync Folder')}
             </Button>
           </Box>
         )}
@@ -166,7 +169,7 @@ export function NotesSyncDialog({
             return (
               <Pressable
                 key={id}
-                ariaLabel={`${label} tab`}
+                ariaLabel={t('Tab {name}', { name: localize(label) })}
                 onActivate={() => setTab(id)}
                 style={{
                   layout: {
@@ -198,7 +201,7 @@ export function NotesSyncDialog({
                   weight={active ? 600 : 500}
                   tone={active ? 'primary' : 'secondary'}
                 >
-                  {label}
+                  {localize(label)}
                 </Text>
               </Pressable>
             );
@@ -223,18 +226,20 @@ export function NotesSyncDialog({
               >
                 <Stack gapPx={2}>
                   <Text size={12.5} weight={600} tone="primary">
-                    iCloud · {syncState.icloud.label}
+                    {t('iCloud · {name}', { name: syncState.icloud.label })}
                   </Text>
                   <Text size={11} tone="secondary">
-                    {`${syncState.icloud.count} CloudKit notes decoded via protobuf`}
+                    {t('CloudKit notes decoded via protobuf: {count}', {
+                      count: syncState.icloud.count,
+                    })}
                   </Text>
                 </Stack>
                 <Row gapPx={6}>
                   <Button size="sm" onClick={() => void session.sync.syncICloud()}>
-                    Sync
+                    {t('Sync')}
                   </Button>
                   <Button size="sm" onClick={() => session.sync.disconnectICloud()}>
-                    Disconnect
+                    {t('Disconnect')}
                   </Button>
                 </Row>
               </Box>
@@ -243,26 +248,26 @@ export function NotesSyncDialog({
                 <Row gapPx={8} align="center">
                   <KgxIcon name="lock" size={14} color={colorToken('accent')} />
                   <Text size={12} tone="primary">
-                    Enter the 6-digit Apple verification code:
+                    {t('Enter the 6-digit Apple verification code:')}
                   </Text>
                 </Row>
                 <Input
                   autoFocus
                   fullWidth
-                  aria-label="Apple 2FA Code"
+                  aria-label={t('Apple 2FA Code')}
                   placeholder="123456"
                   value={twoFaCode}
                   onChange={setTwoFaCode}
                   onSubmit={verify2FA}
                 />
                 <Row justify="end" gapPx={8}>
-                  <Button onClick={() => session.sync.disconnectICloud()}>Cancel</Button>
+                  <Button onClick={() => session.sync.disconnectICloud()}>{t('Cancel')}</Button>
                   <Button
                     variant="primary"
                     disabled={twoFaCode.trim().length < 6}
                     onClick={verify2FA}
                   >
-                    Verify Code
+                    {t('Verify Code')}
                   </Button>
                 </Row>
               </Stack>
@@ -270,7 +275,7 @@ export function NotesSyncDialog({
               <>
                 <Input
                   fullWidth
-                  aria-label="Apple ID"
+                  aria-label={t('Apple ID')}
                   placeholder="name@icloud.com"
                   value={appleId}
                   onChange={setAppleId}
@@ -278,32 +283,34 @@ export function NotesSyncDialog({
                 {!manualMode ? (
                   <>
                     <SecureField
-                      aria-label="Apple ID Password"
-                      placeholder="Apple ID Password (GSA-SRP6a, never stored)"
+                      aria-label={t('Apple ID Password')}
+                      placeholder={t('Apple ID Password (GSA-SRP6a, never stored)')}
                       value={applePassword}
                       onChange={setApplePassword}
                       onSubmit={signInICloud}
                     />
                     <Input
                       fullWidth
-                      aria-label="Sync Proxy URL"
+                      aria-label={t('Sync Proxy URL')}
                       placeholder={
                         defaultProxy
-                          ? `Dev Server Proxy (${defaultProxy})`
-                          : 'Optional Proxy URL (blank = direct)'
+                          ? t('Dev Server Proxy ({url})', { url: defaultProxy })
+                          : t('Optional Proxy URL (blank = direct)')
                       }
                       value={proxyUrl}
                       onChange={setProxyUrl}
                     />
                     {proxyUrl.trim() !== '' && (
                       <Text size={11} tone="muted">
-                        {`Proxying CORS & Apple cookies via ${proxyUrl.trim()}`}
+                        {t('Proxying CORS & Apple cookies via {url}', {
+                          url: proxyUrl.trim(),
+                        })}
                       </Text>
                     )}
                     <Row justify="between" align="center">
                       <Pressable onActivate={() => setManualMode(true)}>
                         <Text size={11.5} tone="accent">
-                          Use CloudKit session cookie
+                          {t('Use CloudKit session cookie')}
                         </Text>
                       </Pressable>
                       <Button
@@ -311,7 +318,7 @@ export function NotesSyncDialog({
                         disabled={syncState.syncing || !appleId.trim() || !applePassword}
                         onClick={signInICloud}
                       >
-                        {syncState.syncing ? 'Signing In…' : 'Connect iCloud'}
+                        {syncState.syncing ? t('Signing In…') : t('Connect iCloud')}
                       </Button>
                     </Row>
                   </>
@@ -319,13 +326,13 @@ export function NotesSyncDialog({
                   <>
                     <Input
                       fullWidth
-                      aria-label="CloudKit Database URL"
+                      aria-label={t('CloudKit Database URL')}
                       placeholder="https://p123-ckdatabasews.icloud.com"
                       value={manualCkUrl}
                       onChange={setManualCkUrl}
                     />
                     <SecureField
-                      aria-label="iCloud Session Cookie"
+                      aria-label={t('iCloud Session Cookie')}
                       placeholder="X-APPLE-WEBAUTH-TOKEN=..."
                       value={manualCookie}
                       onChange={setManualCookie}
@@ -334,7 +341,7 @@ export function NotesSyncDialog({
                     <Row justify="between" align="center">
                       <Pressable onActivate={() => setManualMode(false)}>
                         <Text size={11.5} tone="accent">
-                          Back to SRP sign-in
+                          {t('Back to SRP sign-in')}
                         </Text>
                       </Pressable>
                       <Button
@@ -342,7 +349,7 @@ export function NotesSyncDialog({
                         disabled={syncState.syncing || !manualCkUrl.trim()}
                         onClick={connectManualICloud}
                       >
-                        Connect Session
+                        {t('Connect Session')}
                       </Button>
                     </Row>
                   </>
@@ -360,12 +367,13 @@ export function NotesSyncDialog({
         {tab === 'obsidian' && (
           <Stack gapPx={9}>
             <Text size={12} tone="secondary">
-              Point to any Obsidian Vault folder on disk. Reads `.md` files recursively (skipping
-              `.obsidian` & `.trash`), YAML frontmatter, `#tags`, and `[[wikilinks]]`.
+              {t(
+                'Point to any Obsidian Vault folder on disk. Reads `.md` files recursively (skipping `.obsidian` & `.trash`), YAML frontmatter, `#tags`, and `[[wikilinks]]`.',
+              )}
             </Text>
             <Input
               fullWidth
-              aria-label="Obsidian Vault Path"
+              aria-label={t('Obsidian Vault Path')}
               placeholder="/home/yuzu/Documents/MyVault"
               value={vaultPath}
               onChange={setVaultPath}
@@ -374,13 +382,16 @@ export function NotesSyncDialog({
             <Row justify="between" align="center">
               <Text size={11.5} tone="secondary">
                 {syncState.obsidian.connected
-                  ? `Synced ${syncState.obsidian.count} notes from ${syncState.obsidian.label}`
-                  : 'Not connected'}
+                  ? t('Notes synced from {name}: {count}', {
+                      count: syncState.obsidian.count,
+                      name: syncState.obsidian.label,
+                    })
+                  : t('Not connected')}
               </Text>
               <Row gapPx={6}>
                 {syncState.obsidian.connected && (
                   <Button size="sm" onClick={() => session.sync.disconnectObsidian()}>
-                    Disconnect
+                    {t('Disconnect')}
                   </Button>
                 )}
                 <Button
@@ -388,7 +399,7 @@ export function NotesSyncDialog({
                   disabled={syncState.syncing || !vaultPath.trim()}
                   onClick={connectObsidian}
                 >
-                  {syncState.obsidian.connected ? 'Resync Vault' : 'Connect Vault'}
+                  {syncState.obsidian.connected ? t('Resync Vault') : t('Connect Vault')}
                 </Button>
               </Row>
             </Row>
@@ -403,19 +414,20 @@ export function NotesSyncDialog({
         {tab === 'resomd' && (
           <Stack gapPx={9}>
             <Text size={12} tone="secondary">
-              Connect a ResoMD server (`/v1/files/tree` & `/v1/files/document/:id`) using a Bearer
-              token or an active browser `rsnra_session` cookie.
+              {t(
+                'Connect a ResoMD server (`/v1/files/tree` & `/v1/files/document/:id`) using a Bearer token or an active browser `rsnra_session` cookie.',
+              )}
             </Text>
             <Input
               fullWidth
-              aria-label="ResoMD Server URL"
+              aria-label={t('ResoMD Server URL')}
               placeholder="https://api.resomd.com"
               value={resoUrl}
               onChange={setResoUrl}
             />
             <SecureField
-              aria-label="ResoMD Bearer Token"
-              placeholder="Optional Bearer JWT (leave blank for session cookie)"
+              aria-label={t('ResoMD Bearer Token')}
+              placeholder={t('Optional Bearer JWT (leave blank for session cookie)')}
               value={resoToken}
               onChange={setResoToken}
               onSubmit={connectResoMd}
@@ -423,13 +435,13 @@ export function NotesSyncDialog({
             <Row justify="between" align="center">
               <Text size={11.5} tone="secondary">
                 {syncState.resomd.connected
-                  ? `Synced ${syncState.resomd.count} documents`
-                  : 'Not connected'}
+                  ? t('Documents synced: {count}', { count: syncState.resomd.count })
+                  : t('Not connected')}
               </Text>
               <Row gapPx={6}>
                 {syncState.resomd.connected && (
                   <Button size="sm" onClick={() => session.sync.disconnectResoMd()}>
-                    Disconnect
+                    {t('Disconnect')}
                   </Button>
                 )}
                 <Button
@@ -437,7 +449,7 @@ export function NotesSyncDialog({
                   disabled={syncState.syncing || !resoUrl.trim()}
                   onClick={connectResoMd}
                 >
-                  {syncState.resomd.connected ? 'Sync ResoMD' : 'Connect ResoMD'}
+                  {syncState.resomd.connected ? t('Sync ResoMD') : t('Connect ResoMD')}
                 </Button>
               </Row>
             </Row>

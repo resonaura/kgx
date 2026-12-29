@@ -25,7 +25,7 @@ import { StopwatchTab } from './stopwatch.js';
 import { TimersTab } from './timers.js';
 import type { ClockTab, RingingAlert } from './types.js';
 import { AddCityModal, WorldClockTab } from './world-clock.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useTranslation, useLocalize, localizeItems } from '../../locale/i18n.js';
 
 const TABS: readonly { readonly value: ClockTab; readonly label: string }[] = [
   { value: 'world', label: 'World Clock' },
@@ -82,6 +82,7 @@ function RingingBanner({
   readonly alert: RingingAlert;
   readonly session: ClockSession;
 }): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
   return (
     <Row
@@ -104,7 +105,7 @@ function RingingBanner({
         <KgxIcon name="bell" size={18} color={colorToken('accent')} />
         <Stack gapPx={1} style={{ layout: { minWidth: px(0) } }}>
           <Text size={13.5} weight={600} style={{ typography: { truncate: true } }}>
-            {alert.title}
+            {localize(alert.title)}
           </Text>
           <Text size={12} tone="secondary" style={{ typography: { truncate: true } }}>
             {alert.body}
@@ -138,6 +139,7 @@ export function ClockApp({
   readonly window: ProgramWindow;
   readonly session: ClockSession;
 }): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
   const system = useSystemTimeLocale();
   React.useLayoutEffect(() => session.syncTimeLocale(system), [system, session]);
@@ -211,7 +213,7 @@ export function ClockApp({
           aria-label={t('Clock sections')}
           size="sm"
           value={view.tab}
-          items={TABS}
+          items={localizeItems(TABS, localize)}
           onChange={(next) => session.setTab(next)}
         />
 
@@ -219,7 +221,7 @@ export function ClockApp({
           {showAdd && (
             <Tools>
               <Tool
-                label={addLabel}
+                label={localize(addLabel)}
                 icon="plus"
                 keys="Meta+N"
                 action={() => session.triggerPrimaryAdd()}

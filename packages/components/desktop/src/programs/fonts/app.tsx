@@ -22,6 +22,7 @@ import { FontsSpecimenGrid, FontsSpecimenList } from './cards.js';
 import type { FontsSection, FontsSession } from './session.js';
 import type { FontFamilyRecord } from './types.js';
 import { EmojiStudioView, FontDetailView, GoogleCatalogView } from './views.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const SIDEBAR = 216;
 
@@ -91,6 +92,7 @@ export function FontsApp({
   readonly window: ProgramWindow;
   readonly session: FontsSession;
 }): React.ReactElement {
+  const t = useTranslation();
   const { controls } = window;
   useBackdrop(window, SIDEBAR);
 
@@ -118,31 +120,31 @@ export function FontsApp({
   const sidebarSections = React.useMemo(
     () => [
       {
-        title: 'Library',
+        title: t('Library'),
         items: [
           {
             id: 'all',
-            label: 'All Fonts',
+            label: t('All Fonts'),
             icon: 'layout-grid' as const,
             badge: data.families.length,
           },
           {
             id: 'user',
-            label: 'My Fonts',
+            label: t('My Fonts'),
             icon: 'user' as const,
             badge: data.families.filter((f) => f.source !== 'system').length,
           },
-          { id: 'system', label: 'System', icon: 'monitor' as const },
-          { id: 'emoji', label: 'Emoji', icon: 'sparkles' as const },
-          { id: 'google', label: 'Google Fonts', icon: 'globe' as const },
+          { id: 'system', label: t('System'), icon: 'monitor' as const },
+          { id: 'emoji', label: t('Emoji'), icon: 'sparkles' as const },
+          { id: 'google', label: t('Google Fonts'), icon: 'globe' as const },
         ],
       },
       {
-        title: 'Collections',
+        title: t('Collections'),
         items: COLLECTIONS.map((c) => ({ ...c })),
       },
       {
-        title: 'Languages',
+        title: t('Languages'),
         items: SCRIPTS.map((script) => ({
           id: `script:${script}`,
           label: script,
@@ -186,7 +188,7 @@ export function FontsApp({
                 size="sm"
                 variant="glass"
                 icon={<KgxIcon name="chevron-left" size={14} />}
-                aria-label="Back to fonts"
+                aria-label={t('Back to fonts')}
                 onPress={() => session.select(null)}
               />
             )}
@@ -209,7 +211,7 @@ export function FontsApp({
                 {(['grid', 'list'] as const).map((mode) => (
                   <Pressable
                     key={mode}
-                    ariaLabel={mode === 'grid' ? 'Grid view' : 'List view'}
+                    ariaLabel={mode === 'grid' ? t('Grid view') : t('List view')}
                     ariaPressed={view.layout === mode}
                     onActivate={() => session.setLayout(mode)}
                     style={{
@@ -247,7 +249,7 @@ export function FontsApp({
               icon={<KgxIcon name="plus" size={14} />}
               onPress={() => void session.installFromPicker(view.section === 'emoji')}
             >
-              Install
+              {t('Install')}
             </Button>
 
             {!selectedFont && view.section !== 'emoji' && (
@@ -269,8 +271,8 @@ export function FontsApp({
               >
                 <KgxIcon name="search" size={13} color={colorToken('textMuted')} />
                 <TextInput
-                  ariaLabel="Search fonts"
-                  placeholder="Search"
+                  ariaLabel={t('Search fonts')}
+                  placeholder={t('Search')}
                   value={view.query}
                   onChange={(next) => session.setQuery(next)}
                   style={{
@@ -311,7 +313,7 @@ export function FontsApp({
             <Text size={12.5} tone="primary">
               {view.notice}
             </Text>
-            <Pressable ariaLabel="Dismiss notice" onActivate={() => session.notify(null)}>
+            <Pressable ariaLabel={t('Dismiss notice')} onActivate={() => session.notify(null)}>
               <KgxIcon name="close" size={13} color={colorToken('textSecondary')} />
             </Pressable>
           </Row>
@@ -353,7 +355,7 @@ export function FontsApp({
               <Row align="center" gapPx={16} wrap>
                 <Row align="center" gapPx={6}>
                   <Text size={11.5} tone="muted">
-                    UI
+                    {'UI'}
                   </Text>
                   <Text size={12.5} weight={600} fontFamilyName={data.roles.ui}>
                     {data.roles.ui}
@@ -361,7 +363,7 @@ export function FontsApp({
                 </Row>
                 <Row align="center" gapPx={6}>
                   <Text size={11.5} tone="muted">
-                    Mono
+                    {t('Mono')}
                   </Text>
                   <Text size={12.5} weight={600} fontFamilyName={data.roles.mono}>
                     {data.roles.mono}
@@ -369,7 +371,7 @@ export function FontsApp({
                 </Row>
                 <Row align="center" gapPx={6}>
                   <Text size={11.5} tone="muted">
-                    Emoji
+                    {t('Emoji')}
                   </Text>
                   <Text size={12.5} weight={600}>
                     {data.roles.emoji}
@@ -393,10 +395,10 @@ export function FontsApp({
               >
                 <KgxIcon name="search" size={26} color={colorToken('textMuted')} />
                 <Text size={14} weight={600}>
-                  No fonts found
+                  {t('No fonts found')}
                 </Text>
                 <Text size={12.5} tone="muted">
-                  Install a .ttf, .otf, .ttc or .woff2 file, or browse Google Fonts.
+                  {t('Install a .ttf, .otf, .ttc or .woff2 file, or browse Google Fonts.')}
                 </Text>
               </Stack>
             ) : view.layout === 'grid' ? (

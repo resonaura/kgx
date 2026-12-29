@@ -14,6 +14,7 @@ import {
 import { createGlassSurfaceMaterial } from '@kgx/theme-mizu';
 import type { EditorSession, EditorState } from '../session.js';
 import { CLEAR } from '../surface/look.js';
+import { useLocalize } from '../../../locale/i18n.js';
 
 export const HEADER = 52;
 
@@ -35,10 +36,11 @@ export interface ToolProps {
 }
 
 export function Tool({ label, icon, children, action, on, keys, width = 30 }: ToolProps) {
+  const localize = useLocalize();
   return (
     <Pressable
-      ariaLabel={label}
-      title={label}
+      ariaLabel={localize(label)}
+      title={localize(label)}
       ariaPressed={on}
       ariaKeyShortcuts={keys}
       disabled={!action}
@@ -89,13 +91,14 @@ export function MenuTool({
   items,
   ...tool
 }: Omit<ToolProps, 'action' | 'on'> & { readonly items: readonly MenuEntry[] }) {
+  const localize = useLocalize();
   const [open, setOpen] = React.useState(false);
   return (
     <ActionMenu
       open={open}
       onOpenChange={setOpen}
       items={items}
-      aria-label={tool.label}
+      aria-label={localize(tool.label)}
       trigger={<Tool {...tool} on={open} action={() => setOpen(!open)} />}
     />
   );

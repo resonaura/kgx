@@ -6,6 +6,7 @@ import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/
 import { Box, Button, Image, KgxIcon, Pressable, Text } from '@kgx/ui';
 import type { DedupMatchReason, PhotoSourceKind, UnifiedPhoto } from '../sync/index.js';
 import type { PhotosSession } from './session.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const SOURCE_LABELS: Readonly<Record<PhotoSourceKind, string>> = {
   local: 'On Disk',
@@ -37,6 +38,7 @@ export function PhotoLightbox({
   readonly photo: UnifiedPhoto;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   const index = photos.findIndex((p) => p.id === photo.id);
   const [resolvedUrl, setResolvedUrl] = React.useState<string | undefined>(
@@ -115,7 +117,7 @@ export function PhotoLightbox({
           }}
         >
           <Button size="sm" onClick={onClose}>
-            Back
+            {t('Back')}
           </Button>
           <Text size={13} weight={600} tone="primary">
             {photo.filename}
@@ -147,7 +149,7 @@ export function PhotoLightbox({
           }}
         >
           <Pressable
-            ariaLabel={photo.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
+            ariaLabel={photo.favorite ? t('Remove from Favorites') : t('Add to Favorites')}
             onActivate={() => session.toggleFavorite(photo.id)}
             style={{
               layout: {
@@ -171,7 +173,7 @@ export function PhotoLightbox({
           </Pressable>
           {session.canOpenInViewer(photo) && (
             <Button size="sm" onClick={() => session.openInViewer(photo)}>
-              Open in Viewer
+              {t('Open in Viewer')}
             </Button>
           )}
         </Box>
@@ -194,7 +196,7 @@ export function PhotoLightbox({
       >
         {photos.length > 1 && (
           <Pressable
-            ariaLabel="Previous photo"
+            ariaLabel={t('Previous photo')}
             onActivate={() => step(-1)}
             style={{
               layout: {
@@ -245,7 +247,7 @@ export function PhotoLightbox({
 
         {photos.length > 1 && (
           <Pressable
-            ariaLabel="Next photo"
+            ariaLabel={t('Next photo')}
             onActivate={() => step(1)}
             style={{
               layout: {
@@ -302,7 +304,10 @@ export function PhotoLightbox({
         </Text>
         {photo.matchReasons.length > 0 && (
           <Text size={11} tone="accent">
-            {`Deduplicated (${photo.refs.length} copies): ${photo.matchReasons.map((r) => REASON_LABELS[r]).join(', ')}`}
+            {t('Deduplicated ({count} copies): {sources}', {
+              count: photo.refs.length,
+              sources: photo.matchReasons.map((r) => REASON_LABELS[r]).join(', '),
+            })}
           </Text>
         )}
       </Box>

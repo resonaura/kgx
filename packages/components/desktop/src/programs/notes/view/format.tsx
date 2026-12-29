@@ -11,6 +11,7 @@ import { textBlocksIn } from '../text/choice.js';
 import { HIGHLIGHTS, TOGGLES, type Draft, type Kind } from '../text/types.js';
 import type { Writer } from '../text/writer.js';
 import { Tool } from './parts.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 const LETTERS = {
   bold: ['B', 'Bold', 'Meta+B'],
@@ -37,6 +38,8 @@ function Choices({
   readonly writer: Writer;
   readonly onAct: (change: (draft: Draft) => Draft) => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { draft } = React.useSyncExternalStore(writer.subscribe, writer.state, writer.state);
   const marks = chosenMarks(draft);
   const kind = chosenKind(draft);
@@ -67,19 +70,19 @@ function Choices({
         {on && <KgxIcon name="check" size={13} strokeWidth={2.6} color={ACCENT} />}
       </Box>
       <Text style={{ typography: { ...baseOf(of, 13), color: colorToken('textPrimary') } }}>
-        {label}
+        {localize(label)}
       </Text>
     </Pressable>
   );
   return (
     <Box
       role="menu"
-      ariaLabel="Format"
+      ariaLabel={t('Format')}
       style={{ layout: { width: px(214), padding: insets(8), gap: px(2) } }}
     >
       <Box
         role="group"
-        ariaLabel="Letters"
+        ariaLabel={t('Letters')}
         style={{
           layout: { display: 'flex', direction: 'row', gap: px(3), padding: insets(0, 0, 4, 0) },
         }}
@@ -90,8 +93,8 @@ function Choices({
           return (
             <Pressable
               key={key}
-              ariaLabel={label}
-              title={label}
+              ariaLabel={localize(label)}
+              title={localize(label)}
               ariaPressed={on}
               ariaKeyShortcuts={keys}
               onActivate={() => onAct((now) => toggle(now, key))}
@@ -128,7 +131,7 @@ function Choices({
       </Box>
       <Box
         role="group"
-        ariaLabel="Highlight"
+        ariaLabel={t('Highlight')}
         style={{
           layout: {
             display: 'flex',
@@ -145,7 +148,7 @@ function Choices({
           return (
             <Pressable
               key={name}
-              ariaLabel={`Highlight in ${name}`}
+              ariaLabel={t('Highlight in {name}', { name: localize(name) })}
               ariaPressed={on}
               onActivate={() =>
                 onAct((now) =>
@@ -177,6 +180,7 @@ function Choices({
 
 /** Letters, highlights and kinds of lines. It stays open while several are chosen. */
 export function FormatTool({ session }: { readonly session: NotesSession }) {
+  const t = useTranslation();
   const [open, setOpen] = React.useState(false);
   const writer = session.writer();
   const usable = writer !== null && session.note()?.deleted === undefined;
@@ -188,9 +192,9 @@ export function FormatTool({ session }: { readonly session: NotesSession }) {
       placement="bottom"
       align="center"
       trigger={
-        <Tool label="Format" on={open} action={usable ? () => setOpen(!open) : undefined}>
+        <Tool label={t('Format')} on={open} action={usable ? () => setOpen(!open) : undefined}>
           <Text size={15} weight={600} tone="primary">
-            Aa
+            {'Aa'}
           </Text>
         </Tool>
       }

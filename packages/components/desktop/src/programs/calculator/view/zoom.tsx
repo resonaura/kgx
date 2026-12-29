@@ -2,6 +2,7 @@
 
 import { px } from '@kgx/ir';
 import { Box, Button, KgxIcon } from '@kgx/ui';
+import { useLocalize } from '../../../locale/i18n.js';
 
 /** What a wheel says, within bounds: a mouse sends much at once and a touchpad little. */
 export const wheelBy = ({
@@ -20,6 +21,7 @@ export function ZoomButtons({
   readonly zoom: (by: number) => void;
   readonly home: () => void;
 }) {
+  const localize = useLocalize();
   const buttons = [
     ['minus', 'Zoom Out', () => zoom(1.5)],
     ['home', 'Back to the Middle', home],
@@ -50,8 +52,8 @@ export function ZoomButtons({
           size="sm"
           isIconOnly
           icon={<KgxIcon icon={icon} size={14} />}
-          aria-label={label}
-          title={label}
+          aria-label={localize(label)}
+          title={localize(label)}
           onPress={press}
         />
       ))}

@@ -4,7 +4,7 @@ import { useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { insets, pct, px, rgba } from '@kgx/ir';
 import { Box, Grid, KgxIcon, Row, Stack, Text } from '@kgx/ui';
-import { compassPoint } from '../../locale/compass.js';
+import { compassPoint } from '../../locale/time/compass.js';
 import { describeWmo, formatSpeed, formatTemp } from './codes.js';
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY } from './card.js';
 import { TenDayCard } from './daily.js';
@@ -350,7 +350,7 @@ export const WeatherBento = React.memo(function WeatherBento({
           })}
         </Text>
         <Text size={11} style={{ typography: { color: INK_MUTED, tabularNums: true } }}>
-          {`${snapshot.location.latitude.toFixed(3)}°, ${snapshot.location.longitude.toFixed(3)}° · ${snapshot.timezone} · Open-Meteo (No API Key)`}
+          {`${snapshot.location.latitude.toFixed(3)}°, ${snapshot.location.longitude.toFixed(3)}° · ${snapshot.timezone} · Open-Meteo`}
         </Text>
       </Stack>
     </Stack>

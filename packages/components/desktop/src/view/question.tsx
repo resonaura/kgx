@@ -4,6 +4,7 @@ import * as React from 'react';
 import { YuzuLogo } from '@kgx/shell';
 import { AlertDialog, Button, Row } from '@kgx/ui';
 import { usePortSelector, useShell, useShellSelector } from './context.js';
+import { useTranslation } from '../locale/i18n.js';
 
 const QUESTIONS = {
   restart: ['Restart the computer?', 'Programs that run will quit.', 'Restart'],
@@ -14,6 +15,7 @@ const QUESTIONS = {
 
 /** Asks before the session ends, and tells what this is. */
 export const Question = React.memo(function Question() {
+  const t = useTranslation();
   const shell = useShell();
   const asking = useShellSelector((state) => state.asking);
   if (asking === null) return null;
@@ -27,10 +29,10 @@ export const Question = React.memo(function Question() {
         if (!open) close();
       }}
       title={title ?? 'YuzuOS'}
-      description={description ?? 'A desktop made with KazumiGX.'}
+      description={description ?? t('A desktop made with KazumiGX.')}
       actions={
         <Row justify="end">
-          <Button onClick={close}>{question ? 'Cancel' : 'OK'}</Button>
+          <Button onClick={close}>{question ? t('Cancel') : t('OK')}</Button>
           {question && (
             <Button variant="primary" onClick={() => shell.leaveSession(question, true)}>
               {action}
@@ -46,6 +48,7 @@ export const Question = React.memo(function Question() {
 
 /** What there is to say or to decide about a program: whether it may start, or be removed. */
 export const AppQuestions = React.memo(function AppQuestions() {
+  const t = useTranslation();
   const { apps } = useShell().ports;
   const question = usePortSelector(apps, (state) => state.question);
   if (question === undefined) return null;
@@ -60,7 +63,7 @@ export const AppQuestions = React.memo(function AppQuestions() {
       description={question.text}
       actions={
         <Row justify="end">
-          <Button onClick={() => answer(false)}>{question.action ? 'Cancel' : 'OK'}</Button>
+          <Button onClick={() => answer(false)}>{question.action ? t('Cancel') : t('OK')}</Button>
           {question.action && (
             <Button variant="primary" onClick={() => answer(true)}>
               {question.action}

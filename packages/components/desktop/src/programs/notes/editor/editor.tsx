@@ -33,6 +33,7 @@ import { baseOf, accent, lookOf } from './look.js';
 import { boxOf, Places, type Probe } from './places.js';
 import { Measure } from './probe.js';
 import { Table } from './table.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 export interface EditorProps {
   readonly writer: Writer;
@@ -102,6 +103,7 @@ export function Editor({
   onSave,
   onFocusChange,
 }: EditorProps) {
+  const t = useTranslation();
   const { theme } = useKgxUi();
   const dark = theme.mode === 'dark';
   const { draft } = React.useSyncExternalStore(writer.subscribe, writer.state, writer.state);
@@ -393,7 +395,7 @@ export function Editor({
                   colors={colors}
                   caretRef={caretRef}
                   result={results?.get(block.id)}
-                  placeholder={index === 0 && blocks.length === 1 ? 'Title' : undefined}
+                  placeholder={index === 0 && blocks.length === 1 ? t('Title') : undefined}
                   readOnly={readOnly}
                   onCheck={onCheck}
                 />

@@ -5,6 +5,7 @@ import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, KgxIcon, Pressable, Text, TextArea } from '@kgx/ui';
 import type { TableBlock } from '../model/types.js';
 import { ACCENT, CLEAR } from './look.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 const canFocus = (value: unknown): value is { focus: () => void } =>
   typeof value === 'object' &&
@@ -21,10 +22,11 @@ function TableAction({
   readonly icon: 'plus' | 'minus' | 'trash';
   readonly action: () => void;
 }) {
+  const localize = useLocalize();
   return (
     <Pressable
-      ariaLabel={label}
-      title={label}
+      ariaLabel={localize(label)}
+      title={localize(label)}
       onActivate={action}
       style={{
         layout: {
@@ -41,7 +43,7 @@ function TableAction({
     >
       <KgxIcon name={icon} size={11} strokeWidth={2.2} />
       <Text size={11} tone="secondary">
-        {label}
+        {localize(label)}
       </Text>
     </Pressable>
   );
@@ -65,6 +67,7 @@ export function EditableTable({
   readonly onRemove: () => void;
   readonly onLeave: (by: -1 | 1) => void;
 }) {
+  const t = useTranslation();
   const [at, setAt] = React.useState<readonly [number, number] | null>(null);
   const cells = React.useRef<Map<string, unknown>>(new Map());
   const { rows } = block;
@@ -192,7 +195,10 @@ export function EditableTable({
                     if (node) cells.current.set(key, node);
                     else cells.current.delete(key);
                   }}
-                  ariaLabel={`Table row ${rowIdx + 1} column ${colIdx + 1}`}
+                  ariaLabel={t('Row {y}, column {x}', {
+                    y: rowIdx + 1,
+                    x: colIdx + 1,
+                  })}
                   value={cell}
                   rows={1}
                   readOnly={readOnly}
@@ -247,11 +253,11 @@ export function EditableTable({
             },
           }}
         >
-          <TableAction label="Add Row" icon="plus" action={addRow} />
-          <TableAction label="Add Column" icon="plus" action={addColumn} />
-          <TableAction label="Remove Row" icon="minus" action={removeRow} />
-          <TableAction label="Remove Column" icon="minus" action={removeColumn} />
-          <TableAction label="Delete Table" icon="trash" action={onRemove} />
+          <TableAction label={t('Add Row')} icon="plus" action={addRow} />
+          <TableAction label={t('Add Column')} icon="plus" action={addColumn} />
+          <TableAction label={t('Remove Row')} icon="minus" action={removeRow} />
+          <TableAction label={t('Remove Column')} icon="minus" action={removeColumn} />
+          <TableAction label={t('Delete Table')} icon="trash" action={onRemove} />
         </Box>
       )}
     </Box>

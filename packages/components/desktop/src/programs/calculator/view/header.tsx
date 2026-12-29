@@ -16,6 +16,7 @@ import type { ProgramWindow } from '../../host.js';
 import { modeItems } from '../menus.js';
 import type { CalculatorSession } from '../session.js';
 import { Sign } from './signs.js';
+import { useTranslation, useLocalize, localizeMenu } from '../../../locale/i18n.js';
 
 const ROUND = {
   layout: {
@@ -29,6 +30,8 @@ const ROUND = {
 
 /** Chooses the way to count. */
 function ModeButton({ session }: { readonly session: CalculatorSession }) {
+  const t = useTranslation();
+  const localize = useLocalize();
   const [open, setOpen] = React.useState(false);
   const signs = ['basic', 'scientific', 'programmer', 'formulas'];
   const items = modeItems(session).map((item, index): MenuEntry => {
@@ -42,16 +45,16 @@ function ModeButton({ session }: { readonly session: CalculatorSession }) {
   });
   return (
     <ActionMenu
-      aria-label="Mode"
+      aria-label={t('Mode')}
       open={open}
       onOpenChange={setOpen}
-      items={items}
+      items={localizeMenu(items, localize)}
       trigger={
         <Button
           isIconOnly
           icon={<KgxIcon icon="calculator" size={18} strokeWidth={1.8} />}
-          aria-label="Mode"
-          title="Mode"
+          aria-label={t('Mode')}
+          title={t('Mode')}
           aria-expanded={open}
           onPress={() => setOpen(!open)}
           style={ROUND}
@@ -76,6 +79,7 @@ export function Header({
   readonly lights: boolean;
   readonly mode?: boolean;
 }) {
+  const t = useTranslation();
   const { controls } = window;
   const shown = session.state.history;
   return (
@@ -109,8 +113,8 @@ export function Header({
           <Button
             isIconOnly
             icon={<KgxIcon icon="panel-left" size={18} strokeWidth={1.8} />}
-            aria-label={shown ? 'Hide History' : 'Show History'}
-            title={shown ? 'Hide History' : 'Show History'}
+            aria-label={shown ? t('Hide History') : t('Show History')}
+            title={shown ? t('Hide History') : t('Show History')}
             onPress={session.turnHistory}
             style={ROUND}
           />

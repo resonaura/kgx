@@ -10,8 +10,10 @@ import { titleOf } from '../library/view.js';
 import type { NotesSession } from '../session.js';
 import { Nothing } from './list.js';
 import { column, Tool, useLibrary, useView } from './parts.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 function FindBar({ session }: { readonly session: NotesSession }) {
+  const t = useTranslation();
   const { find } = useView(session);
   if (!find) return null;
   const count = session.hits().length;
@@ -45,8 +47,8 @@ function FindBar({ session }: { readonly session: NotesSession }) {
         autoFocus
         fullWidth
         clearable
-        aria-label="Find in Note"
-        placeholder="Find in Note"
+        aria-label={t('Find in Note')}
+        placeholder={t('Find in Note')}
         icon={<KgxIcon name="search" size={14} />}
         value={find.query}
         onChange={(query) => session.set({ find: { query, at: 0 } })}
@@ -59,24 +61,29 @@ function FindBar({ session }: { readonly session: NotesSession }) {
         ariaLive="polite"
         style={{ layout: { flexShrink: 0 }, typography: { tabularNums: true } }}
       >
-        {find.query === '' ? '' : count === 0 ? 'Not found' : `${find.at + 1} of ${count}`}
+        {find.query === ''
+          ? ''
+          : count === 0
+            ? t('Not found')
+            : t('{at} of {count}', { at: find.at + 1, count })}
       </Text>
       <Tool
-        label="Previous"
+        label={t('Previous')}
         icon="chevron-up"
         action={count > 0 ? () => session.findNext(-1) : undefined}
       />
       <Tool
-        label="Next"
+        label={t('Next')}
         icon="chevron-down"
         action={count > 0 ? () => session.findNext(1) : undefined}
       />
-      <Tool label="Close" icon="close" action={close} />
+      <Tool label={t('Close')} icon="close" action={close} />
     </Box>
   );
 }
 
 function Locked({ session, note }: { readonly session: NotesSession; readonly note: Note }) {
+  const t = useTranslation();
   const [password, setPassword] = React.useState('');
   const [state, setState] = React.useState<'idle' | 'busy' | 'wrong'>('idle');
   const open = (): void => {
@@ -109,7 +116,7 @@ function Locked({ session, note }: { readonly session: NotesSession; readonly no
     >
       <KgxIcon name="lock" size={42} strokeWidth={1.4} color={colorToken('textMuted')} />
       <Text size={15} weight={600} tone="primary">
-        This note is locked.
+        {t('This note is locked.')}
       </Text>
       <Box
         style={{
@@ -123,17 +130,18 @@ function Locked({ session, note }: { readonly session: NotesSession; readonly no
           style={{ layout: { width: px(200) } }}
         />
         <Button disabled={password === '' || state === 'busy'} onClick={open}>
-          Open
+          {t('Open')}
         </Button>
       </Box>
       <Text size={12} tone="critical" role="status">
-        {state === 'wrong' ? 'That is not the password.' : ' '}
+        {state === 'wrong' ? t('That is not the password.') : ' '}
       </Text>
     </Box>
   );
 }
 
 function Above({ session, note }: { readonly session: NotesSession; readonly note: Note }) {
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   return (
     <Box
@@ -172,10 +180,10 @@ function Above({ session, note }: { readonly session: NotesSession; readonly not
           }}
         >
           <Text size={12} tone="secondary">
-            Recover this note to edit it.
+            {t('Recover this note to edit it.')}
           </Text>
           <Button size="sm" onClick={() => session.restore(note.id)}>
-            Recover
+            {t('Recover')}
           </Button>
         </Box>
       )}
@@ -191,11 +199,12 @@ export function NotePane({
   readonly session: NotesSession;
   readonly onHere: () => void;
 }) {
+  const t = useTranslation();
   const library = useLibrary(session);
   const { zoom, find, writing } = useView(session);
   const note = session.note();
   const writer = session.writer();
-  if (!note) return <Nothing>No Note Selected</Nothing>;
+  if (!note) return <Nothing>{t('No Note Selected')}</Nothing>;
   if (!writer) return <Locked key={note.id} session={session} note={note} />;
   const paste = session.host.paste;
   const { preferences } = library;

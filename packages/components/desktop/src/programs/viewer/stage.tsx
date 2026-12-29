@@ -28,6 +28,7 @@ import {
 } from './stage-draw.js';
 import { StageOverlays } from './stage-overlays.js';
 import type { CropRect, MarkupItem, MarkupPoint } from './types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 interface DragGesture {
   readonly mode: 'draw' | 'move' | 'compare' | 'crop';
@@ -55,6 +56,7 @@ export function ViewerStage({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }): React.ReactElement {
+  const t = useTranslation();
   const [stageSize, setStageSize] = React.useState({ width: 640, height: 480 });
   const canvasRef = React.useRef<unknown>(null);
   const gesture = React.useRef<DragGesture | null>(null);
@@ -323,7 +325,7 @@ export function ViewerStage({
     return (
       <Row justify="center" align="center" style={{ layout: { flexGrow: 1 } }}>
         <Text tone="secondary" size={13}>
-          Loading {state.name}…
+          {t('Loading {name}…', { name: state.name })}
         </Text>
       </Row>
     );
@@ -333,7 +335,7 @@ export function ViewerStage({
       <Stack justify="center" align="center" gapPx={8} style={{ layout: { flexGrow: 1 } }}>
         <KgxIcon name="warning" size={28} color={colorToken('critical')} />
         <Text size={13} weight={600}>
-          Could not open {state.name}
+          {t('Could not open {name}', { name: state.name })}
         </Text>
         <Text size={12} tone="secondary">
           {state.error}
@@ -450,7 +452,7 @@ export function ViewerStage({
                     weight={600}
                     style={{ typography: { color: rgba(255, 255, 255) } }}
                   >
-                    Original
+                    {t('Original')}
                   </Text>
                 </Box>
                 <Box
@@ -470,7 +472,7 @@ export function ViewerStage({
                     weight={600}
                     style={{ typography: { color: rgba(255, 255, 255) } }}
                   >
-                    Edited
+                    {t('Edited')}
                   </Text>
                 </Box>
               </>

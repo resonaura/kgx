@@ -9,6 +9,7 @@ import { showNumber } from '../model/numbers.js';
 import { CURRENCY, KINDS, unitsOf, type Unit } from '../model/units.js';
 import type { CalculatorSession } from '../session.js';
 import { fit } from './display.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 const LONG = 14;
 
@@ -17,9 +18,10 @@ function inParts(
   units: readonly Unit[],
   chosen: string,
   choose: (id: string) => void,
+  localize: (value: string) => string,
 ): React.ComponentProps<typeof ActionMenu>['items'] {
   const item = ({ id, name, sign }: Unit) => ({
-    label: name === sign ? name : `${name} (${sign})`,
+    label: name === sign ? name : `${localize(name)} (${sign})`,
     checked: id === chosen,
     onSelect: () => choose(id),
   });
@@ -47,6 +49,8 @@ function Side({
   readonly side: 'from' | 'to';
   readonly width: number;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const [open, setOpen] = React.useState(false);
   const { exchange } = session.state;
   const { rates } = session.shown.state();
@@ -74,15 +78,17 @@ function Side({
       }}
     >
       <ActionMenu
-        aria-label={typed ? 'Convert From' : 'Convert To'}
+        aria-label={typed ? t('Convert From') : t('Convert To')}
         align="start"
         open={open}
         onOpenChange={setOpen}
-        items={inParts(units, id, (next) => session.turnUnit(side, next))}
+        items={inParts(units, id, (next) => session.turnUnit(side, next), localize)}
         trigger={
           <Pressable
-            ariaLabel={`${typed ? 'From' : 'To'}: ${unit?.name ?? id}`}
-            title={unit?.name ?? id}
+            ariaLabel={t(typed ? 'From: {unit}' : 'To: {unit}', {
+              unit: localize(unit?.name) ?? id,
+            })}
+            title={localize(unit?.name) ?? id}
             disabled={units.length === 0}
             onActivate={() => setOpen(!open)}
             style={{
@@ -110,7 +116,9 @@ function Side({
         }
       />
       <Pressable
-        ariaLabel={typed ? `Typed: ${number}` : `Converted: ${number}. Type here`}
+        ariaLabel={
+          typed ? t('Typed: {number}', { number }) : t('Converted: {number}. Type here', { number })
+        }
         onActivate={() => {
           if (!typed) session.swap();
         }}
@@ -149,6 +157,8 @@ export function Converter({
   readonly session: CalculatorSession;
   readonly width: number;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   const [open, setOpen] = React.useState(false);
   const { exchange } = session.state;
@@ -168,17 +178,17 @@ export function Converter({
         }}
       >
         <ActionMenu
-          aria-label="Kind of Unit"
+          aria-label={t('Kind of Unit')}
           open={open}
           onOpenChange={setOpen}
           items={KINDS.map((kind) => ({
-            label: kind,
+            label: localize(kind),
             checked: kind === exchange.kind,
             onSelect: () => session.turnKind(kind),
           }))}
           trigger={
             <Pressable
-              ariaLabel={`Kind of Unit: ${exchange.kind}`}
+              ariaLabel={t('Kind of Unit: {name}', { name: localize(exchange.kind) })}
               onActivate={() => setOpen(!open)}
               style={{
                 layout: {
@@ -197,17 +207,17 @@ export function Converter({
               }}
             >
               <Text size={13} weight={600}>
-                {exchange.kind}
+                {localize(exchange.kind)}
               </Text>
               <KgxIcon icon="chevron-down" size={11} />
             </Pressable>
           }
         />
-        <Tool label="Swap" icon="refresh" action={session.swap} />
+        <Tool label={t('Swap')} icon="refresh" action={session.swap} />
       </Box>
       {money && problem !== null ? (
         <Pressable
-          ariaLabel={`${problem} Try Again`}
+          ariaLabel={t('{problem} Try Again', { problem: localize(problem) })}
           onActivate={session.askRates}
           style={{
             layout: { padding: insets(8), minHeight: px(76) },
@@ -215,7 +225,7 @@ export function Converter({
           }}
         >
           <Text size={13} tone="secondary">
-            {problem} Try again.
+            {t('{problem} Try again.', { problem: localize(problem) })}
           </Text>
         </Pressable>
       ) : (
@@ -228,8 +238,8 @@ export function Converter({
         {money && (loading || rates) && (
           <Text size={10} tone="muted">
             {loading || !rates
-              ? 'The rates are coming…'
-              : `Rates of ${formatSystemDate(system, new Date(rates.at))}`}
+              ? t('The rates are coming…')
+              : t('Rates of {date}', { date: formatSystemDate(system, new Date(rates.at)) })}
           </Text>
         )}
       </Box>

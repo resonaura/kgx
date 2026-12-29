@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useTranslation } from '../../locale/i18n.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import {
@@ -37,6 +37,7 @@ export function WallpaperTile({
   readonly onSelect: () => void;
   readonly onRemove?: () => void;
 }): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
 
   const showSplit =
@@ -60,7 +61,7 @@ export function WallpaperTile({
       <Box style={{ layout: { position: 'relative', width: px(124), height: px(76) } }}>
         <Pressable
           role="radio"
-          ariaLabel={variant.fullName ?? variant.name}
+          ariaLabel={variant.fullName ?? localize(variant.name)}
           ariaChecked={selected}
           onActivate={onSelect}
           style={{
@@ -142,8 +143,8 @@ export function WallpaperTile({
 
         {onRemove && (
           <Pressable
-            ariaLabel={t('removeNamed', { name: variant.name })}
-            title={t('removeNamed', { name: variant.name })}
+            ariaLabel={t('removeNamed', { name: localize(variant.name) })}
+            title={t('removeNamed', { name: localize(variant.name) })}
             onActivate={onRemove}
             style={{
               layout: {
@@ -188,7 +189,7 @@ export function WallpaperTile({
           weight={selected ? 600 : 500}
           style={{ typography: { whiteSpace: 'nowrap' } }}
         >
-          {variant.name}
+          {localize(variant.name)}
         </Text>
       </Row>
     </Stack>
@@ -215,6 +216,7 @@ export function FamilySection({
   readonly onRemove?: (id: string) => void;
   readonly headerAction?: React.ReactNode;
 }): React.ReactElement {
+  const localize = useLocalize();
   return (
     <Section header={family.name} footer={family.subtitle}>
       <Stack gapPx={10} style={{ layout: { padding: insets(10, 12) } }}>
@@ -228,7 +230,7 @@ export function FamilySection({
         )}
         <Row
           role="radiogroup"
-          ariaLabel={family.name}
+          ariaLabel={localize(family.name)}
           gapPx={10}
           style={{ layout: { wrap: 'wrap', alignItems: 'start' } }}
         >

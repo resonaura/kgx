@@ -83,7 +83,7 @@ describe('PhotosApp UI & cross-provider deduplication view', () => {
     const el = mount(<PhotosApp session={session} />);
 
     // 3 inputs merged cleanly into 2 unique photos with 1 duplicate removed:
-    expect(el.textContent).toContain('1 duplicates merged');
+    expect(el.textContent).toContain('Duplicates merged: 1');
     expect(el.textContent).toContain('Kyoto_Temple.HEIC');
     expect(el.textContent).toContain('Matcha.JPG');
 

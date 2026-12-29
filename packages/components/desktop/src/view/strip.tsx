@@ -88,6 +88,7 @@ function Miniature({
 }
 
 function Name({ space, title }: { readonly space: Space; readonly title: string }) {
+  const t = useTranslation();
   const shell = useShell();
   const [editing, setEditing] = React.useState<string | null>(null);
   const keep = (): void => {
@@ -98,7 +99,7 @@ function Name({ space, title }: { readonly space: Space; readonly title: string 
     return (
       <TextInput
         autoFocus
-        ariaLabel="Desktop Name"
+        ariaLabel={t('Desktop Name')}
         value={editing}
         onChange={setEditing}
         onSubmit={keep}
@@ -113,7 +114,7 @@ function Name({ space, title }: { readonly space: Space; readonly title: string 
   }
   return (
     <Pressable
-      ariaLabel={space.kind === 'desktop' ? `Rename ${title}` : title}
+      ariaLabel={space.kind === 'desktop' ? t('Rename {name}', { name: title }) : title}
       disabled={space.kind !== 'desktop'}
       onActivate={() => setEditing(space.name ?? '')}
       style={{
@@ -154,6 +155,7 @@ function ThumbView({
   readonly index: number;
   readonly onMoved: (dx: number) => number;
 }) {
+  const t = useTranslation();
   const shell = useShell();
   const [near, setNear] = React.useState(false);
   const [by, setBy] = React.useState(0);
@@ -244,7 +246,11 @@ function ThumbView({
         <Box style={{ layout: { position: 'absolute', inset: { left: px(-7), top: px(-7) } } }}>
           <RoundButton
             icon="close"
-            label={space.kind === 'full' ? `Exit ${title}` : `Remove ${title}`}
+            label={
+              space.kind === 'full'
+                ? t('Exit {name}', { name: title })
+                : t('Remove {name}', { name: title })
+            }
             size={22}
             onPress={() => shell.act((state) => removeSpace(state, space.id))}
           />
@@ -319,7 +325,7 @@ export function SpaceStrip({
   return (
     <Box
       role="group"
-      ariaLabel="Desktops"
+      ariaLabel={t('Desktops')}
       dataKind="space-strip"
       onPointerEnter={onOpen}
       onFocusCapture={onOpen}

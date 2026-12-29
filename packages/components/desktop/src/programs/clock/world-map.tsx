@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { timeText } from '../../locale/hours.js';
+import { timeText } from '../../locale/time/hours.js';
 import { useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { resolveColorToCss, resolveColorToSrgb } from '@kgx/host';

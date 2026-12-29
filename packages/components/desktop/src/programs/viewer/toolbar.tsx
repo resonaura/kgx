@@ -18,6 +18,7 @@ import {
   WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import type { ViewerSession, ViewerState } from './session.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 export const HEADER = 52;
 
@@ -34,10 +35,11 @@ export function ViewerTool({
   readonly disabled?: boolean;
   readonly onPress?: () => void;
 }): React.ReactElement {
+  const localize = useLocalize();
   return (
     <Pressable
-      ariaLabel={label}
-      title={label}
+      ariaLabel={localize(label)}
+      title={localize(label)}
       ariaPressed={on}
       disabled={disabled || !onPress}
       onActivate={onPress}
@@ -92,25 +94,26 @@ function ExportMenu({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }) {
+  const t = useTranslation();
   const [open, setOpen] = React.useState(false);
   const items: readonly MenuEntry[] = [
     {
-      label: 'Save to Files',
+      label: t('Save to Files'),
       shortcut: '⌘S',
       disabled: !state.dirty,
       onSelect: () => void session.save(),
     },
-    { label: 'Export to Computer…', onSelect: () => void session.exportDocument() },
+    { label: t('Export to Computer…'), onSelect: () => void session.exportDocument() },
     'separator',
     {
-      label: 'Open From Computer…',
+      label: t('Open From Computer…'),
       shortcut: '⌘O',
       onSelect: () => void session.importLocalFiles(),
     },
     ...(state.dirty
       ? [
           'separator' as const,
-          { label: 'Revert to Original', onSelect: () => session.revertOriginal() },
+          { label: t('Revert to Original'), onSelect: () => session.revertOriginal() },
         ]
       : []),
   ];
@@ -119,9 +122,14 @@ function ExportMenu({
       open={open}
       onOpenChange={setOpen}
       items={items}
-      aria-label="Export and file actions"
+      aria-label={t('Export and file actions')}
       trigger={
-        <ViewerTool label="Share & Export" icon="share" on={open} onPress={() => setOpen(!open)} />
+        <ViewerTool
+          label={t('Share & Export')}
+          icon="share"
+          on={open}
+          onPress={() => setOpen(!open)}
+        />
       }
     />
   );
@@ -220,6 +228,8 @@ export function ViewerToolbar({
   /** The room it has. What does not fit is in the menus. */
   readonly width: number;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const isImage = state.kind === 'image';
   const isPdf = state.kind === 'pdf';
   const isVideo = state.kind === 'video';
@@ -239,7 +249,7 @@ export function ViewerToolbar({
   return (
     <Row
       role="toolbar"
-      ariaLabel="Viewer toolbar"
+      ariaLabel={t('Viewer toolbar')}
       gapPx={8}
       align="center"
       style={{
@@ -260,12 +270,12 @@ export function ViewerToolbar({
       {!state.sidebar && (
         <ViewerPill>
           <ViewerTool
-            label="Show Thumbnails"
+            label={t('Show Thumbnails')}
             icon="panel-left"
             onPress={() => session.set({ sidebar: true })}
           />
           <ViewerTool
-            label="Contact Sheet"
+            label={t('Contact Sheet')}
             icon="layout-grid"
             on={state.contactSheet}
             onPress={() => session.set({ contactSheet: !state.contactSheet })}
@@ -287,23 +297,23 @@ export function ViewerToolbar({
               }}
             >
               <Text size={10} weight={600} tone="accent">
-                Edited
+                {t('Edited')}
               </Text>
             </Box>
           )}
         </Row>
-        {subtitle && (
+        {localize(subtitle) && (
           <Text size={11} tone="secondary" style={{ typography: { truncate: true } }}>
-            {subtitle}
+            {localize(subtitle)}
           </Text>
         )}
       </Box>
 
       {zoomFits && (
         <ViewerPill>
-          <ViewerTool label="Zoom Out" icon="minus" onPress={() => session.stepZoom(-1)} />
+          <ViewerTool label={t('Zoom Out')} icon="minus" onPress={() => session.stepZoom(-1)} />
           <Pressable
-            ariaLabel="Toggle Fit and Actual Size"
+            ariaLabel={t('Toggle Fit and Actual Size')}
             onActivate={() => session.stepZoom(state.zoom === 0 ? 0 : 'fit')}
             style={{
               layout: {
@@ -319,19 +329,23 @@ export function ViewerToolbar({
             }}
           >
             <Text size={11} weight={600} mono>
-              {state.zoom === 0 ? 'Fit' : `${Math.round(state.zoom * 100)}%`}
+              {state.zoom === 0 ? t('Fit') : `${Math.round(state.zoom * 100)}%`}
             </Text>
           </Pressable>
-          <ViewerTool label="Zoom In" icon="plus" onPress={() => session.stepZoom(1)} />
+          <ViewerTool label={t('Zoom In')} icon="plus" onPress={() => session.stepZoom(1)} />
         </ViewerPill>
       )}
 
       {(isImage || isPdf) && (
         <ViewerPill>
-          <ViewerTool label="Rotate Left" icon="rotate-left" onPress={() => session.rotate(-90)} />
+          <ViewerTool
+            label={t('Rotate Left')}
+            icon="rotate-left"
+            onPress={() => session.rotate(-90)}
+          />
           {isImage && (
             <ViewerTool
-              label="Compare Original"
+              label={t('Compare Original')}
               icon="eye"
               on={state.comparing}
               onPress={() =>
@@ -341,7 +355,7 @@ export function ViewerToolbar({
           )}
           {isImage && (
             <ViewerTool
-              label="Filters & Film Grain"
+              label={t('Filters & Film Grain')}
               icon="sparkles"
               on={state.inspector && state.inspectorTab === 'filters'}
               onPress={() => session.toggleInspector('filters')}
@@ -349,7 +363,7 @@ export function ViewerToolbar({
           )}
           {isImage && (
             <ViewerTool
-              label="Adjust Color"
+              label={t('Adjust Color')}
               icon="sliders"
               on={state.inspector && state.inspectorTab === 'adjust'}
               onPress={() => session.toggleInspector('adjust')}
@@ -357,14 +371,14 @@ export function ViewerToolbar({
           )}
           {isPdf && (
             <ViewerTool
-              label="Find in PDF"
+              label={t('Find in PDF')}
               icon="search"
               on={state.pdfSearchOpen}
               onPress={() => session.set({ pdfSearchOpen: !state.pdfSearchOpen })}
             />
           )}
           <ViewerTool
-            label="Markup"
+            label={t('Markup')}
             icon="pencil"
             on={state.markupOpen}
             onPress={() =>
@@ -382,7 +396,7 @@ export function ViewerToolbar({
       {isVideo && (
         <ViewerPill>
           <ViewerTool
-            label="Film Grade & Grain"
+            label={t('Film Grade & Grain')}
             icon="sparkles"
             on={state.inspector && state.inspectorTab === 'filters'}
             onPress={() => session.toggleInspector('filters')}
@@ -393,13 +407,13 @@ export function ViewerToolbar({
       {historyFits && (
         <ViewerPill>
           <ViewerTool
-            label="Undo"
+            label={t('Undo')}
             icon="undo"
             disabled={!state.canUndo}
             onPress={() => session.undo()}
           />
           <ViewerTool
-            label="Redo"
+            label={t('Redo')}
             icon="redo"
             disabled={!state.canRedo}
             onPress={() => session.redo()}
@@ -409,14 +423,14 @@ export function ViewerToolbar({
 
       <ViewerPill>
         <ViewerTool
-          label="Save"
+          label={t('Save')}
           icon="save"
           disabled={!state.dirty}
           onPress={() => void session.save()}
         />
         <ExportMenu session={session} state={state} />
         <ViewerTool
-          label="Toggle Inspector"
+          label={t('Toggle Inspector')}
           icon="info"
           on={state.inspector}
           onPress={() => session.set({ inspector: !state.inspector })}

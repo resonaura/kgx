@@ -4,7 +4,7 @@ import * as React from 'react';
 import { px } from '@kgx/ir';
 import { Picker, Row, Section, Toggle, LabeledContent } from '@kgx/ui';
 import type { AppEntry } from '../core/ports.js';
-import { useTranslation, type Message } from '../locale/i18n.js';
+import { useTranslation, type Message, useLocalize } from '../locale/i18n.js';
 import type { PageProps } from '../programs/settings.js';
 import {
   CORNER_ACTIONS,
@@ -94,6 +94,7 @@ export function DeskGestures(props: PageProps) {
 
 /** The programs that open with the desktop. */
 export function LoginItems({ apps, ...props }: PageProps & { readonly apps: readonly AppEntry[] }) {
+  const localize = useLocalize();
   const t = useTranslation();
   const { desk, set } = deskOf(props);
   return (
@@ -101,7 +102,7 @@ export function LoginItems({ apps, ...props }: PageProps & { readonly apps: read
       {apps.map(({ id, name }) => (
         <Toggle
           key={id}
-          label={name}
+          label={localize(name)}
           isOn={desk.login.includes(id)}
           onIsOnChange={(on) =>
             set({ login: on ? [...desk.login, id] : desk.login.filter((other) => other !== id) })

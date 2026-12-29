@@ -29,6 +29,7 @@ const LUNAR_SILVER_TINT = {
 
 import { useSystemTimeLocale, offsetMs } from '../../locale/system.js';
 import { zoneOffset } from '../../locale/zones.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 const DialHands = React.memo(function DialHands({
   face,
   timezone,
@@ -138,6 +139,8 @@ export const ClockDial = React.memo(function ClockDial({
   readonly dark: boolean;
   readonly mono: boolean;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { viewport } = useKgxUi();
   const visible = useWindowVisible();
   const still = viewport.reducedMotion || !visible;
@@ -203,7 +206,12 @@ export const ClockDial = React.memo(function ClockDial({
       }}
     >
       <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
-        <Canvas width={size} height={size} onDraw={drawFace} aria-label={`${face} clock dial`} />
+        <Canvas
+          width={size}
+          height={size}
+          onDraw={drawFace}
+          aria-label={t('Clock dial: {name}', { name: localize(face) })}
+        />
       </Box>
 
       {/* Hero photorealistic 3D Moon centered in Observatory Moon */}

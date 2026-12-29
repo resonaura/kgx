@@ -232,13 +232,13 @@ export function WallpaperHero({
       <Stack gapPx={10} style={{ layout: { flexGrow: 1, minWidth: px(230) } }}>
         <Stack gapPx={2}>
           <Text tone="primary" size={16} weight={600}>
-            {title}
+            {localize(title)}
           </Text>
           <Text tone="secondary" size={12}>
-            {family?.subtitle ??
+            {localize(family?.subtitle) ??
               (variant.kind === 'image'
                 ? t('High-resolution desktop picture')
-                : 'Adaptive procedural desktop')}
+                : t('Adaptive procedural desktop'))}
           </Text>
         </Stack>
 
@@ -253,7 +253,7 @@ export function WallpaperHero({
                   role="radio"
                   ariaLabel={`${family.name} ${item.name}`}
                   ariaChecked={selected}
-                  title={item.name}
+                  title={localize(item.name)}
                   onActivate={() => onPickVariant(item.id)}
                   style={{
                     layout: {

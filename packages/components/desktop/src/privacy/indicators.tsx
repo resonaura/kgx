@@ -28,7 +28,7 @@ import {
   type MediaStreamKind,
   type PrivacyIndicatorTone,
 } from './media-types.js';
-import { useTranslation } from '../locale/i18n.js';
+import { useTranslation, useLocalize } from '../locale/i18n.js';
 
 const EMPTY_MEDIA: MediaPrivacyState = { active: [], recent: [], cameraAvailable: false };
 const EMPTY_AUDIO_FX: AudioFxState = {
@@ -201,7 +201,7 @@ function ConnectedCameraPopover({
     if (dialogs) {
       void dialogs
         .openPaths({
-          title: 'Choose Custom Camera Background',
+          title: t('Choose Custom Camera Background'),
           filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
         })
         .then((paths) => {
@@ -227,7 +227,7 @@ function ConnectedCameraPopover({
     const spec = {
       kind: 'gradient' as const,
       id: `custom-${Date.now()}`,
-      label: 'Custom Studio',
+      label: t('Custom Studio'),
       value: '#1c2b4a',
       secondary: '#4a2854',
     };
@@ -446,6 +446,8 @@ export const FullscreenPrivacyDot = React.memo(function FullscreenPrivacyDot({
 }: {
   readonly screen: Screen;
 }): React.ReactElement | null {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { mediaPrivacy, privacy } = useShell().ports;
   const isPrimary = useShellSelector((s) => mainScreen(s.desktop).id === screen.id);
   const media = React.useSyncExternalStore(
@@ -475,7 +477,11 @@ export const FullscreenPrivacyDot = React.memo(function FullscreenPrivacyDot({
         pointerEvents: 'none',
       }}
     >
-      <PrivacyDot tone={tone} size={7} label={`Privacy indicator: ${tone}`} />
+      <PrivacyDot
+        tone={tone}
+        size={7}
+        label={t('Privacy indicator: {name}', { name: localize(tone) })}
+      />
     </Box>
   );
 });

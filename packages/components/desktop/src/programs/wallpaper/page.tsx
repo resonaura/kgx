@@ -221,7 +221,7 @@ export function WallpaperPage({
                 });
               }}
             >
-              Shuffle {family.name}
+              {t('Shuffle {name}', { name: family.name })}
             </Button>
           }
         />
@@ -333,8 +333,9 @@ export function WallpaperPage({
             </Row>
           ) : (
             <Text tone="secondary" size={12}>
-              No custom photos added yet. Use Add Photo… to import an image as your desktop
-              wallpaper.
+              {t(
+                'No custom photos added yet. Use Add Photo… to import an image as your desktop wallpaper.',
+              )}
             </Text>
           )}
 

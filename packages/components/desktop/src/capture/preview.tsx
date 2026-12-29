@@ -151,21 +151,21 @@ function ImageMarkupEditor({
             variant={tool === 'pen' ? 'primary' : 'secondary'}
             onClick={() => setTool('pen')}
           >
-            Markup
+            {t('Markup')}
           </Button>
           <Button
             size="sm"
             variant={tool === 'crop' ? 'primary' : 'secondary'}
             onClick={() => setTool('crop')}
           >
-            Crop
+            {t('Crop')}
           </Button>
           {tool === 'pen' && (
             <Row gapPx={4} align="center" style={{ layout: { margin: insets(0, 0, 0, 6) } }}>
               {MARKUP_COLORS.map((swatch) => (
                 <Pressable
                   key={swatch.css}
-                  ariaLabel={`Markup color ${swatch.css}`}
+                  ariaLabel={t('Text color: {name}', { name: swatch.css })}
                   onActivate={() => setColor(swatch.css)}
                   style={{
                     layout: { width: px(18), height: px(18) },
@@ -189,12 +189,12 @@ function ImageMarkupEditor({
         <Row gapPx={6} align="center">
           {strokes.length > 0 && (
             <Button size="sm" variant="ghost" onClick={() => setStrokes((s) => s.slice(0, -1))}>
-              Undo
+              {t('Undo')}
             </Button>
           )}
           {(strokes.length > 0 || (cropRect && cropRect.width > 8)) && (
             <Button size="sm" variant="primary" onClick={() => exportAnnotated(cropRect)}>
-              {cropRect ? 'Apply Crop' : 'Apply Markup'}
+              {cropRect ? t('Apply Crop') : t('Apply Markup')}
             </Button>
           )}
         </Row>
@@ -293,7 +293,7 @@ function VideoTrimPreview({
       >
         <Row justify="between" align="center">
           <Text size={12.5} weight={600}>
-            Trim Clip
+            {t('Trim Clip')}
           </Text>
           <Text size={12} tone="secondary" style={{ typography: { tabularNums: true } }}>
             {trimStart.toFixed(1)}s – {trimEnd.toFixed(1)}s (
@@ -329,7 +329,7 @@ function VideoTrimPreview({
               })
             }
           >
-            Apply Trim
+            {t('Apply Trim')}
           </Button>
         </Row>
       </Stack>
@@ -343,6 +343,7 @@ export const CapturePreviewModal = React.memo(function CapturePreviewModal({
 }: {
   readonly controller: CaptureController;
 }): React.ReactElement | null {
+  const t = useTranslation();
   const state = React.useSyncExternalStore(
     controller.subscribe,
     controller.state,
@@ -387,7 +388,7 @@ export const CapturePreviewModal = React.memo(function CapturePreviewModal({
                 });
               }}
             >
-              {copiedNotice ? 'Copied' : 'Copy'}
+              {copiedNotice ? t('Copied') : t('Copy')}
             </Button>
             <Button
               size="sm"
@@ -395,18 +396,18 @@ export const CapturePreviewModal = React.memo(function CapturePreviewModal({
               icon={<KgxIcon name="share" size={14} />}
               onClick={triggerDownloadShare}
             >
-              Share
+              {t('Share')}
             </Button>
             <Button
               size="sm"
               variant="danger"
               onClick={() => void controller.deleteThumbnail(artifact.id)}
             >
-              Delete
+              {t('Delete')}
             </Button>
           </Row>
           <Button size="sm" variant="primary" onClick={() => controller.closePreview(true)}>
-            Done
+            {t('Done')}
           </Button>
         </Row>
       }

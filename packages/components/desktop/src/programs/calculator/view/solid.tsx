@@ -19,6 +19,7 @@ import {
 import { showNumber } from '../model/numbers.js';
 import type { Drawn } from './graph.js';
 import { wheelBy, ZoomButtons } from './zoom.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 /** Each axis is drawn in pieces, so that a surface may hide a part of it. */
 const PIECES = 20;
@@ -66,6 +67,7 @@ export function SolidGraph({
   readonly curves: readonly Drawn[];
   readonly size: Size;
 }) {
+  const t = useTranslation();
   const { theme } = useKgxUi();
   const rawCurves = React.useMemo(() => curves.map(({ curve }) => curve), [curves]);
   const idealReach = React.useMemo(() => suggestReach(rawCurves), [rawCurves]);
@@ -171,7 +173,7 @@ export function SolidGraph({
     <Box style={{ layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' } }}>
       <Box
         role="img"
-        ariaLabel={`A graph in space of ${curves.length}`}
+        ariaLabel={t('Graph in space, surfaces: {count}', { count: curves.length })}
         dataKind="calculator-solid"
         onPointerDownEvent={(event) => {
           // The window is moved by its top.
@@ -207,7 +209,12 @@ export function SolidGraph({
         }}
       >
         <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
-          <Canvas width={size.width} height={size.height} onDraw={draw} aria-label="Surfaces" />
+          <Canvas
+            width={size.width}
+            height={size.height}
+            onDraw={draw}
+            aria-label={t('Surfaces')}
+          />
         </Box>
         {AXES.map(([name, way]) => {
           const axisReach = name === 'z' ? zReach : reach;

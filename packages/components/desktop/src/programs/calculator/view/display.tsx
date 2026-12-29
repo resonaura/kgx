@@ -7,6 +7,7 @@ import type { CalculatorSession } from '../session.js';
 import { Key } from './key.js';
 import { LABELS, NAMES, STACK } from './layout.js';
 import { Written } from './signs.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 /** As large as fits; what is still too long loses its beginning, for the end is what is typed. */
 export function fit(
@@ -164,6 +165,7 @@ export function Display({
   /** Two units, in the place of the number. */
   readonly children?: React.ReactNode;
 }) {
+  const t = useTranslation();
   const { mode, stacked, rad, memory } = session.state;
   const marks = [
     ...(mode === 'scientific' && rad ? ['Rad'] : []),
@@ -171,10 +173,10 @@ export function Display({
   ];
   return (
     <ContextMenu
-      aria-label="Number"
+      aria-label={t('Number')}
       items={[
-        { label: 'Copy', shortcut: '⌘C', onSelect: session.copy },
-        { label: 'Paste', shortcut: '⌘V', onSelect: () => void session.paste() },
+        { label: t('Copy'), shortcut: '⌘C', onSelect: session.copy },
+        { label: t('Paste'), shortcut: '⌘V', onSelect: () => void session.paste() },
       ]}
       style={{
         layout: {

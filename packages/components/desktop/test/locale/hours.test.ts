@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it } from 'vitest';
-import { compassPoint } from '../../src/locale/compass.js';
-import { hourText, periodName, timeParts, timeText } from '../../src/locale/hours.js';
+import { compassPoint } from '../../src/locale/time/compass.js';
+import { hourText, periodName, timeParts, timeText } from '../../src/locale/time/hours.js';
 import { TIME_LOCALE, type TimeLocale } from '../../src/locale/state.js';
 import { dayName } from '../../src/locale/system.js';
 

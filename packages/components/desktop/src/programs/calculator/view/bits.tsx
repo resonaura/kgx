@@ -5,6 +5,7 @@ import { Box, Button, Pressable, SegmentedControl, Text } from '@kgx/ui';
 import type { CalculatorSession } from '../session.js';
 import { Rule } from './display.js';
 import { BITS, TOOLS } from './layout.js';
+import { useTranslation, useLocalize, localizeItems } from '../../../locale/i18n.js';
 
 const BASE = [
   { value: '8', label: '8', base: 8 },
@@ -18,6 +19,8 @@ const LETTERS = [
 
 /** Which letter the number is, whether its bits are seen, and in which figures it is written. */
 export function CodeTools({ session }: { readonly session: CalculatorSession }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { base } = session.work.state().code;
   const { plain, bits } = session.state;
   return (
@@ -35,19 +38,19 @@ export function CodeTools({ session }: { readonly session: CalculatorSession }) 
         }}
       >
         <SegmentedControl
-          aria-label="Letters"
+          aria-label={t('Letters')}
           size="sm"
-          items={LETTERS}
+          items={localizeItems(LETTERS, localize)}
           value={plain ? 'plain' : 'all'}
           onChange={(value) => session.set({ plain: value === 'plain' })}
         />
         <Button size="sm" onPress={() => session.set({ bits: !bits })}>
-          {bits ? 'Hide Binary' : 'Show Binary'}
+          {bits ? t('Hide Binary') : t('Show Binary')}
         </Button>
         <SegmentedControl
-          aria-label="Base"
+          aria-label={t('Base')}
           size="sm"
-          items={BASE}
+          items={localizeItems(BASE, localize)}
           value={BASE.find((one) => one.base === base)?.value ?? '10'}
           onChange={(value) => session.setBase(BASE.find((one) => one.value === value)?.base ?? 10)}
         />
@@ -61,6 +64,7 @@ const IN_NIBBLE = [3, 2, 1, 0];
 
 /** All 64 bits. A press turns one. */
 export function Bits({ session }: { readonly session: CalculatorSession }) {
+  const t = useTranslation();
   const { value } = session.work.state().code;
   const row = (nibbles: readonly number[]) => (
     <Box style={{ layout: { display: 'flex', direction: 'row', justifyContent: 'between' } }}>
@@ -82,7 +86,7 @@ export function Bits({ session }: { readonly session: CalculatorSession }) {
               return (
                 <Pressable
                   key={at}
-                  ariaLabel={`Bit ${bit}`}
+                  ariaLabel={t('Bit {bit}', { bit })}
                   ariaPressed={on}
                   tabIndex={-1}
                   onActivate={() => session.turnBit(bit)}
@@ -125,7 +129,7 @@ export function Bits({ session }: { readonly session: CalculatorSession }) {
   return (
     <Box
       role="group"
-      ariaLabel="Bits"
+      ariaLabel={t('Bits')}
       style={{
         layout: {
           display: 'flex',

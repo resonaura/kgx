@@ -20,7 +20,7 @@ import { tzVersion, zoneOffset, validZone } from '../../src/locale/zones.js';
 import { matches } from '../../src/settings/navigation.js';
 import { describeAlert } from '../../src/programs/weather/alerts.js';
 import { minutesOf } from '../../src/programs/weather/astro.js';
-import { hourText, timeText } from '../../src/locale/hours.js';
+import { hourText, timeText } from '../../src/locale/time/hours.js';
 import { spanWords } from '../../src/programs/calendar/library/words.js';
 import { isMessage, localizeMenu, translate } from '../../src/locale/i18n.js';
 import { searchZones } from '../../src/settings/time.js';

@@ -16,12 +16,16 @@ import {
 import { PageItems } from '../editor/view/page.js';
 import type { Preview } from './preview.js';
 import { QuickPdfCanvas, QuickVideoPlayer } from './quickview-media.js';
+import { useTranslation } from '../../locale/i18n.js';
 
-const Cut = () => (
-  <Text size={11} tone="muted" style={{ layout: { padding: insets(12, 0, 0, 0) } }}>
-    Open the document to read the rest.
-  </Text>
-);
+function Cut(): React.ReactElement {
+  const t = useTranslation();
+  return (
+    <Text size={11} tone="muted" style={{ layout: { padding: insets(12, 0, 0, 0) } }}>
+      {t('Open the document to read the rest.')}
+    </Text>
+  );
+}
 
 /** What is in one entry, as large as the room allows. */
 export function QuickViewBody({

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useTranslation } from '../locale/i18n.js';
+import { useTranslation, useLocalize } from '../locale/i18n.js';
 import * as React from 'react';
 import { px } from '@kgx/ir';
 import { Button, Input, LabeledContent, Section, SecureField, Text, Toggle } from '@kgx/ui';
@@ -22,17 +22,18 @@ function Line({
   readonly placeholder: string;
   readonly onDone: (value: string) => void;
 }) {
+  const localize = useLocalize();
   const [typed, setTyped] = React.useState<string | null>(null);
   const done = (): void => {
     if (typed !== null && typed.trim() !== value) onDone(typed.trim());
     setTyped(null);
   };
   return (
-    <LabeledContent label={label}>
+    <LabeledContent label={localize(label)}>
       <Input
-        aria-label={label}
+        aria-label={localize(label)}
         value={typed ?? value}
-        placeholder={placeholder}
+        placeholder={localize(placeholder)}
         onChange={setTyped}
         onBlur={done}
         onSubmit={done}
@@ -43,6 +44,7 @@ function Line({
 }
 
 function Key({ keepKey }: { readonly keepKey: Secret['set'] }) {
+  const localize = useLocalize();
   const t = useTranslation();
 
   const [typed, setTyped] = React.useState('');
@@ -69,7 +71,7 @@ function Key({ keepKey }: { readonly keepKey: Secret['set'] }) {
           style={WIDE}
         />
       </LabeledContent>
-      <LabeledContent label={<Text tone="secondary">{state}</Text>}>
+      <LabeledContent label={<Text tone="secondary">{localize(state)}</Text>}>
         <Button size="sm" isDisabled={typed === ''} onPress={() => keep(typed)}>
           {t('Keep')}
         </Button>

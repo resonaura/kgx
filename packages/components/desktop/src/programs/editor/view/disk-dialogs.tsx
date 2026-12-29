@@ -18,6 +18,7 @@ import type { DiskEntry } from '../host.js';
 import type { ExportFormat } from '../model/types.js';
 import type { EditorSession, EditorTab } from '../session.js';
 import { CLEAR } from '../surface/look.js';
+import { useTranslation, useLocalize, localizeItems } from '../../../locale/i18n.js';
 
 export function OpenDiskDialog({
   session,
@@ -26,6 +27,8 @@ export function OpenDiskDialog({
   readonly session: EditorSession;
   readonly close: () => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const disk = session.host.disk;
   const [folder, setFolder] = React.useState(disk?.places[0]?.path ?? '/');
   const [entries, setEntries] = React.useState<readonly DiskEntry[]>([]);
@@ -54,7 +57,7 @@ export function OpenDiskDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Open Document"
+      title={t('Open Document')}
       actions={
         <Row justify="between" align="center" style={{ layout: { width: pct(100) } }}>
           <Button
@@ -63,9 +66,9 @@ export function OpenDiskDialog({
               void session.openFromHost();
             }}
           >
-            Import from Computer…
+            {t('Import from Computer…')}
           </Button>
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{t('Cancel')}</Button>
         </Row>
       }
       style={{ layout: { width: px(460) } }}
@@ -79,7 +82,7 @@ export function OpenDiskDialog({
               variant={folder === place.path ? 'primary' : 'secondary'}
               onClick={() => setFolder(place.path)}
             >
-              {place.label}
+              {localize(place.label)}
             </Button>
           ))}
         </Row>
@@ -87,7 +90,7 @@ export function OpenDiskDialog({
           <Button
             size="sm"
             variant="secondary"
-            aria-label="The folder around this one"
+            aria-label={t('The folder around this one')}
             disabled={folder === '/'}
             onClick={() => setFolder(folder.slice(0, folder.lastIndexOf('/')) || '/')}
           >
@@ -107,7 +110,7 @@ export function OpenDiskDialog({
           <Stack gapPx={2} style={{ layout: { padding: insets(6) } }}>
             {entries.length === 0 && (
               <Text size={12} tone="muted" style={{ layout: { padding: insets(12) } }}>
-                Folder is empty
+                {t('Folder is empty')}
               </Text>
             )}
             {entries.map((entry) => (
@@ -173,6 +176,8 @@ export function SaveAsDialog({
   readonly thenClose: boolean;
   readonly close: () => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const places = session.host.disk?.places ?? [];
   const now = tab.path?.slice(0, tab.path.lastIndexOf('/'));
   const [folder, setFolder] = React.useState(now ?? places[0]?.path ?? '/');
@@ -196,12 +201,12 @@ export function SaveAsDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Save Document As"
+      title={t('Save Document As')}
       actions={
         <Row justify="end">
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{t('Cancel')}</Button>
           <Button variant="primary" disabled={name.trim() === ''} onClick={done}>
-            Save
+            {t('Save')}
           </Button>
         </Row>
       }
@@ -211,13 +216,13 @@ export function SaveAsDialog({
         <Input
           autoFocus
           fullWidth
-          aria-label="File name"
+          aria-label={t('File name')}
           value={name}
           onChange={setName}
           onSubmit={done}
         />
         <Picker
-          label="Folder"
+          label={t('Folder')}
           selection={folder}
           options={[
             ...places.map(({ path, label }) => ({ value: path, label })),
@@ -229,9 +234,9 @@ export function SaveAsDialog({
         />
         {tab.mode === 'rich' && (
           <Picker<ExportFormat>
-            label="Format"
+            label={t('Format')}
             selection={ending ?? format}
-            options={FORMATS}
+            options={localizeItems(FORMATS, localize)}
             onSelectionChange={(next) => {
               setFormat(next);
               const stem = ending ? name.slice(0, -ending.length - 1) : name;

@@ -8,6 +8,7 @@ import { LineWords, type LineColors, type Over } from './line.js';
 import { baseOf, CLEAR, ACCENT, lookOf } from './look.js';
 import type { Places } from './places.js';
 import { wordsOf } from './words.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 const STEP = 24;
 
@@ -38,13 +39,14 @@ function Marker({
   readOnly,
   onCheck,
 }: Pick<LineProps, 'block' | 'number' | 'size' | 'readOnly' | 'onCheck'>) {
+  const t = useTranslation();
   const { kind, checked } = block;
   if (kind === 'check') {
     const round = Math.round(size * 1.14);
     return (
       <Pressable
         role="checkbox"
-        ariaLabel={block.runs.map(({ text }) => text).join('') || 'Empty item'}
+        ariaLabel={block.runs.map(({ text }) => text).join('') || t('Empty item')}
         ariaChecked={checked}
         disabled={readOnly}
         stopPropagation
@@ -94,6 +96,7 @@ export const Line = React.memo(function Line({
   chosenTo,
   ...over
 }: LineProps) {
+  const t = useTranslation();
   const words = React.useMemo(() => wordsOf(block.runs), [block.runs]);
   const base = React.useMemo(() => baseOf(block.kind, size), [block.kind, size]);
   const node = React.useRef<unknown>(null);
@@ -177,7 +180,7 @@ export const Line = React.memo(function Line({
         after={
           result !== undefined && (
             <Text
-              ariaLabel={`Result: ${result}`}
+              ariaLabel={t('Result: {result}', { result })}
               style={{
                 typography: { ...base, color: over.colors.link },
                 layout: { margin: insets(0, 0, 0, 4) },

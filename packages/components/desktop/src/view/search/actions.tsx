@@ -4,6 +4,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
 import { Box, Shortcut, Text } from '@kgx/ui';
 import type { SearchAction, SearchHit } from '../../core/search.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 export const FOOTER = 34;
 
@@ -21,17 +22,19 @@ export function Actions({
   readonly onAt: (at: number) => void;
   readonly onRun: (action: SearchAction) => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   return (
     <Box
       role="menu"
-      ariaLabel={`Actions for ${hit.title}`}
+      ariaLabel={t('Actions: {name}', { name: hit.title })}
       style={{ layout: { height: px(height), padding: insets(8), overflow: 'auto' } }}
     >
       {hit.actions.map((action, index) => (
         <Box
           key={action.id}
           role="menuitem"
-          ariaLabel={action.label}
+          ariaLabel={localize(action.label)}
           ariaSelected={index === at}
           onPointerEnter={() => onAt(index)}
           onPress={() => onRun(action)}
@@ -57,7 +60,7 @@ export function Actions({
               typography: { color: colorToken(action.destructive ? 'hueRed' : 'textPrimary') },
             }}
           >
-            {action.label}
+            {localize(action.label)}
           </Text>
         </Box>
       ))}

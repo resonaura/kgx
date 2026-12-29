@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { useTranslation } from '../locale/i18n.js';
+import { useTranslation, useLocalize } from '../locale/i18n.js';
 import { insets, pct, px } from '@kgx/ir';
 import {
   addSpace,
@@ -52,6 +52,7 @@ export const Ground = React.memo(function Ground({
   readonly screen: Screen;
   readonly slides: Slides;
 }) {
+  const localize = useLocalize();
   const t = useTranslation();
   const shell = useShell();
   const slideVersion = React.useSyncExternalStore(
@@ -89,21 +90,21 @@ export const Ground = React.memo(function Ground({
     };
     return [
       {
-        label: 'Change Wallpaper…',
+        label: t('Change Wallpaper…'),
         onSelect: openWallpaperSettings,
       },
       ...(shell.ports.widgets
         ? [
             {
-              label: 'Edit Widgets…',
+              label: t('Edit Widgets…'),
               onSelect: () => shell.set({ widgetGallery: 'desktop', bar: null }),
             },
           ]
         : []),
       {
-        label: 'Quick Switch Wallpaper',
+        label: t('Quick Switch Wallpaper'),
         submenu: WALLPAPERS.slice(0, 12).map(({ id, name }) => ({
-          label: name,
+          label: localize(name),
           checked: activeWallpaper === id,
           onSelect: () => {
             if (allSpaces) {
@@ -115,20 +116,20 @@ export const Ground = React.memo(function Ground({
         })),
       },
       {
-        label: 'Appearance',
+        label: t('Appearance'),
         submenu: [
           {
-            label: 'Light',
+            label: t('Light'),
             checked: !autoAppearance && !dark,
             onSelect: () => shell.wish({ autoAppearance: false, dark: false }),
           },
           {
-            label: 'Dark',
+            label: t('Dark'),
             checked: !autoAppearance && dark,
             onSelect: () => shell.wish({ autoAppearance: false, dark: true }),
           },
           {
-            label: 'Auto (Sunrise to Sunset)',
+            label: t('Auto (Sunrise to Sunset)'),
             checked: autoAppearance,
             onSelect: () => {
               const isDark = computeSolarState(new Date(), solar).isDark;
@@ -139,11 +140,11 @@ export const Ground = React.memo(function Ground({
       },
       'separator' as const,
       {
-        label: 'New Desktop',
+        label: t('New Desktop'),
         onSelect: () => shell.act((state) => addSpace(state, rowOf(state, screen.id))),
       },
       {
-        label: 'Tile Windows of This Desktop',
+        label: t('Tile Windows of This Desktop'),
         checked: here?.tiled === true,
         onSelect: () => shell.command('tile'),
       },

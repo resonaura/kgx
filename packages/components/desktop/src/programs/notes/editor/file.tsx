@@ -6,6 +6,7 @@ import { ActionMenu, Box, Image, KgxIcon, Text } from '@kgx/ui';
 import type { Attachment } from '../library/types.js';
 import type { FileBlock } from '../text/types.js';
 import { CLEAR, ACCENT } from './look.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 export function sizeText(bytes: number): string {
   if (bytes < 1000) return `${bytes} bytes`;
@@ -71,6 +72,7 @@ export function FileView({
   readonly onSave: () => void;
   readonly onRemove: () => void;
 }) {
+  const t = useTranslation();
   const [shape, setShape] = React.useState<readonly [number, number]>([4, 3]);
   const [wide, high] = shape;
   const width = Math.min(block.small ? SMALL : LARGE, Math.max(wide, 40));
@@ -97,7 +99,7 @@ export function FileView({
       >
         {!file ? (
           <Text tone="muted" size={13}>
-            This file is missing.
+            {t('This file is missing.')}
           </Text>
         ) : isPicture(file) ? (
           <Image
@@ -123,15 +125,15 @@ export function FileView({
             ...(isPicture(file) && !readOnly
               ? [
                   {
-                    label: 'Small Picture',
+                    label: t('Small Picture'),
                     checked: block.small,
                     onSelect: () => onSmall(!block.small),
                   },
                   'separator' as const,
                 ]
               : []),
-            { label: 'Save As…', onSelect: onSave },
-            ...(readOnly ? [] : [{ label: 'Delete', destructive: true, onSelect: onRemove }]),
+            { label: t('Save As…'), onSelect: onSave },
+            ...(readOnly ? [] : [{ label: t('Delete'), destructive: true, onSelect: onRemove }]),
           ]}
         />
       )}

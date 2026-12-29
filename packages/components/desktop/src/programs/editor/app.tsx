@@ -19,6 +19,7 @@ import { column, Tool, Tools, useEditorState } from './view/parts.js';
 import { RulerBar } from './view/ruler.js';
 import { EditorSidebar } from './view/sidebar.js';
 import { StatusBar } from './view/status-bar.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const SIDEBAR = 216;
 
@@ -147,6 +148,7 @@ function handleWindowKey(session: EditorSession, event: HostKeyEvent): boolean {
 }
 
 function NoticeBar({ session }: { readonly session: EditorSession }) {
+  const t = useTranslation();
   const { notice } = useEditorState(session);
   if (!notice) return null;
   return (
@@ -169,7 +171,7 @@ function NoticeBar({ session }: { readonly session: EditorSession }) {
         {notice}
       </Text>
       <Tool
-        label="Dismiss notice"
+        label={t('Dismiss notice')}
         icon="close"
         width={22}
         action={() => session.set({ notice: null })}
@@ -239,6 +241,7 @@ export function EditorApp({
   readonly window: ProgramWindow;
   readonly session: EditorSession;
 }): React.ReactElement {
+  const t = useTranslation();
   const { preferences } = useEditorState(session);
   const { controls } = window;
   useBackdrop(window, preferences.showSidebar ? SIDEBAR : 0);
@@ -275,7 +278,7 @@ export function EditorApp({
                     {controls ? <WindowControls {...controls} /> : <Box />}
                     <Tools>
                       <Tool
-                        label="Hide Sidebar"
+                        label={t('Hide Sidebar')}
                         icon="panel-left"
                         action={() => session.prefer({ showSidebar: false })}
                       />

@@ -15,6 +15,7 @@ export function AppearanceCards({
   readonly mode: AppearanceMode;
   readonly onSelect: (mode: AppearanceMode) => void;
 }): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
 
   const cards: readonly { readonly value: AppearanceMode; readonly label: string }[] = [
@@ -49,7 +50,7 @@ export function AppearanceCards({
           <Stack key={value} gapPx={4} style={{ layout: { alignItems: 'center' } }}>
             <Pressable
               role="radio"
-              ariaLabel={label}
+              ariaLabel={localize(label)}
               ariaChecked={selected}
               onActivate={() => onSelect(value)}
               style={{
@@ -120,7 +121,7 @@ export function AppearanceCards({
               </Box>
             </Pressable>
             <Text tone={selected ? 'primary' : 'secondary'} size={11} weight={selected ? 600 : 500}>
-              {label}
+              {localize(label)}
             </Text>
           </Stack>
         );
@@ -154,8 +155,8 @@ export function Accents({
           <Pressable
             key={name}
             role="radio"
-            ariaLabel={label}
-            title={label}
+            ariaLabel={localize(label)}
+            title={localize(label)}
             ariaChecked={name === chosen}
             onActivate={() => onChoose(name)}
             style={{

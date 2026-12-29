@@ -4,6 +4,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { AlertDialog, Button, Stack, Text, TextInput } from '@kgx/ui';
 import { StrangeServerError, type Volume, type VolumesPort } from '../../core/ports.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const field: UiStyleSpec = {
   layout: { width: px(280), height: px(30), padding: insets(0, 9) },
@@ -22,6 +23,7 @@ export function ConnectDialog({
   /** Where the files are, or null when the person gave up. */
   readonly onDone: (path: string | null) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const [address, setAddress] = React.useState('smb://');
   const [user, setUser] = React.useState('');
   const [password, setPassword] = React.useState('');
@@ -45,7 +47,7 @@ export function ConnectDialog({
     return (
       <AlertDialog
         open
-        title="Do you trust this server?"
+        title={t('Do you trust this server?')}
         description={strange}
         onOpenChange={(open) => {
           if (!open) setStrange(undefined);
@@ -53,7 +55,7 @@ export function ConnectDialog({
         actions={
           <>
             <Button variant="secondary" onPress={() => setStrange(undefined)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onPress={() => {
@@ -61,7 +63,7 @@ export function ConnectDialog({
                 connect(true);
               }}
             >
-              Connect Anyway
+              {t('Connect Anyway')}
             </Button>
           </>
         }
@@ -70,25 +72,25 @@ export function ConnectDialog({
   return (
     <AlertDialog
       open
-      title="Connect to Server"
-      description="Leave the name empty to come as a guest."
+      title={t('Connect to Server')}
+      description={t('Leave the name empty to come as a guest.')}
       onOpenChange={(open) => {
         if (!open) onDone(null);
       }}
       actions={
         <>
           <Button variant="secondary" onPress={() => onDone(null)}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button onPress={() => connect()} isDisabled={busy}>
-            {busy ? 'Connecting…' : 'Connect'}
+            {busy ? t('Connecting…') : t('Connect')}
           </Button>
         </>
       }
     >
       <Stack gapPx={8}>
         <TextInput
-          ariaLabel="Address"
+          ariaLabel={t('Address')}
           autoFocus
           value={address}
           onChange={setAddress}
@@ -96,16 +98,16 @@ export function ConnectDialog({
           style={field}
         />
         <TextInput
-          ariaLabel="Name"
-          placeholder="Name"
+          ariaLabel={t('Name')}
+          placeholder={t('Name')}
           value={user}
           onChange={setUser}
           onSubmit={() => connect()}
           style={field}
         />
         <TextInput
-          ariaLabel="Password"
-          placeholder="Password"
+          ariaLabel={t('Password')}
+          placeholder={t('Password')}
           inputType="password"
           value={password}
           onChange={setPassword}
@@ -133,6 +135,7 @@ export function UnlockDialog({
   /** Where the files are, or null when the person gave up. */
   readonly onDone: (path: string | null) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const [password, setPassword] = React.useState('');
   const [failure, fail] = React.useState<string>();
   const [busy, setBusy] = React.useState(false);
@@ -149,26 +152,26 @@ export function UnlockDialog({
   return (
     <AlertDialog
       open
-      title={`Unlock “${volume.name}”`}
-      description="What is on this disk is locked with a password."
+      title={t('Unlock “{name}”', { name: volume.name })}
+      description={t('What is on this disk is locked with a password.')}
       onOpenChange={(shown) => {
         if (!shown) onDone(null);
       }}
       actions={
         <>
           <Button variant="secondary" onPress={() => onDone(null)}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button onPress={open} isDisabled={busy || password === ''}>
-            {busy ? 'Unlocking…' : 'Unlock'}
+            {busy ? t('Unlocking…') : t('Unlock')}
           </Button>
         </>
       }
     >
       <Stack gapPx={8}>
         <TextInput
-          ariaLabel="Password"
-          placeholder="Password"
+          ariaLabel={t('Password')}
+          placeholder={t('Password')}
           inputType="password"
           autoFocus
           value={password}

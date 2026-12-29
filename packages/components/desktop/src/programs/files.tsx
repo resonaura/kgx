@@ -18,7 +18,7 @@ import {
 import { corners, insets, pct, rgba, type UiStyleSpec } from '@kgx/ir';
 import type { Volume, VolumesPort } from '../core/ports.js';
 import { FilesSettings, useFilesWishes } from './explorer/dialogs.js';
-import { CLOSED, KEEP, sectionsOf } from './explorer/places.js';
+import { CLOSED, KEEP, localizePlaces, sectionsOf } from './explorer/places.js';
 import { ConnectDialog, UnlockDialog } from './explorer/servers.js';
 import {
   FilesSession,
@@ -31,6 +31,7 @@ import { QuickView } from './media/quickview.js';
 import { withThumbnails } from './media/shown.js';
 import type { MediaBridge } from './media/types.js';
 import { TabButton } from './tabs.js';
+import { useTranslation, useLocalize } from '../locale/i18n.js';
 
 const PLACES: readonly FileSidebarSection[] = [
   {
@@ -135,6 +136,8 @@ export function FilesApp({
   readonly onDragOut?: DragOut;
   readonly onNewWindow?: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   useBackdrop(window, SIDEBAR);
   const [own] = React.useState(() => shared ?? new FilesSession());
   const session = shared ?? own;
@@ -256,7 +259,7 @@ export function FilesApp({
     else if (volume) attempt(volumes.mount(volume.id).then((path) => go(path)));
   };
   const tags = wishes.tags && disk.tagOf ? (disk.tags ?? []) : [];
-  const sections = sectionsOf(places, wishes, disks, tags, eject);
+  const sections = localizePlaces(sectionsOf(places, wishes, disks, tags, eject), localize);
   const copyPaths = (): void => {
     const chosen = managers.current.get(active)?.chosen() ?? [];
     const paths = chosen.flatMap((entry) => pathOf(disk, entry) ?? []);
@@ -265,7 +268,7 @@ export function FilesApp({
   const menu = (item: FileItem | null): readonly MenuEntry[] => {
     const terminal = (folder: string): MenuEntry[] =>
       onTerminal && folder.startsWith('/')
-        ? [{ label: 'Open in Terminal', onSelect: () => onTerminal(folder) }]
+        ? [{ label: t('Open in Terminal'), onSelect: () => onTerminal(folder) }]
         : [];
     if (item) {
       const inside = disk.contentsOf?.(item);
@@ -274,17 +277,17 @@ export function FilesApp({
       return [
         ...(item.children === undefined
           ? []
-          : [{ label: 'Open in New Tab', onSelect: () => add(item.id) }, ...terminal(item.id)]),
+          : [{ label: t('Open in New Tab'), onSelect: () => add(item.id) }, ...terminal(item.id)]),
         ...(inside === undefined
           ? []
-          : [{ label: 'Show Package Contents', onSelect: () => go(inside) }]),
+          : [{ label: t('Show Package Contents'), onSelect: () => go(inside) }]),
         ...(onCopy && path !== undefined
-          ? [{ label: 'Copy Path', shortcut: '⌥⌘C', onSelect: copyPaths }]
+          ? [{ label: t('Copy Path'), shortcut: '⌥⌘C', onSelect: copyPaths }]
           : []),
         ...(item.children !== undefined && item.id.startsWith('/')
           ? [
               {
-                label: own ? 'Remove from Sidebar' : 'Add to Sidebar',
+                label: own ? t('Remove from Sidebar') : t('Add to Sidebar'),
                 onSelect: () => session.keep(item.id, !own),
               },
             ]
@@ -295,9 +298,9 @@ export function FilesApp({
       'separator',
       ...terminal(location),
       ...(volumes
-        ? [{ label: 'Connect to Server…', shortcut: '⌘K', onSelect: () => show('connect') }]
+        ? [{ label: t('Connect to Server…'), shortcut: '⌘K', onSelect: () => show('connect') }]
         : []),
-      { label: 'Files Settings…', shortcut: '⌘,', onSelect: () => show('settings') },
+      { label: t('Files Settings…'), shortcut: '⌘,', onSelect: () => show('settings') },
     ];
   };
   const banner = (
@@ -326,17 +329,17 @@ export function FilesApp({
         <Row justify="between" paddingPx={6} role="alert">
           <Text size={12}>{failure}</Text>
           <Button size="sm" onPress={() => fail(undefined)}>
-            Dismiss
+            {t('Dismiss')}
           </Button>
         </Row>
       )}
       {location === NETWORK && volumes && (
         <Row justify="between" style={{ layout: { padding: insets(8) } }}>
           <Text tone="secondary" size={12}>
-            Servers you are connected to
+            {t('Servers you are connected to')}
           </Text>
           <Button size="sm" onPress={() => show('connect')}>
-            Connect to Server…
+            {t('Connect to Server…')}
           </Button>
         </Row>
       )}

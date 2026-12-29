@@ -14,6 +14,7 @@ import {
 } from '@kgx/ir';
 import { Box, KgxIcon, Pressable, Text } from '@kgx/ui';
 import type { WidgetConfigValue, WidgetRenderContext } from '../sdk/types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 /** Deep-link region inside a widget. Small widgets use one; medium/large/XL support multiple. */
 export function WidgetLink({
@@ -196,6 +197,10 @@ interface ErrorBoundaryState {
   readonly message: string;
 }
 
+function Unavailable(): React.ReactElement {
+  return <>{useTranslation()('Widget unavailable')}</>;
+}
+
 /** Isolates widget render exceptions so a faulty widget never freezes or crashes the shell. */
 export class WidgetErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   override state: ErrorBoundaryState = { failed: false, message: '' };
@@ -236,7 +241,7 @@ export class WidgetErrorBoundary extends React.Component<ErrorBoundaryProps, Err
           {this.props.widgetName}
         </Text>
         <Text size={10.5} tone="muted" style={{ typography: { align: 'center', maxLines: 2 } }}>
-          Widget unavailable
+          <Unavailable />
         </Text>
       </Box>
     );

@@ -13,14 +13,14 @@ import {
   Text,
   VectorGraphic,
 } from '@kgx/ui';
-import { compassPoint } from '../../locale/compass.js';
-import { hourText } from '../../locale/hours.js';
+import { compassPoint } from '../../locale/time/compass.js';
+import { hourText } from '../../locale/time/hours.js';
 import { formatWeekdayShort } from './astro.js';
 import { formatSpeedNumber, formatTemp, glyphForWmo, speedUnitLabel } from './codes.js';
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherCard } from './card.js';
 import { MetricGlyph, WeatherSymbol } from './symbols.js';
 import type { TempUnit, WeatherMode, WeatherSnapshot } from './types.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 /** Next-hour minute-by-minute precipitation bar chart (`Now · 10m · 20m · 30m · 40m · 50m`). */
 export function NextHourCard({
@@ -177,6 +177,7 @@ export function HourlyConditionsCard({
   readonly unit: TempUnit;
   readonly onModeChange: (mode: WeatherMode) => void;
 }): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
   const systemUnits = useSystemTimeLocale();
   const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
@@ -229,10 +230,10 @@ export function HourlyConditionsCard({
       <Row justify="between" align="center" gapPx={12} style={{ layout: { width: pct(100) } }}>
         <Stack gapPx={2}>
           <Text size={15} weight={600} style={{ typography: { color: INK_PRIMARY } }}>
-            {title}
+            {localize(title)}
           </Text>
           <Text size={11.5} style={{ typography: { color: INK_MUTED } }}>
-            {subtitle}
+            {localize(subtitle)}
           </Text>
         </Stack>
         <SegmentedControl<WeatherMode>

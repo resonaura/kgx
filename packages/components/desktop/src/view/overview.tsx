@@ -29,6 +29,7 @@ import type { View } from '../core/shell.js';
 import { useApps, useShell, useShellState } from './context.js';
 import { Shield } from './shield.js';
 import { SpaceStrip, STRIP, thumbsOf } from './strip.js';
+import { useTranslation } from '../locale/i18n.js';
 
 /** What the row of desktops looks like, and what the person has typed to find a window. */
 export interface OverviewState {
@@ -169,6 +170,7 @@ export function Overview({
   readonly first: boolean;
   readonly onChange: (change: Partial<OverviewState>) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const shell = useShell();
   const { desktop, view } = useShellState();
   const apps = useApps();
@@ -239,7 +241,7 @@ export function Overview({
     <Box
       boxRef={root}
       role="dialog"
-      ariaLabel={view === 'overview' ? 'All Windows' : 'Windows of the Application'}
+      ariaLabel={view === 'overview' ? t('All Windows') : t('Windows of the Application')}
       dataKind="overview"
       tabIndex={-1}
       onKeyDown={keys}

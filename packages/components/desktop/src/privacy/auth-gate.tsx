@@ -4,7 +4,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Button, KgxIcon, Row, Stack, Text, TextInput } from '@kgx/ui';
 import type { LockPlatform } from '../lock/ports.js';
-import { useTranslation } from '../locale/i18n.js';
+import { useTranslation, useLocalize } from '../locale/i18n.js';
 import { QuestionPanel } from './panel.js';
 
 export interface SensitiveAuthSheetProps {
@@ -27,6 +27,7 @@ export function SensitiveAuthSheet({
   onAuthenticated,
   onCancel,
 }: SensitiveAuthSheetProps): React.ReactElement | null {
+  const localize = useLocalize();
   const t = useTranslation();
   const [password, setPassword] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -143,7 +144,7 @@ export function SensitiveAuthSheet({
             tone="secondary"
             style={{ typography: { align: 'center', lineHeight: 1.4 } }}
           >
-            {reason}
+            {localize(reason)}
           </Text>
         </Stack>
         <Box style={{ layout: { width: px(296) } }}>
@@ -162,9 +163,9 @@ export function SensitiveAuthSheet({
             }}
           />
         </Box>
-        {error && (
+        {localize(error) && (
           <Text role="alert" size={12} style={{ typography: { color: colorToken('hueRed') } }}>
-            {error}
+            {localize(error)}
           </Text>
         )}
         <Stack gapPx={8} style={{ layout: { width: px(296) } }}>

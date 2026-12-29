@@ -23,7 +23,7 @@ import { SkyRenderer } from './sky.js';
 import { MetricGlyph } from './symbols.js';
 import { radarBarFillPercent, type RadarTimelineChannel } from './tiles.js';
 import type { WeatherSceneKind } from './types.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 export const INK_PRIMARY = rgba(255, 255, 255, 0.96);
 export const INK_SECONDARY = rgba(236, 245, 255, 0.8);
@@ -69,6 +69,7 @@ export const WeatherCard = React.memo(function WeatherCard({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const { viewport } = useKgxUi();
+  const localize = useLocalize();
   const ctx = React.useContext(WeatherSurfaceContext);
   const track = followed || (ctx?.trackBounds ?? false);
   const tint = ctx?.cardTint ?? rgba(14, 26, 42, 0.46);
@@ -94,8 +95,7 @@ export const WeatherCard = React.memo(function WeatherCard({
   const handleBounds = React.useCallback(
     (bounds: HostBounds) => {
       const reg = ctx?.registry.current;
-      if (!reg) return;
-      setCardBounds(reg, id, bounds, CARD_RADIUS);
+      if (reg) setCardBounds(reg, id, bounds, CARD_RADIUS);
     },
     [ctx, id],
   );
@@ -165,7 +165,7 @@ export const WeatherCard = React.memo(function WeatherCard({
                   },
                 }}
               >
-                {title}
+                {localize(title)}
               </Text>
             )}
           </Row>

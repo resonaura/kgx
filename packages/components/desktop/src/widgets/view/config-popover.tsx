@@ -99,7 +99,7 @@ export function WidgetConfigPopover({
           <Toggle
             key={field.key}
             label={localize(field.label)}
-            {...(field.description ? { description: field.description } : {})}
+            {...(field.description ? { description: localize(field.description) } : {})}
             isOn={Boolean(current)}
             onIsOnChange={(next) => port.updateConfig(instanceId, { [field.key]: next })}
           />

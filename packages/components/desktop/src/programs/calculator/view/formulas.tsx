@@ -22,6 +22,7 @@ import { Rule } from './display.js';
 import { Graph, type Drawn } from './graph.js';
 import { Header } from './header.js';
 import { SolidGraph } from './solid.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 const LIST = 300;
 const HUES: readonly ColorValue[] = [
@@ -85,6 +86,7 @@ function Line({
   readonly choose: (id: number) => void;
   readonly first: boolean;
 }) {
+  const t = useTranslation();
   const { formulas } = session;
   const { id, text, hidden } = line;
   const said = sayAnswer(answer, session.state);
@@ -116,7 +118,7 @@ function Line({
         }}
       >
         <Pressable
-          ariaLabel={hidden ? 'Show the Curve' : 'Hide the Curve'}
+          ariaLabel={hidden ? t('Show the Curve') : t('Hide the Curve')}
           disabled={!color}
           tabIndex={color ? 0 : -1}
           onActivate={() => formulas.hide(id)}
@@ -134,9 +136,9 @@ function Line({
         <Box style={{ layout: { flexGrow: 1, width: px(0), minWidth: px(60) } }}>
           <TextInput
             inputRef={input}
-            ariaLabel="Formula"
+            ariaLabel={t('Formula')}
             value={text}
-            placeholder={first ? 'Write a formula' : ''}
+            placeholder={first ? t('Write a formula') : ''}
             autoFocus={chosen}
             spellCheck={false}
             autoComplete="off"
@@ -165,8 +167,8 @@ function Line({
         </Box>
         {said !== '' && !problem && (
           <Pressable
-            ariaLabel={`Copy ${said}`}
-            title="Copy"
+            ariaLabel={t('Copy {text}', { text: said })}
+            title={t('Copy')}
             onActivate={() => session.host.copy(said)}
             style={{
               layout: {
@@ -247,6 +249,7 @@ export function Formulas({
   readonly window: ProgramWindow;
   readonly session: CalculatorSession;
 }) {
+  const t = useTranslation();
   const { formulas } = session;
   const { lines, answers } = formulas;
   const { viewport } = useKgxUi();
@@ -351,7 +354,7 @@ export function Formulas({
           {LETTERS.map((letter) => (
             <Pressable
               key={letter}
-              ariaLabel={`Insert ${letter}`}
+              ariaLabel={t('Insert {text}', { text: letter })}
               tabIndex={-1}
               onActivate={() => insert(letter)}
               style={{

@@ -5,6 +5,7 @@ import { colorToken, corners, insets, px, rgba, SolidMaterial, transparentColor 
 import { Box, Button, Input, KgxIcon, Pressable, Row, Slider, Text } from '@kgx/ui';
 import { formatDuration } from '../media/types.js';
 import type { ViewerSession, ViewerState } from './session.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 /** Floating PDF search bar, PDF page stepper pill, and the controls of a film. */
 export function StageOverlays({
@@ -18,6 +19,7 @@ export function StageOverlays({
   readonly stageWidth: number;
   readonly onSeekVideo: (time: number) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <>
       {state.kind === 'pdf' && state.pdfSearchOpen && (
@@ -46,8 +48,8 @@ export function StageOverlays({
           <KgxIcon name="search" size={14} color={colorToken('textSecondary')} />
           <Input
             autoFocus
-            aria-label="Find in PDF"
-            placeholder="Find in PDF…"
+            aria-label={t('Find in PDF')}
+            placeholder={t('Find in PDF…')}
             value={state.pdfSearchQuery}
             onChange={(q) => session.setPdfSearch(q)}
             onSubmit={() => session.stepPdfMatch(1)}
@@ -63,7 +65,7 @@ export function StageOverlays({
           <Button
             size="sm"
             variant="plain"
-            aria-label="Previous match"
+            aria-label={t('Previous match')}
             onClick={() => session.stepPdfMatch(-1)}
           >
             <KgxIcon name="arrow-up" size={13} />
@@ -71,7 +73,7 @@ export function StageOverlays({
           <Button
             size="sm"
             variant="plain"
-            aria-label="Next match"
+            aria-label={t('Next match')}
             onClick={() => session.stepPdfMatch(1)}
           >
             <KgxIcon name="arrow-down" size={13} />
@@ -79,7 +81,7 @@ export function StageOverlays({
           <Button
             size="sm"
             variant="plain"
-            aria-label="Close search"
+            aria-label={t('Close search')}
             onClick={() =>
               session.set({ pdfSearchOpen: false, pdfSearchQuery: '', pdfMatches: [] })
             }
@@ -110,7 +112,7 @@ export function StageOverlays({
             }}
           >
             <Pressable
-              ariaLabel="Previous page"
+              ariaLabel={t('Previous page')}
               disabled={state.pageIndex <= 0}
               onActivate={() => session.goPage(state.pageIndex - 1)}
               style={{
@@ -127,10 +129,13 @@ export function StageOverlays({
               mono
               style={{ typography: { color: rgba(255, 255, 255) } }}
             >
-              Page {state.pageIndex + 1} / {state.pdf.pages.length}
+              {t('Page {page} / {count}', {
+                page: state.pageIndex + 1,
+                count: state.pdf.pages.length,
+              })}
             </Text>
             <Pressable
-              ariaLabel="Next page"
+              ariaLabel={t('Next page')}
               disabled={state.pageIndex >= state.pdf.pages.length - 1}
               onActivate={() => session.goPage(state.pageIndex + 1)}
               style={{
@@ -172,7 +177,7 @@ export function StageOverlays({
             }}
           >
             <Pressable
-              ariaLabel={state.playing ? 'Pause' : 'Play'}
+              ariaLabel={state.playing ? t('Pause') : t('Play')}
               onActivate={() => session.set({ playing: !state.playing })}
               style={{
                 layout: {
@@ -198,7 +203,7 @@ export function StageOverlays({
             </Text>
             <Box style={{ layout: { flexGrow: 1, minWidth: px(80) } }}>
               <Slider
-                aria-label="Video timeline"
+                aria-label={t('Video timeline')}
                 min={0}
                 max={Math.max(0.1, state.duration)}
                 step={0.05}
@@ -210,7 +215,7 @@ export function StageOverlays({
               {formatDuration(state.duration)}
             </Text>
             <Pressable
-              ariaLabel="Playback speed"
+              ariaLabel={t('Playback speed')}
               onActivate={() => {
                 const speeds = [0.5, 1, 1.5, 2] as const;
                 const next =
@@ -234,7 +239,7 @@ export function StageOverlays({
               </Text>
             </Pressable>
             <Pressable
-              ariaLabel={state.muted ? 'Unmute' : 'Mute'}
+              ariaLabel={state.muted ? t('Unmute') : t('Mute')}
               onActivate={() => session.set({ muted: !state.muted })}
               style={{
                 layout: { padding: insets(4) },

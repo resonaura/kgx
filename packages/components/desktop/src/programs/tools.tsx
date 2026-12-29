@@ -12,6 +12,7 @@ import {
   type MenuEntry,
 } from '@kgx/ui';
 import { createGlassSurfaceMaterial } from '@kgx/theme-mizu';
+import { useLocalize, localizeMenu } from '../locale/i18n.js';
 
 const CLEAR = rgba(0, 0, 0, 0);
 
@@ -79,13 +80,14 @@ export function MenuTool({
   items,
   ...tool
 }: Omit<ToolProps, 'action' | 'on'> & { readonly items: readonly MenuEntry[] }) {
+  const localize = useLocalize();
   const [open, setOpen] = React.useState(false);
   return (
     <ActionMenu
       open={open}
       onOpenChange={setOpen}
-      items={items}
-      aria-label={tool.label}
+      items={localizeMenu(items, localize)}
+      aria-label={localize(tool.label)}
       trigger={<Tool {...tool} on={open} action={() => setOpen(!open)} />}
     />
   );

@@ -14,6 +14,7 @@ import {
 import { Box, Button, KgxIcon, Pressable, Row, Slider, Stack, Text, Toggle } from '@kgx/ui';
 import type { ViewerSession, ViewerState } from './session.js';
 import { MARKUP_COLORS, type MarkupTool } from './types.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 const TOOLS: readonly (readonly [MarkupTool, string, string])[] = [
   ['select', 'Select', 'compass'],
@@ -37,6 +38,8 @@ export function MarkupInspector({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { markupStyle, signatures, activeSignatureId, selectedMarkupId } = state;
   const items = session.activeMarkup();
   const isPdf = state.kind === 'pdf' && state.pdf !== null;
@@ -46,10 +49,10 @@ export function MarkupInspector({
       <Stack gapPx={6}>
         <Row justify="between" align="center">
           <Text size={11} weight={600} tone="secondary">
-            MARKUP TOOLS
+            {t('MARKUP TOOLS')}
           </Text>
           <Text size={10} tone="muted">
-            {state.markupOpen ? 'Active' : 'Click a tool'}
+            {state.markupOpen ? t('Active') : t('Click a tool')}
           </Text>
         </Row>
         <Row wrap gapPx={5}>
@@ -58,7 +61,7 @@ export function MarkupInspector({
             return (
               <Pressable
                 key={tool}
-                ariaLabel={label}
+                ariaLabel={localize(label)}
                 ariaPressed={active}
                 onActivate={() =>
                   session.set({
@@ -106,7 +109,7 @@ export function MarkupInspector({
                     },
                   }}
                 >
-                  {label}
+                  {localize(label)}
                 </Text>
               </Pressable>
             );
@@ -116,7 +119,7 @@ export function MarkupInspector({
 
       <Stack gapPx={8}>
         <Text size={11} weight={600} tone="secondary">
-          INK & STROKE
+          {t('INK & STROKE')}
         </Text>
         <Row gapPx={6} wrap>
           {MARKUP_COLORS.map((hex) => {
@@ -124,7 +127,7 @@ export function MarkupInspector({
             return (
               <Pressable
                 key={hex}
-                ariaLabel={`Color ${hex}`}
+                ariaLabel={t('Color: {name}', { name: hex })}
                 ariaPressed={chosen}
                 onActivate={() => session.setMarkupStyle({ color: hex })}
                 style={{
@@ -159,7 +162,7 @@ export function MarkupInspector({
           })}
         </Row>
         <Slider
-          label="Stroke"
+          label={t('Stroke')}
           valueLabel={`${markupStyle.strokeWidth}px`}
           min={1}
           max={16}
@@ -168,7 +171,7 @@ export function MarkupInspector({
           onChange={(strokeWidth) => session.setMarkupStyle({ strokeWidth })}
         />
         <Slider
-          label="Opacity"
+          label={t('Opacity')}
           valueLabel={`${Math.round(markupStyle.opacity * 100)}%`}
           min={0.15}
           max={1}
@@ -180,14 +183,14 @@ export function MarkupInspector({
           markupStyle.tool === 'rect' ||
           markupStyle.tool === 'ellipse') && (
           <Toggle
-            label={markupStyle.tool === 'text' ? 'Backdrop pill' : 'Fill shape'}
+            label={markupStyle.tool === 'text' ? t('Backdrop pill') : t('Fill shape')}
             isOn={markupStyle.filled}
             onIsOnChange={(filled) => session.setMarkupStyle({ filled })}
           />
         )}
         {markupStyle.tool === 'text' && (
           <Slider
-            label="Text size"
+            label={t('Text size')}
             valueLabel={`${markupStyle.fontSize}pt`}
             min={10}
             max={44}
@@ -201,14 +204,14 @@ export function MarkupInspector({
       <Stack gapPx={6}>
         <Row justify="between" align="center">
           <Text size={11} weight={600} tone="secondary">
-            SIGNATURES
+            {t('SIGNATURES')}
           </Text>
           <Button
             size="sm"
             variant="secondary"
             onClick={() => session.set({ signaturePadOpen: true })}
           >
-            Draw New…
+            {t('Draw New…')}
           </Button>
         </Row>
         <Stack gapPx={4}>
@@ -217,7 +220,7 @@ export function MarkupInspector({
             return (
               <Pressable
                 key={sig.id}
-                ariaLabel={`Use signature ${sig.label}`}
+                ariaLabel={t('Use signature {name}', { name: sig.label })}
                 ariaPressed={active}
                 onActivate={() =>
                   session.set({
@@ -250,7 +253,7 @@ export function MarkupInspector({
                   {sig.label}
                 </Text>
                 <Text size={10} tone="muted">
-                  Click page to stamp
+                  {t('Click page to stamp')}
                 </Text>
               </Pressable>
             );
@@ -261,7 +264,10 @@ export function MarkupInspector({
       {isPdf && state.pdf && (
         <Stack gapPx={6}>
           <Text size={11} weight={600} tone="secondary">
-            PDF PAGE {state.pageIndex + 1} OF {state.pdf.pages.length}
+            {t('PDF PAGE {page} OF {count}', {
+              page: state.pageIndex + 1,
+              count: state.pdf.pages.length,
+            })}
           </Text>
           <Row wrap gapPx={6}>
             <Button
@@ -269,20 +275,20 @@ export function MarkupInspector({
               variant="secondary"
               onClick={() => session.rotatePdfPage(state.pageIndex, -90)}
             >
-              Rotate Left
+              {t('Rotate Left')}
             </Button>
             <Button
               size="sm"
               variant="secondary"
               onClick={() => session.rotatePdfPage(state.pageIndex, 90)}
             >
-              Rotate Right
+              {t('Rotate Right')}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => session.insertBlankPage()}>
-              + Blank Page
+              {t('+ Blank Page')}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => session.duplicatePdfPage()}>
-              Duplicate
+              {t('Duplicate')}
             </Button>
             <Button
               size="sm"
@@ -291,7 +297,7 @@ export function MarkupInspector({
               disabled={state.pdf.pages.length <= 1}
               onClick={() => session.deletePdfPage()}
             >
-              Delete Page
+              {t('Delete Page')}
             </Button>
           </Row>
         </Stack>
@@ -301,11 +307,11 @@ export function MarkupInspector({
         <Stack gapPx={4}>
           <Row justify="between" align="center">
             <Text size={11} weight={600} tone="secondary">
-              ANNOTATIONS ({items.length})
+              {t('ANNOTATIONS ({count})', { count: items.length })}
             </Text>
             {selectedMarkupId && (
               <Button size="sm" destructive onClick={() => session.deleteMarkup(selectedMarkupId)}>
-                Delete Selected
+                {t('Delete Selected')}
               </Button>
             )}
           </Row>
@@ -325,7 +331,10 @@ export function MarkupInspector({
                 }}
               >
                 <Pressable
-                  ariaLabel={`Select ${item.kind} annotation ${idx + 1}`}
+                  ariaLabel={t('Select annotation {number}: {kind}', {
+                    kind: localize(item.kind),
+                    number: idx + 1,
+                  })}
                   onActivate={() =>
                     session.set({
                       selectedMarkupId: item.id,
@@ -344,7 +353,7 @@ export function MarkupInspector({
                   </Text>
                 </Pressable>
                 <Pressable
-                  ariaLabel={`Remove annotation ${idx + 1}`}
+                  ariaLabel={t('Remove annotation {number}', { number: idx + 1 })}
                   onActivate={() => session.deleteMarkup(item.id)}
                   style={{
                     layout: { padding: insets(3) },

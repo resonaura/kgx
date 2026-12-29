@@ -23,6 +23,8 @@ import { fileFilterOf, type FileDialogRequest, type FileDialogsPort } from '../c
 import type { Volume } from '../core/ports.js';
 import { withThumbnails } from '../programs/media/shown.js';
 import { usePortSelector, useShell, useShellSelector } from './context.js';
+import { localizePlaces } from '../programs/explorer/places.js';
+import { useTranslation, useLocalize } from '../locale/i18n.js';
 
 const NO_VOLUMES: readonly Volume[] = [];
 const none = (): readonly Volume[] => NO_VOLUMES;
@@ -95,6 +97,8 @@ function SheetBody({
   readonly width: number;
   readonly height: number;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const volumes = React.useSyncExternalStore(
     dialogs.volumes?.subscribe ?? never,
     dialogs.volumes?.state ?? none,
@@ -105,8 +109,8 @@ function SheetBody({
     [dialogs.disk, dialogs.media],
   );
   const locations = React.useMemo(
-    () => pickerLocations(dialogs.places, volumes, dialogs.disk.trashId),
-    [dialogs.places, volumes, dialogs.disk.trashId],
+    () => localizePlaces(pickerLocations(dialogs.places, volumes, dialogs.disk.trashId), localize),
+    [dialogs.places, volumes, dialogs.disk.trashId, localize],
   );
   const initialLocation = React.useMemo(
     () => resolveDefaultLocation(request, dialogs, locations),
@@ -137,7 +141,7 @@ function SheetBody({
     dialogs.importToDirectory && request.purpose === 'open' ? (
       <Button size="sm" isDisabled={importing} onPress={() => void importFromHost()}>
         <KgxIcon name="upload" size={12} />
-        {importing ? 'Importing…' : 'From Computer…'}
+        {importing ? t('Importing…') : t('From Computer…')}
       </Button>
     ) : undefined;
 

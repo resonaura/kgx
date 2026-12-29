@@ -14,8 +14,8 @@ import {
   type ColorValue,
 } from '@kgx/ir';
 import { Box, Pressable, Row, Stack, Text, VectorGraphic } from '@kgx/ui';
-import { compassPoint } from '../../locale/compass.js';
-import { timeText } from '../../locale/hours.js';
+import { compassPoint } from '../../locale/time/compass.js';
+import { timeText } from '../../locale/time/hours.js';
 import { formatWeekdayShort, minutesOf, parseIsoLocalHour } from './astro.js';
 import {
   describeWmo,
@@ -136,7 +136,7 @@ export function TenDayCard({
   return (
     <WeatherCard
       id="ten-day"
-      title="10-Day Forecast"
+      title={t('10-Day Forecast')}
       glyph="calendar"
       style={{ layout: { gap: px(8) } }}
     >
@@ -377,7 +377,10 @@ export function TenDayCard({
                     style={{ layout: { width: pct(100), padding: insets(4, 2, 2, 2) } }}
                   >
                     <Text size={11.5} style={{ typography: { color: INK_SECONDARY } }}>
-                      {`${localize(describeWmo(day.weatherCode).label)} · UV ${Math.round(day.uvIndexMax)}`}
+                      {t('{weather} · UV {index}', {
+                        weather: localize(describeWmo(day.weatherCode).label),
+                        index: Math.round(day.uvIndexMax),
+                      })}
                     </Text>
                     <Text
                       size={11.5}

@@ -26,7 +26,14 @@ export function useTranslation() {
 }
 export function useLocalize() {
   const t = useTranslation();
-  return React.useCallback((value: string) => (isMessage(value) ? t(value) : value), [t]);
+  return React.useMemo(() => {
+    function localize(value: string): string;
+    function localize<None extends null | undefined>(value: string | None): string | None;
+    function localize(value: string | null | undefined) {
+      return value && isMessage(value) ? t(value) : value;
+    }
+    return localize;
+  }, [t]);
 }
 
 /** The entries that a person named: their notes, folders, calendars and documents. */
@@ -51,3 +58,9 @@ export function localizeMenu(
     return { ...entry, label, submenu: localizeMenu(entry.submenu, localize) };
   });
 }
+
+/** The choices of a control, with their labels in the language of the person. */
+export const localizeItems = <T extends { readonly label: string }>(
+  items: readonly T[],
+  localize: (value: string) => string,
+): readonly T[] => items.map((item) => ({ ...item, label: localize(item.label) }));

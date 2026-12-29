@@ -16,6 +16,7 @@ import { Strip } from '../media/strip.js';
 import { FileThumbnail, PdfPageThumb } from '../media/thumbnails.js';
 import { effectivePageSize, type PdfPageModel } from './pdf/types.js';
 import type { ViewerSession, ViewerState } from './session.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 function MiniButton({
   label,
@@ -66,6 +67,8 @@ export function ViewerSidebar({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const folders = session.currentBridge.folders?.() ?? [];
   const isPdf = state.kind === 'pdf' && state.pdf !== null;
   const pages = state.pdf?.pages;
@@ -100,7 +103,7 @@ export function ViewerSidebar({
             tone="muted"
             style={{ layout: { padding: insets(2, 6, 4, 6) } }}
           >
-            LIBRARY
+            {t('LIBRARY')}
           </Text>
           <Stack gapPx={2}>
             {folders.map((folder) => {
@@ -108,7 +111,7 @@ export function ViewerSidebar({
               return (
                 <Pressable
                   key={folder.id}
-                  ariaLabel={folder.label}
+                  ariaLabel={localize(folder.label)}
                   ariaPressed={active}
                   onActivate={() => void session.openFolder(folder.id)}
                   style={{
@@ -136,7 +139,7 @@ export function ViewerSidebar({
                     weight={active ? 600 : 500}
                     style={{ typography: { truncate: true } }}
                   >
-                    {folder.label}
+                    {localize(folder.label)}
                   </Text>
                 </Pressable>
               );
@@ -153,10 +156,10 @@ export function ViewerSidebar({
             style={{ layout: { padding: insets(8, 12, 4, 12), flexShrink: 0 } }}
           >
             <Text size={10} weight={600} tone="muted">
-              PAGES ({state.pdf.pages.length})
+              {t('PAGES ({count})', { count: state.pdf.pages.length })}
             </Text>
             <MiniButton
-              label="Insert blank page"
+              label={t('Insert blank page')}
               icon="plus"
               onPress={() => session.insertBlankPage()}
             />
@@ -169,7 +172,7 @@ export function ViewerSidebar({
               return (
                 <Box style={{ layout: { padding: insets(0, 12), position: 'relative' } }}>
                   <Pressable
-                    ariaLabel={`Page ${index + 1}`}
+                    ariaLabel={t('Page {page}', { page: index + 1 })}
                     ariaPressed={active}
                     onActivate={() => session.goPage(index)}
                     style={{
@@ -211,19 +214,19 @@ export function ViewerSidebar({
                       }}
                     >
                       <MiniButton
-                        label="Move page up"
+                        label={t('Move page up')}
                         icon="arrow-up"
                         disabled={index === 0}
                         onPress={() => session.movePdfPage(index, -1)}
                       />
                       <MiniButton
-                        label="Move page down"
+                        label={t('Move page down')}
                         icon="arrow-down"
                         disabled={index === (state.pdf?.pages.length ?? 1) - 1}
                         onPress={() => session.movePdfPage(index, 1)}
                       />
                       <MiniButton
-                        label="Delete page"
+                        label={t('Delete page')}
                         icon="trash"
                         disabled={(state.pdf?.pages.length ?? 0) <= 1}
                         onPress={() => session.deletePdfPage(index)}
@@ -243,7 +246,7 @@ export function ViewerSidebar({
             style={{ layout: { padding: insets(8, 12, 4, 12), flexShrink: 0 } }}
           >
             <Text size={10} weight={600} tone="muted">
-              ITEMS ({state.siblings.length})
+              {t('ITEMS ({count})', { count: state.siblings.length })}
             </Text>
           </Row>
           <Strip
@@ -327,6 +330,7 @@ export function ContactSheet({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }): React.ReactElement {
+  const t = useTranslation();
   const [width, setWidth] = React.useState(640);
   const pages = state.kind === 'pdf' ? state.pdf?.pages : undefined;
   const count = pages?.length ?? state.siblings.length;
@@ -341,7 +345,7 @@ export function ContactSheet({
       const active = index === state.pageIndex;
       return (
         <Pressable
-          ariaLabel={`Open Page ${index + 1}`}
+          ariaLabel={t('Open Page {page}', { page: index + 1 })}
           onActivate={() => session.goPage(index)}
           style={{
             layout: {
@@ -367,7 +371,7 @@ export function ContactSheet({
         >
           <PdfPageThumb page={page} width={sheetWidth(page)} />
           <Text size={12} weight={600}>
-            Page {index + 1}
+            {t('Page {page}', { page: index + 1 })}
           </Text>
         </Pressable>
       );
@@ -377,7 +381,7 @@ export function ContactSheet({
     const active = entry.id === state.activeId;
     return (
       <Pressable
-        ariaLabel={`Open ${entry.name}`}
+        ariaLabel={t('Open {name}', { name: entry.name })}
         onActivate={() => {
           session.set({ contactSheet: false });
           void session.openEntry(entry, state.siblings);
@@ -426,7 +430,7 @@ export function ContactSheet({
       onLayout={(size) => setWidth(size.width)}
       style={{ layout: { display: 'flex', flexGrow: 1, minWidth: px(0), minHeight: px(0) } }}
     >
-      <Strip ariaLabel="Contact Sheet" heights={heights} padding={GAP}>
+      <Strip ariaLabel={t('Contact Sheet')} heights={heights} padding={GAP}>
         {(row) => (
           <Row gapPx={GAP} align="start" justify="center">
             {Array.from({ length: across }, (_, column) => (

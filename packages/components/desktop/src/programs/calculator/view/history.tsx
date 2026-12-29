@@ -22,6 +22,7 @@ import type { CalculatorSession } from '../session.js';
 import { Rule } from './display.js';
 import { Header } from './header.js';
 import { HISTORY } from './layout.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 const DAY = 86_400_000;
 
@@ -38,17 +39,18 @@ export function dayName(at: number, now: number, system: TimeLocale = TIME_LOCAL
 }
 
 function Line({ session, sum }: { readonly session: CalculatorSession; readonly sum: PastSum }) {
+  const t = useTranslation();
   const line = showTokens(sum.tokens, session.state);
   const result = showNumber(sum.value, session.state);
   return (
     <ContextMenu
       aria-label={`${line} = ${result}`}
       items={[
-        { label: 'Copy Expression', onSelect: () => session.host.copy(line) },
-        { label: 'Copy Result', onSelect: () => session.host.copy(result) },
+        { label: t('Copy Expression'), onSelect: () => session.host.copy(line) },
+        { label: t('Copy Result'), onSelect: () => session.host.copy(result) },
         'separator',
-        { label: 'Delete', destructive: true, onSelect: () => session.forget(sum.id) },
-        { label: 'Clear History', destructive: true, onSelect: session.forgetAll },
+        { label: t('Delete'), destructive: true, onSelect: () => session.forget(sum.id) },
+        { label: t('Clear History'), destructive: true, onSelect: session.forgetAll },
       ]}
     >
       <Pressable
@@ -89,6 +91,7 @@ export function Past({
   readonly window: ProgramWindow;
   readonly session: CalculatorSession;
 }) {
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   const { past } = session.state;
   const { theme } = useKgxUi();
@@ -98,7 +101,7 @@ export function Past({
   return (
     <Box
       role="region"
-      ariaLabel="History"
+      ariaLabel={t('History')}
       style={{
         layout: {
           width: px(HISTORY),
@@ -121,7 +124,7 @@ export function Past({
       {past.length === 0 ? (
         <Box style={{ layout: { padding: insets(12, 16) } }}>
           <Text size={13} tone="secondary">
-            What you count stays here.
+            {t('What you count stays here.')}
           </Text>
         </Box>
       ) : (

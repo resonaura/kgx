@@ -6,6 +6,7 @@ import { Box, Button, KgxBadge, Row, Stack, Text } from '@kgx/ui';
 import { GOOGLE_FONTS_CATALOG } from './catalog.js';
 import type { FontsSession } from './session.js';
 import type { FontFamilyRecord } from './types.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 /** One-click Google Fonts directory view inside the Fonts app. */
 export function GoogleCatalogView({
@@ -19,6 +20,8 @@ export function GoogleCatalogView({
   readonly busy: boolean;
   readonly session: FontsSession;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const installedSet = new Set(installed.map((f) => f.family.toLowerCase()));
   const needle = query.trim().toLowerCase();
   const items = GOOGLE_FONTS_CATALOG.filter((item) => {
@@ -31,8 +34,9 @@ export function GoogleCatalogView({
   return (
     <Stack gapPx={12} style={{ layout: { width: pct(100), padding: insets(8, 22, 24, 22) } }}>
       <Text size={12.5} tone="secondary">
-        Install curated open-source fonts from Google Fonts directly into YuzuOS. On Linux they are
-        downloaded to ~/.local/share/fonts/YuzuOS and registered via fontconfig.
+        {t(
+          'Install curated open-source fonts from Google Fonts directly into YuzuOS. On Linux they are downloaded to ~/.local/share/fonts/YuzuOS and registered via fontconfig.',
+        )}
       </Text>
       <Box
         style={{
@@ -77,12 +81,12 @@ export function GoogleCatalogView({
                     );
                   }}
                 >
-                  {has ? 'Installed' : 'Install'}
+                  {has ? t('Installed') : t('Install')}
                 </Button>
               </Row>
               <Row gapPx={6} wrap>
-                <KgxBadge label={item.category} />
-                <KgxBadge label={`${item.weights.length} weights`} />
+                <KgxBadge label={localize(item.category)} />
+                <KgxBadge label={t('Weights: {count}', { count: item.weights.length })} />
                 <KgxBadge label={item.license} />
               </Row>
             </Stack>

@@ -25,6 +25,7 @@ import { invalidateThumbnails, useThumbnail } from './thumb-cache.js';
 import { renderMarkupLayer } from '../viewer/markup.js';
 import { usePaper } from '../viewer/pdf/paper.js';
 import { effectivePageSize, type PdfPageModel } from '../viewer/pdf/types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 export { invalidateThumbnails };
 
@@ -42,6 +43,7 @@ export const FileThumbnail = React.memo(function FileThumbnail({
   readonly size: number;
   readonly revision?: number;
 }): React.ReactElement {
+  const t = useTranslation();
   const kind = mediaKindOf(name);
   const thumb = useThumbnail(id, name, bridge, revision);
   const tiny = size <= 20;
@@ -247,7 +249,9 @@ export const FileThumbnail = React.memo(function FileThumbnail({
             }}
           >
             <Text size={8} weight={700} style={{ typography: { color: rgba(255, 255, 255) } }}>
-              {thumb?.pageCount && thumb.pageCount > 1 ? `PDF · ${thumb.pageCount}` : 'PDF'}
+              {thumb?.pageCount && thumb.pageCount > 1
+                ? t('PDF · {count}', { count: thumb.pageCount })
+                : 'PDF'}
             </Text>
           </Box>
         )}

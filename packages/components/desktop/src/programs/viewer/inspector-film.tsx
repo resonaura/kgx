@@ -21,6 +21,7 @@ import { gradeImagePixels } from './image-ops.js';
 import { DEFAULT_PHOTO_EDIT, FILTER_PRESETS } from './presets.js';
 import type { ViewerSession, ViewerState } from './session.js';
 import type { RgbHistogram } from './types.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 const HIST_W = 240;
 const HIST_H = 74;
@@ -31,6 +32,7 @@ export function HistogramView({
 }: {
   readonly histogram: RgbHistogram | null;
 }): React.ReactElement {
+  const t = useTranslation();
   const canvasRef = React.useRef<unknown>(null);
 
   const paint = React.useCallback(
@@ -101,7 +103,7 @@ export function HistogramView({
         onCanvasReady={paint}
         width={HIST_W}
         height={HIST_H}
-        ariaLabel="RGB Histogram"
+        ariaLabel={t('RGB Histogram')}
         style={{ layout: { width: px(HIST_W), height: px(HIST_H) } }}
       />
     </Box>
@@ -116,6 +118,8 @@ export function FiltersAndGrainTab({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { photoEdit, bitmap } = state;
   const previews = React.useMemo(() => {
     if (!bitmap) return null;
@@ -142,7 +146,7 @@ export function FiltersAndGrainTab({
     <Stack gapPx={14}>
       <Stack gapPx={6}>
         <Text size={11} weight={600} tone="secondary">
-          FILM & COLOR PRESETS
+          {t('FILM & COLOR PRESETS')}
         </Text>
         <Row wrap gapPx={6}>
           {FILTER_PRESETS.map((preset) => {
@@ -151,7 +155,7 @@ export function FiltersAndGrainTab({
             return (
               <Pressable
                 key={preset.id}
-                ariaLabel={`Preset ${preset.label}`}
+                ariaLabel={t('Preset {name}', { name: localize(preset.label) })}
                 ariaPressed={active}
                 onActivate={() => session.selectPreset(preset.id)}
                 style={{
@@ -191,7 +195,7 @@ export function FiltersAndGrainTab({
                   )}
                 </Box>
                 <Text size={10} weight={active ? 700 : 500} tone={active ? 'primary' : 'secondary'}>
-                  {preset.label}
+                  {localize(preset.label)}
                 </Text>
               </Pressable>
             );
@@ -199,7 +203,7 @@ export function FiltersAndGrainTab({
         </Row>
         {photoEdit.preset !== 'original' && (
           <Slider
-            label="Filter Intensity"
+            label={t('Filter Intensity')}
             valueLabel={`${Math.round(photoEdit.presetIntensity * 100)}%`}
             min={0}
             max={1}
@@ -224,16 +228,16 @@ export function FiltersAndGrainTab({
       >
         <Row justify="between" align="center">
           <Text size={11} weight={700}>
-            FILM GRAIN & OPTICS
+            {t('FILM GRAIN & OPTICS')}
           </Text>
           {photoEdit.grain.amount > 0 && (
             <Button size="sm" variant="plain" onClick={() => session.setGrain({ amount: 0 }, true)}>
-              Clear
+              {t('Clear')}
             </Button>
           )}
         </Row>
         <Slider
-          label="Grain"
+          label={t('Grain')}
           valueLabel={`${Math.round(photoEdit.grain.amount)}`}
           min={0}
           max={100}
@@ -243,7 +247,7 @@ export function FiltersAndGrainTab({
           onChangeEnd={(amount) => session.setGrain({ amount }, true)}
         />
         <Slider
-          label="Grain Size"
+          label={t('Grain Size')}
           valueLabel={
             photoEdit.grain.size < 1.5
               ? '35mm Fine'
@@ -259,12 +263,12 @@ export function FiltersAndGrainTab({
           onChangeEnd={() => session.settle()}
         />
         <Toggle
-          label="Color dye grain"
+          label={t('Color dye grain')}
           isOn={photoEdit.grain.colored}
           onIsOnChange={(colored) => session.setGrain({ colored }, true)}
         />
         <Slider
-          label="Halation"
+          label={t('Halation')}
           valueLabel={`${Math.round(photoEdit.adjustments.halation)}`}
           min={0}
           max={100}
@@ -273,7 +277,7 @@ export function FiltersAndGrainTab({
           onChange={(v) => session.setAdjustment('halation', v, false)}
         />
         <Slider
-          label="Matte Fade"
+          label={t('Matte Fade')}
           valueLabel={`${Math.round(photoEdit.adjustments.fade)}`}
           min={0}
           max={100}
@@ -282,7 +286,7 @@ export function FiltersAndGrainTab({
           onChange={(v) => session.setAdjustment('fade', v, false)}
         />
         <Slider
-          label="Vignette"
+          label={t('Vignette')}
           valueLabel={`${Math.round(photoEdit.adjustments.vignette)}`}
           min={-100}
           max={100}

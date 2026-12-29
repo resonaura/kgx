@@ -32,6 +32,7 @@ import { EndDialog, TerminalSettings, useTerminalWishes } from './dialogs.js';
 import { screenMenu, windowKey, type TerminalActions } from './menus.js';
 import { SearchBar } from './search.js';
 import type { Shown, Tab, TerminalWindow } from './session.js';
+import { useTranslation, useLocalize, localizeMenu } from '../../locale/i18n.js';
 
 const TITLE = 40;
 const CLEAR = rgba(0, 0, 0, 0);
@@ -94,6 +95,8 @@ function TabScreen({
   /** Nothing else in the window wants the keys. */
   readonly free: boolean;
 }) {
+  const t = useTranslation();
+  const localize = useLocalize();
   const { session } = window;
   const style = useKeyStyle();
   const wishes = useTerminalWishes(session);
@@ -103,15 +106,15 @@ function TabScreen({
   React.useSyncExternalStore(screen.subscribe, () => screen.state().chosen.some(Boolean));
   return (
     <ContextMenu
-      aria-label="Terminal"
+      aria-label={t('Terminal')}
       disabled={mouse}
-      items={screenMenu(window, style)}
+      items={localizeMenu(screenMenu(window, style), localize)}
       style={{ layout: { width: pct(100), height: pct(100) } }}
     >
       <Console
         screen={screen}
         palette={palette}
-        label="Terminal"
+        label={t('Terminal')}
         handle={handle}
         size={wishes.size}
         shape={wishes.caret}
@@ -139,6 +142,7 @@ export function TerminalApp({
   readonly tabs: TerminalWindow;
   readonly onNewWindow?: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const { session } = own;
   const wishes = useTerminalWishes(session);
   const deskDark = useKgxUi().theme.mode === 'dark';
@@ -238,7 +242,7 @@ export function TerminalApp({
           <Row gapPx={6}>
             <Box style={{ layout: { flexGrow: 1, flexShrink: 1, minWidth: px(0) } }}>
               <SegmentedControl
-                aria-label="Tabs"
+                aria-label={t('Tabs')}
                 purpose="tabs"
                 even
                 size="sm"
@@ -256,8 +260,8 @@ export function TerminalApp({
               variant="glass"
               size="sm"
               icon={<KgxIcon name="plus" size={15} />}
-              aria-label="New Tab"
-              title="New Tab"
+              aria-label={t('New Tab')}
+              title={t('New Tab')}
               onPress={() => void own.addBeside()}
               style={{ corners: corners(999, 'round') }}
             />

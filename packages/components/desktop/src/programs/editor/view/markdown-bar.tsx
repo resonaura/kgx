@@ -15,6 +15,7 @@ import type { EditorSession } from '../session.js';
 import { CLEAR } from '../surface/look.js';
 import { useEditorState } from './parts.js';
 import { FormatButton } from './ruler.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 const Divider = () => (
   <Box
@@ -28,6 +29,7 @@ const Divider = () => (
 
 /** Markdown formatting ribbon active when editing Markdown files (source & live preview). */
 export function MarkdownFormatBar({ session }: { readonly session: EditorSession }) {
+  const t = useTranslation();
   const { preferences } = useEditorState(session);
   const tab = session.activeTab();
   const [headingOpen, setHeadingOpen] = React.useState(false);
@@ -48,7 +50,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
   return (
     <Box
       role="toolbar"
-      ariaLabel="Markdown Formatting"
+      ariaLabel={t('Markdown Formatting')}
       dataKind="editor-markdown-bar"
       motion={{
         initial: { opacity: 0.85, y: -4 },
@@ -79,7 +81,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
       <ActionMenu
         open={headingOpen}
         onOpenChange={setHeadingOpen}
-        aria-label="Heading Level"
+        aria-label={t('Heading Level')}
         items={(
           [
             ['# ', 'Heading 1'],
@@ -92,7 +94,11 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
           onSelect: () => session.act((d) => toggleMarkdownPrefix(d, prefix)),
         }))}
         trigger={
-          <FormatButton label="Heading" onClick={() => setHeadingOpen(!headingOpen)} width={50}>
+          <FormatButton
+            label={t('Heading')}
+            onClick={() => setHeadingOpen(!headingOpen)}
+            width={50}
+          >
             <Text size={12} weight={600} tone="primary">
               H
             </Text>
@@ -104,7 +110,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
       <Divider />
 
       <FormatButton
-        label="Bold (⌘B)"
+        label={t('Bold (⌘B)')}
         onClick={() => session.act((d) => wrapMarkdownSelection(d, '**'))}
       >
         <Text size={13} weight={700} tone="primary">
@@ -112,7 +118,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
         </Text>
       </FormatButton>
       <FormatButton
-        label="Italic (⌘I)"
+        label={t('Italic (⌘I)')}
         onClick={() => session.act((d) => wrapMarkdownSelection(d, '*'))}
       >
         <Text size={13} style={{ typography: { italic: true, color: colorToken('textPrimary') } }}>
@@ -120,7 +126,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
         </Text>
       </FormatButton>
       <FormatButton
-        label="Strikethrough (⇧⌘X)"
+        label={t('Strikethrough (⇧⌘X)')}
         onClick={() => session.act((d) => wrapMarkdownSelection(d, '~~'))}
       >
         <Text
@@ -131,7 +137,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
         </Text>
       </FormatButton>
       <FormatButton
-        label="Inline Code (⌘E)"
+        label={t('Inline Code (⌘E)')}
         onClick={() => session.act((d) => wrapMarkdownSelection(d, '`'))}
       >
         <Text mono size={11.5} tone="primary">
@@ -139,7 +145,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
         </Text>
       </FormatButton>
       <FormatButton
-        label="Highlight (⇧⌘E)"
+        label={t('Highlight (⇧⌘E)')}
         onClick={() => session.act((d) => wrapMarkdownSelection(d, '=='))}
       >
         <KgxIcon name="highlighter" size={13.5} />
@@ -150,28 +156,28 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
       <ActionMenu
         open={listOpen}
         onOpenChange={setListOpen}
-        aria-label="Markdown Lists"
+        aria-label={t('Markdown Lists')}
         items={[
           {
-            label: '• Bulleted List',
+            label: t('• Bulleted List'),
             onSelect: () => session.act((d) => toggleMarkdownPrefix(d, '- ')),
           },
           {
-            label: '1. Numbered List',
+            label: t('1. Numbered List'),
             onSelect: () => session.act((d) => toggleMarkdownPrefix(d, '1. ')),
           },
           {
-            label: '☑ Task Checklist',
+            label: t('☑ Task Checklist'),
             onSelect: () => session.act((d) => toggleMarkdownPrefix(d, '- [ ] ')),
           },
           'separator',
           {
-            label: 'Blockquote',
+            label: t('Blockquote'),
             onSelect: () => session.act((d) => toggleMarkdownPrefix(d, '> ')),
           },
         ]}
         trigger={
-          <FormatButton label="Lists & Quote" onClick={() => setListOpen(!listOpen)}>
+          <FormatButton label={t('Lists & Quote')} onClick={() => setListOpen(!listOpen)}>
             <KgxIcon name="list" size={14} />
           </FormatButton>
         }
@@ -180,7 +186,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
       <ActionMenu
         open={calloutOpen}
         onOpenChange={setCalloutOpen}
-        aria-label="Insert GitHub Alert Callout"
+        aria-label={t('Insert GitHub Alert Callout')}
         items={(
           [
             ['note', 'Note Callout'],
@@ -194,7 +200,10 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
           onSelect: () => insertAlert(kind),
         }))}
         trigger={
-          <FormatButton label="Insert Callout Alert" onClick={() => setCalloutOpen(!calloutOpen)}>
+          <FormatButton
+            label={t('Insert Callout Alert')}
+            onClick={() => setCalloutOpen(!calloutOpen)}
+          >
             <KgxIcon name="info" size={14} />
           </FormatButton>
         }
@@ -203,25 +212,25 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
       <Divider />
 
       <FormatButton
-        label="Insert Link (⌘K)"
+        label={t('Insert Link (⌘K)')}
         onClick={() => session.act((d) => insertMarkdownLink(d))}
       >
         <KgxIcon name="link" size={14} />
       </FormatButton>
       <FormatButton
-        label="Insert Image"
+        label={t('Insert Image')}
         onClick={() => insertBlock(['![Image description](https://example.com/image.png)'])}
       >
         <KgxIcon name="image" size={14} />
       </FormatButton>
       <FormatButton
-        label="Insert Code Block"
+        label={t('Insert Code Block')}
         onClick={() => insertBlock(['```ts', '// code', '```'])}
       >
         <KgxIcon name="terminal" size={14} />
       </FormatButton>
       <FormatButton
-        label="Insert Table"
+        label={t('Insert Table')}
         onClick={() =>
           insertBlock(['| Column 1 | Column 2 | Column 3 |', '| --- | --- | --- |', '| | | |'])
         }
@@ -229,7 +238,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
         <KgxIcon name="table" size={14} />
       </FormatButton>
       <FormatButton
-        label="Insert Flowchart Diagram"
+        label={t('Insert Flowchart Diagram')}
         onClick={() =>
           insertBlock([
             '```mermaid',
@@ -241,7 +250,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
       >
         <KgxIcon name="sparkles" size={14} />
       </FormatButton>
-      <FormatButton label="Insert Horizontal Rule" onClick={() => insertBlock(['---'])}>
+      <FormatButton label={t('Insert Horizontal Rule')} onClick={() => insertBlock(['---'])}>
         <KgxIcon name="minus" size={14} />
       </FormatButton>
 
@@ -249,7 +258,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
 
       {tab.markdownView === 'split' && (
         <FormatButton
-          label={preferences.syncScroll ? 'Scroll Sync On' : 'Scroll Sync Off'}
+          label={preferences.syncScroll ? t('Scroll Sync On') : t('Scroll Sync Off')}
           active={preferences.syncScroll}
           width={92}
           onClick={() => session.prefer({ syncScroll: !preferences.syncScroll })}
@@ -268,7 +277,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
               },
             }}
           >
-            Sync Scroll
+            {t('Sync Scroll')}
           </Text>
         </FormatButton>
       )}

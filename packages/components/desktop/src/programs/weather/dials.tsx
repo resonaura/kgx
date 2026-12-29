@@ -5,8 +5,8 @@ import * as React from 'react';
 import type { HostVectorLine } from '@kgx/host';
 import { insets, px } from '@kgx/ir';
 import { Box, Row, Stack, Text, VectorGraphic } from '@kgx/ui';
-import { compassPoint } from '../../locale/compass.js';
-import { TimeLabel, timeText } from '../../locale/hours.js';
+import { compassPoint } from '../../locale/time/compass.js';
+import { TimeLabel, timeText } from '../../locale/time/hours.js';
 import { computeMoonInfo, computeSolarArc, minutesOf } from './astro.js';
 import { formatSpeed, formatSpeedNumber, speedUnitLabel } from './codes.js';
 import {

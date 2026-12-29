@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { TimeLocale } from './state.js';
+import type { TimeLocale } from '../state.js';
 
 /** North, east, south and west, as the language shortens them. */
 const LETTERS: Readonly<Record<string, string>> = {

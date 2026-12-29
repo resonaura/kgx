@@ -8,6 +8,7 @@ import { extractOutline } from '../model/outline.js';
 import type { EditorSession } from '../session.js';
 import { ACCENT, CLEAR } from '../surface/look.js';
 import { useEditorState } from './parts.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 function SidebarSwitch({
   value,
@@ -18,6 +19,7 @@ function SidebarSwitch({
   readonly hasDisk: boolean;
   readonly onChange: (next: 'outline' | 'files') => void;
 }) {
+  const localize = useLocalize();
   return (
     <Box
       style={{
@@ -57,7 +59,7 @@ function SidebarSwitch({
             }}
           >
             <Text size={12} weight={active ? 600 : 500} tone={active ? 'primary' : 'secondary'}>
-              {label}
+              {localize(label)}
             </Text>
           </Pressable>
         );
@@ -67,6 +69,7 @@ function SidebarSwitch({
 }
 
 function OutlinePane({ session }: { readonly session: EditorSession }) {
+  const t = useTranslation();
   const tab = session.activeTab();
   const { draft } = React.useSyncExternalStore(
     tab.writer.subscribe,
@@ -84,8 +87,8 @@ function OutlinePane({ session }: { readonly session: EditorSession }) {
       <Box style={{ layout: { padding: insets(20, 14) } }}>
         <Text size={12} tone="muted">
           {tab.mode === 'rich'
-            ? 'Headings appear here as an outline.'
-            : 'Functions, types, and headings appear here.'}
+            ? t('Headings appear here as an outline.')
+            : t('Functions, types, and headings appear here.')}
         </Text>
       </Box>
     );
@@ -155,6 +158,8 @@ function OutlinePane({ session }: { readonly session: EditorSession }) {
 }
 
 function FilesPane({ session }: { readonly session: EditorSession }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { tabs, activeId } = useEditorState(session);
   const disk = session.host.disk;
   const [folder, setFolder] = React.useState(disk?.places[0]?.path ?? '');
@@ -194,7 +199,7 @@ function FilesPane({ session }: { readonly session: EditorSession }) {
           tone="muted"
           style={{ layout: { padding: insets(2, 8) }, typography: { uppercase: true } }}
         >
-          Open Tabs
+          {t('Open Tabs')}
         </Text>
         {tabs.map((tab) => {
           const active = tab.id === activeId;
@@ -261,7 +266,7 @@ function FilesPane({ session }: { readonly session: EditorSession }) {
             tone="muted"
             style={{ layout: { padding: insets(2, 8) }, typography: { uppercase: true } }}
           >
-            Disk
+            {t('Disk')}
           </Text>
           <Box
             style={{
@@ -295,7 +300,7 @@ function FilesPane({ session }: { readonly session: EditorSession }) {
                       typography: { color: colorToken(selected ? 'accent' : 'textSecondary') },
                     }}
                   >
-                    {place.label}
+                    {localize(place.label)}
                   </Text>
                 </Pressable>
               );

@@ -22,7 +22,7 @@ import { useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
 import { useWindowKeys } from '../keys.js';
 import { computeSolarArc, localMinutes } from './astro.js';
-import { timeText } from '../../locale/hours.js';
+import { timeText } from '../../locale/time/hours.js';
 import { HERO_TEXT_SHADOW, WeatherBento } from './bento.js';
 import { describeWmo, formatTemp, isRainyScene, isSnowyScene, resolveLiveScene } from './codes.js';
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherSurfaceContext } from './card.js';

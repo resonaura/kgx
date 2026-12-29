@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import { KgxIcon, Pressable, Row } from '@kgx/ui';
+import { useTranslation } from '../locale/i18n.js';
 
 /** One of the tabs of a window, with a button that closes it. */
 export function TabButton({
@@ -17,6 +18,7 @@ export function TabButton({
   /** The name of the tab. */
   readonly children: React.ReactNode;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <Row
       gapPx={2}
@@ -42,7 +44,7 @@ export function TabButton({
         {children}
       </Pressable>
       <Pressable
-        ariaLabel="Close Tab"
+        ariaLabel={t('Close Tab')}
         onActivate={onClose}
         style={{
           layout: {

@@ -323,10 +323,13 @@ export const CaptureOverlay = React.memo(function CaptureOverlay({
             style={{ typography: { color: rgba(255, 255, 255, 0.94), tabularNums: true } }}
           >
             {phase === 'window-pick'
-              ? 'Click window · Space for area'
+              ? t('Click window · Space for area')
               : crossDrag
                 ? `${crossDrag.rect.width} × ${crossDrag.rect.height}`
-                : `${Math.round(pointer.x)}, ${Math.round(pointer.y)} · Space for window`}
+                : t('{x}, {y} · Space for window', {
+                    x: Math.round(pointer.x),
+                    y: Math.round(pointer.y),
+                  })}
           </Text>
         </Box>
       )}

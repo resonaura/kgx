@@ -14,6 +14,7 @@ import { numbered } from '../text/markdown.js';
 import { blockText } from '../text/runs.js';
 import { GroupLabel, Nothing, useListKeys } from './list.js';
 import { useLibrary, useView } from './parts.js';
+import { useTranslation, useLocalize, localizeMenu } from '../../../locale/i18n.js';
 
 const WIDTH = 148;
 const HEIGHT = 112;
@@ -90,6 +91,7 @@ function Miniature({ note, library }: { readonly note: Note; readonly library: L
 }
 
 function Sheet({ note, session }: { readonly note: Note; readonly session: NotesSession }) {
+  const localize = useLocalize();
   const system = useSystemTimeLocale();
   const library = session.store.state();
   const { note: current, writing } = useView(session);
@@ -97,7 +99,7 @@ function Sheet({ note, session }: { readonly note: Note; readonly session: Notes
   const pressed = React.useRef(0);
   const title = titleOf(note);
   return (
-    <ContextMenu aria-label={title} items={noteMenu(session, note)}>
+    <ContextMenu aria-label={title} items={localizeMenu(noteMenu(session, note), localize)}>
       <Pressable
         role="option"
         ariaSelected={picked}
@@ -175,21 +177,22 @@ const grid = {
 } as const;
 
 export function Gallery({ session }: { readonly session: NotesSession }) {
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   useLibrary(session);
   const { query } = useView(session);
   const [across, setAcross] = React.useState(4);
   const keys = useListKeys(session, across);
   const groups = session.groups(system);
-  if (groups.length === 0) return <Nothing>{query ? 'No Results' : 'No Notes'}</Nothing>;
+  if (groups.length === 0) return <Nothing>{query ? t('No Results') : t('No Notes')}</Nothing>;
   return (
     <ScrollView
-      ariaLabel="Notes"
+      ariaLabel={t('Notes')}
       style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
     >
       <Box
         role="listbox"
-        ariaLabel="Notes"
+        ariaLabel={t('Notes')}
         onKeyDown={keys}
         onLayout={({ width }) => setAcross(Math.max(1, Math.floor((width - 24) / (WIDTH + 24))))}
         style={{ layout: { width: pct(100), padding: insets(0, 18, 18, 18) } }}
@@ -211,6 +214,7 @@ export function Gallery({ session }: { readonly session: NotesSession }) {
 
 /** All files in the notes of a place. A press goes to the note that a file is in. */
 export function Files({ session }: { readonly session: NotesSession }) {
+  const t = useTranslation();
   const library = useLibrary(session);
   const { place, writing } = useView(session);
   const files = notesIn(library, place, session.now()).flatMap((note) =>
@@ -221,17 +225,21 @@ export function Files({ session }: { readonly session: NotesSession }) {
           return file ? [{ note, file, id: block.id }] : [];
         }),
   );
-  if (files.length === 0) return <Nothing>No Attachments</Nothing>;
+  if (files.length === 0) return <Nothing>{t('No Attachments')}</Nothing>;
   return (
     <ScrollView
-      ariaLabel="Attachments"
+      ariaLabel={t('Attachments')}
       style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
     >
       <Box style={{ layout: { ...grid, padding: insets(12, 24) } }}>
         {files.map(({ note, file, id }) => (
           <Pressable
             key={id}
-            ariaLabel={`${file.name}, ${sizeText(file.size)}, in ${titleOf(note)}`}
+            ariaLabel={t('{name}, {size}, in {note}', {
+              name: file.name,
+              size: sizeText(file.size),
+              note: titleOf(note),
+            })}
             onActivate={() =>
               session.select(note.id, { files: false, reading: true, writing: writing + 1 })
             }

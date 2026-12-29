@@ -92,7 +92,7 @@ export const ControlCenterGallery = React.memo(function ControlCenterGallery({
   const sections: { readonly title: string; readonly items: readonly ControlDefinition[] }[] = [];
   if (selectedCat === 'all' && !q) {
     const suggested = CONTROL_CATALOG.filter((c) => c.suggested);
-    if (suggested.length > 0) sections.push({ title: 'Suggestions', items: suggested });
+    if (suggested.length > 0) sections.push({ title: t('Suggestions'), items: suggested });
   }
   const bucketMap = new Map<string, ControlDefinition[]>();
   for (const item of matching) {
@@ -204,7 +204,7 @@ export const ControlCenterGallery = React.memo(function ControlCenterGallery({
             weight={600}
             style={{ typography: { color: colorToken('accentForeground') } }}
           >
-            Drop to Pin in Menu Bar
+            {t('Drop to Pin in Menu Bar')}
           </Text>
         </Box>
       )}
@@ -326,12 +326,12 @@ export const ControlCenterGallery = React.memo(function ControlCenterGallery({
                   <Glass paddingPx={14} radiusPx={16}>
                     <Stack gapPx={4}>
                       <Text size={14} weight={700} tone="primary">
-                        What&apos;s New
+                        {t("What's New")}
                       </Text>
                       <Text size={12} tone="secondary" style={{ typography: { lineHeight: 1.4 } }}>
-                        Control Centre is more flexible than ever — resize and rearrange items to
-                        customise and access what matters most to you. Drag favourite controls
-                        directly into Control Centre or the Menu Bar.
+                        {t(
+                          'Control Centre is more flexible than ever — resize and rearrange items to customise and access what matters most to you. Drag favourite controls directly into Control Centre or the Menu Bar.',
+                        )}
                       </Text>
                     </Stack>
                   </Glass>
@@ -340,7 +340,7 @@ export const ControlCenterGallery = React.memo(function ControlCenterGallery({
                 {sections.length === 0 ? (
                   <Box style={{ layout: { padding: insets(48, 12) } }}>
                     <Text size={13} tone="secondary" style={{ typography: { align: 'center' } }}>
-                      No matching controls
+                      {t('No matching controls')}
                     </Text>
                   </Box>
                 ) : (
@@ -384,14 +384,14 @@ export const ControlCenterGallery = React.memo(function ControlCenterGallery({
               }}
             >
               <Text size={11.5} tone="secondary">
-                Drag a control to place it in Control Centre or Menu Bar…
+                {t('Drag a control to place it in Control Centre or Menu Bar…')}
               </Text>
               <Row gapPx={8} align="center">
                 <Button size="sm" variant="ghost" onClick={() => shell.controls.resetLayout()}>
-                  Reset
+                  {t('Reset')}
                 </Button>
                 <Button size="sm" variant="primary" onClick={close}>
-                  Done
+                  {t('Done')}
                 </Button>
               </Row>
             </Row>

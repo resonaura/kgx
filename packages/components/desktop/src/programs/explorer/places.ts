@@ -63,3 +63,28 @@ export function sectionsOf(
       : []),
   ];
 }
+
+/** The folders that every person has. The system names them, so they have a name in every language. */
+const KNOWN: ReadonlySet<string> = new Set([
+  'Applications',
+  'Desktop',
+  'Documents',
+  'Downloads',
+  'Music',
+  'Pictures',
+  'Trash',
+  'Videos',
+]);
+
+export const localizePlaces = (
+  sections: readonly FileSidebarSection[],
+  localize: (value: string) => string,
+): readonly FileSidebarSection[] =>
+  sections.map((section) => ({
+    ...section,
+    ...(section.title === undefined ? {} : { title: localize(section.title) }),
+    items: section.items.map((item) =>
+      KNOWN.has(item.label) ? { ...item, label: localize(item.label) } : item,
+    ),
+    ...(section.drop ? { drop: { ...section.drop, label: localize(section.drop.label) } } : {}),
+  }));

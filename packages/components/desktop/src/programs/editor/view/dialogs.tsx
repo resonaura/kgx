@@ -25,6 +25,7 @@ import type { FontFamily } from '../model/types.js';
 import type { EditorSession } from '../session.js';
 import { OpenDiskDialog, SaveAsDialog } from './disk-dialogs.js';
 import { useEditorState } from './parts.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 type Answer = readonly [label: string, act: () => void];
 
@@ -42,6 +43,8 @@ function Question({
   readonly other?: Answer;
   readonly done: Answer;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const answer = ([label, act]: Answer, primary: boolean): React.ReactNode => (
     <Button
       variant={primary ? 'primary' : 'secondary'}
@@ -50,7 +53,7 @@ function Question({
         act();
       }}
     >
-      {label}
+      {localize(label)}
     </Button>
   );
   return (
@@ -59,12 +62,12 @@ function Question({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title={title}
-      description={text}
+      title={localize(title)}
+      description={localize(text)}
       actions={
         <Row justify="end">
           {other && answer(other, false)}
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{t('Cancel')}</Button>
           {answer(done, true)}
         </Row>
       }
@@ -79,6 +82,7 @@ function GoToLineDialog({
   readonly session: EditorSession;
   readonly close: () => void;
 }) {
+  const t = useTranslation();
   const max = session.activeTab().writer.state().draft.blocks.length;
   const [line, setLine] = React.useState('1');
   const num = Number.parseInt(line, 10);
@@ -95,13 +99,13 @@ function GoToLineDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Go to Line"
-      description={`Enter a line number between 1 and ${max}.`}
+      title={t('Go to Line')}
+      description={t('Enter a line number between 1 and {max}.', { max })}
       actions={
         <Row justify="end">
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{t('Cancel')}</Button>
           <Button variant="primary" disabled={!valid} onClick={done}>
-            Go
+            {t('Go')}
           </Button>
         </Row>
       }
@@ -109,7 +113,7 @@ function GoToLineDialog({
       <Input
         autoFocus
         fullWidth
-        aria-label="Line number"
+        aria-label={t('Line number')}
         value={line}
         onChange={setLine}
         onSubmit={done}
@@ -125,6 +129,7 @@ function LinkDialog({
   readonly session: EditorSession;
   readonly close: () => void;
 }) {
+  const t = useTranslation();
   const draft = session.activeTab().writer.state().draft;
   const before = chosenMarks(draft).link ?? '';
   const [url, setUrl] = React.useState(before);
@@ -145,12 +150,12 @@ function LinkDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Insert Link"
+      title={t('Insert Link')}
       actions={
         <Row justify="end">
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{t('Cancel')}</Button>
           <Button variant="primary" disabled={!valid} onClick={done}>
-            Apply
+            {t('Apply')}
           </Button>
         </Row>
       }
@@ -177,6 +182,7 @@ function RenameDialog({
   readonly tabId: string;
   readonly close: () => void;
 }) {
+  const t = useTranslation();
   const tab = session.state().tabs.find((t) => t.id === tabId);
   const [name, setName] = React.useState(tab?.name ?? '');
   const done = (): void => {
@@ -191,13 +197,13 @@ function RenameDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Rename Document"
-      description="Changing the extension automatically updates language detection."
+      title={t('Rename Document')}
+      description={t('Changing the extension automatically updates language detection.')}
       actions={
         <Row justify="end">
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{t('Cancel')}</Button>
           <Button variant="primary" disabled={name.trim() === ''} onClick={done}>
-            Rename
+            {t('Rename')}
           </Button>
         </Row>
       }
@@ -205,7 +211,7 @@ function RenameDialog({
       <Input
         autoFocus
         fullWidth
-        aria-label="Document name"
+        aria-label={t('Document name')}
         value={name}
         onChange={setName}
         onSubmit={done}
@@ -221,6 +227,8 @@ function DocumentInfoDialog({
   readonly session: EditorSession;
   readonly close: () => void;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const tab = session.activeTab();
   const stats = documentStats(tab.writer.state().draft.blocks);
   const rows: readonly (readonly [string, string])[] = [
@@ -242,11 +250,11 @@ function DocumentInfoDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Document Info"
+      title={t('Document Info')}
       actions={
         <Row justify="end">
           <Button variant="primary" onClick={close}>
-            Done
+            {t('Done')}
           </Button>
         </Row>
       }
@@ -256,7 +264,7 @@ function DocumentInfoDialog({
         {rows.map(([label, value]) => (
           <Row key={label} justify="between" align="center">
             <Text size={12.5} tone="secondary">
-              {label}
+              {localize(label)}
             </Text>
             <Text
               size={12.5}
@@ -280,6 +288,7 @@ function SettingsDialog({
   readonly session: EditorSession;
   readonly close: () => void;
 }) {
+  const t = useTranslation();
   const { preferences } = useEditorState(session);
   return (
     <AlertDialog
@@ -288,11 +297,11 @@ function SettingsDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Editor Settings"
+      title={t('Editor Settings')}
       actions={
         <Row justify="end">
           <Button variant="primary" onClick={close}>
-            Done
+            {t('Done')}
           </Button>
         </Row>
       }
@@ -301,26 +310,26 @@ function SettingsDialog({
       <Form formStyle="grouped">
         <Section header="New Documents">
           <Picker<'rich' | 'plain'>
-            label="Default format"
+            label={t('Default format')}
             selection={preferences.defaultMode}
             options={[
-              { value: 'rich', label: 'Rich Text' },
-              { value: 'plain', label: 'Plain Text / Code' },
+              { value: 'rich', label: t('Rich Text') },
+              { value: 'plain', label: t('Plain Text / Code') },
             ]}
             onSelectionChange={(defaultMode) => session.prefer({ defaultMode })}
           />
           <Picker<FontFamily>
-            label="Rich text font"
+            label={t('Rich text font')}
             selection={preferences.fontFamily}
             options={[
-              { value: 'sans', label: 'System Sans' },
-              { value: 'display', label: 'Display Serif' },
-              { value: 'mono', label: 'Monospace' },
+              { value: 'sans', label: t('System Sans') },
+              { value: 'display', label: t('Display Serif') },
+              { value: 'mono', label: t('Monospace') },
             ]}
             onSelectionChange={(fontFamily) => session.prefer({ fontFamily })}
           />
           <Slider
-            label={`Text size (${preferences.fontSize} pt)`}
+            label={t('Text size ({size} pt)', { size: preferences.fontSize })}
             value={preferences.fontSize}
             min={11}
             max={22}
@@ -330,47 +339,47 @@ function SettingsDialog({
         </Section>
         <Section header="Code & Indentation">
           <Toggle
-            label="Auto-detect code & Markdown"
+            label={t('Auto-detect code & Markdown')}
             isOn={preferences.autoDetectLanguage}
             onChange={(autoDetectLanguage) => session.prefer({ autoDetectLanguage })}
           />
           <Toggle
-            label="Smart auto-indent on Enter"
+            label={t('Smart auto-indent on Enter')}
             isOn={preferences.smartIndent}
             onChange={(smartIndent) => session.prefer({ smartIndent })}
           />
           <Toggle
-            label="Hanging indent on wrapped lines"
+            label={t('Hanging indent on wrapped lines')}
             isOn={preferences.hangingIndentWrap}
             onChange={(hangingIndentWrap) => session.prefer({ hangingIndentWrap })}
           />
           <Toggle
-            label="Auto-close brackets & quotes"
+            label={t('Auto-close brackets & quotes')}
             isOn={preferences.autoClosePairs}
             onChange={(autoClosePairs) => session.prefer({ autoClosePairs })}
           />
           <Toggle
-            label="Line numbers"
+            label={t('Line numbers')}
             isOn={preferences.lineNumbers}
             onChange={(lineNumbers) => session.prefer({ lineNumbers })}
           />
           <Toggle
-            label="Indent guides"
+            label={t('Indent guides')}
             isOn={preferences.indentGuides}
             onChange={(indentGuides) => session.prefer({ indentGuides })}
           />
           <Toggle
-            label="Light paper in dark mode"
+            label={t('Light paper in dark mode')}
             isOn={preferences.lightPaper}
             onChange={(lightPaper) => session.prefer({ lightPaper })}
           />
           <Toggle
-            label="Synchronize Markdown split scroll"
+            label={t('Synchronize Markdown split scroll')}
             isOn={preferences.syncScroll}
             onChange={(syncScroll) => session.prefer({ syncScroll })}
           />
           <Toggle
-            label="Auto-save disk documents"
+            label={t('Auto-save disk documents')}
             isOn={preferences.autoSave}
             onChange={(autoSave) => session.prefer({ autoSave })}
           />
@@ -381,6 +390,7 @@ function SettingsDialog({
 }
 
 export function EditorDialogs({ session }: { readonly session: EditorSession }) {
+  const t = useTranslation();
   const state = useEditorState(session);
   const { dialog } = state;
   if (!dialog) return null;
@@ -410,8 +420,8 @@ export function EditorDialogs({ session }: { readonly session: EditorSession }) 
       const tab = state.tabs.find(({ id }) => id === tabId);
       return (
         <Question
-          title={`Do you want to keep the changes in “${tab?.name ?? ''}”?`}
-          text="They are lost if you do not save them."
+          title={t('Do you want to keep the changes in “{name}”?', { name: tab?.name ?? '' })}
+          text={t('They are lost if you do not save them.')}
           close={close}
           other={['Don’t Save', () => session.discardTab(tabId)]}
           done={['Save…', () => void session.save(tabId, true)]}
@@ -422,8 +432,8 @@ export function EditorDialogs({ session }: { readonly session: EditorSession }) 
       const { target, name } = dialog;
       return (
         <Question
-          title={`“${name}” already exists. Do you want to replace it?`}
-          text="What is in it now is lost."
+          title={t('“{name}” already exists. Do you want to replace it?', { name })}
+          text={t('What is in it now is lost.')}
           close={close}
           done={['Replace', () => void session.writeTo(target)]}
         />

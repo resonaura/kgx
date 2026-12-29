@@ -16,6 +16,7 @@ import { AlertDialog, Box, Button, CanvasSurface, Input, Row, Stack, Text } from
 import { asCanvasLike, presentCanvas } from '../media/types.js';
 import type { ViewerSession } from './session.js';
 import type { MarkupPoint } from './types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const PAD_W = 360;
 const PAD_H = 150;
@@ -26,6 +27,7 @@ export function SignaturePadDialog({
 }: {
   readonly session: ViewerSession;
 }): React.ReactElement {
+  const t = useTranslation();
   const [strokes, setStrokes] = React.useState<readonly (readonly MarkupPoint[])[]>([]);
   const [label, setLabel] = React.useState('My Signature');
   const drawing = React.useRef<MarkupPoint[] | null>(null);
@@ -97,8 +99,8 @@ export function SignaturePadDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Create Signature"
-      description="Draw your signature below. It can be stamped onto any PDF page or image."
+      title={t('Create Signature')}
+      description={t('Draw your signature below. It can be stamped onto any PDF page or image.')}
       style={{ layout: { width: px(416) } }}
       actions={
         <Row justify="between" style={{ layout: { width: pct(100) } }}>
@@ -107,12 +109,12 @@ export function SignaturePadDialog({
             disabled={strokes.length === 0}
             onClick={() => setStrokes([])}
           >
-            Clear
+            {t('Clear')}
           </Button>
           <Row gapPx={8}>
-            <Button onClick={close}>Cancel</Button>
+            <Button onClick={close}>{t('Cancel')}</Button>
             <Button variant="primary" disabled={strokes.length === 0} onClick={save}>
-              Done
+              {t('Done')}
             </Button>
           </Row>
         </Row>
@@ -132,7 +134,7 @@ export function SignaturePadDialog({
             onCanvasReady={(node) => paint(node, strokes)}
             width={PAD_W}
             height={PAD_H}
-            ariaLabel="Signature drawing pad"
+            ariaLabel={t('Signature drawing pad')}
             style={{
               layout: { width: px(PAD_W), height: px(PAD_H) },
               material: new SolidMaterial(transparentColor),
@@ -161,10 +163,10 @@ export function SignaturePadDialog({
         </Box>
         <Row gapPx={8} align="center">
           <Text size={12} tone="secondary">
-            Label
+            {t('Label')}
           </Text>
           <Input
-            aria-label="Signature label"
+            aria-label={t('Signature label')}
             value={label}
             onChange={setLabel}
             style={{ layout: { flexGrow: 1, padding: insets(2, 8) } }}
@@ -181,6 +183,7 @@ export function TextAnnotationDialog({
 }: {
   readonly session: ViewerSession;
 }): React.ReactElement | null {
+  const t = useTranslation();
   const prompt = session.state().textPrompt;
   const [value, setValue] = React.useState(prompt?.value ?? '');
   if (!prompt) return null;
@@ -228,12 +231,12 @@ export function TextAnnotationDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title={prompt.kind === 'note' ? 'Add Sticky Note' : 'Add Text Annotation'}
+      title={prompt.kind === 'note' ? t('Add Sticky Note') : t('Add Text Annotation')}
       actions={
         <Row justify="end" gapPx={8}>
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{t('Cancel')}</Button>
           <Button variant="primary" disabled={!value.trim()} onClick={commit}>
-            Add
+            {t('Add')}
           </Button>
         </Row>
       }
@@ -241,8 +244,8 @@ export function TextAnnotationDialog({
       <Input
         autoFocus
         fullWidth
-        aria-label={prompt.kind === 'note' ? 'Note text' : 'Annotation text'}
-        placeholder={prompt.kind === 'note' ? 'Write a review comment…' : 'Type label text…'}
+        aria-label={prompt.kind === 'note' ? t('Note text') : t('Annotation text')}
+        placeholder={prompt.kind === 'note' ? t('Write a review comment…') : t('Type label text…')}
         value={value}
         onChange={setValue}
         onSubmit={commit}

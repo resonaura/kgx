@@ -18,6 +18,7 @@ import { FiltersAndGrainTab, HistogramView } from './inspector-film.js';
 import { MarkupInspector } from './inspector-markup.js';
 import type { ViewerSession, ViewerState } from './session.js';
 import type { ColorAdjustments, InspectorTab } from './types.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 const SLIDER_GROUPS: readonly {
   readonly title: string;
@@ -58,28 +59,30 @@ function AdjustTab({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { photoEdit, histogram, cropping } = state;
   return (
     <Stack gapPx={12}>
       <HistogramView histogram={histogram} />
       <Row gapPx={6}>
         <Button size="sm" variant="primary" fullWidth onClick={() => session.autoEnhance()}>
-          Auto Enhance
+          {t('Auto Enhance')}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => session.revertOriginal()}>
-          Reset
+          {t('Reset')}
         </Button>
       </Row>
 
       {SLIDER_GROUPS.map((group) => (
         <Stack key={group.title} gapPx={6}>
           <Text size={10} weight={700} tone="muted">
-            {group.title}
+            {localize(group.title)}
           </Text>
           {group.items.map(([key, label, min, max]) => (
             <Slider
               key={key}
-              label={label}
+              label={localize(label)}
               valueLabel={`${Math.round(photoEdit.adjustments[key])}`}
               min={min}
               max={max}
@@ -95,10 +98,10 @@ function AdjustTab({
 
       <Stack gapPx={8}>
         <Text size={10} weight={700} tone="muted">
-          GEOMETRY & CROP
+          {t('GEOMETRY & CROP')}
         </Text>
         <Slider
-          label="Straighten"
+          label={t('Straighten')}
           valueLabel={`${photoEdit.transform.straighten.toFixed(1)}°`}
           min={-45}
           max={45}
@@ -115,16 +118,16 @@ function AdjustTab({
         />
         <Row wrap gapPx={6}>
           <Button size="sm" variant="secondary" onClick={() => session.rotate(-90)}>
-            Rotate L
+            {t('Rotate L')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => session.rotate(90)}>
-            Rotate R
+            {t('Rotate R')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => session.flip('h')}>
-            Flip H
+            {t('Flip H')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => session.flip('v')}>
-            Flip V
+            {t('Flip V')}
           </Button>
         </Row>
         <Row gapPx={6}>
@@ -134,11 +137,11 @@ function AdjustTab({
             fullWidth
             onClick={() => session.crop(!cropping)}
           >
-            {cropping ? 'Cancel Crop' : 'Crop Image'}
+            {cropping ? t('Cancel Crop') : t('Crop Image')}
           </Button>
           {cropping && (
             <Button size="sm" variant="primary" onClick={() => session.applyCrop()}>
-              Apply
+              {t('Apply')}
             </Button>
           )}
         </Row>
@@ -154,6 +157,8 @@ function InfoTab({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const rows: (readonly [string, string])[] = [
     ['Name', state.name],
     ['Kind', fileKindLabel(state.name)],
@@ -185,7 +190,7 @@ function InfoTab({
     <Stack gapPx={14}>
       <Stack gapPx={2}>
         <Text size={10} weight={700} tone="muted">
-          DOCUMENT DETAILS
+          {t('DOCUMENT DETAILS')}
         </Text>
         {rows.map(([label, value]) => (
           <Row
@@ -202,7 +207,7 @@ function InfoTab({
             }}
           >
             <Text size={11} tone="secondary">
-              {label}
+              {localize(label)}
             </Text>
             <Text
               size={11}
@@ -218,23 +223,23 @@ function InfoTab({
       {state.pdf && (
         <Stack gapPx={8}>
           <Text size={10} weight={700} tone="muted">
-            PDF METADATA (EDITABLE)
+            {t('PDF METADATA (EDITABLE)')}
           </Text>
           <Input
-            aria-label="PDF Title"
-            placeholder="Document Title"
+            aria-label={t('PDF Title')}
+            placeholder={t('Document Title')}
             value={state.pdf.title}
             onChange={(title) => session.updatePdfInfo({ title })}
           />
           <Input
-            aria-label="PDF Author"
-            placeholder="Author"
+            aria-label={t('PDF Author')}
+            placeholder={t('Author')}
             value={state.pdf.author}
             onChange={(author) => session.updatePdfInfo({ author })}
           />
           <Input
-            aria-label="PDF Subject"
-            placeholder="Subject"
+            aria-label={t('PDF Subject')}
+            placeholder={t('Subject')}
             value={state.pdf.subject}
             onChange={(subject) => session.updatePdfInfo({ subject })}
           />
@@ -252,21 +257,22 @@ export function ViewerInspector({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }): React.ReactElement {
+  const t = useTranslation();
   const isPdf = state.kind === 'pdf';
   const isMedia = state.kind === 'image' || state.kind === 'video';
   const tabs: readonly { readonly value: InspectorTab; readonly label: string }[] = isPdf
     ? [
-        { value: 'markup', label: 'Markup' },
-        { value: 'info', label: 'Info' },
+        { value: 'markup', label: t('Markup') },
+        { value: 'info', label: t('Info') },
       ]
     : isMedia
       ? [
-          { value: 'filters', label: 'Film' },
-          { value: 'adjust', label: 'Adjust' },
-          ...(state.kind === 'image' ? [{ value: 'markup' as const, label: 'Markup' }] : []),
-          { value: 'info', label: 'Info' },
+          { value: 'filters', label: t('Film') },
+          { value: 'adjust', label: t('Adjust') },
+          ...(state.kind === 'image' ? [{ value: 'markup' as const, label: t('Markup') }] : []),
+          { value: 'info', label: t('Info') },
         ]
-      : [{ value: 'info', label: 'Info' }];
+      : [{ value: 'info', label: t('Info') }];
 
   const activeTab: InspectorTab = tabs.some((t) => t.value === state.inspectorTab)
     ? state.inspectorTab
@@ -313,14 +319,14 @@ export function ViewerInspector({
         <SegmentedControl<InspectorTab>
           even
           size="sm"
-          aria-label="Inspector sections"
+          aria-label={t('Inspector sections')}
           items={tabs}
           value={activeTab}
           onChange={(inspectorTab) => session.set({ inspectorTab })}
         />
       </Box>
       <ScrollView
-        ariaLabel="Inspector panel"
+        ariaLabel={t('Inspector panel')}
         style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
         shadowSizePx={0}
       >

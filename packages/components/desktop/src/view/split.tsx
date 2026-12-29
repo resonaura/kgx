@@ -6,6 +6,7 @@ import { divide, dividerOf, spaceOn, type Screen } from '@kgx/spaces';
 import { Box } from '@kgx/ui';
 import { useShell, useShellSelector } from './context.js';
 import { usePress } from './press.js';
+import { useTranslation } from '../locale/i18n.js';
 
 interface DividerPlace {
   readonly x: number;
@@ -27,6 +28,7 @@ const sameDivider = (a: DividerSlice, b: DividerSlice): boolean =>
 
 /** Between the two windows of a split view. */
 export const Divider = React.memo(function Divider({ screen }: { readonly screen: Screen }) {
+  const t = useTranslation();
   const shell = useShell();
   const { spaceId, place } = useShellSelector<DividerSlice>(({ desktop }) => {
     const space = spaceOn(desktop, screen.id);
@@ -60,7 +62,7 @@ export const Divider = React.memo(function Divider({ screen }: { readonly screen
     <Box
       role="separator"
       tabIndex={0}
-      ariaLabel="Divider"
+      ariaLabel={t('Divider')}
       ariaValueMin={0}
       ariaValueMax={100}
       ariaValueNow={Math.round((at / frame.width) * 100)}

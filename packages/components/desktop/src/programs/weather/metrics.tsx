@@ -288,7 +288,7 @@ export function PrecipTotalCard({
             {formatRain(system, precipLast24h)}
           </Text>
           <Text size={14} weight={600} style={{ typography: { color: INK_PRIMARY } }}>
-            in last 24h
+            {t('in last 24h')}
           </Text>
         </Stack>
         <Text size={12.5} style={{ typography: { color: INK_SECONDARY } }}>

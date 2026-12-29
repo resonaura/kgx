@@ -31,6 +31,7 @@ import { previewOf, type Preview } from './preview.js';
 import { QuickViewBody } from './quickview-body.js';
 import { FileThumbnail } from './thumbnails.js';
 import { fileKindLabel, type MediaBridge } from './types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 export interface QuickViewProps {
   readonly entry: FileEntry;
@@ -62,6 +63,7 @@ export function QuickView({
   onClose,
   onOpen,
 }: QuickViewProps): React.ReactElement {
+  const t = useTranslation();
   const { theme, viewport } = useKgxUi();
   const [loaded, setLoaded] = React.useState<Preview | null>(null);
   const [pdfPage, setPdfPage] = React.useState(0);
@@ -162,7 +164,7 @@ export function QuickView({
       boxRef={rootRef}
       role="dialog"
       ariaModal
-      ariaLabel={`Quick View: ${entry.name}`}
+      ariaLabel={t('Quick View: {name}', { name: entry.name })}
       dataKind="quick-view"
       tabIndex={0}
       onBackdropPress={onClose}
@@ -248,7 +250,7 @@ export function QuickView({
           }}
         >
           <Pressable
-            ariaLabel="Close Quick View"
+            ariaLabel={t('Close Quick View')}
             onActivate={onClose}
             style={{
               layout: {
@@ -269,7 +271,7 @@ export function QuickView({
           {beside.length > 1 && (
             <Row gapPx={2} align="center">
               <Pressable
-                ariaLabel="Previous item"
+                ariaLabel={t('Previous item')}
                 onActivate={() => step(-1)}
                 style={{
                   layout: { padding: insets(4) },
@@ -283,7 +285,7 @@ export function QuickView({
                 <KgxIcon name="chevron-left" size={14} />
               </Pressable>
               <Pressable
-                ariaLabel="Next item"
+                ariaLabel={t('Next item')}
                 onActivate={() => step(1)}
                 style={{
                   layout: { padding: insets(4) },
@@ -297,7 +299,7 @@ export function QuickView({
                 <KgxIcon name="chevron-right" size={14} />
               </Pressable>
               <Pressable
-                ariaLabel="Toggle Index Sheet"
+                ariaLabel={t('Toggle Index Sheet')}
                 ariaPressed={indexSheet}
                 onActivate={() => setIndexSheet((s) => !s)}
                 style={{
@@ -325,7 +327,7 @@ export function QuickView({
           </Stack>
 
           <Button size="sm" variant="primary" onClick={() => onOpen(entry)}>
-            {opener === undefined ? 'Open' : `Open with ${opener}`}
+            {opener === undefined ? t('Open') : t('Open with {name}', { name: opener })}
           </Button>
         </Row>
 

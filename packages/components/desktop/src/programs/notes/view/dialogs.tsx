@@ -28,6 +28,7 @@ import { isCaret } from '../text/choice.js';
 import { insertText } from '../text/edit.js';
 import { useLibrary, useView } from './parts.js';
 import { NotesSyncDialog } from './sync-dialog.js';
+import { useTranslation, useLocalize, localizeItems } from '../../../locale/i18n.js';
 
 interface PartProps<Kind extends Dialog['kind']> {
   readonly session: NotesSession;
@@ -36,6 +37,7 @@ interface PartProps<Kind extends Dialog['kind']> {
 }
 
 function Name({ session, dialog, close }: PartProps<'folder' | 'rename'>) {
+  const t = useTranslation();
   const before = dialog.kind === 'rename' ? placeName(session.store.state(), dialog.folder) : '';
   const [name, setName] = React.useState(before);
   const done = (): void => {
@@ -46,7 +48,7 @@ function Name({ session, dialog, close }: PartProps<'folder' | 'rename'>) {
   };
   return (
     <Ask
-      title={dialog.kind === 'rename' ? 'Rename Folder' : 'New Folder'}
+      title={dialog.kind === 'rename' ? t('Rename Folder') : t('New Folder')}
       confirm={dialog.kind === 'rename' ? 'Rename' : 'Create'}
       disabled={name.trim() === ''}
       onConfirm={done}
@@ -55,8 +57,8 @@ function Name({ session, dialog, close }: PartProps<'folder' | 'rename'>) {
       <Input
         autoFocus
         fullWidth
-        aria-label="Name"
-        placeholder="Name"
+        aria-label={t('Name')}
+        placeholder={t('Name')}
         value={name}
         onChange={setName}
         onSubmit={done}
@@ -74,13 +76,15 @@ const RULE_NAMES: Readonly<Record<(typeof RULES)[number], string>> = {
 };
 
 function Smart({ session, close }: PartProps<'smart'>) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const [name, setName] = React.useState('');
   const [rule, setRule] = React.useState<string>('recent');
   const options = [
     ...RULES.map((id) => ({ value: id as string, label: RULE_NAMES[id], rule: id as Rule })),
     ...allTags(session.store.state()).map((tag) => ({
       value: `tag:${tag}`,
-      label: `With #${tag}`,
+      label: t('With #{tag}', { tag }),
       rule: `tag:${tag}` as const,
     })),
   ];
@@ -92,8 +96,8 @@ function Smart({ session, close }: PartProps<'smart'>) {
   };
   return (
     <Ask
-      title="New Smart Folder"
-      description="It gathers the notes that fit, from all folders."
+      title={t('New Smart Folder')}
+      description={t('It gathers the notes that fit, from all folders.')}
       confirm="Create"
       onConfirm={done}
       onClose={close}
@@ -102,19 +106,20 @@ function Smart({ session, close }: PartProps<'smart'>) {
         <Input
           autoFocus
           fullWidth
-          aria-label="Name"
-          placeholder={picked?.label ?? 'Name'}
+          aria-label={t('Name')}
+          placeholder={localize(picked?.label) ?? t('Name')}
           value={name}
           onChange={setName}
           onSubmit={done}
         />
-        <Picker label="Notes" selection={rule} options={options} onSelectionChange={setRule} />
+        <Picker label={t('Notes')} selection={rule} options={options} onSelectionChange={setRule} />
       </Stack>
     </Ask>
   );
 }
 
 function Lock({ session, dialog, close }: PartProps<'lock'>) {
+  const t = useTranslation();
   const [first, setFirst] = React.useState('');
   const [second, setSecond] = React.useState('');
   const fits = first !== '' && first === second;
@@ -125,8 +130,10 @@ function Lock({ session, dialog, close }: PartProps<'lock'>) {
   };
   return (
     <Ask
-      title="Lock Note"
-      description="The text is encrypted with this password. Nobody can open the note without it, and there is no way to get it back. The title stays readable, and so do attached files."
+      title={t('Lock Note')}
+      description={t(
+        'The text is encrypted with this password. Nobody can open the note without it, and there is no way to get it back. The title stays readable, and so do attached files.',
+      )}
       confirm="Lock"
       disabled={!fits}
       onConfirm={done}
@@ -135,8 +142,8 @@ function Lock({ session, dialog, close }: PartProps<'lock'>) {
       <Stack gapPx={8}>
         <SecureField autoFocus autoComplete="new-password" value={first} onChange={setFirst} />
         <SecureField
-          aria-label="Repeat Password"
-          placeholder="Repeat Password"
+          aria-label={t('Repeat Password')}
+          placeholder={t('Repeat Password')}
           autoComplete="new-password"
           value={second}
           onChange={setSecond}
@@ -148,6 +155,7 @@ function Lock({ session, dialog, close }: PartProps<'lock'>) {
 }
 
 function Link({ session, close }: PartProps<'link'>) {
+  const t = useTranslation();
   const draft = session.writer()?.state().draft;
   const before = draft ? (chosenMarks(draft).link ?? '') : '';
   const [url, setUrl] = React.useState(before);
@@ -164,11 +172,11 @@ function Link({ session, close }: PartProps<'link'>) {
     });
   };
   return (
-    <Ask title="Link" confirm="OK" disabled={!fits} onConfirm={done} onClose={close}>
+    <Ask title={t('Link')} confirm="OK" disabled={!fits} onConfirm={done} onClose={close}>
       <Input
         autoFocus
         fullWidth
-        aria-label="Address"
+        aria-label={t('Address')}
         placeholder="example.com"
         value={url}
         onChange={setUrl}
@@ -185,6 +193,8 @@ const FIRSTS = [
 ] as const;
 
 function Settings({ session, close }: PartProps<'settings'>) {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { preferences } = useLibrary(session);
   return (
     <AlertDialog
@@ -193,11 +203,11 @@ function Settings({ session, close }: PartProps<'settings'>) {
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Notes Settings"
+      title={t('Notes Settings')}
       actions={
         <Row justify="end">
           <Button variant="primary" onClick={close}>
-            Done
+            {t('Done')}
           </Button>
         </Row>
       }
@@ -206,29 +216,29 @@ function Settings({ session, close }: PartProps<'settings'>) {
       <Form formStyle="grouped">
         <Section>
           <Picker
-            label="Sort notes by"
+            label={t('Sort notes by')}
             selection={preferences.sort}
             options={SORTS.map((value) => ({ value, label: SORT_NAMES[value] }))}
             onSelectionChange={(sort) => session.prefer({ sort })}
           />
           <Picker
-            label="New notes start with"
+            label={t('New notes start with')}
             selection={preferences.first}
-            options={FIRSTS}
+            options={localizeItems(FIRSTS, localize)}
             onSelectionChange={(first) => session.prefer({ first })}
           />
           <Toggle
-            label="Group notes by date"
+            label={t('Group notes by date')}
             isOn={preferences.grouped}
             onIsOnChange={(grouped) => session.prefer({ grouped })}
           />
           <Toggle
-            label="Move checked items to the bottom"
+            label={t('Move checked items to the bottom')}
             isOn={preferences.sortChecked}
             onIsOnChange={(sortChecked) => session.prefer({ sortChecked })}
           />
           <Slider
-            label="Text size"
+            label={t('Text size')}
             min={11}
             max={24}
             step={1}
@@ -236,7 +246,7 @@ function Settings({ session, close }: PartProps<'settings'>) {
             onChange={(size) => session.prefer({ size: Math.round(size) })}
           />
           <Toggle
-            label="Light background for notes in the dark"
+            label={t('Light background for notes in the dark')}
             isOn={preferences.lightPaper}
             onIsOnChange={(lightPaper) => session.prefer({ lightPaper })}
           />
@@ -247,6 +257,7 @@ function Settings({ session, close }: PartProps<'settings'>) {
 }
 
 function Sure({ session, dialog, close }: PartProps<'remove-folder' | 'delete' | 'empty'>) {
+  const localize = useLocalize();
   const library = session.store.state();
   const [title, description, confirm, act] = ((): readonly [string, string, string, () => void] => {
     switch (dialog.kind) {
@@ -280,8 +291,8 @@ function Sure({ session, dialog, close }: PartProps<'remove-folder' | 'delete' |
   return (
     <Ask
       destructive
-      title={title}
-      description={description}
+      title={localize(title)}
+      description={localize(description)}
       confirm={confirm}
       onConfirm={() => {
         close();
@@ -294,6 +305,7 @@ function Sure({ session, dialog, close }: PartProps<'remove-folder' | 'delete' |
 
 /** What the program asks at the moment. */
 export function Dialogs({ session }: { readonly session: NotesSession }) {
+  const t = useTranslation();
   const { dialog, notice } = useView(session);
   const close = (): void => session.set({ dialog: null });
   const props = { session, close };
@@ -325,11 +337,11 @@ export function Dialogs({ session }: { readonly session: NotesSession }) {
       onOpenChange={(open) => {
         if (!open) dismiss();
       }}
-      title="Notes"
+      title={t('Notes')}
       actions={
         <Row justify="end">
           <Button variant="primary" onClick={dismiss}>
-            OK
+            {t('OK')}
           </Button>
         </Row>
       }
