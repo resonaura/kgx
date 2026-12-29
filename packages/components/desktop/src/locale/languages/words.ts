@@ -17,7 +17,7 @@ const TRANSLATED: Readonly<Record<string, Load>> = {
   'pt-PT': () => import('../packs/pt-pt/index.js'),
   uk: () => import('../packs/uk/index.js'),
   zh: () => import('../packs/zh-hans/index.js'),
-  'zh-Hant': () => import('../packs/zh-hant.js'),
+  'zh-Hant': () => import('../packs/zh-hant/index.js'),
 };
 
 /** A few words each, which no speaker has read yet. The settings say so. */
@@ -61,6 +61,7 @@ export const WHOLE: ReadonlySet<string> = new Set([
   'pt-PT',
   'uk',
   'zh',
+  'zh-Hant',
 ]);
 export const isDraft = (pack: string): boolean => Object.hasOwn(DRAFTS, pack);
 
