@@ -9,10 +9,10 @@ const TRANSLATED: Readonly<Record<string, Load>> = {
   de: () => import('../packs/de/index.js'),
   es: () => import('../packs/es/index.js'),
   fr: () => import('../packs/fr/index.js'),
-  it: () => import('../packs/it.js'),
+  it: () => import('../packs/it/index.js'),
   ja: () => import('../packs/ja.js'),
   ko: () => import('../packs/ko.js'),
-  pl: () => import('../packs/pl.js'),
+  pl: () => import('../packs/pl/index.js'),
   pt: () => import('../packs/pt-br.js'),
   'pt-PT': () => import('../packs/pt-pt.js'),
   uk: () => import('../packs/uk/index.js'),
@@ -49,7 +49,7 @@ export function packOf(tag: string): string | null {
   return null;
 }
 /** Packs that speak the whole system. New words may come before their translation; a test allows a few. */
-export const WHOLE: ReadonlySet<string> = new Set(['de', 'es', 'fr', 'uk']);
+export const WHOLE: ReadonlySet<string> = new Set(['de', 'es', 'fr', 'it', 'pl', 'uk']);
 export const isDraft = (pack: string): boolean => Object.hasOwn(DRAFTS, pack);
 
 const loaded = new Map<string, Words>();
