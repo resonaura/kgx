@@ -221,4 +221,5 @@ export const viewer = {
     '在白纸上签名，然后将其对准摄像头，直到签名显示在下方。',
   Hold: '定格',
   'Try Again': '重试',
+  'This program stopped because of an error.': '此程序因错误而停止。',
 };

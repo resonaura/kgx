@@ -222,4 +222,5 @@ export const viewer = {
     'Signez sur une feuille blanche et tenez-la devant la caméra jusqu’à ce que la signature s’affiche ci-dessous.',
   Hold: 'Figer',
   'Try Again': 'Réessayer',
+  'This program stopped because of an error.': 'Ce programme s’est arrêté à cause d’une erreur.',
 };

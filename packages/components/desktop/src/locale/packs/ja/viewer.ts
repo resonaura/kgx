@@ -222,4 +222,5 @@ export const viewer = {
     '白い紙に署名し、下に署名が表示されるまでカメラにかざしてください。',
   Hold: '固定',
   'Try Again': 'やり直す',
+  'This program stopped because of an error.': 'エラーが起きたため、このプログラムは停止しました。',
 };

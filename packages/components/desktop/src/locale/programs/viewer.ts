@@ -240,4 +240,8 @@ export const viewer = {
   ],
   Hold: ['Hold', 'Зафиксировать'],
   'Try Again': ['Try Again', 'Повторить'],
+  'This program stopped because of an error.': [
+    'This program stopped because of an error.',
+    'Программа остановилась из-за ошибки.',
+  ],
 } as const;

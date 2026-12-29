@@ -1132,8 +1132,15 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   saved; signatures are drawn or seen by the camera, and stay for the next time. Checked by
   `test/viewer`, by another reader of PDF, and in the studio with both renderers. All the pictures of
   a file that has several (sizes of an icon, pages of a scan) are in the sidebar.
-- [~] K11.34 Photos: days, memories, trips, people, duplicates, hidden and deleted ones, albums with
-      rules, and an editor that keeps the original.
+- [+] K11.34 Photos: days, memories, trips, people, duplicates, hidden and deleted ones, albums with
+      rules, and an editor that keeps the original. `programs/photos` has the library (`library`), its
+      places (`collections`), the editor (`edit`) and the storage of a page and of Linux; what changes
+      the pixels is shared with the viewer (`programs/viewer/{grade,select,markup,stage}`). A program
+      of the web desktop that fails to draw now keeps the error in its window (`programs/broken`).
+      Checked: `test/photos`, `test/viewer`, `test/locale`, `test/broken`, and the editor in the studio
+      with both renderers. Not verified: a trip and a map with photos that carry places, and dragging
+      into albums, only in tests or not at all; people are named by hand, nothing recognises faces; the
+      programs on a real Linux session.
 - [ ] K11.35 Mail, Reminders and Voice Memos.
 - [ ] K11.36 Stocks with a widget, Stickies and Shortcuts.
 - [ ] K11.37 Disk Utility over one storage service shared with Settings, Print Center with the sheet of

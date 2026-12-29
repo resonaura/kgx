@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { insets, pct, px } from '@kgx/ir';
+import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, Button, Input, Row, ScrollView, Stack, Text } from '@kgx/ui';
 import { useTranslation } from '../../../locale/i18n.js';
 import { useSystemTimeLocale } from '../../../locale/system.js';
@@ -228,7 +228,10 @@ export function LockedAway({ session }: { readonly session: PhotosSession }): Re
               value={password}
               onChange={setPassword}
               onSubmit={() => void open()}
-              style={{ layout: { width: px(220) } }}
+              style={{
+                layout: { width: px(220) },
+                material: new SolidMaterial(colorToken('controlFill')),
+              }}
             />
           )}
           {answer === 'wrong' && (

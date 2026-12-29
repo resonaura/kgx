@@ -222,4 +222,5 @@ export const viewer = {
     'Assine numa folha branca e segure-a diante da câmara até a assinatura aparecer em baixo.',
   Hold: 'Fixar',
   'Try Again': 'Tentar de novo',
+  'This program stopped because of an error.': 'O programa parou devido a um erro.',
 };

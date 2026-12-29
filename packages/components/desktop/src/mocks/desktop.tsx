@@ -69,7 +69,8 @@ import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
 import { createPageClipboard, createPageStore, libraryHost } from './page.js';
 import { createPageTerminal } from './shell/index.js';
-import { createPrograms, withNewWindowMenu, type ProgramFiles } from './programs.js';
+import { createGuardedPrograms } from './guarded.js';
+import { withNewWindowMenu, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
 import { WidgetManager, type WidgetsPort } from '../widgets/core/index.js';
 import { createMockCaptureBackend } from './capture-vfs.js';
@@ -348,7 +349,7 @@ export function MockDesktop({
   React.useEffect(() => followBattery(power), [power]);
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
-      content: createPrograms(
+      content: createGuardedPrograms(
         {
           ...parts,
           weather: sky,

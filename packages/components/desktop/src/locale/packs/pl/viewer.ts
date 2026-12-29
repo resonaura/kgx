@@ -222,4 +222,5 @@ export const viewer = {
     'Podpisz się na białej kartce i trzymaj ją przed kamerą, aż podpis pojawi się poniżej.',
   Hold: 'Zatrzymaj',
   'Try Again': 'Spróbuj ponownie',
+  'This program stopped because of an error.': 'Program zatrzymał się z powodu błędu.',
 };

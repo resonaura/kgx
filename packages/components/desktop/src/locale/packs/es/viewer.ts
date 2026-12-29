@@ -222,4 +222,5 @@ export const viewer = {
     'Firma en un papel blanco y acércalo a la cámara hasta que la firma aparezca abajo.',
   Hold: 'Fijar',
   'Try Again': 'Reintentar',
+  'This program stopped because of an error.': 'El programa se ha detenido por un error.',
 };

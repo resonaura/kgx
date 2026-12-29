@@ -223,4 +223,6 @@ export const viewer = {
     'Unterschreibe auf weißem Papier und halte es vor die Kamera, bis die Unterschrift unten erscheint.',
   Hold: 'Festhalten',
   'Try Again': 'Erneut versuchen',
+  'This program stopped because of an error.':
+    'Dieses Programm wurde wegen eines Fehlers angehalten.',
 };

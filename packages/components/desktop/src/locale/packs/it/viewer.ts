@@ -222,4 +222,5 @@ export const viewer = {
     'Firma su un foglio bianco e tienilo davanti alla fotocamera finché la firma non appare qui sotto.',
   Hold: 'Blocca',
   'Try Again': 'Riprova',
+  'This program stopped because of an error.': 'Il programma si è fermato per un errore.',
 };

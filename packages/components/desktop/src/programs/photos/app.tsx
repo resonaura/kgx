@@ -43,6 +43,9 @@ interface Held {
   readonly y: number;
 }
 
+/** Places that show groups, or a part of the photos: the number of all of them says nothing there. */
+const GROUPED: ReadonlySet<string> = new Set(['trips', 'people', 'duplicates']);
+
 /** Photos of YuzuOS: one library of this computer, Immich and iCloud, with a dark room in it. */
 export function PhotosApp({
   window = FALLBACK,
@@ -165,7 +168,7 @@ export function PhotosApp({
               session={session}
               state={state}
               title={collectionName(state, session.memories(), system, t)}
-              count={photos.length}
+              count={GROUPED.has(state.collection) ? 0 : photos.length}
               open={open}
               picked={picked}
               grid={!open && isGrid(state)}

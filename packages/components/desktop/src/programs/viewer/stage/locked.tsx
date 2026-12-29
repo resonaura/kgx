@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, px } from '@kgx/ir';
+import { colorToken, px, SolidMaterial } from '@kgx/ir';
 import { Button, Input, KgxIcon, Row, Stack, Text } from '@kgx/ui';
 import { useTranslation } from '../../../locale/i18n.js';
 import type { ViewerSession } from '../session.js';
@@ -34,7 +34,10 @@ export function LockedStage({
           value={password}
           onChange={setPassword}
           onSubmit={open}
-          style={{ layout: { width: px(220) } }}
+          style={{
+            layout: { width: px(220) },
+            material: new SolidMaterial(colorToken('controlFill')),
+          }}
         />
         <Button variant="primary" disabled={password === ''} onClick={open}>
           {t('Open')}

@@ -222,4 +222,5 @@ export const viewer = {
     'Assine em um papel branco e segure-o diante da câmera até a assinatura aparecer abaixo.',
   Hold: 'Fixar',
   'Try Again': 'Tentar Novamente',
+  'This program stopped because of an error.': 'O programa parou devido a um erro.',
 };

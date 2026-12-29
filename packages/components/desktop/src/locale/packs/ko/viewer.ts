@@ -222,4 +222,5 @@ export const viewer = {
     '흰 종이에 서명한 다음 아래에 서명이 나타날 때까지 카메라에 비추십시오.',
   Hold: '고정',
   'Try Again': '다시 시도',
+  'This program stopped because of an error.': '오류 때문에 이 프로그램이 중단되었습니다.',
 };
