@@ -10,16 +10,14 @@ export const RESTING = 0.26;
 
 const n = (value: number): string => String(Number(value.toFixed(3)));
 
-/** A piece of a ring between two radii, `half` degrees to each side of straight up. */
-function ringPiece(cx: number, cy: number, inner: number, outer: number, half: number): string {
-  const angle = (half * Math.PI) / 180;
-  const at = (radius: number, side: -1 | 1): string =>
-    `${n(cx + side * radius * Math.sin(angle))} ${n(cy - radius * Math.cos(angle))}`;
-  const edge = `M${at(outer, -1)}A${n(outer)} ${n(outer)} 0 0 1 ${at(outer, 1)}`;
-  return inner === 0
-    ? `${edge}L${n(cx)} ${n(cy)}Z`
-    : `${edge}L${at(inner, 1)}A${n(inner)} ${n(inner)} 0 0 0 ${at(inner, -1)}Z`;
+/** The point of a circle that lies `angle` degrees from straight up, to the right. */
+function around(cx: number, cy: number, radius: number, angle: number): string {
+  const turn = (angle * Math.PI) / 180;
+  return `${n(cx + radius * Math.sin(turn))} ${n(cy - radius * Math.cos(turn))}`;
 }
+/** A part of a circle, clockwise from one angle to another. */
+const arc = (cx: number, cy: number, radius: number, from: number, to: number): string =>
+  `M${around(cx, cy, radius, from)}A${n(radius)} ${n(radius)} 0 0 1 ${around(cx, cy, radius, to)}`;
 
 interface Layer {
   readonly id: string;
@@ -90,19 +88,18 @@ const solid = (path: string, soft: number): string =>
   `<path d="${path}" fill="currentColor" stroke="currentColor" stroke-width="${soft}" stroke-linejoin="round"/>`;
 /** The drawing with a gap along the slash, so that the slash stands apart from it. */
 const parted = (id: string, body: string, slash: string, width: number, height: number): string =>
-  `<defs><mask id="${id}" x="0" y="0" width="${width}" height="${height}" maskUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="#fff"/><path d="${slash}" fill="none" stroke="#000" stroke-width="3.9" stroke-linecap="round"/></mask></defs><g mask="url(#${id})">${body}</g>`;
+  `<defs><mask id="${id}" x="0" y="0" width="${width}" height="${height}" maskUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="#fff"/><path d="${slash}" fill="none" stroke="#000" stroke-width="3.7" stroke-linecap="round"/></mask></defs><g mask="url(#${id})">${body}</g>`;
 const line = (path: string, weight: number): string =>
   `<path d="${path}" fill="none" stroke="currentColor" stroke-width="${weight}" stroke-linecap="round"/>`;
 
-const FAN = { width: 24, height: 18, x: 12, y: 16.6, half: 44 };
+const FAN = { width: 24, height: 18, x: 12, y: 17 };
+/** A drop at the middle, and two thin arcs with round ends above it. */
 const FAN_BARS = [
-  [0, 4.3],
-  [7.1, 9.5],
-  [12.3, 14.7],
-].map(([inner = 0, outer = 0]) =>
-  solid(ringPiece(FAN.x, FAN.y, inner, outer, FAN.half), inner === 0 ? 1.1 : 0.9),
-);
-const FAN_SLASH = 'M4.2 1.4 19.8 17';
+  solid(`${arc(FAN.x, FAN.y - 0.7, 3.1, -41, 41)}L${FAN.x} ${n(FAN.y - 0.7)}Z`, 2.1),
+  line(arc(FAN.x, FAN.y, 8.8, -39.5, 39.5), 3),
+  line(arc(FAN.x, FAN.y, 14.5, -42.5, 42.5), 3),
+];
+const FAN_SLASH = 'M4.6 1.6 19.4 16.4';
 
 /** How many of the three bars a signal of 0 to 100 fills. */
 export const signalBars = (strength: number): 0 | 1 | 2 | 3 =>
@@ -140,7 +137,7 @@ export function WifiIcon({
           id: 'off',
           body:
             parted(`${id}-wifi`, FAN_BARS.join(''), FAN_SLASH, FAN.width, FAN.height) +
-            line(FAN_SLASH, 1.7),
+            line(FAN_SLASH, 1.4),
           opacity: off ? 1 : 0,
         },
       ]}
@@ -149,16 +146,13 @@ export function WifiIcon({
 }
 
 const SPEAKER = { width: 25, height: 18 };
-const SPEAKER_BODY = solid(
-  'M2.1 6.5H4.9L9.6 2.7V15.3L4.9 11.5H2.1A.7.7 0 0 1 1.4 10.8V7.2A.7.7 0 0 1 2.1 6.5Z',
-  1.5,
-);
-/** Waves around one point, each a little further and longer than the one before. */
-const WAVES = [3.9, 7.5, 11.1].map((radius, index) => {
-  const angle = ((40 + index * 2) * Math.PI) / 180;
-  const [x, y] = [9.9 + radius * Math.cos(angle), radius * Math.sin(angle)];
-  return line(`M${n(x)} ${n(9 - y)}A${radius} ${radius} 0 0 1 ${n(x)} ${n(9 + y)}`, 1.75);
-});
+const SPEAKER_BODY = solid('M2.4 6.5H5.3L9.3 2.8V15.2L5.3 11.5H2.4Z', 2.2);
+/** Waves around the mouth of the speaker, each a little further and longer than the one before. */
+const WAVES = [
+  [4, 50],
+  [7.9, 45],
+  [11.9, 41],
+].map(([radius = 0, half = 0]) => line(arc(10.9, 9, radius, 90 - half, 90 + half), 1.45));
 const SPEAKER_SLASH = 'M4.9 1.3 20.3 16.7';
 /** From its place beside the waves to the middle, when there are none. */
 const ASIDE = 6.8;
@@ -213,7 +207,7 @@ export function VolumeIcon({
               SPEAKER_SLASH,
               SPEAKER.width,
               SPEAKER.height,
-            ) + line(SPEAKER_SLASH, 1.75),
+            ) + line(SPEAKER_SLASH, 1.45),
           opacity: silent ? 1 : 0,
           x: silent ? 0 : -ASIDE,
         },
