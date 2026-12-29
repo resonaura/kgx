@@ -15,7 +15,7 @@ const TRANSLATED: Readonly<Record<string, Load>> = {
   pl: () => import('../packs/pl.js'),
   pt: () => import('../packs/pt-br.js'),
   'pt-PT': () => import('../packs/pt-pt.js'),
-  uk: () => import('../packs/uk.js'),
+  uk: () => import('../packs/uk/index.js'),
   zh: () => import('../packs/zh-hans.js'),
   'zh-Hant': () => import('../packs/zh-hant.js'),
 };
@@ -48,6 +48,8 @@ export function packOf(tag: string): string | null {
     if (Object.hasOwn(PACKS, at)) return at;
   return null;
 }
+/** Packs with every word of the system. A test keeps them so. */
+export const WHOLE: ReadonlySet<string> = new Set(['uk']);
 export const isDraft = (pack: string): boolean => Object.hasOwn(DRAFTS, pack);
 
 const loaded = new Map<string, Words>();

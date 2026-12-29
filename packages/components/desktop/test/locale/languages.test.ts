@@ -11,8 +11,8 @@ import {
   searchLanguages,
   spokenIn,
 } from '../../src/locale/languages/list.js';
-import { loadWords, PACK_TAGS, packOf, wordsOf } from '../../src/locale/languages/words.js';
-import { ENGLISH, say } from '../../src/locale/messages.js';
+import { loadWords, PACK_TAGS, packOf, WHOLE, wordsOf } from '../../src/locale/languages/words.js';
+import { ENGLISH, isMessage, say } from '../../src/locale/messages.js';
 import { readTimeLocale } from '../../src/locale/state.js';
 import { systemLocale } from '../../src/locale/system.js';
 
@@ -66,7 +66,8 @@ describe('the languages', () => {
   });
 
   it('say how much of the system speaks them', () => {
-    expect(['ru', 'en-AU', 'es-MX', 'nv', 'sw'].map(coverageOf)).toEqual([
+    expect(['ru', 'uk', 'en-AU', 'es-MX', 'nv', 'sw'].map(coverageOf)).toEqual([
+      'full',
       'full',
       'full',
       'partial',
@@ -98,7 +99,7 @@ describe('the packs of words', () => {
     await loadWords(PACK_TAGS);
     for (const tag of PACK_TAGS)
       for (const [word, text] of Object.entries(wordsOf(tag) ?? { [`no ${tag}`]: '' })) {
-        expect(ENGLISH.has(word), `${tag}: ${word}`).toBe(true);
+        expect(ENGLISH.has(word) || isMessage(word), `${tag}: ${word}`).toBe(true);
         expect(text.trim(), `${tag}: ${word}`).not.toBe('');
       }
   });
@@ -110,5 +111,48 @@ describe('the packs of words', () => {
     expect(say(['nv', 'es-MX', 'en-GB'], 'colorFilters')).toBe('Colour Filters');
     expect(say(['nv', 'ru'], 'Open')).toBe('Открыть');
     expect(say(['nv'], 'colorFilters')).toBe('Color Filters');
+  });
+
+  it('tell apart one English word with several meanings', async () => {
+    await loadWords(['uk']);
+    const uk = (key: Parameters<typeof say>[1]) => say(['uk'], key);
+    expect([uk('Clear'), uk('skyClear'), uk('glassClear')]).toEqual([
+      'Очистити',
+      'Ясно',
+      'Прозорий',
+    ]);
+    expect([uk('initial Tuesday'), uk('initial Thursday')]).toEqual(['Вт', 'Чт']);
+  });
+
+  it('keep every name that is filled in, and have every word where they are whole', async () => {
+    await loadWords(PACK_TAGS);
+    const names = (text: string) => (text.match(/\{\w+\}/g) ?? []).toSorted().join();
+    for (const tag of PACK_TAGS)
+      for (const [word, text] of Object.entries(wordsOf(tag) ?? {}))
+        expect(names(text), `${tag}: ${word}`).toBe(
+          names(isMessage(word) ? say(['en-US'], word) : word),
+        );
+    for (const tag of WHOLE) {
+      const words = wordsOf(tag) ?? {};
+      expect(
+        [...ENGLISH].filter((word) => !Object.hasOwn(words, word)),
+        tag,
+      ).toEqual([]);
+    }
+  });
+
+  it('have no key that two sections explain differently', async () => {
+    const seen = new Map<string, string>();
+    for (const folder of ['../../src/locale/', '../../src/locale/connections/'])
+      for (const file of readdirSync(new URL(folder, import.meta.url))) {
+        if (!file.endsWith('.ts') || ['messages.ts', 'i18n.ts'].includes(file)) continue;
+        const sections: unknown = await import(new URL(folder + file, import.meta.url).href);
+        for (const section of Object.values(sections ?? {}))
+          for (const [key, texts] of Object.entries(section ?? {})) {
+            if (!isMessage(key) || !Array.isArray(texts)) continue;
+            expect(texts.join(), `${file}: ${key}`).toBe(seen.get(key) ?? texts.join());
+            seen.set(key, texts.join());
+          }
+      }
   });
 });

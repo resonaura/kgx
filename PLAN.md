@@ -1080,7 +1080,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [~] K11.24 Languages. Done: the Englishes of America, Britain and Canada; over a thousand languages and
   country variants of CLDR, and those of the first peoples of America, under their own names
   (`desktop/src/locale/languages`), with a search in Settings; 24 packs of words (`locale/packs`) that load by
-  themselves and give way to the next language of the person. Twelve hold some 85 frequent words, twelve
+  themselves and give way to the next language of the person. Ukrainian has every word (`packs/uk`, `WHOLE`
+  in `words.ts`), eleven more hold some 85 frequent ones, twelve
   (Navajo, Cherokee, Inuktitut, Cree, Ojibwe and others) are drafts that no speaker has read, and say so.
   Fonts of 25 more scripts are bundled (`tooling/fonts/catalog.json`), Cherokee, Canadian syllabics and
   Osage among them. Checked by `test/locale` and in the studio. Next: fuller packs, review by speakers.
@@ -1107,6 +1108,12 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   `apps/yuzuos/radio` that the shell owns and Settings borrows. Checked over a fake bus and with
   packets from public notes, not with a real radio or device. Next: the second language of Sony, Bose
   and Galaxy Buds, what a press on AirPods starts, and `radio` in the image of the system.
+- [~] K11.28 Discover, classify and merge AirPlay, RAOP and Cast services. Prefer AirPlay per
+  capability. Share screen, sound and media sessions across the bar, Control Center and Settings.
+- [~] K11.29 Linux sender and receiver services, virtual displays, PipeWire routing and native MIDI.
+- [~] K11.30 Audio & MIDI Setup, shared composite outputs, per-app routing, DSP and acoustic alignment.
+- [~] K11.31 Room Studio, spatial editing and Haus interoperability.
+- [~] K11.32 MIDI Studio, buses, monitor, clock and hardware adapters.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

@@ -4,7 +4,7 @@ import available from 'cldr-core/availableLocales.json' with { type: 'json' };
 import data from 'cldr-core/supplemental/languageData.json' with { type: 'json' };
 import { FIRST, NAMES } from './names.js';
 import { OWN } from './own.js';
-import { isDraft, packOf } from './words.js';
+import { isDraft, packOf, WHOLE } from './words.js';
 
 const languageData: Readonly<
   Record<
@@ -107,6 +107,7 @@ export function coverageOf(tag: string): Coverage {
   const { language } = new Intl.Locale(tag);
   if (language === 'en' || language === 'ru') return 'full';
   const pack = packOf(tag);
+  if (pack !== null && WHOLE.has(pack)) return 'full';
   if (pack !== null) return isDraft(pack) ? 'draft' : 'partial';
   return Intl.DateTimeFormat.supportedLocalesOf(tag).length > 0 ? 'formats' : 'none';
 }
