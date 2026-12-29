@@ -4,6 +4,7 @@ export { StocksApp } from './app.js';
 export { followStocks, linkToStock } from './links.js';
 export { firstStocks, openStocks, readStocks, type StocksStore } from './library/store.js';
 export { Live } from './live.js';
+export { isReal, openMarket } from './market/open.js';
 export { simulatedMarket } from './market/simulate.js';
 export { twelveMarket } from './market/twelve.js';
 export type { MarketData } from './market/types.js';

@@ -7,6 +7,7 @@ import { useTranslation, type Message } from '../../../locale/i18n.js';
 import { formatMoment, useSystemTimeLocale } from '../../../locale/system.js';
 import { phraseWords } from '../../../locale/phrase.js';
 import { chartKey } from '../live.js';
+import { isReal } from '../market/open.js';
 import { RANGES, type Listing, type Phase, type Quote, type Range } from '../market/types.js';
 import { RANGE_NAMES } from '../names.js';
 import type { StocksSession } from '../session.js';
@@ -33,10 +34,12 @@ const PHASES: Readonly<Record<Phase, Message>> = {
 };
 
 function Change({
+  symbol,
   change,
   before,
   size,
 }: {
+  readonly symbol: string;
   readonly change: number;
   readonly before: number;
   readonly size: number;
@@ -48,7 +51,7 @@ function Change({
       weight={600}
       style={{ typography: { tabularNums: true, color: colorToken(wayOf(change)) } }}
     >
-      {`${signedWords(system, change)} (${percentWords(system, change / before)})`}
+      {`${signedWords(system, change, before, symbol)} (${percentWords(system, change / before)})`}
     </Text>
   );
 }
@@ -94,9 +97,16 @@ function Head({
       </Row>
       <Row gapPx={12} align="end" wrap>
         <Text size={24} weight={700} style={{ typography: { tabularNums: true } }}>
-          {quote ? priceWords(system, quote.price) : NONE}
+          {quote ? priceWords(system, quote.price, quote.symbol) : NONE}
         </Text>
-        {quote && <Change change={quote.price - quote.before} before={quote.before} size={16} />}
+        {quote && (
+          <Change
+            symbol={quote.symbol}
+            change={quote.price - quote.before}
+            before={quote.before}
+            size={16}
+          />
+        )}
         {quote?.outside != null && (
           <Row gapPx={6} align="center" style={{ layout: { padding: insets(0, 0, 3, 0) } }}>
             <Text size={12} weight={600} tone="muted">
@@ -105,7 +115,12 @@ function Head({
             <Text size={12.5} weight={600} style={{ typography: { tabularNums: true } }}>
               {priceWords(system, quote.outside)}
             </Text>
-            <Change change={quote.outside - quote.price} before={quote.price} size={12} />
+            <Change
+              symbol={quote.symbol}
+              change={quote.outside - quote.price}
+              before={quote.price}
+              size={12}
+            />
           </Row>
         )}
       </Row>
@@ -298,7 +313,7 @@ export function Stage({
             <Head
               listing={listing ?? { symbol, name: '', exchange: '', currency: '', zone: 'UTC' }}
               quote={quote}
-              simulated={!look.real}
+              simulated={!isReal(session.live.source, symbol)}
             />
             <Block>
               <Ranges range={range} onChange={(next) => session.range(next)} />

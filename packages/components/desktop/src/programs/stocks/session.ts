@@ -13,7 +13,7 @@ import {
   type StocksPreferences,
   type Watchlist,
 } from './library/types.js';
-import { simulatedMarket } from './market/simulate.js';
+import { openMarket } from './market/open.js';
 import { twelveMarket } from './market/twelve.js';
 import type { Listing, MarketData, Range } from './market/types.js';
 
@@ -46,7 +46,7 @@ export interface StocksLook {
 
 const LATER = 220;
 const marketFor = (key: string | null): MarketData =>
-  key === null ? simulatedMarket() : twelveMarket({ key });
+  key === null ? openMarket() : twelveMarket({ key });
 
 /** What the person does in Stocks. */
 export class StocksSession {
@@ -114,7 +114,7 @@ export class StocksSession {
 
   listing(symbol: string): Listing | undefined {
     const found = this.view.state().found?.find((one) => one.symbol === symbol);
-    return this.library.listings[symbol] ?? this.live.state.state().quotes[symbol] ?? found;
+    return this.live.state.state().quotes[symbol] ?? this.library.listings[symbol] ?? found;
   }
   open(symbol: string | null): void {
     const listing = symbol === null ? undefined : this.listing(symbol);
@@ -156,7 +156,8 @@ export class StocksSession {
         if (!looking.signal.aborted) this.set({ found: [], trouble: troubleOf(error) });
       }
     };
-    this.timer = setTimeout(() => void find(), this.live.source.simulated ? 0 : LATER);
+    const { simulated, real } = this.live.source;
+    this.timer = setTimeout(() => void find(), simulated && !real ? 0 : LATER);
   }
 
   // Lists

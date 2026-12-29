@@ -85,8 +85,6 @@ export const stocks = {
   'Use real prices…': '使用真实价格…',
   'Prices from Twelve Data': '价格来自 Twelve Data',
   'Prices come from Twelve Data with your own key.': '价格使用您自己的密钥从 Twelve Data 获取。',
-  'The prices you see are made up. With a key of your own to Twelve Data they are real.':
-    '您看到的价格是虚构的。使用您自己的 Twelve Data 密钥即可显示真实价格。',
   'The free plan allows 8 requests a minute and 800 a day, so prices are asked for every few minutes. It has no market capitalisation, earnings or news.':
     '免费方案每分钟允许 8 次请求、每天 800 次，因此每隔几分钟获取一次价格。其中不含市值、盈利或新闻。',
   'Get a Key…': '获取密钥…',
@@ -118,4 +116,6 @@ export const stocks = {
   '{name} is traded more than usual': '{name} 交易比平时活跃',
   'The volume of {symbol} is {percent} of its average.': '{symbol} 的成交量为平均值的 {percent}。',
   'Prices of the symbols that you follow, throughout the day.': '您关注的代码全天价格。',
+  'Coins and currencies are real. Exchanges give the prices of shares to nobody without a key, so those are made up until you add yours to Twelve Data.':
+    '加密货币和汇率为真实价格。交易所不会向没有密钥的人提供股价，因此在你添加自己的 Twelve Data 密钥之前，股价均为虚构。',
 };

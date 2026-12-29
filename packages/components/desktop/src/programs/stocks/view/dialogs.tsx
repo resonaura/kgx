@@ -164,7 +164,7 @@ function PricesDialog({
       description={t(
         real
           ? 'Prices come from Twelve Data with your own key.'
-          : 'The prices you see are made up. With a key of your own to Twelve Data they are real.',
+          : 'Coins and currencies are real. Exchanges give the prices of shares to nobody without a key, so those are made up until you add yours to Twelve Data.',
       )}
       confirm="Save"
       disabled={key.trim() === ''}

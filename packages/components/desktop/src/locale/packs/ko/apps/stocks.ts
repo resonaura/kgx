@@ -86,8 +86,6 @@ export const stocks = {
   'Prices from Twelve Data': '가격 제공: Twelve Data',
   'Prices come from Twelve Data with your own key.':
     '가격은 사용자의 키로 Twelve Data에서 가져옵니다.',
-  'The prices you see are made up. With a key of your own to Twelve Data they are real.':
-    '표시되는 가격은 가상의 가격입니다. 사용자의 Twelve Data 키를 사용하면 실제 가격이 표시됩니다.',
   'The free plan allows 8 requests a minute and 800 a day, so prices are asked for every few minutes. It has no market capitalisation, earnings or news.':
     '무료 요금제는 분당 8회, 하루 800회의 요청을 허용하므로 가격은 몇 분마다 요청됩니다. 시가 총액, 수익, 뉴스는 포함되지 않습니다.',
   'Get a Key…': '키 받기…',
@@ -122,4 +120,6 @@ export const stocks = {
   'The volume of {symbol} is {percent} of its average.':
     '{symbol} 거래량은 평균의 {percent}입니다.',
   'Prices of the symbols that you follow, throughout the day.': '관심 종목의 하루 동안의 가격.',
+  'Coins and currencies are real. Exchanges give the prices of shares to nobody without a key, so those are made up until you add yours to Twelve Data.':
+    '암호화폐와 환율은 실제 가격입니다. 거래소는 키 없이는 주가를 제공하지 않으므로 Twelve Data 키를 추가하기 전까지 주가는 가상입니다.',
 };

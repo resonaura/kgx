@@ -87,8 +87,6 @@ export const stocks = {
   'Prices from Twelve Data': 'Preços da Twelve Data',
   'Prices come from Twelve Data with your own key.':
     'Os preços vêm da Twelve Data com a sua própria chave.',
-  'The prices you see are made up. With a key of your own to Twelve Data they are real.':
-    'Os preços exibidos são inventados. Com a sua própria chave da Twelve Data, eles serão reais.',
   'The free plan allows 8 requests a minute and 800 a day, so prices are asked for every few minutes. It has no market capitalisation, earnings or news.':
     'O plano gratuito permite 8 solicitações por minuto e 800 por dia, então os preços são consultados a cada poucos minutos. Ele não inclui capitalização, lucros nem notícias.',
   'Get a Key…': 'Obter Chave…',
@@ -126,4 +124,6 @@ export const stocks = {
     'O volume de {symbol} é {percent} da média.',
   'Prices of the symbols that you follow, throughout the day.':
     'Preços dos símbolos que você acompanha, ao longo do dia.',
+  'Coins and currencies are real. Exchanges give the prices of shares to nobody without a key, so those are made up until you add yours to Twelve Data.':
+    'As criptomoedas e as moedas são reais. As bolsas não fornecem os preços das ações a ninguém sem uma chave, por isso eles são inventados até você adicionar a sua do Twelve Data.',
 };

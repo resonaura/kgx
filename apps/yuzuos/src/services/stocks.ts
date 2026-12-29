@@ -6,7 +6,7 @@ import {
   firstStocks,
   Live,
   readStocks,
-  simulatedMarket,
+  openMarket,
   twelveMarket,
   type StocksHost,
 } from '@kgx/desktop/programs';
@@ -40,7 +40,7 @@ export function stocksSource(
   const file = openStore(stocksFile(env), report);
   const read = () => readStocks(file.load() ?? '') ?? firstStocks();
   const store = createValue(read());
-  const live = new Live(simulatedMarket());
+  const live = new Live(openMarket());
   let used: string | null = null;
   return {
     live,
@@ -50,7 +50,7 @@ export function stocksSource(
       key.read().then((now) => {
         if (now === used) return;
         used = now;
-        live.use(now === null ? simulatedMarket() : twelveMarket({ key: now }));
+        live.use(now === null ? openMarket() : twelveMarket({ key: now }));
       }, report);
     },
   };

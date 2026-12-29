@@ -52,10 +52,12 @@ const PLACES: readonly FileSidebarSection[] = [
 const SIDEBAR = 210;
 /** The place of the disks in a network. */
 const NETWORK = 'Network';
+/** So far the glass goes on below what lies beside it: an edge between two pixels is not blurred. */
+const UNDER = 2;
 /** Asks for glass behind the sidebar. */
 export function useBackdrop({ backdrop, height }: ProgramWindow, width: number): void {
   React.useEffect(
-    () => backdrop?.(width > 0 ? [{ x: 0, y: 0, width, height }] : []),
+    () => backdrop?.(width > 0 ? [{ x: 0, y: 0, width: width + UNDER, height }] : []),
     [backdrop, width, height],
   );
 }

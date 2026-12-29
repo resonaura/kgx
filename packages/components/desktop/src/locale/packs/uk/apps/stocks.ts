@@ -86,8 +86,6 @@ export const stocks = {
   'Prices from Twelve Data': 'Ціни від Twelve Data',
   'Prices come from Twelve Data with your own key.':
     'Ціни надходять від Twelve Data за Вашим ключем.',
-  'The prices you see are made up. With a key of your own to Twelve Data they are real.':
-    'Ціни, які Ви бачите, вигадані. З Вашим ключем до Twelve Data вони будуть справжніми.',
   'The free plan allows 8 requests a minute and 800 a day, so prices are asked for every few minutes. It has no market capitalisation, earnings or news.':
     'Безкоштовний план дозволяє 8 запитів на хвилину та 800 на день, тому ціни запитуються раз на кілька хвилин. У ньому немає ринкової капіталізації, прибутку та новин.',
   'Get a Key…': 'Отримати ключ…',
@@ -123,4 +121,6 @@ export const stocks = {
   'The volume of {symbol} is {percent} of its average.':
     'Обсяг {symbol}: {percent} від середнього.',
   'Prices of the symbols that you follow, throughout the day.': 'Ціни Ваших тикерів протягом дня.',
+  'Coins and currencies are real. Exchanges give the prices of shares to nobody without a key, so those are made up until you add yours to Twelve Data.':
+    'Криптовалюти й курси валют справжні. Ціни акцій біржі не віддають нікому без ключа, тому вони вигадані, доки Ви не додасте свій ключ до Twelve Data.',
 };

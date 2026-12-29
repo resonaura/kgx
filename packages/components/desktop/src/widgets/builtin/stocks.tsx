@@ -11,6 +11,7 @@ import { chartKey, type Live } from '../../programs/stocks/live.js';
 import { firstStocks } from '../../programs/stocks/library/store.js';
 import type { StocksLibrary } from '../../programs/stocks/library/types.js';
 import { sampleOf } from '../../programs/stocks/market/listings.js';
+import { isReal } from '../../programs/stocks/market/open.js';
 import { simulatedChart, simulatedQuote } from '../../programs/stocks/market/simulate.js';
 import type { Chart, Quote } from '../../programs/stocks/market/types.js';
 import {
@@ -79,13 +80,13 @@ function One({
   const [wide, high] = small ? [142, 52] : [328, context.family === 'large' ? 224 : 66];
   const change = quote ? quote.price - quote.before : 0;
   const words = quote
-    ? `${signedWords(system, change)}  ${percentWords(system, change / quote.before)}`
+    ? `${signedWords(system, change, quote.price, symbol)}  ${percentWords(system, change / quote.before)}`
     : NONE;
   return (
     <WidgetLink
       context={context}
       uri={linkToStock(symbol)}
-      label={`${symbol}, ${quote ? priceWords(system, quote.price) : NONE}, ${words}`}
+      label={`${symbol}, ${quote ? priceWords(system, quote.price, symbol) : NONE}, ${words}`}
       style={{
         layout: {
           display: 'flex',
@@ -141,7 +142,7 @@ function Price({
   return (
     <Stack gapPx={0} style={{ layout: { alignItems: left ? 'start' : 'end' } }}>
       <Text size={17} weight={700} style={{ typography: { color: plain, tabularNums: true } }}>
-        {quote ? priceWords(system, quote.price) : NONE}
+        {quote ? priceWords(system, quote.price, quote.symbol) : NONE}
       </Text>
       <Text size={11} weight={600} style={{ typography: { color, tabularNums: true } }}>
         {words}
@@ -168,7 +169,7 @@ function ListRow({
     <WidgetLink
       context={context}
       uri={linkToStock(symbol)}
-      label={`${symbol}, ${quote ? priceWords(system, quote.price) : NONE}, ${percent}`}
+      label={`${symbol}, ${quote ? priceWords(system, quote.price, symbol) : NONE}, ${percent}`}
       style={{
         layout: {
           display: 'flex',
@@ -202,7 +203,7 @@ function ListRow({
       />
       <Stack gapPx={0} style={{ layout: { alignItems: 'end', minWidth: px(76) } }}>
         <Text size={13} weight={600} style={{ typography: { color: plain, tabularNums: true } }}>
-          {quote ? priceWords(system, quote.price) : NONE}
+          {quote ? priceWords(system, quote.price, symbol) : NONE}
         </Text>
         <Text
           size={11}
@@ -292,7 +293,13 @@ function Lively({
     quote: quotes[symbol],
     chart: charts[chartKey(symbol, '1D')],
   }));
-  return <Whole context={context} shown={shown} simulated={live.source.simulated} />;
+  return (
+    <Whole
+      context={context}
+      shown={shown}
+      simulated={symbols.some((symbol) => !isReal(live.source, symbol))}
+    />
+  );
 }
 
 function StocksWidget({

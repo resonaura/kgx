@@ -69,7 +69,7 @@ const SymbolRow = React.memo(function SymbolRow({
         role="option"
         tabIndex={-1}
         ariaSelected={on}
-        ariaLabel={`${symbol}, ${name}, ${quote ? priceWords(system, quote.price) : t('Unavailable')}`}
+        ariaLabel={`${symbol}, ${name}, ${quote ? priceWords(system, quote.price, symbol) : t('Unavailable')}`}
         dataKind="stock"
         onPointerDownEvent={(event) => {
           if (event.button === 0 && !event.fromControl) session.open(symbol);
@@ -101,7 +101,7 @@ const SymbolRow = React.memo(function SymbolRow({
         {!found && <Spark chart={chart} width={50} height={28} />}
         <Stack gapPx={3} style={{ layout: { alignItems: 'end', flexShrink: 0 } }}>
           <Text size={13} weight={600} style={{ typography: { tabularNums: true } }}>
-            {quote ? priceWords(system, quote.price) : unknown ? NONE : ' '}
+            {quote ? priceWords(system, quote.price, symbol) : unknown ? NONE : ' '}
           </Text>
           {(quote || !found) && <PillField session={session} quote={quote} pill={pill} />}
         </Stack>

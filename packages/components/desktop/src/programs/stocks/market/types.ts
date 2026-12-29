@@ -104,12 +104,20 @@ export interface Mover {
   readonly value: number;
 }
 
+export interface Pace {
+  readonly quotes: number;
+  readonly chart: number;
+}
+
 /** Where the prices come from. */
 export interface MarketData {
   /** The prices are made up, and the person is told so. */
   readonly simulated: boolean;
+  /** Those of a source of made up prices that are real all the same. */
+  readonly real?: (symbol: string) => boolean;
   /** How long a price is good before it is asked for again. */
-  readonly every: { readonly quotes: number; readonly chart: number };
+  readonly every: Pace;
+  readonly everyOf?: (symbol: string) => Pace;
   readonly find: (query: string, signal: AbortSignal) => Promise<readonly Listing[]>;
   readonly quote: (symbol: string, signal: AbortSignal) => Promise<Quote | null>;
   readonly chart: (symbol: string, range: Range, signal: AbortSignal) => Promise<Chart>;

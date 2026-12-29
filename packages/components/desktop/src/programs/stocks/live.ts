@@ -105,7 +105,7 @@ export class Live {
   private see(symbol: string, range: Range): void {
     const { quotes, unknown } = this.state.state();
     if (unknown.has(symbol)) return;
-    const { every } = this.data;
+    const every = this.data.everyOf?.(symbol) ?? this.data.every;
     const rests = quotes[symbol]?.phase === 'closed' ? RESTS : 1;
     this.ask(`quote ${symbol}`, every.quotes * rests, async (signal) => {
       const quote = await this.data.quote(symbol, signal);

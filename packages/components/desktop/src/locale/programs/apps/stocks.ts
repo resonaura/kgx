@@ -108,10 +108,6 @@ export const stocks = {
     'Prices come from Twelve Data with your own key.',
     'Цены приходят от Twelve Data по Вашему ключу.',
   ],
-  'The prices you see are made up. With a key of your own to Twelve Data they are real.': [
-    'The prices you see are made up. With a key of your own to Twelve Data they are real.',
-    'Цены, которые Вы видите, придуманы. С Вашим ключом к Twelve Data они будут настоящими.',
-  ],
   'The free plan allows 8 requests a minute and 800 a day, so prices are asked for every few minutes. It has no market capitalisation, earnings or news.':
     [
       'The free plan allows 8 requests a minute and 800 a day, so prices are asked for every few minutes. It has no market capitalisation, earnings or news.',
@@ -203,4 +199,9 @@ export const stocks = {
     'Prices of the symbols that you follow, throughout the day.',
     'Цены Ваших тикеров в течение дня.',
   ],
+  'Coins and currencies are real. Exchanges give the prices of shares to nobody without a key, so those are made up until you add yours to Twelve Data.':
+    [
+      'Coins and currencies are real. Exchanges give the prices of shares to nobody without a key, so those are made up until you add yours to Twelve Data.',
+      'Криптовалюты и курсы валют настоящие. Цены акций биржи не отдают никому без ключа, поэтому они придуманы, пока Вы не добавите свой ключ к Twelve Data.',
+    ],
 } as const;

@@ -46,6 +46,7 @@ export const FIRST_SYMBOLS = [
   'AMZN',
   'TSLA',
   'SAP.DE',
+  'EURUSD=X',
   'BTC-USD',
 ] as const;
 
