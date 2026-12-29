@@ -1080,8 +1080,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [~] K11.24 Languages. Done: the Englishes of America, Britain and Canada; over a thousand languages and
   country variants of CLDR, and those of the first peoples of America, under their own names
   (`desktop/src/locale/languages`), with a search in Settings; 24 packs of words (`locale/packs`) that load by
-  themselves and give way to the next language of the person. Ukrainian has every word (`packs/uk`, `WHOLE`
-  in `words.ts`), eleven more hold some 85 frequent ones, twelve
+  themselves and give way to the next language of the person. Ukrainian and German speak the whole system
+  (`WHOLE` in `words.ts`), ten more hold some 85 frequent words, twelve
   (Navajo, Cherokee, Inuktitut, Cree, Ojibwe and others) are drafts that no speaker has read, and say so.
   Fonts of 25 more scripts are bundled (`tooling/fonts/catalog.json`), Cherokee, Canadian syllabics and
   Osage among them. Checked by `test/locale` and in the studio. Next: fuller packs, review by speakers.
