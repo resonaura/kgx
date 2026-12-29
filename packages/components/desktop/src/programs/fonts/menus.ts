@@ -2,6 +2,7 @@
 
 import type { BarMenu } from '@kgx/shell';
 import type { FontsSession } from './session.js';
+import { phrase } from '../../locale/phrase.js';
 
 export function fontsMenus(session: FontsSession, onNewWindow?: () => void): readonly BarMenu[] {
   const view = session.view.state();
@@ -26,7 +27,7 @@ export function fontsMenus(session: FontsSession, onNewWindow?: () => void): rea
           onSelect: () => {
             void session.host
               .resetDefaults()
-              .then(() => session.notify('Restored default system fonts.'));
+              .then(() => session.notify(phrase('Restored default system fonts.')));
           },
         },
       ],

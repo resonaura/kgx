@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { insets, px } from '@kgx/ir';
 import { AlertDialog, Box, Button, Row, Stack } from '@kgx/ui';
+import { useLocalize } from '../locale/i18n.js';
 
 interface AskProps {
   readonly title: string;
@@ -34,6 +35,7 @@ export function Ask(props: AskProps) {
     width,
     within,
   } = props;
+  const localize = useLocalize();
   return (
     <AlertDialog
       open
@@ -46,14 +48,14 @@ export function Ask(props: AskProps) {
       {...(width === undefined ? {} : { style: { layout: { maxWidth: px(width) } } })}
       actions={
         <Row justify="end">
-          <Button onClick={onClose}>{cancel}</Button>
+          <Button onClick={onClose}>{localize(cancel)}</Button>
           <Button
             variant="primary"
             destructive={destructive}
             disabled={disabled}
             onClick={onConfirm}
           >
-            {confirm}
+            {localize(confirm)}
           </Button>
         </Row>
       }

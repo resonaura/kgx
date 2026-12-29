@@ -7,6 +7,7 @@ import { GOOGLE_FONTS_CATALOG } from './catalog.js';
 import type { FontsSession } from './session.js';
 import type { FontFamilyRecord } from './types.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
+import { phrase } from '../../locale/phrase.js';
 
 /** One-click Google Fonts directory view inside the Fonts app. */
 export function GoogleCatalogView({
@@ -76,7 +77,10 @@ export function GoogleCatalogView({
                   disabled={has || busy || !session.host.installGoogleFont}
                   onPress={() => {
                     void session.host.installGoogleFont?.(item).then(
-                      (rec) => session.notify(`Installed “${rec.family}” from Google Fonts.`),
+                      (rec) =>
+                        session.notify(
+                          phrase('Installed “{name}” from Google Fonts.', { name: rec.family }),
+                        ),
                       (err: unknown) => session.notify(String(err)),
                     );
                   }}

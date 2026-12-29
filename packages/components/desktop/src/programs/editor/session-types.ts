@@ -26,6 +26,7 @@ import {
 } from './model/types.js';
 import { EditorWriter } from './model/writer.js';
 import { TEMPLATES } from './samples.js';
+import type { Phrase } from '../../locale/phrase.js';
 
 export type EditorDialog =
   | { readonly kind: 'goto' }
@@ -79,7 +80,7 @@ export interface EditorState {
   readonly preferences: EditorPreferences;
   readonly find: FindState | null;
   readonly dialog: EditorDialog | null;
-  readonly notice: string | null;
+  readonly notice: Phrase | null;
   readonly zoom: number;
   readonly sidebarTab: 'files' | 'outline';
   readonly focusNonce: number;

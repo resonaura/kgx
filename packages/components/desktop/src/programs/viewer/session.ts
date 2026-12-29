@@ -7,6 +7,7 @@ import { outputOf, type Output } from './output.js';
 import { DEFAULT_PHOTO_EDIT } from './presets.js';
 import { decodeMediaIntoPatch, ZOOMS, type ViewerState } from './session-state.js';
 import type { InspectorTab } from './types.js';
+import { phrase } from '../../locale/phrase.js';
 
 export {
   nextMarkupId,
@@ -175,11 +176,11 @@ export class ViewerSession extends ViewerEdits {
     if (s.kind === 'image') {
       this.pushHistory();
       this.set({ photoEdit: DEFAULT_PHOTO_EDIT, dirty: false, comparing: false, cropping: false });
-      this.notify('Reverted to original');
+      this.notify(phrase('Reverted to original'));
     } else if (s.activeId) {
       const entry = { id: s.activeId, name: s.name, kind: s.kind };
       void this.load(entry, s.siblings, s.folder);
-      this.notify('Reverted to what was saved');
+      this.notify(phrase('Reverted to what was saved'));
     }
   }
 
@@ -198,7 +199,7 @@ export class ViewerSession extends ViewerEdits {
   save(): Promise<boolean> {
     this.saving ??= this.saveNow()
       .catch((error: unknown) => {
-        this.notify(`Not saved: ${words(error)}`);
+        this.notify(phrase('Not saved: {reason}', { reason: words(error) }));
         return false;
       })
       .finally(() => {
@@ -208,7 +209,7 @@ export class ViewerSession extends ViewerEdits {
   }
 
   private async output(): Promise<Output | null> {
-    this.notify('Saving…');
+    this.notify(phrase('Saving…'));
     // The word is shown before the work, which takes this thread for a while.
     await new Promise((resolve) => setTimeout(resolve, 0));
     return outputOf(this.state(), this.original);
@@ -224,7 +225,7 @@ export class ViewerSession extends ViewerEdits {
       await this.bridge.exportLocal(built.name, built.bytes, built.mime);
       if (imported && !built.beside) this.importedBytes.set(s.activeId, built.bytes);
       await this.saved(s, built.beside ? null : built.bytes);
-      this.notify(`Exported ${built.name}`);
+      this.notify(phrase('Exported {name}', { name: built.name }));
       return true;
     }
     const built = await this.output();
@@ -232,7 +233,7 @@ export class ViewerSession extends ViewerEdits {
     if (!built.beside) {
       await this.bridge.write(s.activeId, built.bytes);
       await this.saved(s, built.bytes);
-      this.notify(`Saved ${s.name}`);
+      this.notify(phrase('Saved {name}', { name: s.name }));
       return true;
     }
     const { id, name } = await this.freeName(s.activeId, built.name);
@@ -240,7 +241,7 @@ export class ViewerSession extends ViewerEdits {
     this.set({ dirty: false });
     const entry: MediaEntry = { id, name, kind: 'image', size: built.bytes.byteLength };
     await this.load(entry, [...s.siblings, entry], s.folder);
-    this.notify(`Saved as ${name}`);
+    this.notify(phrase('Saved as {name}', { name }));
     return true;
   }
 
@@ -302,9 +303,9 @@ export class ViewerSession extends ViewerEdits {
       const bytes = built?.bytes ?? this.original ?? (await this.bridge.read(activeId));
       const target = built?.name ?? name;
       await this.bridge.exportLocal?.(target, bytes, built?.mime ?? mimeOf(name));
-      this.notify(`Exported ${target}`);
+      this.notify(phrase('Exported {name}', { name: target }));
     } catch (error) {
-      this.notify(`Not exported: ${words(error)}`);
+      this.notify(phrase('Not exported: {reason}', { reason: words(error) }));
     }
   }
 }

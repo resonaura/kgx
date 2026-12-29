@@ -26,6 +26,7 @@ import {
   type EditorTab,
   type TabInit,
 } from './session-types.js';
+import { phrase } from '../../locale/phrase.js';
 
 const KEEP_MS = 700;
 const DETECT_MS = 260;
@@ -172,10 +173,15 @@ export class EditorTabs {
     try {
       this.kept.save(text);
     } catch (error) {
-      this.set({ notice: `Changes that are not saved may be lost: ${String(error)}` });
+      this.set({
+        notice: phrase('Changes that are not saved may be lost: {reason}', {
+          reason: String(error),
+        }),
+      });
       return;
     }
-    if (!whole) this.set({ notice: 'This text is long. Save it, or it is lost with the window.' });
+    if (!whole)
+      this.set({ notice: phrase('This text is long. Save it, or it is lost with the window.') });
   }
 
   focusEditor(): void {

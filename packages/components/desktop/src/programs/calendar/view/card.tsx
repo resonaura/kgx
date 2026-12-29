@@ -88,7 +88,9 @@ export function EventCard({
       {event.rule && <Fact icon="refresh">{line(ruleWords(event.rule, system))}</Fact>}
       {what.place !== '' && <Fact icon="compass">{line(what.place)}</Fact>}
       {what.alarms.length > 0 && (
-        <Fact icon="bell">{line(what.alarms.map(alarmWords).join(', '))}</Fact>
+        <Fact icon="bell">
+          {line(what.alarms.map((before) => alarmWords(before, system)).join(', '))}
+        </Fact>
       )}
       {isLink(what.url) && (
         <Fact icon="link">

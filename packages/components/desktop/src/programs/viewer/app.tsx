@@ -14,6 +14,7 @@ import { SignaturePadDialog, TextAnnotationDialog } from './signature.js';
 import { ViewerStage } from './stage.js';
 import { handleViewerKeys, HEADER, ViewerPill, ViewerTool, ViewerToolbar } from './toolbar.js';
 import { useTranslation } from '../../locale/i18n.js';
+import { phraseWords } from '../../locale/phrase.js';
 
 const SIDEBAR = 192;
 
@@ -161,7 +162,7 @@ export function ViewerApp({
             }}
           >
             <Text size={12} weight={600} style={{ typography: { color: rgba(255, 255, 255) } }}>
-              {state.notice}
+              {phraseWords(state.notice, t)}
             </Text>
           </Box>
         </Row>

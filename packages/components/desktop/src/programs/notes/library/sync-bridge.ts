@@ -241,7 +241,7 @@ export class NotesSyncBridge {
           label: vaultPath,
           count: 0,
           vaultPath,
-          error: `Vault folder "${vaultPath}" could not be read.`,
+          error: 'The vault folder could not be read.',
         },
       });
       return;

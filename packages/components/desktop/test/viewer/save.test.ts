@@ -56,7 +56,10 @@ describe('saving a photo', () => {
     await session.openById('Pictures/a.png');
     session.selectPreset('noir');
     expect(await session.save()).toBe(false);
-    expect(session.state()).toMatchObject({ notice: 'Not saved: The disk is full.', dirty: true });
+    expect(session.state()).toMatchObject({
+      notice: { text: 'Not saved: {reason}', values: { reason: 'The disk is full.' } },
+      dirty: true,
+    });
   });
 
   it('asks before it leaves changes behind', async () => {

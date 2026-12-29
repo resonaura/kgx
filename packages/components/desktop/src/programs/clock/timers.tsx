@@ -152,7 +152,7 @@ function ActiveTimerCard({
       <Stack gapPx={8} style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
         <Stack gapPx={2}>
           <Text size={15} weight={600} style={{ typography: { truncate: true } }}>
-            {timer.label || formatTimerDurationCompact(timer.durationMs)}
+            {localize(timer.label) || formatTimerDurationCompact(timer.durationMs)}
           </Text>
           <Text size={12} tone="secondary" style={{ typography: { truncate: true } }}>
             {`${formatTimerDurationCompact(timer.durationMs)} · ${localize(soundLabelOf(timer.sound))}`}
@@ -171,7 +171,7 @@ function ActiveTimerCard({
           <CloseButton
             size="sm"
             variant="secondary"
-            aria-label={t('Cancel {name}', { name: timer.label || t('Timer') })}
+            aria-label={t('Cancel {name}', { name: localize(timer.label) || t('Timer') })}
             onPress={onCancel}
           />
         </Row>
@@ -192,6 +192,7 @@ export function TimersTab({
 }): React.ReactElement {
   const t = useTranslation();
   const localize = useLocalize();
+  const named = (label: string): string => localize(label) || t('Timer');
   const { theme } = useKgxUi();
   const state = React.useSyncExternalStore(
     session.state.subscribe,
@@ -449,16 +450,16 @@ export function TimersTab({
                         {formatTimerDurationCompact(recent.durationMs)}
                       </Text>
                       <Text size={12} tone="secondary" style={{ typography: { truncate: true } }}>
-                        {`${recent.label || t('Timer')} · ${localize(soundLabelOf(recent.sound))}`}
+                        {`${named(recent.label)} · ${localize(soundLabelOf(recent.sound))}`}
                       </Text>
                     </Stack>
-
                     <Row gapPx={6} align="center">
                       <Button
                         size="sm"
                         variant="secondary"
                         aria-label={t('Start {name} timer', {
-                          name: recent.label || formatTimerDurationCompact(recent.durationMs),
+                          name:
+                            localize(recent.label) || formatTimerDurationCompact(recent.durationMs),
                         })}
                         icon={<KgxIcon name="play" size={13} />}
                         onClick={() =>
@@ -472,7 +473,7 @@ export function TimersTab({
                       />
                       <CloseButton
                         size="sm"
-                        aria-label={t('Remove {name}', { name: recent.label || t('Timer') })}
+                        aria-label={t('Remove {name}', { name: named(recent.label) })}
                         onPress={() => session.deleteRecentTimer(recent.id)}
                       />
                     </Row>

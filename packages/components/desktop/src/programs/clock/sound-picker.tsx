@@ -116,7 +116,7 @@ function SoundOptionRow({
             {localize(option.label)}
           </Text>
           <Text size={11.5} tone="secondary" style={{ typography: { truncate: true } }}>
-            {playing ? t('Playing…') : option.subtitle}
+            {playing ? t('Playing…') : localize(option.subtitle)}
           </Text>
         </Stack>
 
@@ -249,6 +249,7 @@ export function SoundPickerSheet({
   readonly onSelect: (sound: ClockSoundId) => void;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
   const finish = (): void => {
     sounds.stop();
@@ -256,7 +257,7 @@ export function SoundPickerSheet({
   };
   return (
     <Ask
-      title={title}
+      title={localize(title)}
       confirm={t('Done')}
       width={430}
       within={Math.max(360, windowHeight - 56)}
@@ -321,9 +322,9 @@ export function SoundTriggerButton({
           },
         }}
       >
-        {label !== undefined && (
+        {localize(label) !== undefined && (
           <Text size={13} weight={500} style={{ layout: { flexShrink: 0 } }}>
-            {label}
+            {localize(label)}
           </Text>
         )}
         <Row

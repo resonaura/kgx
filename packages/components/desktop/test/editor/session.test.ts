@@ -147,7 +147,12 @@ describe('what the person typed is never lost', () => {
     expect(session.activeTab().dirty).toBe(false);
     type(session, 'X');
     await host.disk?.write('/Documents/a.txt', written('three'));
-    await vi.waitFor(() => expect(session.state().notice).toContain('Another program changed'));
+    await vi.waitFor(() =>
+      expect(session.state().notice).toEqual({
+        text: 'Another program changed {name}. Saving replaces its version.',
+        values: { name: 'a.txt' },
+      }),
+    );
     expect(textOf(session)).toBe('Xtwo');
   });
 

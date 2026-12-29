@@ -58,7 +58,8 @@ export function deriveWeatherAlerts(
       id: 'air-quality',
       severity: aqi.usAqi >= 151 ? 'warning' : 'advisory',
       headline: 'Air Quality Advisory',
-      description: `US AQI is ${Math.round(aqi.usAqi)} (PM2.5 ${aqi.pm25.toFixed(1)} µg/m³). Limit prolonged outdoor exertion.`,
+      description: 'US AQI is {aqi} (PM2.5 {dust} µg/m³). Limit prolonged outdoor exertion.',
+      values: { aqi: Math.round(aqi.usAqi), dust: aqi.pm25.toFixed(1) },
       source: 'Open-Meteo Air Quality',
     });
   }
@@ -82,7 +83,9 @@ export function describeAlert(
   localize: (value: string) => string = (value) => value,
 ): string {
   const { amount } = alert;
-  const description = localize(alert.description);
+  const description = localize(alert.description).replace(/\{(\w+)\}/g, (all, name: string) =>
+    String(alert.values?.[name] ?? all),
+  );
   if (!amount) return description;
   const text =
     amount.kind === 'rain'

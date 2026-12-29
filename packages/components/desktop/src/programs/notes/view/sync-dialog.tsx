@@ -358,7 +358,7 @@ export function NotesSyncDialog({
             )}
             {syncState.icloud.error && (
               <Text size={11.5} tone="critical">
-                {syncState.icloud.error}
+                {localize(syncState.icloud.error)}
               </Text>
             )}
           </Stack>
@@ -405,7 +405,7 @@ export function NotesSyncDialog({
             </Row>
             {syncState.obsidian.error && (
               <Text size={11.5} tone="critical">
-                {syncState.obsidian.error}
+                {localize(syncState.obsidian.error)}
               </Text>
             )}
           </Stack>
@@ -455,7 +455,7 @@ export function NotesSyncDialog({
             </Row>
             {syncState.resomd.error && (
               <Text size={11.5} tone="critical">
-                {syncState.resomd.error}
+                {localize(syncState.resomd.error)}
               </Text>
             )}
           </Stack>

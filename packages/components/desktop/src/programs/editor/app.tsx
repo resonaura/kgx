@@ -20,6 +20,7 @@ import { RulerBar } from './view/ruler.js';
 import { EditorSidebar } from './view/sidebar.js';
 import { StatusBar } from './view/status-bar.js';
 import { useTranslation } from '../../locale/i18n.js';
+import { phraseWords } from '../../locale/phrase.js';
 
 const SIDEBAR = 216;
 
@@ -168,7 +169,7 @@ function NoticeBar({ session }: { readonly session: EditorSession }) {
       }}
     >
       <Text size={12} tone="primary">
-        {notice}
+        {phraseWords(notice, t)}
       </Text>
       <Tool
         label={t('Dismiss notice')}

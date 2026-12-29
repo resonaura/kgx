@@ -22,6 +22,14 @@ import type { FontRoles } from '../../core/fonts.js';
 import type { FontsDetailTab, FontsSession } from './session.js';
 import type { FontFamilyRecord } from './types.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
+import type { Message } from '../../locale/messages.js';
+import { phrase } from '../../locale/phrase.js';
+
+const CHOSEN: Readonly<Record<keyof FontRoles, Message>> = {
+  ui: 'The interface is in “{name}” now.',
+  mono: 'Monospaced text is in “{name}” now.',
+  emoji: 'Emoji are in “{name}” now.',
+};
 export { GoogleCatalogView } from './google.js';
 
 const DETAIL_TABS: readonly { readonly id: FontsDetailTab; readonly label: string }[] = [
@@ -56,7 +64,7 @@ export function FontDetailView({
 
   const applyRole = (role: keyof FontRoles): void => {
     void session.host.setRole(role, font.family).then(
-      () => session.notify(`Set “${font.family}” as system ${role.toUpperCase()} font.`),
+      () => session.notify(phrase(CHOSEN[role], { name: font.family })),
       (err: unknown) => session.notify(String(err)),
     );
   };
@@ -118,7 +126,7 @@ export function FontDetailView({
               onPress={() => {
                 void session.host.uninstall(font.id).then(() => {
                   session.select(null);
-                  session.notify(`Removed “${font.family}”.`);
+                  session.notify(phrase('Removed “{name}”.', { name: font.family }));
                 });
               }}
             >

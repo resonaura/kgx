@@ -259,7 +259,13 @@ export function FilesApp({
     else if (volume) attempt(volumes.mount(volume.id).then((path) => go(path)));
   };
   const tags = wishes.tags && disk.tagOf ? (disk.tags ?? []) : [];
-  const sections = localizePlaces(sectionsOf(places, wishes, disks, tags, eject), localize);
+  const sections = localizePlaces(
+    sectionsOf(places, wishes, disks, tags, {
+      label: ({ name }) => t('Eject {name}', { name }),
+      act: eject,
+    }),
+    localize,
+  );
   const copyPaths = (): void => {
     const chosen = managers.current.get(active)?.chosen() ?? [];
     const paths = chosen.flatMap((entry) => pathOf(disk, entry) ?? []);

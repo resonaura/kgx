@@ -392,7 +392,7 @@ export class ClockSession {
   }
 
   private fireTimer(timer: ActiveTimer): void {
-    const spec = buildTimerNotification(timer);
+    const spec = buildTimerNotification(timer, this.system ?? TIME_LOCALE);
     if (timer.sound === 'stop-playing') {
       this.host.onStopMedia?.();
       this.host.notify?.(spec);

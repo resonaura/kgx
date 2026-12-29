@@ -24,6 +24,7 @@ import { readMarkdown, readPlain, writeMarkdown, writePlain } from './text/markd
 import { insertObject } from './text/style.js';
 import { newId, textBlock, type Block, type Draft } from './text/types.js';
 import { Writer } from './text/writer.js';
+import { phrase, type Said } from '../../locale/phrase.js';
 
 export type Dialog =
   | { readonly kind: 'folder'; readonly move?: string }
@@ -47,7 +48,7 @@ export interface View {
   readonly reading: boolean;
   readonly find: { readonly query: string; readonly at: number } | null;
   readonly dialog: Dialog | null;
-  readonly notice: string | null;
+  readonly notice: Said | null;
   readonly zoom: number;
   /** Rises when the text, or the search field, is to take the keyboard. */
   readonly writing: number;
@@ -202,7 +203,7 @@ export class NotesSession {
         })),
       );
     } catch (error) {
-      this.set({ notice: `The note is not locked: ${reasonOf(error)}` });
+      this.set({ notice: phrase('The note is not locked: {reason}', { reason: reasonOf(error) }) });
     }
   }
 
@@ -400,7 +401,11 @@ export class NotesSession {
   attach(files: readonly OpenedFile[]): void {
     const large = files.filter(({ size }) => size > MOST_FILE);
     if (large.length > 0) {
-      this.set({ notice: `${large.map(({ name }) => name).join(', ')}: larger than 20 MB.` });
+      this.set({
+        notice: phrase('{names}: larger than 20 MB.', {
+          names: large.map(({ name }) => name).join(', '),
+        }),
+      });
     }
     for (const file of files) {
       if (file.size > MOST_FILE) continue;

@@ -100,7 +100,7 @@ function AlarmCard({
         <Box style={{ layout: { position: 'absolute', inset: { top: px(8), left: px(8) } } }}>
           <CloseButton
             size="sm"
-            aria-label={t('Delete {name}', { name: alarm.label || t('Alarm') })}
+            aria-label={t('Delete {name}', { name: localize(alarm.label) || t('Alarm') })}
             onPress={onDelete}
           />
         </Box>
@@ -108,7 +108,7 @@ function AlarmCard({
 
       <Row align="center" justify="between" gapPx={12} style={{ layout: { width: pct(100) } }}>
         <Pressable
-          ariaLabel={t('Edit {name} alarm', { name: alarm.label || digital })}
+          ariaLabel={t('Edit {name} alarm', { name: localize(alarm.label) || digital })}
           onActivate={onEdit}
           style={{
             layout: {
@@ -132,14 +132,14 @@ function AlarmCard({
         </Pressable>
 
         <KgxSwitch
-          aria-label={t('Toggle {name} alarm', { name: alarm.label || digital })}
+          aria-label={t('Toggle {name} alarm', { name: localize(alarm.label) || digital })}
           checked={alarm.enabled}
           onCheckedChange={onToggle}
         />
       </Row>
 
       <Pressable
-        ariaLabel={t('Edit {name} schedule', { name: alarm.label || digital })}
+        ariaLabel={t('Edit {name} schedule', { name: localize(alarm.label) || digital })}
         onActivate={onEdit}
         style={{
           layout: { display: 'flex', direction: 'column', gap: px(3), width: pct(100) },
@@ -148,7 +148,7 @@ function AlarmCard({
       >
         <Row align="center" gapPx={6}>
           <Text size={14} weight={600} style={{ typography: { truncate: true } }}>
-            {alarm.label.trim() || t('Alarm')}
+            {localize(alarm.label.trim()) || t('Alarm')}
           </Text>
           {alarm.snoozedUntil !== undefined && (
             <Box
@@ -194,7 +194,7 @@ export function AlarmEditorModal({
 
   const [hour24, setHour24] = React.useState(existing?.hour ?? 7);
   const [minute, setMinute] = React.useState(existing?.minute ?? 0);
-  const [label, setLabel] = React.useState(existing?.label ?? t('Alarm'));
+  const [label, setLabel] = React.useState(localize(existing?.label) ?? t('Alarm'));
   const [repeatDays, setRepeatDays] = React.useState<readonly number[]>(existing?.repeatDays ?? []);
   const [sound, setSound] = React.useState<Exclude<ClockSoundId, 'stop-playing'>>(
     existing?.sound ?? 'sunrise',

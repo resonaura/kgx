@@ -8,6 +8,7 @@ import { editor } from './editor.js';
 import { notes } from './notes.js';
 import { pictures } from './pictures.js';
 import { viewer } from './viewer.js';
+import { notices } from './notices.js';
 
 const words = {
   ...desk,
@@ -18,6 +19,7 @@ const words = {
   ...notes,
   ...pictures,
   ...viewer,
+  ...notices,
 };
 
 /** What the programs themselves say. Of one type each, or the union of them all is too large. */

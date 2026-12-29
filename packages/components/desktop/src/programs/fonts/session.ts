@@ -2,6 +2,7 @@
 
 import { createValue, type Value } from '../../core/value.js';
 import type { FontsHost } from './types.js';
+import { phrase, type Said } from '../../locale/phrase.js';
 
 export type FontsSection =
   'all' | 'user' | 'system' | 'emoji' | 'google' | `category:${string}` | `script:${string}`;
@@ -17,7 +18,7 @@ export interface FontsViewState {
   readonly detailTab: FontsDetailTab;
   readonly specimenSize: number;
   readonly sampleText: string;
-  readonly notice: string | null;
+  readonly notice: Said | null;
 }
 
 const INITIAL_VIEW: FontsViewState = {
@@ -72,7 +73,7 @@ export class FontsSession {
     this.view.set((prev) => ({ ...prev, sampleText }));
   }
 
-  notify(notice: string | null): void {
+  notify(notice: Said | null): void {
     this.view.set((prev) => ({ ...prev, notice }));
   }
 
@@ -91,8 +92,10 @@ export class FontsSession {
       }
       this.notify(
         asEmoji
-          ? `Installed and activated emoji font “${lastFamily}”.`
-          : `Installed ${files.length === 1 ? `“${lastFamily}”` : `${files.length} font files`}.`,
+          ? phrase('Emoji font “{name}” is installed and active.', { name: lastFamily })
+          : files.length === 1
+            ? phrase('Installed “{name}”.', { name: lastFamily })
+            : phrase('Font files installed: {count}', { count: files.length }),
       );
     } catch (error) {
       this.notify(error instanceof Error ? error.message : String(error));

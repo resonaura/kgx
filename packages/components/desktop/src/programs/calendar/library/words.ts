@@ -1,29 +1,23 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { TIME_LOCALE, type TimeLocale } from '../../../locale/state.js';
-import { wallFormat } from '../../../locale/system.js';
+import { say as tell, type Message } from '../../../locale/messages.js';
+import { systemLocale, wallFormat } from '../../../locale/system.js';
 import { DAY, readWall } from '../time/zone.js';
 import { lastOf, type Frequency, type Rule } from '../time/rule.js';
 import type { Happening } from './types.js';
 
-const UNITS: Readonly<Record<Frequency, string>> = {
-  yearly: 'year',
-  monthly: 'month',
-  weekly: 'week',
-  daily: 'day',
-  hourly: 'hour',
-  minutely: 'minute',
-  secondly: 'second',
+type Unit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second';
+const EACH: Readonly<Record<Frequency, readonly [Message, Unit]>> = {
+  yearly: ['Every Year', 'year'],
+  monthly: ['Every Month', 'month'],
+  weekly: ['Every Week', 'week'],
+  daily: ['Every Day', 'day'],
+  hourly: ['Every Hour', 'hour'],
+  minutely: ['Every Minute', 'minute'],
+  secondly: ['Every Second', 'second'],
 };
-const NTH: Readonly<Record<number, string>> = {
-  1: 'first',
-  2: 'second',
-  3: 'third',
-  4: 'fourth',
-  5: 'fifth',
-  [-1]: 'last',
-  [-2]: 'last but one',
-};
+
 export const DAY_NAMES = [
   'Sunday',
   'Monday',
@@ -41,26 +35,49 @@ export const say = (
   system: TimeLocale = TIME_LOCALE,
 ): string => wallFormat(system, options).format(wall);
 
-/** A rule in words: "Every 2 weeks on Monday, Thursday". */
-export function ruleWords(rule: Rule, system?: TimeLocale): string {
+/** "2 weeks", with the ending that the language gives to the number. */
+const amountOf = (system: TimeLocale, count: number, unit: Unit): string =>
+  new Intl.NumberFormat(systemLocale(system), {
+    style: 'unit',
+    unit,
+    unitDisplay: 'long',
+  }).format(count);
+
+/** A Sunday, from which the days of a week are named. */
+const SUNDAY = Date.UTC(2026, 0, 4);
+
+/** A rule in words: "Every 2 weeks · Monday, Thursday". */
+export function ruleWords(rule: Rule, system: TimeLocale = TIME_LOCALE): string {
   const { every, interval, days, monthDays, count, until } = rule;
-  const unit = UNITS[every];
-  const parts = [interval === 1 ? `Every ${unit}` : `Every ${interval} ${unit}s`];
+  const t = (key: Message, values?: Readonly<Record<string, string | number>>): string =>
+    tell(system.preferredLanguages, key, values);
+  const [one, unit] = EACH[every];
+  const parts = [
+    interval === 1 ? t(one) : t('Every {amount}', { amount: amountOf(system, interval, unit) }),
+  ];
   if (days)
     parts.push(
-      `on ${days
+      days
         .map(({ day, nth }) => {
-          const name = DAY_NAMES[day] ?? '';
-          return nth === undefined ? name : `the ${NTH[nth] ?? `${nth}.`} ${name}`;
+          const name = say(SUNDAY + day * DAY, { weekday: 'long' }, system);
+          if (nth === undefined) return name;
+          if (nth === -1) return t('{day} (the last)', { day: name });
+          return nth < 0
+            ? t('{day} (no. {number} from the end)', { day: name, number: -nth })
+            : t('{day} (no. {number})', { day: name, number: nth });
         })
-        .join(', ')}`,
+        .join(', '),
     );
   if (monthDays)
-    parts.push(`on day ${monthDays.map((day) => (day === -1 ? 'last' : day)).join(', ')}`);
-  if (count !== undefined) parts.push(count === 1 ? 'once' : `${count} times`);
+    parts.push(
+      t('Days of the month: {days}', {
+        days: monthDays.map((day) => (day === -1 ? t('the last') : day)).join(', '),
+      }),
+    );
+  if (count !== undefined) parts.push(t('Times: {count}', { count }));
   if (until !== undefined)
-    parts.push(`until ${say(lastOf(until), { dateStyle: 'medium' }, system)}`);
-  return parts.join(' ');
+    parts.push(t('Until {date}', { date: say(lastOf(until), { dateStyle: 'medium' }, system) }));
+  return parts.join(' · ');
 }
 
 /** When something is: "Friday, December 25, 10:00 – 11:00 AM". */
@@ -81,18 +98,21 @@ export function spanWords(
   return last > start ? format.formatRange(start, last) : format.format(start);
 }
 
-export function alarmWords(before: number): string {
-  if (before === 0) return 'At time of event';
-  const [size, unit] =
-    Math.abs(before) % 10_080 === 0
-      ? [before / 10_080, 'week']
-      : Math.abs(before) % 1440 === 0
-        ? [before / 1440, 'day']
-        : Math.abs(before) % 60 === 0
-          ? [before / 60, 'hour']
-          : [before, 'minute'];
-  const count = Math.abs(size);
-  return `${count} ${unit}${count === 1 ? '' : 's'} ${before > 0 ? 'before' : 'after'}`;
+export function alarmWords(before: number, system: TimeLocale = TIME_LOCALE): string {
+  const t = (key: Message, values?: Readonly<Record<string, string | number>>): string =>
+    tell(system.preferredLanguages, key, values);
+  if (before === 0) return t('At time of event');
+  const all = Math.abs(before);
+  const [count, unit]: readonly [number, Unit] =
+    all % 10_080 === 0
+      ? [all / 10_080, 'week']
+      : all % 1440 === 0
+        ? [all / 1440, 'day']
+        : all % 60 === 0
+          ? [all / 60, 'hour']
+          : [all, 'minute'];
+  const amount = amountOf(system, count, unit);
+  return before > 0 ? t('{amount} before', { amount }) : t('{amount} after', { amount });
 }
 
 /** Whether something has all of these words in its texts. */

@@ -29,6 +29,7 @@ import { insertText } from '../text/edit.js';
 import { useLibrary, useView } from './parts.js';
 import { NotesSyncDialog } from './sync-dialog.js';
 import { useTranslation, useLocalize, localizeItems } from '../../../locale/i18n.js';
+import { phraseWords } from '../../../locale/phrase.js';
 
 interface PartProps<Kind extends Dialog['kind']> {
   readonly session: NotesSession;
@@ -346,7 +347,7 @@ export function Dialogs({ session }: { readonly session: NotesSession }) {
         </Row>
       }
     >
-      <Text size={13}>{notice}</Text>
+      <Text size={13}>{phraseWords(notice, t)}</Text>
     </AlertDialog>
   );
 }

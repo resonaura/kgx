@@ -21,7 +21,7 @@ export function sectionsOf(
   { without, own }: Pick<FilesWishes, 'without' | 'own'>,
   volumes: readonly Volume[],
   tags: readonly FileTag[],
-  eject: (volume: Volume) => void,
+  eject: { readonly label: (volume: Volume) => string; readonly act: (volume: Volume) => void },
 ): readonly FileSidebarSection[] {
   const disks = volumes.map((volume) => ({
     id: volume.path ?? CLOSED + volume.id,
@@ -30,9 +30,9 @@ export function sectionsOf(
     ...(volume.ejectable && volume.path !== undefined
       ? {
           action: {
-            label: `Eject ${volume.name}`,
+            label: eject.label(volume),
             icon: EJECT,
-            onActivate: () => eject(volume),
+            onActivate: () => eject.act(volume),
           },
         }
       : {}),

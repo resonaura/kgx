@@ -18,6 +18,7 @@ import { editor } from './editor.js';
 import { notes } from './notes.js';
 import { pictures } from './pictures.js';
 import { viewer } from './viewer.js';
+import { notices } from './notices.js';
 
 export const words: Readonly<Record<string, string>> = {
   ...common,
@@ -38,4 +39,5 @@ export const words: Readonly<Record<string, string>> = {
   ...notes,
   ...pictures,
   ...viewer,
+  ...notices,
 };

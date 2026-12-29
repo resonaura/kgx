@@ -20,6 +20,7 @@ import {
   type RgbHistogram,
   type SavedSignature,
 } from './types.js';
+import type { Phrase } from '../../locale/phrase.js';
 
 export interface PdfSearchMatch {
   readonly pageIndex: number;
@@ -43,7 +44,7 @@ export interface ViewerState {
   readonly siblings: readonly MediaEntry[];
   readonly loading: boolean;
   readonly error: string | null;
-  readonly notice: string | null;
+  readonly notice: Phrase | null;
   readonly dirty: boolean;
   readonly revision: number;
   readonly bitmap: DecodedBitmap | null;

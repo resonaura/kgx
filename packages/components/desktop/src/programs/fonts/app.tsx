@@ -23,6 +23,7 @@ import type { FontsSection, FontsSession } from './session.js';
 import type { FontFamilyRecord } from './types.js';
 import { EmojiStudioView, FontDetailView, GoogleCatalogView } from './views.js';
 import { useTranslation } from '../../locale/i18n.js';
+import { phraseWords } from '../../locale/phrase.js';
 
 const SIDEBAR = 216;
 
@@ -311,7 +312,7 @@ export function FontsApp({
             }}
           >
             <Text size={12.5} tone="primary">
-              {view.notice}
+              {phraseWords(view.notice, t)}
             </Text>
             <Pressable ariaLabel={t('Dismiss notice')} onActivate={() => session.notify(null)}>
               <KgxIcon name="close" size={13} color={colorToken('textSecondary')} />

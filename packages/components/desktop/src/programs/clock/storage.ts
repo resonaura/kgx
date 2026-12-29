@@ -14,6 +14,7 @@ import type {
   RecentTimer,
   WorldCityEntry,
 } from './types.js';
+import { isMessage, say, type Message } from '../../locale/messages.js';
 
 const VALID_SOUNDS = new Set<string>(CLOCK_SOUNDS.map((s) => s.id));
 const VALID_ALARM_SOUNDS = new Set<string>(ALARM_SOUNDS.map((s) => s.id));
@@ -354,38 +355,52 @@ export function upsertRecentTimer(
   return [entry, ...deduped].slice(0, 12);
 }
 
+/** What the person wrote, or the name that the system gave, in their language. */
+export function labelOf(label: string, otherwise: Message, system: TimeLocale): string {
+  const text = label.trim();
+  if (text !== '' && !isMessage(text)) return text;
+  return say(system.preferredLanguages, isMessage(text) ? text : otherwise);
+}
+
 /** Builds notification payload for a fired alarm. */
 export function buildAlarmNotification(
   alarm: ClockAlarm,
   system: TimeLocale,
 ): ClockNotificationSpec {
+  const t = (key: Message): string => say(system.preferredLanguages, key);
   return {
-    title: alarm.label.trim() || 'Alarm',
+    title: labelOf(alarm.label, 'Alarm', system),
     body: timeText(system, alarm.hour * 60 + alarm.minute),
     actions: alarm.snooze
       ? [
-          { id: 'snooze', label: 'Snooze' },
-          { id: 'stop', label: 'Stop' },
+          { id: 'snooze', label: t('Snooze') },
+          { id: 'stop', label: t('Stop') },
         ]
-      : [{ id: 'stop', label: 'Stop' }],
+      : [{ id: 'stop', label: t('Stop') }],
   };
 }
 
 /** Builds notification payload for a completed timer. */
-export function buildTimerNotification(timer: ActiveTimer): ClockNotificationSpec {
+export function buildTimerNotification(
+  timer: ActiveTimer,
+  system: TimeLocale,
+): ClockNotificationSpec {
+  const t = (key: Message, values?: Readonly<Record<string, string>>): string =>
+    say(system.preferredLanguages, key, values);
+  const time = formatTimerDurationCompact(timer.durationMs);
   if (timer.sound === 'stop-playing') {
     return {
-      title: timer.label || 'Timer Done',
-      body: `${formatTimerDurationCompact(timer.durationMs)} · Playback stopped`,
-      actions: [{ id: 'repeat', label: 'Repeat' }],
+      title: labelOf(timer.label, 'Timer Done', system),
+      body: t('{time} · Playback stopped', { time }),
+      actions: [{ id: 'repeat', label: t('Repeat') }],
     };
   }
   return {
-    title: timer.label || 'Timer',
-    body: `${formatTimerDurationCompact(timer.durationMs)} finished`,
+    title: labelOf(timer.label, 'Timer', system),
+    body: t('{time} finished', { time }),
     actions: [
-      { id: 'repeat', label: 'Repeat' },
-      { id: 'stop', label: 'Stop' },
+      { id: 'repeat', label: t('Repeat') },
+      { id: 'stop', label: t('Stop') },
     ],
   };
 }

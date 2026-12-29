@@ -190,6 +190,7 @@ export function EventEditor({
 }) {
   const localize = useLocalize();
   const t = useTranslation();
+  const system = useSystemTimeLocale();
   const { lists } = useCalendar(session);
   const [draft, setDraft] = React.useState(first);
   const change = (next: Partial<Draft>): void => setDraft((before) => ({ ...before, ...next }));
@@ -296,7 +297,7 @@ export function EventEditor({
               { value: 'none', label: t('None') },
               ...alarms
                 .toSorted((a, b) => a - b)
-                .map((before) => ({ value: String(before), label: alarmWords(before) })),
+                .map((before) => ({ value: String(before), label: alarmWords(before, system) })),
             ]}
             onSelectionChange={(value) =>
               change({ alarms: value === 'none' ? [] : [Number(value), ...draft.alarms.slice(1)] })

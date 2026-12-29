@@ -20,6 +20,7 @@ import {
   type SaveTarget,
 } from './session-types.js';
 import { EditorTabs } from './tabs.js';
+import { phrase } from '../../locale/phrase.js';
 
 export type { EditorDialog, EditorState, EditorTab, FindState, RecentFile };
 
@@ -135,7 +136,10 @@ export class EditorSession extends EditorTabs {
       return await this.openBytes(nameOf(path) || 'Untitled.txt', await disk.read(path), path);
     } catch (error) {
       this.set({
-        notice: `Could not open ${nameOf(path)}: ${reasonOf(error)}`,
+        notice: phrase('Could not open {name}: {reason}', {
+          name: nameOf(path),
+          reason: reasonOf(error),
+        }),
         recent: this.state().recent.filter((file) => file.path !== path),
       });
       return null;
@@ -148,7 +152,9 @@ export class EditorSession extends EditorTabs {
         await this.openBytes(name, bytes, path);
       }
     } catch (error) {
-      this.set({ notice: `Could not open the file: ${reasonOf(error)}` });
+      this.set({
+        notice: phrase('Could not open the file: {reason}', { reason: reasonOf(error) }),
+      });
     }
   }
 
@@ -167,7 +173,11 @@ export class EditorSession extends EditorTabs {
       if (sameBytes(this.known.get(path), bytes)) return;
       this.known.set(path, bytes);
       if (this.tabOf(tab.id)?.dirty !== false) {
-        this.set({ notice: `Another program changed ${tab.name}. Saving replaces its version.` });
+        this.set({
+          notice: phrase('Another program changed {name}. Saving replaces its version.', {
+            name: tab.name,
+          }),
+        });
         return;
       }
       const { blocks } = await openDocumentBytes(tab.name, bytes, tab.indent);
@@ -177,7 +187,12 @@ export class EditorSession extends EditorTabs {
     };
     const stop = disk.watch(folderOf(path), () => {
       look().catch((error: unknown) => {
-        this.set({ notice: `Could not read ${nameOf(path)}: ${reasonOf(error)}` });
+        this.set({
+          notice: phrase('Could not read {name}: {reason}', {
+            name: nameOf(path),
+            reason: reasonOf(error),
+          }),
+        });
       });
     });
     this.watched.set(path, stop);
@@ -249,7 +264,12 @@ export class EditorSession extends EditorTabs {
         this.set({ dialog: { kind: 'replace', name: finalName, target } });
       } else await this.writeTo(target);
     } catch (error) {
-      this.set({ notice: `Could not save ${finalName}: ${reasonOf(error)}` });
+      this.set({
+        notice: phrase('Could not save {name}: {reason}', {
+          name: finalName,
+          reason: reasonOf(error),
+        }),
+      });
     }
   }
 
@@ -274,7 +294,9 @@ export class EditorSession extends EditorTabs {
       this.landed(tab, blocks, path, tab.mode === 'rich' ? format : tab.format);
       if (thenClose && this.tabOf(tabId)?.dirty === false) this.discardTab(tabId);
     } catch (error) {
-      this.set({ notice: `Could not save ${name}: ${reasonOf(error)}` });
+      this.set({
+        notice: phrase('Could not save {name}: {reason}', { name, reason: reasonOf(error) }),
+      });
     }
   }
 
@@ -316,7 +338,9 @@ export class EditorSession extends EditorTabs {
       }
       if (thenClose && this.tabOf(id)?.dirty === false) this.discardTab(id);
     } catch (error) {
-      this.set({ notice: `Could not save ${name}: ${reasonOf(error)}` });
+      this.set({
+        notice: phrase('Could not save {name}: {reason}', { name, reason: reasonOf(error) }),
+      });
     }
   }
 
@@ -335,7 +359,12 @@ export class EditorSession extends EditorTabs {
       if (await disk.exists(path)) throw new Error('There is a file with this name already.');
       await disk.move(tab.path, path);
     } catch (error) {
-      this.set({ notice: `Could not rename ${tab.name}: ${reasonOf(error)}` });
+      this.set({
+        notice: phrase('Could not rename {name}: {reason}', {
+          name: tab.name,
+          reason: reasonOf(error),
+        }),
+      });
       return;
     }
     const bytes = this.known.get(tab.path);
@@ -356,9 +385,9 @@ export class EditorSession extends EditorTabs {
       const made = await exportDocumentBytes(stem, blocks, tab.mode, format, tab.eol);
       const name = `${stem}.${made.extension}`;
       const saved = await this.host.save(name, made.bytes, made.mime);
-      if (saved) this.set({ notice: `Exported ${saved.path ?? name}` });
+      if (saved) this.set({ notice: phrase('Exported {name}', { name: saved.path ?? name }) });
     } catch (error) {
-      this.set({ notice: `Export failed: ${reasonOf(error)}` });
+      this.set({ notice: phrase('Export failed: {reason}', { reason: reasonOf(error) }) });
     }
   }
 
@@ -438,8 +467,8 @@ export class EditorSession extends EditorTabs {
     this.set({
       notice:
         count === 0
-          ? 'Nothing was found to replace'
-          : `Replaced ${count} ${count === 1 ? 'match' : 'matches'}`,
+          ? phrase('Nothing was found to replace')
+          : phrase('Matches replaced: {count}', { count }),
     });
   }
 

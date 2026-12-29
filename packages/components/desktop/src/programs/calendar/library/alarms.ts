@@ -5,6 +5,7 @@ import { ownZone } from '../time/zone.js';
 import { alarmsBetween } from './occur.js';
 import type { CalendarEvent } from './types.js';
 import { spanWords } from './words.js';
+import { say } from '../../../locale/messages.js';
 
 /** What the person is told. */
 export interface Ring {
@@ -51,7 +52,7 @@ export function watchAlarms({
       for (const { event, at, what, start, end } of due)
         ring({
           name: `${event.id}\n${at}`,
-          title: what.title || 'New Event',
+          title: what.title || say(system().preferredLanguages, 'New Event'),
           body: [spanWords(start, end, what, system()), what.place].filter(Boolean).join('\n'),
         });
     } catch (error) {

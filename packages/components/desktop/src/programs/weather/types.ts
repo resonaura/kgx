@@ -164,6 +164,8 @@ export interface WeatherAlert {
     /** In millimetres, kilometres per hour or kilometres. */
     readonly value: number;
   };
+  /** The numbers that no region writes in units of its own. */
+  readonly values?: Readonly<Record<string, string | number>>;
   readonly source: string;
 }
 

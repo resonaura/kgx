@@ -28,6 +28,7 @@ import type {
   PhotoEditState,
   SavedSignature,
 } from './types.js';
+import { phrase, type Phrase } from '../../locale/phrase.js';
 
 const MAX_HISTORY = 40;
 
@@ -48,7 +49,7 @@ export class ViewerEdits {
     this.view.set((prev) => ({ ...prev, ...patch }));
   }
 
-  notify(message: string): void {
+  notify(message: Phrase): void {
     clearTimeout(this.noticeTimer);
     this.set({ notice: message });
     this.noticeTimer = setTimeout(() => this.set({ notice: null }), 2600);
@@ -135,7 +136,7 @@ export class ViewerEdits {
     if (!bitmap) return;
     const boost = computeAutoEnhance(bitmap.pixels);
     this.updatePhotoEdit((prev) => ({ ...prev, adjustments: { ...prev.adjustments, ...boost } }));
-    this.notify('Auto Enhance applied');
+    this.notify(phrase('Auto Enhance applied'));
   }
 
   rotate(deltaDegrees: -90 | 90): void {
@@ -191,7 +192,7 @@ export class ViewerEdits {
       markup: mapMarkup(prev.markup, croppedFrom(prev.transform.crop, cropDraft)),
     }));
     this.set({ cropping: false });
-    this.notify('Crop applied');
+    this.notify(phrase('Crop applied'));
   }
 
   activeMarkup(): readonly MarkupItem[] {
@@ -248,7 +249,7 @@ export class ViewerEdits {
       markupOpen: true,
       markupStyle: { ...this.state().markupStyle, tool: 'signature' },
     });
-    this.notify('Signature saved — click anywhere on the document to place it');
+    this.notify(phrase('Signature saved — click anywhere on the document to place it'));
   }
 
   goPage(index: number): void {
@@ -281,7 +282,7 @@ export class ViewerEdits {
     if (!pdf) return;
     this.pushHistory();
     this.set({ ...insertBlankPageIn(pdf, afterIndex), dirty: true });
-    this.notify('Blank page inserted');
+    this.notify(phrase('Blank page inserted'));
   }
 
   duplicatePdfPage(index = this.state().pageIndex): void {
@@ -290,16 +291,17 @@ export class ViewerEdits {
     if (!dup) return;
     this.pushHistory();
     this.set({ ...dup, dirty: true });
-    this.notify('Page duplicated');
+    this.notify(phrase('Page duplicated'));
   }
 
   deletePdfPage(index = this.state().pageIndex): void {
     const pdf = this.state().pdf;
-    if (!pdf || pdf.pages.length <= 1) return this.notify('A PDF must keep at least one page');
+    if (!pdf || pdf.pages.length <= 1)
+      return this.notify(phrase('A PDF must keep at least one page'));
     this.pushHistory();
     const pages = pdf.pages.filter((_, i) => i !== index);
     this.set({ pdf: { ...pdf, pages }, pageIndex: Math.min(index, pages.length - 1), dirty: true });
-    this.notify('Page removed');
+    this.notify(phrase('Page removed'));
   }
 
   updatePdfInfo(patch: Partial<Pick<PdfDocumentModel, 'title' | 'author' | 'subject'>>): void {
