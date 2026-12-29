@@ -22,7 +22,7 @@ export { Dock, type DockProps } from './dock/dock.js';
 export { boxAt, DOCK, rowWidth, type DockSide, type DockSlot } from './dock/geometry.js';
 export type { DockItem } from './dock/tile.js';
 export * from './glyphs.js';
-export { LockIcon, signalBars, VolumeIcon, WifiIcon } from './symbols.js';
+export { EthernetIcon, LockIcon, signalBars, VolumeIcon, WifiIcon } from './symbols.js';
 export * from './panel/types.js';
 export { PanelLanguage } from './panel/language.js';
 export {

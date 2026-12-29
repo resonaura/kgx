@@ -139,3 +139,4 @@ export { SensitiveAuthSheet } from './privacy/auth-gate.js';
 export * from './shortcuts/index.js';
 export * from './capture/index.js';
 export * from './controls/index.js';
+export type { WifiAddress, WifiDetails, WifiJoin, WifiMore } from './wireless/wifi.js';

@@ -10,7 +10,6 @@ import type {
   InputSource,
   ShellNotification,
   SoundState,
-  WifiState,
 } from '@kgx/shell';
 import { createFakeCompositor, type FakeCompositor } from '@kgx/spaces/fake';
 import type { FileDialogsPort } from '../core/dialogs.js';
@@ -28,6 +27,7 @@ import { APP_ART } from '../programs/art.js';
 import { PROGRAMS } from '../programs/catalogue.js';
 import { LayeredIcons } from '../programs/icons.js';
 import { LIVE, type LivePart } from '../programs/live.js';
+import { createMockWifi } from '../wireless/mock.js';
 import { createValue, type Value } from '../core/value.js';
 import { LAYOUTS } from '../settings/preferences.js';
 import { EXTRA_ART, EXTRAS } from './extras.js';
@@ -69,20 +69,12 @@ export interface MockOptions {
   readonly controlsStore?: StorePort;
   /** The battery of the computer itself; without it there is one that only looks like one. */
   readonly battery?: Value<BatteryState>;
+  /** The computer is on the network by cable. */
+  readonly cable?: boolean;
   /** What icons show of this moment, beside those that always do. */
   readonly liveIcons?: Readonly<Record<string, LivePart>>;
 }
 
-const WIFI: WifiState = {
-  available: true,
-  enabled: true,
-  networks: [
-    { id: 'home', name: 'Home', strength: 86, known: true, secure: true, connected: true },
-    { id: 'work', name: 'Workshop', strength: 52, known: true, secure: true },
-    { id: 'cafe', name: 'Corner Cafe', strength: 34 },
-    { id: 'phone', name: 'Phone', strength: 70, hotspot: true, secure: true },
-  ],
-};
 const BLUETOOTH: BluetoothState = {
   available: true,
   enabled: true,
@@ -153,10 +145,11 @@ export function createMockSystem({
   captureStore,
   controlsStore,
   battery: given,
+  cable,
   liveIcons,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
-  const wifi = createValue(WIFI);
+  const own = new Map<string, () => void>();
   const bluetooth = createValue(BLUETOOTH);
   const sound = createValue(SOUND);
   const battery = given ?? createValue(BATTERY);
@@ -195,8 +188,10 @@ export function createMockSystem({
       ...limits,
     });
   };
-  const dismiss = (id: string): void =>
+  const dismiss = (id: string): void => {
+    own.delete(id);
     notes.set((state) => state.filter((note) => note.id !== id));
+  };
 
   const system: MockSystem = {
     compositor,
@@ -292,19 +287,7 @@ export function createMockSystem({
             },
           ],
       },
-      wifi: {
-        ...wifi,
-        enable: (enabled) => wifi.set((state) => ({ ...state, enabled })),
-        connect: (id) =>
-          wifi.set((state) => ({
-            ...state,
-            networks: state.networks.map((network) => ({
-              ...network,
-              connected: network.id === id && network.connected !== true,
-              known: network.known === true || network.id === id,
-            })),
-          })),
-      },
+      wifi: createMockWifi(cable),
       bluetooth: {
         ...bluetooth,
         enable: (enabled) => bluetooth.set((state) => ({ ...state, enabled })),
@@ -349,9 +332,13 @@ export function createMockSystem({
         ...notes,
         open: (id) => {
           const note = notes.state().find((other) => other.id === id);
+          const press = own.get(id);
           dismiss(id);
-          if (note) system.ports.apps.launch(note.appId);
+          if (press) press();
+          else if (note) system.ports.apps.launch(note.appId);
         },
+        post: ({ open, appId, title, body }) =>
+          void own.set(system.notify({ appId, title, body }), open),
         dismiss,
         act: (id, action) => {
           const note = notes.state().find((other) => other.id === id);

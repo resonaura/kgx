@@ -176,6 +176,15 @@ function layout(): readonly ScreenLayout[] {
   ];
 }
 
+/** Whether the browser says that this computer is on a cable. Most of them do not say. */
+function onCable(): boolean {
+  if (wanted.has('cable')) return wanted.get('cable') !== '0';
+  const { connection } = navigator as Navigator & {
+    readonly connection?: { readonly type?: string };
+  };
+  return connection?.type === 'ethernet';
+}
+
 /** Settings, open windows and notes stay in this browser from one visit to the next. */
 const STORE = createPageStore('kgx.desktop.shell.v1');
 const NOTES = createPageStore('kgx.desktop.notes.v1');
@@ -373,6 +382,7 @@ function Page({
   return (
     <KgxUiProvider design={mizu} mode="dark" {...(host ? { contentHost: host } : {})}>
       <MockDesktop
+        cable={onCable()}
         screens={screens}
         wishes={{
           dark: wanted.has('dark'),

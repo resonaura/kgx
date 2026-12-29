@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { ColorMatrix } from '../system/colors.js';
+import type { WifiMore } from '../wireless/wifi.js';
 import type { ReactNode } from 'react';
 import type { FileDialogsPort } from './dialogs.js';
 import type { SearchPort } from './search.js';
@@ -131,7 +132,10 @@ export interface WindowsPort extends Compositor {
 
 export interface WifiPort extends Port<WifiState> {
   readonly enable: (on: boolean) => void;
+  /** Joins a network. One that needs a password the computer does not have becomes `asking`. */
   readonly connect: (id: string) => void;
+  /** What only some computers can do. */
+  readonly more?: WifiMore;
 }
 
 export interface BluetoothPort extends Port<BluetoothState> {
@@ -160,7 +164,17 @@ export interface InputPort extends Port<readonly InputSource[]> {
   readonly select: (source: string) => void;
 }
 
+/** A word of the shell itself, and what a press on it does. */
+export interface OwnNotice {
+  readonly appId: string;
+  readonly appName: string;
+  readonly title: string;
+  readonly body: string;
+  readonly open: () => void;
+}
+
 export interface NotificationsPort extends Port<readonly ShellNotification[]> {
+  readonly post?: (notice: OwnNotice) => void;
   readonly open: (id: string) => void;
   readonly dismiss: (id: string) => void;
   readonly act: (id: string, action: string) => void;

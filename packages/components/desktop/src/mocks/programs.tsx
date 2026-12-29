@@ -26,6 +26,7 @@ import { pageMeter } from '../programs/monitor/page/meter.js';
 import { MonitorView, type PageMonitor } from './monitor.js';
 import { useProgramWindow, type Props } from './window.js';
 import { Extra } from './extras.js';
+import { createPageHost } from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import type { MockSystem } from './system.js';
 
@@ -178,11 +179,14 @@ const Settings = React.memo(function Settings({
       more={more}
       page={page}
       keepKey={secret?.set}
+      copy={PAGE_HOST.copy}
       wallpapers={wallpapers}
       shortcuts={shell.shortcuts}
     />
   );
 });
+
+const PAGE_HOST = createPageHost();
 
 const Terminal = React.memo(function Terminal({
   tabs,

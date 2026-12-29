@@ -20,9 +20,11 @@ import { widgets } from './widgets.js';
 import { menus } from './menus.js';
 import { monitor } from './monitor.js';
 import { sight } from './sight.js';
+import { wireless } from './wireless.js';
 const messages = {
   ...monitor,
   ...sight,
+  ...wireless,
   ...cities,
   ...weather,
   ...clock,

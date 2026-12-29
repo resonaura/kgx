@@ -45,6 +45,7 @@ import { TIME_LOCALE, readTimeLocale, type TimeLocale } from '../locale/state.js
 import { LOCK, readLock, type LockPreferences } from '../lock/preferences.js';
 import { DESK, readDesk, type DeskWishes, DOCK_SIDES } from '../system/desk.js';
 import { readSight, SIGHT, type SightWishes } from '../system/sight.js';
+import { readWifiWishes, WIFI_WISHES, type WifiWishes } from '../wireless/wifi.js';
 import { readWidgetWishes, WIDGET_WISHES, type WidgetWishes } from '../widgets/core/wishes.js';
 import {
   isWallpaper,
@@ -161,6 +162,7 @@ export interface Wishes {
   };
   readonly desk: DeskWishes;
   readonly sight: SightWishes;
+  readonly wifi: WifiWishes;
   readonly launchpad: LaunchpadPages;
   readonly keyboard: Keyboard;
   /** The keys that differ from those the shell comes with, by command. */
@@ -206,6 +208,7 @@ export const WISHES: Wishes = {
   dock: { side: 'bottom', apps: [], tile: 56, magnification: 1.5, autoHide: false },
   desk: DESK,
   sight: SIGHT,
+  wifi: WIFI_WISHES,
   launchpad: [],
   keyboard: 'auto',
   keys: {},
@@ -422,6 +425,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
     },
     desk: readDesk(value.desk, or.desk),
     sight: readSight(value.sight, or.sight),
+    wifi: readWifiWishes(value.wifi, or.wifi),
     launchpad: Array.isArray(value.launchpad)
       ? value.launchpad.map((page) => (Array.isArray(page) ? page.flatMap(cellOf) : []))
       : or.launchpad,

@@ -1,11 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createValue, keepEmojiArtIn, ShortcutManager } from '@kgx/desktop';
+import * as React from 'react';
+import { createValue, keepEmojiArtIn, type WifiPort, ShortcutManager } from '@kgx/desktop';
 import { FIRST_PAGE, SettingsApp, splitLinks, type WallpaperHostPort } from '@kgx/desktop/programs';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { applyTimeLocale } from './locale.js';
 import { systemFolder } from '../../src/apps/folders.js';
 import { settingsFrom } from '../../src/host/settings.js';
+import { Service, systemBus } from '../../src/services/bus.js';
+import { openWifi } from '../../src/services/network/manager.js';
 import { openShortcutsConfig } from '../../src/services/system/shortcuts-config.js';
 import {
   discoverDiskWallpapers,
@@ -17,6 +20,47 @@ const bundledWallpapers = systemFolder(process.env, 'share/yuzuos/wallpapers');
 const emoji = systemFolder(process.env, 'share/yuzuos/emoji');
 
 if (emoji !== undefined) keepEmojiArtIn(emoji);
+
+const NETWORK = 'org.freedesktop.NetworkManager';
+
+/** Wi-Fi of the computer. This program is a process of its own and asks the service itself. */
+function followWifi() {
+  const port = createValue<WifiPort | undefined>(undefined);
+  let stop: (() => void) | undefined;
+  let over = false;
+  const open = async (): Promise<void> => {
+    const bus = await systemBus();
+    if (over || !(await bus.hasOwner(NETWORK))) {
+      bus.close();
+      return;
+    }
+    const wifi = await openWifi(new Service(bus, NETWORK), report);
+    stop = () => {
+      wifi.stop();
+      bus.close();
+    };
+    if (over) stop();
+    else port.set(() => wifi.port);
+  };
+  if (process.platform === 'linux') open().catch(report);
+  return {
+    port,
+    stop: () => {
+      over = true;
+      stop?.();
+    },
+  };
+}
+
+function Settings({
+  wifi,
+  ...props
+}: Omit<React.ComponentProps<typeof SettingsApp>, 'wifi'> & {
+  readonly wifi: ReturnType<typeof followWifi>['port'];
+}) {
+  const port = React.useSyncExternalStore(wifi.subscribe, wifi.state, wifi.state);
+  return <SettingsApp {...props} wifi={port} />;
+}
 
 export default defineProgram({
   start: ({ desktop, host, files }) => {
@@ -80,6 +124,7 @@ export default defineProgram({
         }
       },
     };
+    const wifi = followWifi();
     const notify = (): void => {
       host.notifications
         .notify({ tag: 'try', title: 'Tea is ready', body: 'Four minutes have passed.' })
@@ -87,7 +132,9 @@ export default defineProgram({
     };
     return {
       render: (window) => (
-        <SettingsApp
+        <Settings
+          wifi={wifi.port}
+          copy={(text) => void host.clipboard.writeText(text).catch(report)}
           window={window}
           settings={settings}
           notify={notify}
@@ -99,6 +146,7 @@ export default defineProgram({
       ),
       open,
       stop: () => {
+        wifi.stop();
         stopShortcutsWatch();
         shortcuts.dispose();
       },

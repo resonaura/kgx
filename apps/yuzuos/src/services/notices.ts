@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createValue, type NotificationsPort } from '@kgx/desktop';
+import { createValue, type NotificationsPort, type OwnNotice } from '@kgx/desktop';
 import type { ShellNotification } from '@kgx/shell';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import { fields, number, plain, text, texts } from './bus.js';
@@ -24,15 +24,6 @@ export function plainBody(body: string): string {
   return body
     .replace(/<\/?(?:b|i|u|a|img)(?:\s[^<>]*)?\/?>/gi, '')
     .replace(/&(amp|lt|gt|quot|apos);/g, (whole, name: string) => letters[name] ?? whole);
-}
-
-export interface OwnNotice {
-  readonly appId: string;
-  readonly appName: string;
-  readonly title: string;
-  readonly body: string;
-  /** The person pressed on it. */
-  readonly open: () => void;
 }
 
 export interface Notices {
@@ -136,6 +127,7 @@ export async function openNotices(
     stop: unexport,
     tell,
     port: {
+      post: tell,
       state: state.state,
       subscribe: state.subscribe,
       open: (id) => act(id, DEFAULT),

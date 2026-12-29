@@ -47,47 +47,10 @@ function Levels({ value }: { value: number }) {
 }
 export function DevicePage({ ports, page }: Props & { ports: DesktopPorts }) {
   const t = useTranslation();
-  const wifi = usePort(ports.wifi),
-    bt = usePort(ports.bluetooth),
+  const bt = usePort(ports.bluetooth),
     battery = usePort(ports.battery),
     sound = usePort(ports.sound),
     display = usePort(ports.display);
-  if (page === 'Wi-Fi')
-    return (
-      <>
-        <Section>
-          <Toggle
-            label={t('wifi')}
-            isOn={wifi.enabled}
-            isDisabled={!wifi.available}
-            onIsOnChange={ports.wifi.enable}
-          />
-        </Section>
-        {wifi.enabled &&
-          (['connected', 'known', 'nearby'] as const).map((kind) => {
-            const networks = wifi.networks.filter(
-              (n) => (n.connected ? 'connected' : n.known ? 'known' : 'nearby') === kind,
-            );
-            return (
-              networks.length > 0 && (
-                <Section key={kind} header={t(kind)}>
-                  {networks.map((n) => (
-                    <LabeledContent key={n.id} label={n.name}>
-                      <Button
-                        size="sm"
-                        disabled={n.connected}
-                        onClick={() => ports.wifi.connect(n.id)}
-                      >
-                        {(n.connected ? '✓  ' : '') + n.strength + '%'}
-                      </Button>
-                    </LabeledContent>
-                  ))}
-                </Section>
-              )
-            );
-          })}
-      </>
-    );
   if (page === 'Bluetooth')
     return (
       <>
@@ -115,26 +78,6 @@ export function DevicePage({ ports, page }: Props & { ports: DesktopPorts }) {
             </Section>
           ))}
       </>
-    );
-  if (page === 'Network')
-    return (
-      <Section header={t('interfaces')}>
-        <Info
-          label="wifi"
-          value={wifi.enabled ? wifi.networks.find((n) => n.connected)?.name : t('off')}
-        />
-        <Info
-          label="bluetooth"
-          value={
-            bt.enabled
-              ? bt.devices
-                  .filter((d) => d.connected)
-                  .map((d) => d.name)
-                  .join(', ') || t('off')
-              : t('off')
-          }
-        />
-      </Section>
     );
   if (page === 'Battery')
     return battery.available ? (

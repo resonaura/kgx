@@ -93,6 +93,8 @@ export interface MockDesktopProps {
   readonly screens: readonly ScreenLayout[];
   readonly wishes?: Partial<Wishes>;
   readonly startMs?: number;
+  /** The computer is on the network by cable, and not only by radio. */
+  readonly cable?: boolean;
   readonly pages?: readonly SettingsPage[];
   readonly store?: StorePort;
   readonly notes?: StorePort;
@@ -127,6 +129,7 @@ export function MockDesktop({
   screens,
   wishes,
   startMs,
+  cable,
   pages,
   store,
   notes,
@@ -386,6 +389,7 @@ export function MockDesktop({
       }),
       liveIcons: machine.icons,
       battery: power,
+      cable,
       startMs,
       onOpen: (app, what) => {
         const { links, files: paths } = splitLinks(what);

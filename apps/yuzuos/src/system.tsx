@@ -47,7 +47,7 @@ import { openBluetooth } from './services/bluetooth.js';
 import { Service, systemBus } from './services/bus.js';
 import { openLink as openPage } from './services/links.js';
 import { lookOf } from './services/look.js';
-import { openWifi } from './services/network.js';
+import { openWifi } from './services/network/manager.js';
 import { openNotices } from './services/notices.js';
 import { openLookPortal } from './services/portal.js';
 import { openBattery } from './services/power.js';

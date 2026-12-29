@@ -2,14 +2,12 @@
 
 import * as React from 'react';
 import type { ColorValue } from '@kgx/ir';
-import { WifiIcon } from '@kgx/shell';
 import { KgxIcon, type SemanticIconName } from '@kgx/ui';
 import { usePort, useShell } from '../view/context.js';
+import { NetworkGlyph } from '../wireless/panel.js';
 
 function Signal({ size, color }: { readonly size: number; readonly color: ColorValue }) {
-  const { enabled, networks } = usePort(useShell().ports.wifi);
-  const strength = networks.find(({ connected }) => connected)?.strength ?? 0;
-  return <WifiIcon off={!enabled} strength={strength} size={size} color={color} />;
+  return <NetworkGlyph wifi={usePort(useShell().ports.wifi)} size={size} color={color} />;
 }
 
 /** The mark of a control. That of the wireless network is the one of the menu bar. */

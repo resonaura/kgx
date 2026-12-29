@@ -2,6 +2,9 @@
 
 /** What the panels of the menu bar show. A shell fills these from its services. */
 
+/** How a network keeps strangers out. `wep` is broken and only there for old devices. */
+export type WifiSecurity = 'none' | 'wep' | 'wpa2' | 'wpa2-wpa3' | 'wpa3' | 'enterprise' | 'owe';
+
 export interface WifiNetwork {
   readonly id: string;
   readonly name: string;
@@ -10,6 +13,7 @@ export interface WifiNetwork {
   readonly connected?: boolean;
   readonly known?: boolean;
   readonly secure?: boolean;
+  readonly security?: WifiSecurity;
   readonly hotspot?: boolean;
   readonly detail?: string;
 }
@@ -19,6 +23,31 @@ export interface WifiState {
   readonly enabled: boolean;
   readonly scanning?: boolean;
   readonly networks: readonly WifiNetwork[];
+  /** Networks that the computer remembers, also those that are not near. */
+  readonly saved?: readonly SavedWifi[];
+  /** The address of the device itself. */
+  readonly address?: string;
+  /** The cable that the computer is on the network by. */
+  readonly cable?: CableLink;
+  /** A network that waits for its password. */
+  readonly asking?: { readonly network: WifiNetwork; readonly wrong: boolean };
+}
+
+export interface CableLink {
+  /** What the system calls the device, as `enp3s0`. */
+  readonly name: string;
+  /** In megabits a second. */
+  readonly speed?: number;
+  readonly address?: string;
+  readonly ip?: string;
+  readonly router?: string;
+  readonly dns?: readonly string[];
+}
+
+export interface SavedWifi {
+  readonly name: string;
+  readonly security: WifiSecurity;
+  readonly autoJoin: boolean;
 }
 
 export interface BluetoothDevice {

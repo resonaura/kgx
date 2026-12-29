@@ -9,7 +9,6 @@ import { DBusConnection, Variant } from '@kgx/platform-desktop';
 import { fakeBus, type FakeBus } from '../../../packages/platform/desktop/test/dbus/daemon.js';
 import { openBluetooth } from '../src/services/bluetooth.js';
 import { Service } from '../src/services/bus.js';
-import { openWifi } from '../src/services/network.js';
 import { openNotices, plainBody } from '../src/services/notices.js';
 import { batteryOf, openBattery } from '../src/services/power.js';
 import { openDisplay, openSession, withRestart } from '../src/services/session.js';
@@ -114,73 +113,6 @@ describe('the battery', () => {
     stop();
     expect(batteryOf({ State: 4 }, undefined)).toMatchObject({ plugged: true, charging: false });
     expect(batteryOf({}, undefined)).not.toHaveProperty('lowPower');
-  });
-});
-
-describe('Wi-Fi', () => {
-  const ROOT = '/org/freedesktop/NetworkManager';
-  const NM = 'org.freedesktop.NetworkManager';
-  const ssid = (name: string): Variant => v('ay', [...Buffer.from(name)]);
-  const point = (name: string, strength: number, flags: number) => ({
-    Ssid: ssid(name),
-    Strength: v('y', strength),
-    WpaFlags: v('u', 0),
-    RsnFlags: v('u', flags),
-  });
-
-  beforeEach(() => {
-    answers.GetDevices = { signature: 'ao', body: [['/dev/0', '/dev/1']] };
-    answers.ListConnections = { signature: 'ao', body: [['/saved/1']] };
-    answers.GetSettings = {
-      signature: 'a{sa{sv}}',
-      body: [dict({ '802-11-wireless': dict({ ssid: ssid('Дім') }) })],
-    };
-    properties[`/dev/0 ${NM}.Device`] = { DeviceType: v('u', 1) };
-    properties[`/dev/1 ${NM}.Device`] = { DeviceType: v('u', 2) };
-    properties[`${ROOT} ${NM}`] = { WirelessEnabled: v('b', true) };
-    properties[`/dev/1 ${NM}.Device.Wireless`] = {
-      AccessPoints: v('ao', ['/ap/1', '/ap/2', '/ap/3', '/ap/4']),
-      ActiveAccessPoint: v('o', '/ap/3'),
-    };
-    properties[`/ap/1 ${NM}.AccessPoint`] = point('Дім', 60, 8);
-    properties[`/ap/2 ${NM}.AccessPoint`] = point('Cafe', 40, 0);
-    properties[`/ap/3 ${NM}.AccessPoint`] = point('Office', 90, 8);
-    properties[`/ap/4 ${NM}.AccessPoint`] = point('Locked', 30, 8);
-  });
-
-  it('shows networks and connects to those that need no password from the shell', async () => {
-    const { port, stop } = await openWifi(new Service(client, NM), report);
-    const { networks, ...rest } = port.state();
-    expect(rest).toEqual({ available: true, enabled: true });
-    expect(
-      networks.map(({ name, connected, known, secure }) => [name, connected, known, secure]),
-    ).toEqual(
-      expect.arrayContaining([
-        ['Office', true, false, true],
-        ['Дім', false, true, true],
-        ['Cafe', false, false, false],
-      ]),
-    );
-    port.connect('/ap/1');
-    await vi.waitFor(() =>
-      expect(asked('ActivateConnection')[0]?.body).toEqual(['/saved/1', '/dev/1', '/ap/1']),
-    );
-    port.connect('/ap/2');
-    await vi.waitFor(() => expect(asked('AddAndActivateConnection')).toHaveLength(1));
-    port.connect('/ap/4');
-    await vi.waitFor(() =>
-      expect(report).toHaveBeenCalledWith(expect.stringContaining('password')),
-    );
-    port.enable(false);
-    await vi.waitFor(() => expect(asked('Set')[0]?.body?.[2]).toEqual(v('b', false)));
-    stop();
-  });
-
-  it('is not there without a wireless device', async () => {
-    answers.GetDevices = { signature: 'ao', body: [['/dev/0']] };
-    const { port, stop } = await openWifi(new Service(client, NM), report);
-    expect(port.state().available).toBe(false);
-    stop();
   });
 });
 

@@ -46,6 +46,8 @@ import {
 import { MenuSettings, Sources } from '../settings/menu.js';
 import { DeskGestures, LoginItems } from '../settings/desk.js';
 import { ColorFilters, NightShift } from '../settings/sight.js';
+import { NetworkPage } from '../wireless/network.js';
+import { WifiPage } from '../wireless/page.js';
 import { DevicePage, Other } from '../settings/devices.js';
 import { PrivacySecurityPage } from '../settings/privacy/index.js';
 import { useTranslation, isMessage } from '../locale/i18n.js';
@@ -150,6 +152,8 @@ function SettingsWindow({
   more = [],
   page: shown,
   ports,
+  copy,
+  wifi = ports?.wifi,
   state,
 }: HostProps & { state: SettingsState }) {
   const t = useTranslation();
@@ -218,7 +222,7 @@ function SettingsWindow({
   const update = (patch: Partial<typeof lock>) =>
     settings.change({ wishes: { lock: { ...lock, ...patch } } });
   const preview = state.canLock ? () => settings.change({ previewLock: true }) : undefined;
-  const device = ['Wi-Fi', 'Bluetooth', 'Network', 'Battery', 'Sound', 'Displays'].includes(page);
+  const device = ['Bluetooth', 'Battery', 'Sound', 'Displays'].includes(page);
   return (
     <SidebarLayout
       style={BARE}
@@ -371,6 +375,10 @@ function SettingsWindow({
           {page === 'Search' && <SearchPage {...props} keepKey={keepKey} />}
           {page === 'Privacy' && ports?.privacy && <PrivacySecurityPage ports={ports} go={go} />}
           {device && ports && <DevicePage {...details} ports={ports} />}
+          {page === 'Network' && wifi && <NetworkPage port={wifi} />}
+          {page === 'Wi-Fi' && wifi && (
+            <WifiPage {...props} port={wifi} copy={copy} alone={!ports} />
+          )}
           {((device && !ports) ||
             (page === 'Privacy' && !ports?.privacy) ||
             [

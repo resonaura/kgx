@@ -8,6 +8,7 @@ interface AskProps {
   readonly title: string;
   readonly description?: string;
   readonly confirm: string;
+  readonly cancel?: string;
   readonly destructive?: boolean;
   readonly disabled?: boolean;
   readonly width?: number;
@@ -24,6 +25,7 @@ export function Ask(props: AskProps) {
     title,
     description,
     confirm,
+    cancel = 'Cancel',
     destructive,
     disabled,
     onConfirm,
@@ -44,7 +46,7 @@ export function Ask(props: AskProps) {
       {...(width === undefined ? {} : { style: { layout: { maxWidth: px(width) } } })}
       actions={
         <Row justify="end">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{cancel}</Button>
           <Button
             variant="primary"
             destructive={destructive}

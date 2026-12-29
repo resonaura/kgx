@@ -42,8 +42,14 @@ export function resolveControlStatus(
     case 'wifi': {
       const net = wifi.networks.find((n) => n.connected);
       return {
-        active: wifi.available && wifi.enabled,
-        detail: !wifi.available ? 'Unavailable' : !wifi.enabled ? 'Off' : (net?.name ?? 'On'),
+        active: (wifi.available && wifi.enabled) || wifi.cable !== undefined,
+        detail: wifi.cable
+          ? 'Ethernet'
+          : !wifi.available
+            ? 'Unavailable'
+            : !wifi.enabled
+              ? 'Off'
+              : (net?.name ?? 'On'),
       };
     }
     case 'bluetooth': {

@@ -4,7 +4,7 @@ import { PanelLanguage } from './language.js';
 import * as React from 'react';
 import { Box, KgxIcon, Text } from '@kgx/ui';
 import { colorToken } from '@kgx/ir';
-import { LockIcon, VolumeIcon, WifiIcon } from '../symbols.js';
+import { EthernetIcon, LockIcon, VolumeIcon, WifiIcon } from '../symbols.js';
 import {
   Panel,
   PanelHeader,
@@ -50,7 +50,7 @@ export function WifiPanel({ state, onToggle, onSelect, onSettings }: WifiPanelPr
         network.hotspot ? (
           <KgxIcon name="link" size={15} />
         ) : (
-          <WifiIcon strength={network.strength} size={17} />
+          <WifiIcon strength={network.strength} size={14} />
         )
       }
       trailing={
@@ -72,6 +72,17 @@ export function WifiPanel({ state, onToggle, onSelect, onSettings }: WifiPanelPr
         onChange={onToggle}
       />
       <PanelLine />
+      {state.cable && (
+        <>
+          <PanelRow
+            label={t('Ethernet')}
+            detail={t('Connected')}
+            on
+            symbol={<EthernetIcon size={9} />}
+          />
+          <PanelLine />
+        </>
+      )}
       {!available && <PanelNote>{t('Wi-Fi is not available')}</PanelNote>}
       {available && !enabled && <PanelNote>{t('Wi-Fi is off')}</PanelNote>}
       {available && enabled && (

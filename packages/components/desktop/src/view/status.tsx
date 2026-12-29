@@ -15,8 +15,6 @@ import {
   PrivacyDot,
   SoundPanel,
   VolumeIcon,
-  WifiIcon,
-  WifiPanel,
   type BarStatus,
   type BatteryState,
 } from '@kgx/shell';
@@ -25,6 +23,7 @@ import { useMediaPrivacyStatus } from '../privacy/indicators.js';
 import { NotificationCenterWidgets } from '../widgets/view/nc-stack.js';
 import { TahoeControlCenter } from '../controls/panel.js';
 import { CONTROL_BY_ID } from '../controls/catalog.js';
+import { NetworkGlyph, NetworkPanel } from '../wireless/panel.js';
 import { openSettings, runControlAction } from '../controls/actions.js';
 import { useApps, usePort, useShell, useShellSelector } from './context.js';
 
@@ -277,28 +276,12 @@ export function useStatus(
               />
             ) : null,
         },
-      wifi.available &&
-        visible('wifi', wifi.enabled) && {
+      (wifi.available || wifi.cable !== undefined) &&
+        visible('wifi', wifi.enabled || wifi.cable !== undefined) && {
           id: 'wifi',
-          label: t('Wi-Fi'),
-          symbol: (
-            <WifiIcon
-              off={!wifi.enabled}
-              strength={
-                wifi.enabled ? (wifi.networks.find(({ connected }) => connected)?.strength ?? 0) : 0
-              }
-              size={18}
-            />
-          ),
-          panel:
-            open === 'wifi' ? (
-              <WifiPanel
-                state={wifi}
-                onToggle={ports.wifi.enable}
-                onSelect={({ id }) => ports.wifi.connect(id)}
-                onSettings={settings('Wi-Fi')}
-              />
-            ) : null,
+          label: t(wifi.cable ? 'Ethernet' : 'Wi-Fi'),
+          symbol: <NetworkGlyph wifi={wifi} size={18} />,
+          panel: open === 'wifi' ? <NetworkPanel onSettings={settings('Wi-Fi')} /> : null,
         },
       !locked &&
         visible('search', false) && {
