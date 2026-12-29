@@ -84,8 +84,11 @@ export function FontDetailView({
             {font.isVariable && <KgxBadge label={t('Variable')} />}
           </Row>
           <Text size={12.5} tone="secondary">
-            {font.designer} · {font.faces.length} {font.faces.length === 1 ? 'style' : 'styles'} ·{' '}
-            {font.scripts.join(', ')}
+            {font.designer} ·{' '}
+            {font.faces.length === 1
+              ? t('1 style')
+              : t('{count} styles', { count: font.faces.length })}{' '}
+            · {font.scripts.map((script) => localize(script)).join(', ')}
           </Text>
         </Stack>
 
@@ -244,19 +247,19 @@ export function FontDetailView({
         >
           {[
             ['Family', font.family],
-            ['Category', font.category],
+            ['Category', localize(font.category)],
             ['Designer / Foundry', font.designer],
             ['License', font.license],
             ['Version', font.version ?? '1.0'],
             [
               'Source',
               font.source === 'system'
-                ? 'Bundled System Font'
+                ? t('Bundled System Font')
                 : font.source === 'google'
                   ? 'Google Fonts'
-                  : 'User Installed',
+                  : t('User Installed'),
             ],
-            ['Scripts', font.scripts.join(', ')],
+            ['Scripts', font.scripts.map((script) => localize(script)).join(', ')],
             ...(font.tables && font.tables.length > 0
               ? [['OpenType Tables', font.tables.join(', ')]]
               : []),

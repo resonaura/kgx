@@ -12,6 +12,7 @@ import {
 import type { HostSurfacePointerEvent } from '@kgx/host';
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box } from '../../elements.js';
+import { useSay } from '../../provider/language.js';
 
 interface ResizableCtx {
   readonly orientation: 'horizontal' | 'vertical';
@@ -236,6 +237,7 @@ export function ResizableHandle({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = React.useContext(ResizableContext);
   const horizontal = ctx?.orientation !== 'vertical';
   const lastPosRef = React.useRef<number | null>(null);
@@ -243,7 +245,7 @@ export function ResizableHandle({
   return (
     <Box
       role="separator"
-      ariaLabel="Resize panel"
+      ariaLabel={t('Resize panel')}
       className={className}
       dataKind="resizable-handle"
       onPointerDownEvent={(ev: HostSurfacePointerEvent) => {

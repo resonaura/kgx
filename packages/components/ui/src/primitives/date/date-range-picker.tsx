@@ -20,6 +20,7 @@ import {
   type DateValue,
   type NormalizedDateRange,
 } from './model.js';
+import { useSay, useUiLanguage } from '../provider/language.js';
 
 interface DateRangePickerCtx {
   readonly id: string;
@@ -80,7 +81,7 @@ function DateRangePickerRoot({
   onOpenChange,
   minValue,
   maxValue,
-  locale,
+  locale: ownLocale,
   calendarSystem,
   isDisabled = false,
   isInvalid = false,
@@ -91,6 +92,8 @@ function DateRangePickerRoot({
   style,
   children,
 }: DateRangePickerProps): React.ReactElement {
+  const spokenLocale = useUiLanguage().locale;
+  const locale = ownLocale ?? spokenLocale;
   const autoId = React.useId();
   const id = explicitId ?? autoId;
   const controlledNorm = controlledValue === undefined ? undefined : normalizeDrp(controlledValue);
@@ -175,6 +178,7 @@ export function DateRangePickerTrigger({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const { theme } = useKgxUi();
   const drp = React.useContext(DateRangePickerContext);
   const skin = useSkin(inputContract.name, { size: drp?.size ?? 'md' });
@@ -222,13 +226,13 @@ export function DateRangePickerTrigger({
             <Text size={13.5} tone={drp?.value ? 'primary' : 'muted'}>
               {drp?.value
                 ? formatCalendarDate(drp.value.start, drp.locale, drp.calendarSystem)
-                : 'Start date'}
+                : t('Start date')}
             </Text>
             <DateRangePickerRangeSeparator />
             <Text size={13.5} tone={drp?.value ? 'primary' : 'muted'}>
               {drp?.value
                 ? formatCalendarDate(drp.value.end, drp.locale, drp.calendarSystem)
-                : 'End date'}
+                : t('End date')}
             </Text>
           </Row>
           <DatePickerTriggerIndicator />
@@ -245,6 +249,7 @@ export function DateRangePickerPopover({
   readonly trigger?: React.ReactNode;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const drp = React.useContext(DateRangePickerContext);
   return (
     <Popover
@@ -253,7 +258,7 @@ export function DateRangePickerPopover({
       minWidth={268}
       maxHeight={400}
       paddingPx={4}
-      ariaLabel="Choose date range"
+      ariaLabel={t('Choose date range')}
       onOpenChange={(next) => drp?.setOpen(next)}
       trigger={trigger ?? <DateRangePickerTrigger />}
     >

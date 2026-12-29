@@ -20,6 +20,7 @@ import { Box, Pressable, Text, TextInput } from '../../elements.js';
 import { nowMs } from '../../kit/controllable.js';
 import type { FileGroup } from './groups.js';
 import { shownName, stemOf, type FileItem, type FileSort, type FileViewProps } from './model.js';
+import { useSay } from '../../provider/language.js';
 
 export interface View extends FileViewProps {
   readonly width: number;
@@ -92,6 +93,7 @@ function NameField({
   readonly align: 'left' | 'center';
   readonly onDone: (name: string | null) => void;
 }): React.ReactElement {
+  const t = useSay();
   const [name, setName] = React.useState(item.name);
   const done = React.useRef(false);
   const begun = React.useRef(false);
@@ -119,7 +121,7 @@ function NameField({
   }, []);
   return (
     <TextInput
-      ariaLabel="File name"
+      ariaLabel={t('File name')}
       autoFocus
       inputRef={ref}
       value={name}

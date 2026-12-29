@@ -136,7 +136,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
             ['mono', 'Code Block'],
           ] as const
         ).map(([id, label]) => ({
-          label,
+          label: localize(label),
           checked: kind === id,
           onSelect: () => session.act((d) => setKind(d, id)),
         }))}
@@ -147,7 +147,7 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
             width={76}
           >
             <Text size={12} weight={500} tone="primary">
-              {STYLE_LABELS[kind]}
+              {localize(STYLE_LABELS[kind])}
             </Text>
             <KgxIcon name="chevron-down" size={11} color={colorToken('textMuted')} />
           </FormatButton>
@@ -159,14 +159,14 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
         onOpenChange={setFontOpen}
         aria-label={t('Font Family')}
         items={(['sans', 'display', 'mono'] as const).map((fam) => ({
-          label: FONT_LABELS[fam],
+          label: localize(FONT_LABELS[fam]),
           checked: curFont === fam,
           onSelect: () => session.act((d) => setFontFamily(d, fam)),
         }))}
         trigger={
           <FormatButton label={t('Font Family')} onClick={() => setFontOpen(!fontOpen)} width={56}>
             <Text size={12} tone="primary">
-              {FONT_LABELS[curFont]}
+              {localize(FONT_LABELS[curFont])}
             </Text>
             <KgxIcon name="chevron-down" size={11} color={colorToken('textMuted')} />
           </FormatButton>

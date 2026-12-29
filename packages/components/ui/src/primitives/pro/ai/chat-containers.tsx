@@ -6,6 +6,7 @@ import { Box, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Button } from '../../kit/button.js';
 import { ChatMessage } from './chat-messages.js';
+import { useSay } from '../../provider/language.js';
 
 const ChatConversationContext = React.createContext<{
   readonly isAtBottom: boolean;
@@ -97,10 +98,12 @@ function ChatConversationContent({
 }
 
 function ChatConversationScrollToBottom({
-  label = 'Jump to latest',
+  label: ownLabel,
 }: {
   readonly label?: string;
 }): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Jump to latest');
   const { scrollToBottom } = useChatConversation();
   return (
     <Row justify="center" style={{ layout: { padding: insets(6) } }}>
@@ -183,11 +186,9 @@ function ChatListGroup({
   );
 }
 
-function ChatListEmpty({
-  label = 'Start a conversation',
-}: {
-  readonly label?: string;
-}): React.ReactElement {
+function ChatListEmpty({ label: ownLabel }: { readonly label?: string }): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Start a conversation');
   return (
     <Box style={{ layout: { padding: insets(24) } }}>
       <Text size={13} tone="muted" style={{ typography: { align: 'center' } }}>

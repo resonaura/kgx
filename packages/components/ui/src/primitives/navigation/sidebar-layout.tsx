@@ -18,6 +18,7 @@ import { KgxIcon } from '../icons/lucide.js';
 import { useControllable } from '../kit/controllable.js';
 import { createSpring, type Spring } from '../kit/spring.js';
 import { NavigationSidebar, type NavigationSidebarProps, type SidebarBackdrop } from './sidebar.js';
+import { useSay } from '../provider/language.js';
 
 const SIDEBAR_SPRING_STIFFNESS = 440;
 const SIDEBAR_SPRING_DAMPING = 42;
@@ -60,6 +61,7 @@ export function SidebarLayout({
   height,
   style,
 }: SidebarLayoutProps) {
+  const t = useSay();
   const { theme, design, viewport } = useKgxUi();
   const framed = design?.resolved.component('window').slot('frame').state === 'bound';
   const colors = resolveWindowColors(theme);
@@ -195,7 +197,7 @@ export function SidebarLayout({
   const trigger =
     compact && sidebar ? (
       <Pressable
-        ariaLabel="Show sidebar"
+        ariaLabel={t('Show sidebar')}
         onActivate={() => toggle(true)}
         style={{
           // A browser lets a picture shrink to nothing in a row that is short of room.
@@ -229,8 +231,8 @@ export function SidebarLayout({
           compact ? (
             <Row>
               {activeSidebar.header}
-              <Pressable ariaLabel="Hide sidebar" onActivate={() => toggle(false)}>
-                <Text>Done</Text>
+              <Pressable ariaLabel={t('Hide sidebar')} onActivate={() => toggle(false)}>
+                <Text>{t('Done')}</Text>
               </Pressable>
             </Row>
           ) : (

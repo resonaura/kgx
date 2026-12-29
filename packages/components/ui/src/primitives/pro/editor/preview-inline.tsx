@@ -43,6 +43,7 @@ import {
   type MdParagraphBlock,
 } from './types.js';
 import { docWordsOfRuns, type DocPiece } from './words.js';
+import { useSay } from '../../provider/language.js';
 
 export type EditableTextualBlock =
   | MdHeadingBlock
@@ -191,6 +192,7 @@ export function InlineRuns({
   readonly onLink?: (url: string) => void;
   readonly onFootnote?: (label: string) => void;
 }): React.ReactElement {
+  const t = useSay();
   const { theme } = useKgxUi();
   const words = React.useMemo(() => docWordsOfRuns(runs), [runs]);
   const base = docBaseTypography(kind, 'sans', size, DOC_LINE_HEIGHT);
@@ -236,7 +238,7 @@ export function InlineRuns({
             key={from}
             role="link"
             ariaLabel={pieces.map(({ text }) => text).join('')}
-            title={isFootnote ? `Jump to footnote ${url.slice(4)}` : url}
+            title={isFootnote ? t('Jump to footnote {url}', { url: url.slice(4) }) : url}
             stopPropagation
             onActivate={() => {
               if (isFootnote) onFootnote?.(url.slice(4));
@@ -274,6 +276,7 @@ export function BlockMicroToolbar({
   readonly onDelete: () => void;
   readonly onDeactivate: () => void;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <Box
       dataKind="editor-preview-block-bar"
@@ -305,7 +308,7 @@ export function BlockMicroToolbar({
             />
           ))}
           <MicroButton
-            label="Text"
+            label={t('Text')}
             active={block.type === 'paragraph'}
             onClick={() => onPatch([value], false)}
           />
@@ -314,14 +317,14 @@ export function BlockMicroToolbar({
       {block.type === 'list-item' && (
         <>
           <MicroButton
-            label="Bullet"
+            label={t('Bullet')}
             active={block.listKind === 'bullet' || block.listKind === 'dash'}
             onClick={() =>
               onPatch(serializeListItem('dash', block.indent, '-', false, value), false)
             }
           />
           <MicroButton
-            label="Number"
+            label={t('Number')}
             active={block.listKind === 'number'}
             onClick={() =>
               onPatch(
@@ -331,7 +334,7 @@ export function BlockMicroToolbar({
             }
           />
           <MicroButton
-            label="Task"
+            label={t('Task')}
             active={block.listKind === 'check'}
             onClick={() =>
               onPatch(serializeListItem('check', block.indent, '-', block.checked, value), false)
@@ -343,14 +346,14 @@ export function BlockMicroToolbar({
         ALERT_KINDS.map((kindId) => (
           <MicroButton
             key={kindId}
-            label={ALERT_META[kindId].label}
+            label={t(ALERT_META[kindId].label)}
             active={block.kind === kindId}
             onClick={() => onPatch(serializeAlert(kindId, value.split('\n')), false)}
           />
         ))}
-      <MicroButton label="Add below" icon="plus" onClick={() => onInsertAfter([''])} />
-      <MicroButton label="Delete block" icon="trash" onClick={onDelete} />
-      <MicroButton label="Done" icon="check" onClick={onDeactivate} />
+      <MicroButton label={t('Add below')} icon="plus" onClick={() => onInsertAfter([''])} />
+      <MicroButton label={t('Delete block')} icon="trash" onClick={onDelete} />
+      <MicroButton label={t('Done')} icon="check" onClick={onDeactivate} />
     </Box>
   );
 }

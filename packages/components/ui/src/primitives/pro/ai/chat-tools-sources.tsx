@@ -17,6 +17,7 @@ import { KgxCode } from '../../feedback.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Button } from '../../kit/button.js';
 import { Chip, type ChipColor } from '../../display/badge-chip.js';
+import { useSay } from '../../provider/language.js';
 
 function subtleBorder(): BorderSpec {
   return { width: 1, style: 'solid', color: colorToken('border') };
@@ -320,7 +321,7 @@ export const ChatTool = Object.assign(ChatToolRoot, {
 });
 
 export function ChatToolGroup({
-  title = 'Tool calls',
+  title: ownTitle,
   className,
   style,
   children,
@@ -330,6 +331,8 @@ export function ChatToolGroup({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const title = ownTitle ?? t('Tool calls');
   return (
     <Stack gapPx={6} className={className} dataKind="chat-tool-group" style={style}>
       <Text size={11.5} weight={600} tone="muted">
@@ -400,12 +403,14 @@ export function ChatAttachmentGroup({
 }
 
 export function ChatAttachmentInput({
-  label = 'Attach',
+  label: ownLabel,
   onAddAttachment,
 }: {
   readonly label?: string;
   readonly onAddAttachment?: (item: ChatAttachmentProps) => void;
 }): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Attach');
   return (
     <Button
       size="sm"

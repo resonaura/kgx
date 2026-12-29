@@ -11,6 +11,7 @@ import { ColorField } from './field.js';
 import { ColorSlider } from './slider.js';
 import { ColorSwatch } from './swatch.js';
 import { ColorModel, ColorPickerContext, parseColor, type ColorInput } from './utils.js';
+import { useSay } from '../provider/language.js';
 
 export interface ColorPickerProps {
   readonly id?: string;
@@ -123,6 +124,7 @@ export function ColorPickerPopover({
   readonly trigger?: React.ReactNode;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const autoId = React.useId();
   const ctx = React.useContext(ColorPickerContext);
   return (
@@ -132,7 +134,7 @@ export function ColorPickerPopover({
       minWidth={248}
       maxHeight={420}
       paddingPx={12}
-      ariaLabel="Color picker"
+      ariaLabel={t('Color picker')}
       onOpenChange={(next) => ctx?.setOpen(next)}
       trigger={trigger ?? <ColorPickerTrigger />}
     >

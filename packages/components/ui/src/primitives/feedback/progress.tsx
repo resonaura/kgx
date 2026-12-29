@@ -17,6 +17,7 @@ import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Stack, Text, VectorGraphic } from '../elements.js';
 import type { FeedbackColor } from './meter.js';
+import { useSay } from '../provider/language.js';
 
 const COLOR_TOKEN: Readonly<Record<FeedbackColor, SemanticColorToken>> = {
   default: 'controlAccent',
@@ -92,11 +93,13 @@ function ProgressBarRoot({
   color = 'accent',
   formatOptions,
   valueLabel,
-  'aria-label': ariaLabel = 'Progress',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: ProgressBarProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Progress');
   const state = computeProgress(
     value,
     minValue,
@@ -257,11 +260,13 @@ function ProgressCircleRoot({
   color = 'accent',
   formatOptions,
   valueLabel,
-  'aria-label': ariaLabel = 'Progress',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: ProgressCircleProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Progress');
   const state = computeProgress(
     value,
     minValue,

@@ -25,6 +25,7 @@ import {
   EmptyStateTitle,
 } from '../pro/display/pressable-actionbar.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
+import { useSay } from '../provider/language.js';
 
 export type GaugeStyle =
   | 'linearCapacity'
@@ -275,7 +276,7 @@ export function Menu({
 export function ShareLink({
   item,
   subject,
-  label = 'Share',
+  label: ownLabel,
   variant = 'outline',
   size = 'sm',
   onShared,
@@ -287,6 +288,8 @@ export function ShareLink({
   readonly size?: ButtonProps['size'];
   readonly onShared?: (method: 'web-share' | 'clipboard') => void;
 }): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Share');
   const [copied, setCopied] = React.useState(false);
 
   const handleShare = () => {
@@ -318,19 +321,21 @@ export function ShareLink({
       icon={<KgxIcon name={copied ? 'check' : 'share'} size={14} />}
       onPress={handleShare}
     >
-      {copied ? 'Copied link' : label}
+      {copied ? t('Copied link') : label}
     </Button>
   );
 }
 
 /** Compact circular help button matching macOS inspector/dialog help triggers. */
 export function HelpLink({
-  'aria-label': ariaLabel = 'Help',
+  'aria-label': ownAriaLabel,
   onPress,
 }: {
   readonly 'aria-label'?: string;
   readonly onPress?: () => void;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Help');
   return (
     <Button
       size="sm"

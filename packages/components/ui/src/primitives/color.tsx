@@ -11,6 +11,7 @@ import { colorToken, corners, insets, pct, px, rgba } from '@kgx/ir';
 import { GradientMaterial, SolidMaterial } from '@kgx/ir';
 import { KgxSlider } from './controls.js';
 import { Box, Row, Stack, Text } from './elements.js';
+import { useSay } from './provider/language.js';
 
 export interface KgxColorPickerProps {
   readonly value: KgxColor;
@@ -29,6 +30,7 @@ export function KgxColorPicker({
   onChange,
   onChangeEnd,
 }: KgxColorPickerProps): React.ReactElement {
+  const t = useSay();
   const hsb = value.toFormat('hsb');
   const hue = Math.round(hsb.getChannelValue('hue'));
   const saturation = Math.round(hsb.getChannelValue('saturation'));
@@ -91,8 +93,8 @@ export function KgxColorPicker({
       </Box>
 
       <KgxSlider
-        label="Hue"
-        aria-label="Hue"
+        label={t('Hue')}
+        aria-label={t('Hue')}
         value={hue}
         min={0}
         max={359}
@@ -104,8 +106,8 @@ export function KgxColorPicker({
       />
 
       <KgxSlider
-        label="Saturation"
-        aria-label="Saturation"
+        label={t('Saturation')}
+        aria-label={t('Saturation')}
         value={saturation}
         min={0}
         max={100}
@@ -117,8 +119,8 @@ export function KgxColorPicker({
       />
 
       <KgxSlider
-        label="Intensity"
-        aria-label="Color intensity"
+        label={t('Intensity')}
+        aria-label={t('Color intensity')}
         value={brightness}
         min={10}
         max={100}

@@ -19,6 +19,7 @@ import { ProgressBar } from '../../feedback/progress.js';
 import { KgxSpinner } from '../../spinner.js';
 import { Button } from '../../kit/button.js';
 import { Chip, type ChipColor } from '../../display/badge-chip.js';
+import { useSay } from '../../provider/language.js';
 
 function borderBox(): BorderSpec {
   return { width: 1, style: 'solid', color: colorToken('border') };
@@ -51,7 +52,7 @@ const STEP_TONE: Record<AgentStepStatus, ChipColor> = {
 };
 
 function AgentProgressRoot({
-  title = 'Agent progress',
+  title: ownTitle,
   steps = [],
   status = 'running',
   elapsedMs,
@@ -67,6 +68,8 @@ function AgentProgressRoot({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const title = ownTitle ?? t('Agent progress');
   const doneCount = steps.filter((s) => s.status === 'completed').length;
   const pctValue =
     steps.length > 0
@@ -123,10 +126,11 @@ function AgentProgressHeader({
   readonly status?: AgentStepStatus;
   readonly elapsedMs?: number;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <Row justify="between" align="center" style={{ layout: { width: pct(100) } }}>
       <Row gapPx={8} align="center">
-        {status === 'running' && <KgxSpinner size={14} label="Running" />}
+        {status === 'running' && <KgxSpinner size={14} label={t('Running')} />}
         <Text size={13.5} weight={600}>
           {title}
         </Text>
@@ -208,7 +212,7 @@ const ApprovalCardContext = React.createContext<{
 }>({ status: 'pending', approve: () => {}, reject: () => {} });
 
 function ApprovalCardRoot({
-  title = 'Action approval required',
+  title: ownTitle,
   description,
   toolName,
   command,
@@ -236,6 +240,8 @@ function ApprovalCardRoot({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const title = ownTitle ?? t('Action approval required');
   const [internal, setInternal] = React.useState<ApprovalStatus>(defaultStatus);
   const status = controlledStatus ?? internal;
 
@@ -365,10 +371,12 @@ function ApprovalCardFooter({
 }
 
 function ApprovalCardApproveButton({
-  label = 'Approve',
+  label: ownLabel,
 }: {
   readonly label?: string;
 }): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Approve');
   const { approve } = React.useContext(ApprovalCardContext);
   return (
     <Button size="sm" variant="primary" onPress={approve}>
@@ -378,10 +386,12 @@ function ApprovalCardApproveButton({
 }
 
 function ApprovalCardRejectButton({
-  label = 'Deny',
+  label: ownLabel,
 }: {
   readonly label?: string;
 }): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Deny');
   const { reject } = React.useContext(ApprovalCardContext);
   return (
     <Button size="sm" variant="danger-soft" onPress={reject}>

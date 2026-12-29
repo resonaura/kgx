@@ -6,6 +6,7 @@ import { Box, Pressable, Row, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Checkbox } from '../../form/selection-groups.js';
 import { columnWidth, type DataGridColumn, type DataGridSortDescriptor } from './data-grid-tree.js';
+import { useSay } from '../../provider/language.js';
 
 export interface DataGridHeaderRowProps<T> {
   readonly columns: readonly DataGridColumn<T>[];
@@ -34,6 +35,7 @@ export function DataGridHeaderRow<T>({
   onResizeMove,
   onResizeEnd,
 }: DataGridHeaderRowProps<T>): React.ReactElement {
+  const t = useSay();
   return (
     <Row
       role="row"
@@ -62,7 +64,11 @@ export function DataGridHeaderRow<T>({
             },
           }}
         >
-          <Checkbox aria-label="Select all rows" isSelected={allSelected} onChange={onSelectAll} />
+          <Checkbox
+            aria-label={t('Select all rows')}
+            isSelected={allSelected}
+            onChange={onSelectAll}
+          />
         </Box>
       )}
       {columns.map((col) => {
@@ -122,7 +128,7 @@ export function DataGridHeaderRow<T>({
             {canResize && (
               <Box
                 role="separator"
-                ariaLabel={`Resize ${col.id}`}
+                ariaLabel={t('Resize {name}', { name: col.id })}
                 onPointerDownEvent={(ev: HostSurfacePointerEvent) => {
                   ev.setPointerCapture();
                   onResizeStart(col, ev.clientX, w ?? 140);

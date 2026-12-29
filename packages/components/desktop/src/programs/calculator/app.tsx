@@ -26,6 +26,7 @@ import {
   SECOND,
   sizeOf,
 } from './view/layout.js';
+import { useLocalize } from '../../locale/i18n.js';
 
 const lookOf = (key: string, code: boolean): KeyLook =>
   /^[÷×−+=]$/.test(key)
@@ -43,6 +44,7 @@ export function CalculatorApp({
   readonly window: ProgramWindow;
   readonly session: CalculatorSession;
 }): React.ReactElement {
+  const localize = useLocalize();
   const { kept, work, shown } = session;
   const state = React.useSyncExternalStore(kept.subscribe, kept.state, kept.state);
   const { sum, code } = React.useSyncExternalStore(work.subscribe, work.state, work.state);
@@ -95,9 +97,9 @@ export function CalculatorApp({
     return (
       <Key
         label={label}
-        name={
-          enter ? 'Enter' : angle ? (rad ? 'Use Degrees' : 'Use Radians') : (NAMES[name] ?? label)
-        }
+        name={localize(
+          enter ? 'Enter' : angle ? (rad ? 'Use Degrees' : 'Use Radians') : (NAMES[name] ?? label),
+        )}
         look={lookOf(name, programmer)}
         on={name === '2nd' ? second : name === 'mr' ? memory !== null : false}
         disabled={

@@ -16,6 +16,7 @@ import { Box, FileInput, Pressable, Row, Stack, Text, TextInput } from '../eleme
 import { KgxIcon } from '../icons/lucide.js';
 import { Button } from '../kit/button.js';
 import { useControllable } from '../kit/controllable.js';
+import { useSay } from '../provider/language.js';
 
 export interface PickedMediaItem {
   readonly id: string;
@@ -47,7 +48,7 @@ export interface PhotosPickerProps {
 /** Media library picker button with selected item chips and removal controls, backed by `FileInput`. */
 export function PhotosPicker({
   id,
-  label = 'Choose Photo',
+  label: ownLabel,
   matching = 'images',
   maxSelectionCount = 5,
   selection: controlled,
@@ -57,6 +58,8 @@ export function PhotosPicker({
   className,
   style,
 }: PhotosPickerProps): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Choose Photo');
   const { theme } = useKgxUi();
   const [items, setItems] = useControllable<readonly PickedMediaItem[]>(
     controlled,
@@ -106,7 +109,7 @@ export function PhotosPicker({
           id={id}
           accept={accept}
           disabled={disabled}
-          ariaLabel={typeof label === 'string' ? label : 'Choose media'}
+          ariaLabel={typeof label === 'string' ? label : t('Choose media')}
           onFileChange={handleFile}
           style={{
             layout: { position: 'absolute', inset: insets(0), width: pct(100), height: pct(100) },
@@ -136,7 +139,7 @@ export function PhotosPicker({
                 {formatByteSize(item.sizeBytes)}
               </Text>
               <Pressable
-                ariaLabel={`Remove ${item.name}`}
+                ariaLabel={t('Remove {name}', { name: item.name })}
                 onActivate={() => setItems(items.filter((x) => x.id !== item.id))}
                 style={{
                   layout: { display: 'inline-flex', alignItems: 'center' },
@@ -168,13 +171,15 @@ export interface FileImporterProps {
 /** Structured file import trigger with accepted type hint and last-imported summary. */
 export function FileImporter({
   id,
-  label = 'Import File',
+  label: ownLabel,
   allowedContentTypes = ['.json', '.txt', '.csv'],
   onCompletion,
   disabled = false,
   className,
   style,
 }: FileImporterProps): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Import File');
   const { theme } = useKgxUi();
   const [imported, setImported] = React.useState<PickedMediaItem | null>(null);
   const accept = allowedContentTypes.join(',');
@@ -213,7 +218,7 @@ export function FileImporter({
           id={id}
           accept={accept}
           disabled={disabled}
-          ariaLabel={typeof label === 'string' ? label : 'Import file'}
+          ariaLabel={typeof label === 'string' ? label : t('Import file')}
           onFileChange={(file) => {
             if (!file) return;
             const item: PickedMediaItem = {
@@ -235,7 +240,9 @@ export function FileImporter({
       <Text size={12} tone="muted">
         {imported
           ? `${imported.name} (${formatByteSize(imported.sizeBytes)})`
-          : `Accepts ${allowedContentTypes.join(', ')}`}
+          : t('Accepts {types}', {
+              types: allowedContentTypes.join(', '),
+            })}
       </Text>
     </Row>
   );
@@ -256,7 +263,7 @@ export interface FileExporterProps {
 /** File export control with editable filename and real Blob download trigger. */
 export function FileExporter({
   id,
-  label = 'Export',
+  label: ownLabel,
   defaultFilename = 'document.txt',
   content,
   mimeType = 'text/plain;charset=utf-8',
@@ -265,6 +272,8 @@ export function FileExporter({
   className,
   style,
 }: FileExporterProps): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Export');
   const { theme } = useKgxUi();
   const [filename, setFilename] = React.useState(defaultFilename);
   const [exported, setExported] = React.useState(false);
@@ -302,7 +311,7 @@ export function FileExporter({
       <TextInput
         value={filename}
         disabled={disabled}
-        ariaLabel="Export filename"
+        ariaLabel={t('Export filename')}
         onChange={setFilename}
         style={{
           layout: { flexGrow: 1, minWidth: px(0), padding: insets(6, 10) },
@@ -319,7 +328,7 @@ export function FileExporter({
         icon={<KgxIcon name={exported ? 'check' : 'download'} size={14} />}
         onPress={handleExport}
       >
-        {exported ? 'Saved' : label}
+        {exported ? t('Saved') : label}
       </Button>
     </Row>
   );

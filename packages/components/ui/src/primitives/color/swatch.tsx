@@ -16,6 +16,7 @@ import { Box, Grid, Pressable, Row } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { useControllable } from '../kit/controllable.js';
 import { ColorModel, ColorPickerContext, parseColor, type ColorInput } from './utils.js';
+import { useSay } from '../provider/language.js';
 
 const SWATCH_SIZE: Readonly<Record<ControlSize, number>> = { sm: 20, md: 28, lg: 36 };
 
@@ -126,11 +127,13 @@ function ColorSwatchPickerRoot({
   layout = 'stack',
   columns = 6,
   isDisabled = false,
-  'aria-label': ariaLabel = 'Color swatches',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: ColorSwatchPickerProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Color swatches');
   const picker = React.useContext(ColorPickerContext);
   const controlledModel =
     controlledValue !== undefined ? parseColor(controlledValue) : picker?.color;

@@ -22,6 +22,7 @@ import { ColorSwatch } from '../../color/swatch.js';
 import { ListBoxContext } from '../../collection/listbox.js';
 import { useCollectionSelection, type CollectionKey } from '../../collection/selection.js';
 import { CellLabel, cellMaterial, type CellVariant } from './cell-controls.js';
+import { useSay } from '../../provider/language.js';
 
 interface CellSelectCtx {
   readonly open: boolean;
@@ -172,7 +173,7 @@ export function CellSelectTrigger({
 }
 
 export function CellSelectValue({
-  placeholder = 'Select',
+  placeholder: ownPlaceholder,
   className,
   style,
   children,
@@ -182,6 +183,8 @@ export function CellSelectValue({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Select');
   const ctx = React.useContext(CellSelectContext);
   return (
     <Text

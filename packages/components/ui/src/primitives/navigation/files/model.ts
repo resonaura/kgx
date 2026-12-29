@@ -5,6 +5,7 @@ import { colorToken, type ColorValue } from '@kgx/ir';
 import type { IconifyIconData, SemanticIconName } from '../../icons/types.js';
 import type { MenuEntry } from '../../kit/menu.js';
 import type { FileGroupKey } from './groups.js';
+import { ENGLISH, type UiLanguage } from '../../provider/language.js';
 
 // Resolve at paint time so theme changes never touch filesystem data.
 export const fileTagColors: Readonly<Record<string, ColorValue>> = {
@@ -145,19 +146,22 @@ export const stemOf = (name: string): number => {
   return dot > 0 ? dot : name.length;
 };
 export const fileKind = (item: FileItem) => item.kind ?? (item.children ? 'Folder' : 'Document');
-export function formatSize(size?: number) {
+export function formatSize(size?: number, { locale, say }: UiLanguage = ENGLISH) {
   if (size === undefined || !Number.isFinite(size) || size < 0) return '–';
-  const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
+  const units = ['{size} bytes', '{size} KB', '{size} MB', '{size} GB', '{size} TB'] as const;
   let index = 0;
   while (size >= 1000 && index < units.length - 1) {
     size /= 1000;
     index++;
   }
-  return String(Number(size.toFixed(index ? 1 : 0))) + ' ' + units[index];
+  const rounded = Number(size.toFixed(index ? 1 : 0));
+  return say(units[index] ?? units[0], {
+    size: locale === undefined ? rounded : rounded.toLocaleString(locale),
+  });
 }
-export function formatDate(stamp?: number) {
+export function formatDate(stamp?: number, { locale }: UiLanguage = ENGLISH) {
   if (stamp === undefined || !Number.isFinite(new Date(stamp).valueOf())) return '–';
-  return new Date(stamp).toLocaleString(undefined, {
+  return new Date(stamp).toLocaleString(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -198,13 +202,23 @@ export function filePath(items: readonly FileItem[], id?: string | null): FileIt
   return [];
 }
 
+export const itemCount = (count: number, { say }: UiLanguage = ENGLISH): string =>
+  count === 1 ? say('1 item') : say('{count} items', { count });
+
 /** “12 items”, or “2 of 12 selected, 4 KB”. */
-export function fileCount(items: readonly FileItem[], selected: readonly string[]): string {
+export function fileCount(
+  items: readonly FileItem[],
+  selected: readonly string[],
+  language: UiLanguage = ENGLISH,
+): string {
   const chosen = items.filter(({ id }) => selected.includes(id));
-  const all = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
-  if (chosen.length === 0) return all;
+  if (chosen.length === 0) return itemCount(items.length, language);
   // Nobody knows the size of a folder without a walk through it.
   const known = chosen.every(({ size, children }) => size !== undefined && !children);
   const size = chosen.reduce((sum, item) => sum + (item.size ?? 0), 0);
-  return `${chosen.length} of ${items.length} selected${known ? `, ${formatSize(size)}` : ''}`;
+  const count = language.say('{count} of {total} selected', {
+    count: chosen.length,
+    total: items.length,
+  });
+  return known ? `${count}, ${formatSize(size, language)}` : count;
 }

@@ -31,6 +31,7 @@ import {
   useSystemDialogHost,
   useSystemDialogPortal,
 } from './popup/dialog-surface.js';
+import { useSay } from '../provider/language.js';
 
 interface ModalWithinValue {
   readonly titleId: string;
@@ -109,13 +110,14 @@ export function ModalAction({
 }
 
 export function ModalClose({ children, icon, onClick, ...rest }: ButtonProps): React.ReactElement {
+  const t = useSay();
   const modal = useModalContext('ModalClose');
   const crossOnly = children == null && icon == null;
   const crossGlyph = <KgxIcon name="close" size={15} strokeWidth={1.75} />;
 
   return (
     <Button
-      aria-label={crossOnly ? 'Close' : rest['aria-label']}
+      aria-label={crossOnly ? t('Close') : rest['aria-label']}
       icon={crossOnly ? crossGlyph : icon}
       size={crossOnly ? 'md' : rest.size}
       onClick={() => {

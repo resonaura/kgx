@@ -26,12 +26,15 @@ import {
   useKgxUi,
   type FileEntry,
   type FileSystemAdapter,
+  formatFileSize,
+  itemCount,
+  useUiLanguage,
 } from '@kgx/ui';
 import { previewOf, type Preview } from './preview.js';
 import { QuickViewBody } from './quickview-body.js';
 import { FileThumbnail } from './thumbnails.js';
 import { fileKindLabel, type MediaBridge } from './types.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 export interface QuickViewProps {
   readonly entry: FileEntry;
@@ -46,13 +49,6 @@ export interface QuickViewProps {
 
 const BAR = 46;
 
-function formatBytes(size?: number): string {
-  if (size === undefined || !Number.isFinite(size)) return '';
-  if (size < 1000) return `${size} B`;
-  if (size < 1_000_000) return `${(size / 1000).toFixed(1)} KB`;
-  return `${(size / 1_000_000).toFixed(1)} MB`;
-}
-
 /** What is in an entry, over the files. The arrows go on to the next one, Space puts it away. */
 export function QuickView({
   entry,
@@ -63,6 +59,8 @@ export function QuickView({
   onClose,
   onOpen,
 }: QuickViewProps): React.ReactElement {
+  const language = useUiLanguage();
+  const localize = useLocalize();
   const t = useTranslation();
   const { theme, viewport } = useKgxUi();
   const [loaded, setLoaded] = React.useState<Preview | null>(null);
@@ -149,12 +147,15 @@ export function QuickView({
 
   const meta =
     entry.type === 'directory'
-      ? `Folder${entry.childCount !== undefined ? ` · ${entry.childCount} items` : ''}`
+      ? [
+          t('Folder'),
+          ...(entry.childCount === undefined ? [] : [itemCount(entry.childCount, language)]),
+        ].join(' · ')
       : [
-          fileKindLabel(entry.name),
+          localize(fileKindLabel(entry.name)),
           dims ? `${dims.width}×${dims.height}` : '',
-          loaded?.kind === 'pdf' ? `${loaded.doc.pages.length} pages` : '',
-          formatBytes(entry.size),
+          loaded?.kind === 'pdf' ? t('Pages: {count}', { count: loaded.doc.pages.length }) : '',
+          entry.size === undefined ? '' : formatFileSize(entry.size, language),
         ]
           .filter(Boolean)
           .join(' · ');

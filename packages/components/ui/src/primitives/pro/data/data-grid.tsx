@@ -23,6 +23,7 @@ import {
   type DataGridSortDescriptor,
   type DataGridSortDirection,
 } from './data-grid-tree.js';
+import { useSay } from '../../provider/language.js';
 
 export {
   reorderGridTree,
@@ -68,10 +69,12 @@ export function DataGrid<T>({
   onExpandedChange,
   treeIndent = 18,
   layout = 'auto',
-  'aria-label': ariaLabel = 'Data grid',
+  'aria-label': ownAriaLabel,
   className,
   style,
 }: DataGridProps<T>): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Data grid');
   const { theme } = useKgxUi();
   const resolveId = React.useCallback(
     (row: T, index: number): CollectionKey => {
@@ -195,7 +198,7 @@ export function DataGrid<T>({
     >
       {renderEmptyState?.() ?? (
         <Text size={13.5} tone="muted">
-          No rows to display.
+          {t('No rows to display.')}
         </Text>
       )}
     </Box>
@@ -352,7 +355,7 @@ export function DataGrid<T>({
                           }}
                         >
                           <Checkbox
-                            aria-label={`Select row ${String(key)}`}
+                            aria-label={t('Select row {row}', { row: String(key) })}
                             isSelected={selected}
                             isDisabled={disabled}
                             onChange={() => sel.toggleKey(key)}
@@ -397,7 +400,9 @@ export function DataGrid<T>({
                             {isTreeCol && hasChildren && (
                               <Box stopPropagation>
                                 <Pressable
-                                  ariaLabel={expandedSet.has(key) ? 'Collapse row' : 'Expand row'}
+                                  ariaLabel={
+                                    expandedSet.has(key) ? t('Collapse row') : t('Expand row')
+                                  }
                                   onActivate={() => toggleExpand(key)}
                                   style={{
                                     layout: {
@@ -466,7 +471,7 @@ export function DataGrid<T>({
           ) : (
             (loadMoreContent ?? (
               <Text size={13} weight={500} tone="accent">
-                Load more
+                {t('Load more')}
               </Text>
             ))
           )}

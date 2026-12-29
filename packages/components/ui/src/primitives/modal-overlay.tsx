@@ -25,6 +25,7 @@ import {
 } from './dialog-motion.js';
 import { Box, Heading, Pressable, Row } from './elements.js';
 import { KgxIcon } from './icons/lucide.js';
+import { useSay } from './provider/language.js';
 
 type ModalContainerSize = 'xs' | 'sm' | 'md' | 'lg' | 'full' | 'cover';
 
@@ -336,6 +337,7 @@ function ModalCloseTrigger({
   readonly ariaLabel?: string;
   readonly 'aria-label'?: string;
 }): React.ReactElement {
+  const t = useSay();
   const modalCtx = React.useContext(ModalOverlayContext);
   const containerSize = React.useContext(ModalContainerContext);
   const isCover = containerSize === 'cover';
@@ -345,7 +347,7 @@ function ModalCloseTrigger({
   });
   return (
     <Pressable
-      ariaLabel={ariaLabel ?? ariaLabelAttr ?? 'Close dialog'}
+      ariaLabel={ariaLabel ?? ariaLabelAttr ?? t('Close dialog')}
       disabled={isDisabled}
       className={['modal__close-trigger', className].filter(Boolean).join(' ')}
       style={composeStyles(styles.closeButton, {

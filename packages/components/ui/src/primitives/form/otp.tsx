@@ -23,6 +23,7 @@ import {
   resolveFormErrors,
   useSurfaceVariant,
 } from './context.js';
+import { useSay } from '../provider/language.js';
 
 export const REGEXP_ONLY_DIGITS = '^[0-9]+$';
 export const REGEXP_ONLY_CHARS = '^[a-zA-Z]+$';
@@ -97,11 +98,13 @@ function InputOTPRoot({
   isRequired = false,
   variant,
   validationErrors: explicitErrors,
-  'aria-label': ariaLabel = 'One-time code',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: InputOTPProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('One-time code');
   const autoId = React.useId();
   const id = explicitId ?? autoId;
   const surface = useSurfaceVariant();
@@ -363,6 +366,7 @@ export interface InputOTPSlotProps {
 }
 
 export function InputOTPSlot({ index, className, style }: InputOTPSlotProps): React.ReactElement {
+  const t = useSay();
   const { theme } = useKgxUi();
   const otp = React.useContext(InputOTPContext);
   const skin = useSkin(inputContract.name, { size: 'md' });
@@ -377,7 +381,10 @@ export function InputOTPSlot({ index, className, style }: InputOTPSlotProps): Re
     <Pressable
       role="textbox"
       tabIndex={isDisabled ? -1 : 0}
-      ariaLabel={`Character ${index + 1} of ${otp?.maxLength ?? 0}`}
+      ariaLabel={t('Character {index} of {maxLength}', {
+        index: index + 1,
+        maxLength: otp?.maxLength ?? 0,
+      })}
       disabled={isDisabled}
       className={className}
       dataKind="input-otp-slot"

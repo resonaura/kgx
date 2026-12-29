@@ -18,6 +18,7 @@ import { EditableImageBlock, EditableMarkdownTable, EditableRuleBlock } from './
 import { EditableTextBlock } from './preview-text.js';
 import type { ScrollSyncController } from './scroll-sync.js';
 import type { MarkdownBlock } from './types.js';
+import { useSay } from '../../provider/language.js';
 
 const QUICK_INSERTS: readonly (readonly [string, SemanticIconName, readonly string[]])[] = [
   ['Text', 'compose', ['']],
@@ -77,6 +78,7 @@ export function MarkdownPreview({
   onLink,
   onSelectSourceLine,
 }: MarkdownPreviewProps): React.ReactElement {
+  const t = useSay();
   const blocks = React.useMemo(() => parseMarkdownDocument(source), [source]);
   const listNumbers = React.useMemo(() => markdownListNumbers(blocks), [blocks]);
   const [editingLine, setEditingLine] = React.useState<number | null>(null);
@@ -170,7 +172,7 @@ export function MarkdownPreview({
 
   return (
     <ScrollView
-      ariaLabel="Markdown Preview"
+      ariaLabel={t('Markdown Preview')}
       scrollRef={scrollRefCallback}
       onScroll={() => scrollSync?.onPreviewScroll()}
       style={{
@@ -206,7 +208,7 @@ export function MarkdownPreview({
         >
           {blocks.length === 0 && canEdit && (
             <Pressable
-              ariaLabel="Start writing Markdown"
+              ariaLabel={t('Start writing Markdown')}
               onActivate={() => insertAfter(0, [''])}
               style={{
                 layout: { display: 'flex', padding: insets(16, 12), width: pct(100) },
@@ -215,7 +217,7 @@ export function MarkdownPreview({
               }}
             >
               <Text size={size} tone="muted">
-                Click anywhere to start writing Markdown…
+                {t('Click anywhere to start writing Markdown…')}
               </Text>
             </Pressable>
           )}
@@ -333,7 +335,7 @@ export function MarkdownPreview({
               {QUICK_INSERTS.map(([label, icon, lines]) => (
                 <Pressable
                   key={label}
-                  ariaLabel={`Add ${label}`}
+                  ariaLabel={t('Add {label}', { label: t(label) })}
                   onActivate={() => insertAfter(lastLine, lines)}
                   style={{
                     layout: {
@@ -353,7 +355,7 @@ export function MarkdownPreview({
                 >
                   <KgxIcon name={icon} size={11} color={colorToken('textSecondary')} />
                   <Text size={11} weight={500} tone="secondary">
-                    {label}
+                    {t(label)}
                   </Text>
                 </Pressable>
               ))}

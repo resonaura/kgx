@@ -15,6 +15,7 @@ import type { ControlSize } from '../../tokens/controls.js';
 import { Box, Pressable, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { useCollectionSelection, type CollectionKey, type SelectionMode } from './selection.js';
+import { useSay } from '../provider/language.js';
 
 export interface TagRenderState {
   readonly isSelected: boolean;
@@ -250,7 +251,7 @@ function TagRoot({
 }
 
 export function TagRemoveButton({
-  'aria-label': ariaLabel = 'Remove tag',
+  'aria-label': ownAriaLabel,
   className,
   style,
   onPress,
@@ -260,6 +261,8 @@ export function TagRemoveButton({
   readonly style?: UiStyleSpec;
   readonly onPress?: () => void;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Remove tag');
   const group = React.useContext(TagGroupContext);
   const item = React.useContext(TagItemContext);
   const disabled = Boolean(item?.isDisabled || group?.isDisabled);

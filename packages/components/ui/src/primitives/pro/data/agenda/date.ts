@@ -10,22 +10,20 @@ import {
   type DateValue,
   type WeekdayName,
 } from '../../../date/model.js';
+import { fillText, type Say } from '../../../provider/language.js';
 import type { AgendaDateInput, AgendaLabels, AgendaNow } from './types.js';
 
-export const DEFAULT_AGENDA_LABELS: AgendaLabels = {
-  today: 'Today',
-  allDay: 'all-day',
-  allDayCount: (count: number) => (count === 1 ? '1 event' : `${count} events`),
-  more: (count: number) => `${count} more`,
-  expandAllDay: 'Expand all-day events',
-  collapseAllDay: 'Collapse all-day events',
-  views: {
-    day: 'Day',
-    '3day': '3-Day',
-    week: 'Week',
-    month: 'Month',
-  },
-};
+export const agendaLabels = (say: Say): AgendaLabels => ({
+  today: say('Today'),
+  allDay: say('all-day'),
+  allDayCount: (count) => (count === 1 ? say('1 event') : say('{count} events', { count })),
+  more: (count) => say('{count} more', { count }),
+  expandAllDay: say('Expand all-day events'),
+  collapseAllDay: say('Collapse all-day events'),
+  views: { day: say('Day'), '3day': say('3-Day'), week: say('Week'), month: say('Month') },
+});
+
+export const DEFAULT_AGENDA_LABELS: AgendaLabels = agendaLabels(fillText);
 
 export function resolveLocalTimeZone(): string {
   try {

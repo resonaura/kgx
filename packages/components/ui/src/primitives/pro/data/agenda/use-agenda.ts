@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { useControllable } from '../../../kit/controllable.js';
+import { useUiLanguage } from '../../../provider/language.js';
 import { CalendarDate } from '../../../date/model.js';
 import {
-  DEFAULT_AGENDA_LABELS,
+  agendaLabels,
   isSameCalendarDay,
   resolveLocalTimeZone,
   startOfWeekDate,
@@ -56,24 +57,22 @@ function useAgendaInternal(options: UseAgendaOptions, isCompact = false): Agenda
     firstDayOfWeek,
     hourCycle,
     timeZone: explicitTimeZone,
-    locale,
+    locale: ownLocale,
     weekDays: explicitWeekDays,
     allowsSwipe = false,
     labels: customLabels,
   } = options;
 
+  const { locale: spokenLocale, say } = useUiLanguage();
+  const locale = ownLocale ?? spokenLocale;
   const timeZone = explicitTimeZone ?? resolveLocalTimeZone();
   const weekDays = explicitWeekDays ?? (isCompact ? 3 : 7);
   const slotHeight = explicitSlotHeight ?? (isCompact ? 48 : 60);
 
-  const labels = React.useMemo<AgendaLabels>(
-    () => ({
-      ...DEFAULT_AGENDA_LABELS,
-      ...customLabels,
-      views: { ...DEFAULT_AGENDA_LABELS.views, ...customLabels?.views },
-    }),
-    [customLabels],
-  );
+  const labels = React.useMemo<AgendaLabels>(() => {
+    const own = agendaLabels(say);
+    return { ...own, ...customLabels, views: { ...own.views, ...customLabels?.views } };
+  }, [customLabels, say]);
 
   const [view, setRawView] = useControllable<AgendaView>(controlledView, defaultView, onViewChange);
 

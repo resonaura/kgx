@@ -68,7 +68,7 @@ export function GoogleCatalogView({
                     {item.family}
                   </Text>
                   <Text size={11.5} tone="muted">
-                    {item.designer} · {item.scripts.join(', ')}
+                    {item.designer} · {item.scripts.map((script) => localize(script)).join(', ')}
                   </Text>
                 </Stack>
                 <Button

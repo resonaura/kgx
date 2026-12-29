@@ -12,7 +12,8 @@ import {
   type FileSystemAdapter,
   type FileWatch,
 } from './filesystem.js';
-import { formatSize } from './model.js';
+import { formatSize, itemCount } from './model.js';
+import { useUiLanguage } from '../../provider/language.js';
 
 export type ConflictChoice = 'replace' | 'keepBoth' | 'skip' | 'stop';
 
@@ -248,6 +249,7 @@ export function useSpace(
   count: number | undefined,
   onError?: (error: unknown) => void,
 ): string | undefined {
+  const language = useUiLanguage();
   const [left, setLeft] = React.useState<number | null>(null);
   const report = React.useRef(onError);
   report.current = onError;
@@ -267,7 +269,18 @@ export function useSpace(
       gone = true;
     };
   }, [source, id, count]);
-  return left === null || !source.space ? undefined : `${formatSize(left)} available`;
+  return left === null || !source.space
+    ? undefined
+    : language.say('{size} available', { size: formatSize(left, language) });
+}
+
+/** A name that none of these entries has: `New Folder 2`. */
+export function freeName(entries: Iterable<FileEntry>, stem: string, end = ''): string {
+  const names = new Set([...entries].map(({ name }) => name.toLowerCase()));
+  for (let count = 1; ; count += 1) {
+    const name = `${stem}${count === 1 ? '' : ` ${count}`}${end}`;
+    if (!names.has(name.toLowerCase())) return name;
+  }
 }
 
 /** The entry that leads, and all that are chosen with it. */
@@ -290,7 +303,12 @@ export function useChosen(
 
 /** “1.2 GB, 340 items” for a folder, with an ellipsis as long as it still grows. */
 export function useMeasure(source: FileSystemAdapter, entry: FileEntry): string | undefined {
-  const [found, setFound] = React.useState<{ readonly text: string; readonly whole: boolean }>();
+  const language = useUiLanguage();
+  const [found, setFound] = React.useState<{
+    readonly bytes: number;
+    readonly items: number;
+    readonly whole: boolean;
+  }>();
   const about = React.useRef(entry);
   about.current = entry;
   React.useEffect(() => {
@@ -300,8 +318,7 @@ export function useMeasure(source: FileSystemAdapter, entry: FileEntry): string 
     const { signal } = reading;
     source
       .measure(about.current, signal, (bytes, items) => {
-        const text = `${formatSize(bytes)}, ${items} ${items === 1 ? 'item' : 'items'}`;
-        if (!signal.aborted) setFound({ text, whole: false });
+        if (!signal.aborted) setFound({ bytes, items, whole: false });
       })
       .then(
         () => setFound((was) => (signal.aborted ? was : was && { ...was, whole: true })),
@@ -310,5 +327,7 @@ export function useMeasure(source: FileSystemAdapter, entry: FileEntry): string 
       );
     return () => reading.abort();
   }, [source, entry.id]);
-  return found && (found.whole ? found.text : `${found.text}…`);
+  if (!found) return undefined;
+  const text = `${formatSize(found.bytes, language)}, ${itemCount(found.items, language)}`;
+  return found.whole ? text : `${text}…`;
 }

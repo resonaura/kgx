@@ -34,6 +34,7 @@ export function FontsSpecimenGrid({
   readonly columns: number;
   readonly onSelect: (id: string) => void;
 }): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
   return (
     <Box
@@ -82,7 +83,9 @@ export function FontsSpecimenGrid({
           >
             <Row align="center" justify="between" gapPx={6}>
               <Text size={11} tone="muted">
-                {font.faces.length} {font.faces.length === 1 ? 'style' : 'styles'}
+                {font.faces.length === 1
+                  ? t('1 style')
+                  : t('{count} styles', { count: font.faces.length })}
               </Text>
               {isActive && <KgxBadge label={t('Active')} tone="accent" />}
             </Row>
@@ -112,7 +115,10 @@ export function FontsSpecimenGrid({
                 {font.family}
               </Text>
               <Text size={11} tone="muted" style={{ typography: { truncate: true } }}>
-                {font.scripts.slice(0, 3).join(' · ')}
+                {font.scripts
+                  .slice(0, 3)
+                  .map((script) => localize(script))
+                  .join(' · ')}
               </Text>
             </Stack>
           </Pressable>

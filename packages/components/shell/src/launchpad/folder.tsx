@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { colorToken, corners, insets, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Box, Glass, TextInput, useKgxUi, type MenuEntry } from '@kgx/ui';
+import { Box, Glass, TextInput, useKgxUi, type MenuEntry, useSay } from '@kgx/ui';
 import { movedTo } from '../dock/geometry.js';
 import { AppIcon } from '../parts.js';
 import { localPoint, usePointerHandlers, useSwallow } from '../pointer.js';
@@ -39,6 +39,7 @@ export interface FolderViewProps {
 
 /** An open folder: its name, which can be changed in place, and its programs. */
 export function FolderView(props: FolderViewProps): React.ReactElement {
+  const t = useSay();
   const { folder, apps, grid, width, height, selected, onClose } = props;
   const still = useKgxUi().viewport.reducedMotion;
   const [name, setName] = React.useState(folder.name);
@@ -166,7 +167,7 @@ export function FolderView(props: FolderViewProps): React.ReactElement {
           <Box style={{ layout: { padding: insets(14, PADDING, 0, PADDING) } }}>
             <TextInput
               value={name}
-              ariaLabel="Folder name"
+              ariaLabel={t('Folder name')}
               onChange={setName}
               onBlur={rename}
               onKeyDown={(event: HostKeyEvent) => {

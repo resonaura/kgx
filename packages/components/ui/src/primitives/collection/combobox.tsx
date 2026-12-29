@@ -25,6 +25,7 @@ import { FieldContext } from '../form/context.js';
 import { ListBoxContext } from './listbox.js';
 import { useRingAround } from './ring.js';
 import { useCollectionSelection, type CollectionKey, type SelectionMode } from './selection.js';
+import { useSay } from '../provider/language.js';
 
 interface ComboCtx {
   readonly id: string;
@@ -122,7 +123,7 @@ export function ComboBoxRoot({
   onChange,
   disabledKeys,
   menuTrigger = 'input',
-  placeholder = 'Search or select...',
+  placeholder: ownPlaceholder,
   isOpen: controlledOpen,
   defaultOpen = false,
   onOpenChange,
@@ -136,6 +137,8 @@ export function ComboBoxRoot({
   style,
   children,
 }: ComboBoxProps): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Search or select...');
   const autoId = React.useId();
   const id = explicitId ?? autoId;
   const [inputValue, setInputValueRaw] = useControllable(
@@ -423,10 +426,11 @@ export function ComboBoxTrigger({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const cb = React.useContext(ComboBoxContext);
   return (
     <Pressable
-      ariaLabel="Toggle options"
+      ariaLabel={t('Toggle options')}
       ariaExpanded={cb?.open}
       disabled={cb?.isDisabled}
       className={className}

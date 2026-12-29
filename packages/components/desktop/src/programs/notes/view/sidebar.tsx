@@ -38,13 +38,18 @@ function Place({
   readonly menu: readonly MenuEntry[];
   readonly onOpen: () => void;
 }) {
+  const t = useTranslation();
   const colors = usePicked(here);
   const { theme } = useKgxUi();
   const row = (
     <Pressable
       role="option"
       ariaSelected={picked}
-      ariaLabel={count === null ? label : `${label}, ${count === 1 ? '1 note' : `${count} notes`}`}
+      ariaLabel={
+        count === null
+          ? label
+          : `${label}, ${count === 1 ? t('1 note') : t('{count} notes', { count })}`
+      }
       dataAttrs={{ 'data-place': id }}
       onActivate={onOpen}
       style={{

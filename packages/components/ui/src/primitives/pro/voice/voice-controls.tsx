@@ -21,6 +21,7 @@ import {
   type VoiceVisualizerProps,
   type WaveformProps,
 } from './waveform.js';
+import { useSay } from '../../provider/language.js';
 
 export { getAudioPeaks, VoiceVisualizer, Waveform, type VoiceVisualizerProps, type WaveformProps };
 
@@ -277,13 +278,14 @@ function AudioPlayerRoot({
 }
 
 function AudioPlayerPlayButton(): React.ReactElement {
+  const t = useSay();
   const { playing, togglePlay } = React.useContext(AudioPlayerContext);
   return (
     <Button
       size="sm"
       variant="primary"
       isIconOnly
-      aria-label={playing ? 'Pause' : 'Play'}
+      aria-label={playing ? t('Pause') : t('Play')}
       onPress={togglePlay}
     >
       <KgxIcon name={playing ? 'pause' : 'play'} size={14} />
@@ -314,22 +316,24 @@ function AudioPlayerTime(): React.ReactElement {
 }
 
 function AudioPlayerSpeedButton(): React.ReactElement {
+  const t = useSay();
   const { playbackRate, cycleSpeed } = React.useContext(AudioPlayerContext);
   return (
-    <Button size="sm" variant="ghost" aria-label="Playback speed" onPress={cycleSpeed}>
+    <Button size="sm" variant="ghost" aria-label={t('Playback speed')} onPress={cycleSpeed}>
       {`${playbackRate}x`}
     </Button>
   );
 }
 
 function AudioPlayerMuteButton(): React.ReactElement {
+  const t = useSay();
   const { muted, toggleMute } = React.useContext(AudioPlayerContext);
   return (
     <Button
       size="sm"
       variant="ghost"
       isIconOnly
-      aria-label={muted ? 'Unmute' : 'Mute'}
+      aria-label={muted ? t('Unmute') : t('Mute')}
       onPress={toggleMute}
     >
       <KgxIcon name={muted ? 'volume-x' : 'volume-2'} size={15} />

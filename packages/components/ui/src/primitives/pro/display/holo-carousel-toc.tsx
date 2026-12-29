@@ -13,6 +13,7 @@ import {
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box, Image, Pressable, Row, Stack } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
+import { useSay } from '../../provider/language.js';
 
 export {
   HoloCard,
@@ -63,6 +64,7 @@ function CarouselRoot({
   style,
   children,
 }: CarouselProps): React.ReactElement {
+  const t = useSay();
   const [selectedIndex, setSelectedIndex] = React.useState(0);
   const [count, setCount] = React.useState(0);
 
@@ -127,7 +129,7 @@ function CarouselRoot({
       <Stack
         id={id}
         role="region"
-        ariaLabel="Carousel"
+        ariaLabel={t('Carousel')}
         gapPx={10}
         className={className}
         dataKind="carousel"
@@ -191,11 +193,12 @@ export function CarouselPrevious({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const api = React.useContext(CarouselContext);
   const disabled = !api?.canScrollPrev;
   return (
     <Pressable
-      ariaLabel="Previous slide"
+      ariaLabel={t('Previous slide')}
       disabled={disabled}
       className={className}
       onActivate={() => api?.scrollPrev()}
@@ -231,11 +234,12 @@ export function CarouselNext({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const api = React.useContext(CarouselContext);
   const disabled = !api?.canScrollNext;
   return (
     <Pressable
-      ariaLabel="Next slide"
+      ariaLabel={t('Next slide')}
       disabled={disabled}
       className={className}
       onActivate={() => api?.scrollNext()}
@@ -269,6 +273,7 @@ export function CarouselDots({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const api = React.useContext(CarouselContext);
   const count = api?.scrollSnapCount ?? 0;
   return (
@@ -278,7 +283,7 @@ export function CarouselDots({
         return (
           <Pressable
             key={i}
-            ariaLabel={`Go to slide ${i + 1}`}
+            ariaLabel={t('Go to slide {number}', { number: i + 1 })}
             onActivate={() => api?.scrollTo(i)}
             style={{
               layout: { width: px(active ? 18 : 7), height: px(7) },

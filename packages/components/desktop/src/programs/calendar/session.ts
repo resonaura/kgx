@@ -10,6 +10,7 @@ import type { CalendarStore } from './library/store.js';
 import type { CalendarLibrary, CalendarPreferences, Color } from './library/types.js';
 import { hasWords } from './library/words.js';
 import { DAY, dayOf, HOUR, ownZone, wallAt } from './time/zone.js';
+import { phrase, type Said } from '../../locale/phrase.js';
 
 export interface CalendarHost {
   /** Asks for calendar files; an empty list when the person chose none. */
@@ -35,7 +36,8 @@ export interface CalendarLook {
   readonly query: string;
   readonly searching: number;
   readonly dialog: CalendarDialog | null;
-  readonly notice: string | null;
+  /** One on each line. */
+  readonly notice: readonly Said[] | null;
 }
 
 const FAR = 45 * DAY;
@@ -265,7 +267,7 @@ export class CalendarSession {
     try {
       await work();
     } catch (error) {
-      this.set({ notice: reasonOf(error) });
+      this.set({ notice: [reasonOf(error)] });
     }
   }
 
@@ -281,10 +283,8 @@ export class CalendarSession {
     const problems = read.flatMap((file) =>
       file.problems.map((problem) => (files.length > 1 ? `${file.name}: ${problem}` : problem)),
     );
-    const count =
-      events.length === 1 ? '1 event was added.' : `${events.length} events were added.`;
     this.set({
-      notice: [count, ...problems].join('\n'),
+      notice: [phrase('Events added: {count}', { count: events.length }), ...problems],
       ...(first ? { day: dayOf(Date.parse(`${first.start.slice(0, 10)}T00:00Z`)) } : {}),
     });
   }

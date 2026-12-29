@@ -3,8 +3,18 @@
 import { useSystemTimeLocale } from '../../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, ContextMenu, Image, KgxIcon, Pressable, ScrollView, Text } from '@kgx/ui';
-import { FileCard, isPicture, sizeText } from '../editor/file.js';
+import {
+  Box,
+  ContextMenu,
+  Image,
+  KgxIcon,
+  Pressable,
+  ScrollView,
+  Text,
+  formatFileSize,
+  useUiLanguage,
+} from '@kgx/ui';
+import { FileCard, isPicture } from '../editor/file.js';
 import { baseOf, CLEAR, ACCENT } from '../editor/look.js';
 import type { Library, Note } from '../library/types.js';
 import { notesIn, shortTime, titleOf } from '../library/view.js';
@@ -177,6 +187,7 @@ const grid = {
 } as const;
 
 export function Gallery({ session }: { readonly session: NotesSession }) {
+  const localize = useLocalize();
   const t = useTranslation();
   const system = useSystemTimeLocale();
   useLibrary(session);
@@ -199,7 +210,7 @@ export function Gallery({ session }: { readonly session: NotesSession }) {
       >
         {groups.map(({ label, notes }, index) => (
           <Box key={label || index} style={{ layout: { width: pct(100) } }}>
-            {label !== '' && <GroupLabel>{label}</GroupLabel>}
+            {label !== '' && <GroupLabel>{localize(label)}</GroupLabel>}
             <Box style={{ layout: grid }}>
               {notes.map((note) => (
                 <Sheet key={note.id} note={note} session={session} />
@@ -214,6 +225,7 @@ export function Gallery({ session }: { readonly session: NotesSession }) {
 
 /** All files in the notes of a place. A press goes to the note that a file is in. */
 export function Files({ session }: { readonly session: NotesSession }) {
+  const language = useUiLanguage();
   const t = useTranslation();
   const library = useLibrary(session);
   const { place, writing } = useView(session);
@@ -237,7 +249,7 @@ export function Files({ session }: { readonly session: NotesSession }) {
             key={id}
             ariaLabel={t('{name}, {size}, in {note}', {
               name: file.name,
-              size: sizeText(file.size),
+              size: formatFileSize(file.size, language),
               note: titleOf(note),
             })}
             onActivate={() =>

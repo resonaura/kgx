@@ -11,6 +11,7 @@ import { MarkdownPreview } from './markdown-preview.js';
 import { MarkdownToolbar } from './markdown-toolbar.js';
 import { ScrollSyncController } from './scroll-sync.js';
 import type { MarkdownEditorMode } from './types.js';
+import { useSay } from '../../provider/language.js';
 
 export interface MarkdownEditorProps {
   readonly value: string;
@@ -48,10 +49,12 @@ export function MarkdownEditor({
   fontSize = 14,
   showToolbar = true,
   showStatusBar = true,
-  ariaLabel = 'Markdown editor',
+  ariaLabel: ownAriaLabel,
   onCopy,
   onLink,
 }: MarkdownEditorProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Markdown editor');
   const [uncontrolledMode, setUncontrolledMode] = React.useState<MarkdownEditorMode>(defaultMode);
   const mode = controlledMode ?? uncontrolledMode;
   const [syncScroll, setSyncScroll] = React.useState(defaultSyncScroll);
@@ -239,7 +242,7 @@ export function MarkdownEditor({
             }}
           >
             <ScrollView
-              ariaLabel={`${ariaLabel} source`}
+              ariaLabel={t('{name} source', { name: ariaLabel })}
               scrollRef={editorViewportRef}
               onScroll={() => scrollSync.onEditorScroll()}
               style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
@@ -258,7 +261,7 @@ export function MarkdownEditor({
                 }}
               >
                 <TextArea
-                  ariaLabel={`${ariaLabel} source input`}
+                  ariaLabel={t('{name} source input', { name: ariaLabel })}
                   value={value}
                   readOnly={readOnly}
                   onChange={(next) => onChange?.(next)}
@@ -280,7 +283,7 @@ export function MarkdownEditor({
         {mode === 'split' && (
           <Box
             role="separator"
-            ariaLabel="Resize markdown split (double-click to reset)"
+            ariaLabel={t('Resize markdown split (double-click to reset)')}
             onPointerDownEvent={onHandleDown}
             onPointerMoveEvent={onHandleMove}
             onPointerUpEvent={onHandleUp}
@@ -384,16 +387,20 @@ export function MarkdownEditor({
           }}
         >
           <Text size={10.5} tone="muted">
-            {`${lines.length} lines · ${words} words · ${value.length} chars`}
+            {t('{lines} lines · {words} words · {characters} chars', {
+              lines: lines.length,
+              words,
+              characters: value.length,
+            })}
           </Text>
           <Text size={10.5} tone="muted">
             {mode === 'split'
               ? syncScroll
-                ? `Split ${roundedPct}/${100 - roundedPct} · Sync On`
-                : `Split ${roundedPct}/${100 - roundedPct}`
+                ? t('Split {left}/{right} · Sync On', { left: roundedPct, right: 100 - roundedPct })
+                : t('Split {left}/{right}', { left: roundedPct, right: 100 - roundedPct })
               : mode === 'preview'
-                ? 'Editable Preview'
-                : 'Source'}
+                ? t('Editable Preview')
+                : t('Source')}
           </Text>
         </Box>
       )}

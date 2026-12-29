@@ -159,6 +159,12 @@ const TYPESCRIPT_ONLY: Readonly<Record<string, Readonly<Record<string, unknown>>
   PhaseAnimator: { children: draws },
   ScrollViewReader: { children: draws },
   TimelineView: { children: draws },
+  VirtualList: {
+    items: ['Tea'],
+    getKey: (item: string) => item,
+    renderItem: () => null,
+    rowHeight: 24,
+  },
   WallpaperSurface: {
     wallpaper: {
       fit: 'fill',

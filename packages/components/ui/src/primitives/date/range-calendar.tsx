@@ -39,6 +39,7 @@ import {
   RangeContext,
   type RangeCalendarCellRenderProps,
 } from './range-calendar-grid.js';
+import { useSay, useUiLanguage } from '../provider/language.js';
 
 export {
   RangeCalendarCell,
@@ -100,7 +101,7 @@ function RangeCalendarRoot({
   weeksInMonth,
   visibleDuration,
   pageBehavior = 'visible',
-  locale,
+  locale: ownLocale,
   calendarSystem,
   isDisabled = false,
   isReadOnly = false,
@@ -108,11 +109,15 @@ function RangeCalendarRoot({
   isYearPickerOpen: controlledYearOpen,
   defaultYearPickerOpen = false,
   onYearPickerOpenChange,
-  'aria-label': ariaLabel = 'Date range calendar',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: RangeCalendarProps): React.ReactElement {
+  const spokenLocale = useUiLanguage().locale;
+  const locale = ownLocale ?? spokenLocale;
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Date range calendar');
   const { theme } = useKgxUi();
   const [uncontrolledRange, setUncontrolledRange] = React.useState<NormalizedDateRange | null>(() =>
     normalizeRange(defaultValue),

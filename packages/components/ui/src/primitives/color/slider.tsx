@@ -25,6 +25,7 @@ import {
   type ColorChannel,
   type ColorInput,
 } from './utils.js';
+import { useSay } from '../provider/language.js';
 
 interface ColorSliderCtx {
   readonly color: ColorModel;
@@ -98,6 +99,7 @@ function ColorSliderRoot({
   style,
   children,
 }: ColorSliderProps): React.ReactElement {
+  const t = useSay();
   const picker = React.useContext(ColorPickerContext);
   const controlledModel = React.useMemo(() => {
     const raw = controlledValue !== undefined ? parseColor(controlledValue) : picker?.color;
@@ -176,7 +178,7 @@ function ColorSliderRoot({
       <Stack
         id={id}
         gapPx={6}
-        ariaLabel={ariaLabel ?? `${channel} slider`}
+        ariaLabel={ariaLabel ?? t('{channel} slider', { channel })}
         className={className}
         dataKind="color-slider"
         style={composeStyles(
@@ -290,6 +292,7 @@ export function ColorSliderThumb({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = React.useContext(ColorSliderContext);
   const vertical = ctx?.orientation === 'vertical';
   const posPct = (ctx?.ratio ?? 0) * 100;
@@ -320,7 +323,7 @@ export function ColorSliderThumb({
   return (
     <Box
       role="slider"
-      ariaLabel={ctx?.channel ?? 'Color channel'}
+      ariaLabel={ctx?.channel ?? t('Color channel')}
       ariaValueNow={ctx ? ctx.color.getChannelValue(ctx.channel) : 0}
       ariaValueMin={ctx ? ctx.color.getChannelRange(ctx.channel).minValue : 0}
       ariaValueMax={ctx ? ctx.color.getChannelRange(ctx.channel).maxValue : 100}
@@ -338,7 +341,7 @@ export function ColorSliderThumb({
       }}
     >
       <Pressable
-        ariaLabel={ctx?.channel ?? 'Color channel'}
+        ariaLabel={ctx?.channel ?? t('Color channel')}
         disabled={ctx?.isDisabled}
         className={className}
         dataKind="color-slider-thumb"

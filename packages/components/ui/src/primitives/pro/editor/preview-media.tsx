@@ -10,6 +10,7 @@ import { DOC_ACCENT, DOC_CLEAR } from './look.js';
 import { serializeImage, serializeTable } from './markdown-patch.js';
 import { MicroButton } from './preview-inline.js';
 import type { ColumnAlign, MdImageBlock, MdRuleBlock, MdTableBlock } from './types.js';
+import { useSay } from '../../provider/language.js';
 
 const canFocus = (value: unknown): value is { focus: () => void } =>
   typeof value === 'object' &&
@@ -33,6 +34,7 @@ export function EditableMarkdownTable({
   readonly onDelete: () => void;
   readonly onActivate: () => void;
 }): React.ReactElement {
+  const t = useSay();
   const [cellPos, setCellPos] = React.useState<readonly [number, number] | null>(null);
   const refs = React.useRef<Map<string, unknown>>(new Map());
   const { rows, alignments } = block;
@@ -180,7 +182,10 @@ export function EditableMarkdownTable({
                       if (node) refs.current.set(k, node);
                       else refs.current.delete(k);
                     }}
-                    ariaLabel={`Markdown table row ${rIdx + 1} column ${cIdx + 1}`}
+                    ariaLabel={t('Markdown table row {row} column {column}', {
+                      row: rIdx + 1,
+                      column: cIdx + 1,
+                    })}
                     value={cell}
                     rows={1}
                     readOnly={readOnly}
@@ -241,15 +246,15 @@ export function EditableMarkdownTable({
           }}
         >
           <MicroButton
-            label={`Align: ${alignments[cellPos[1]] ?? 'left'}`}
+            label={t('Align: {alignments}', { alignments: alignments[cellPos[1]] ?? 'left' })}
             onClick={() => cycleAlign(cellPos[1])}
           />
-          <MicroButton label="Row" icon="plus" onClick={addRow} />
-          <MicroButton label="Row" icon="minus" onClick={removeRow} />
-          <MicroButton label="Column" icon="plus" onClick={addCol} />
-          <MicroButton label="Column" icon="minus" onClick={removeCol} />
-          <MicroButton label="Delete table" icon="trash" onClick={onDelete} />
-          <MicroButton label="Done" icon="check" onClick={() => setCellPos(null)} />
+          <MicroButton label={t('Row')} icon="plus" onClick={addRow} />
+          <MicroButton label={t('Row')} icon="minus" onClick={removeRow} />
+          <MicroButton label={t('Column')} icon="plus" onClick={addCol} />
+          <MicroButton label={t('Column')} icon="minus" onClick={removeCol} />
+          <MicroButton label={t('Delete table')} icon="trash" onClick={onDelete} />
+          <MicroButton label={t('Done')} icon="check" onClick={() => setCellPos(null)} />
         </Box>
       )}
     </Box>
@@ -274,6 +279,7 @@ export function EditableImageBlock({
   readonly onPatch: (lines: readonly string[], typing: boolean) => void;
   readonly onDelete: () => void;
 }): React.ReactElement {
+  const t = useSay();
   const validSrc = /^(?:https?:|data:image\/|\/)/i.test(block.url);
   return (
     <Box
@@ -322,7 +328,7 @@ export function EditableImageBlock({
         >
           <KgxIcon name="image" size={16} color={colorToken('textMuted')} />
           <Text size={12.5} tone="secondary">
-            {block.alt || block.url || 'Image placeholder (click to set URL)'}
+            {block.alt || block.url || t('Image placeholder (click to set URL)')}
           </Text>
         </Box>
       )}
@@ -337,21 +343,21 @@ export function EditableImageBlock({
         >
           <Input
             fullWidth
-            aria-label="Image alt text"
-            placeholder="Alt text…"
+            aria-label={t('Image alt text')}
+            placeholder={t('Alt text…')}
             value={block.alt}
             onChange={(alt) => onPatch(serializeImage(alt, block.url, block.title), true)}
           />
           <Input
             fullWidth
-            aria-label="Image URL"
+            aria-label={t('Image URL')}
             placeholder="https://example.com/image.png"
             value={block.url}
             onChange={(url) => onPatch(serializeImage(block.alt, url, block.title), true)}
           />
           <Box style={{ layout: { display: 'flex', direction: 'row', gap: px(4) } }}>
-            <MicroButton label="Delete image" icon="trash" onClick={onDelete} />
-            <MicroButton label="Done" icon="check" onClick={onDeactivate} />
+            <MicroButton label={t('Delete image')} icon="trash" onClick={onDelete} />
+            <MicroButton label={t('Done')} icon="check" onClick={onDeactivate} />
           </Box>
         </Box>
       )}
@@ -374,6 +380,7 @@ export function EditableRuleBlock({
   readonly onInsertAfter: () => void;
   readonly onDelete: () => void;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <Box
       dataKind="editor-markdown-rule"
@@ -399,8 +406,8 @@ export function EditableRuleBlock({
       />
       {editing && !readOnly && (
         <Box style={{ layout: { display: 'flex', direction: 'row', gap: px(4) } }}>
-          <MicroButton label="Add paragraph" icon="plus" onClick={onInsertAfter} />
-          <MicroButton label="Remove rule" icon="trash" onClick={onDelete} />
+          <MicroButton label={t('Add paragraph')} icon="plus" onClick={onInsertAfter} />
+          <MicroButton label={t('Remove rule')} icon="trash" onClick={onDelete} />
         </Box>
       )}
     </Box>

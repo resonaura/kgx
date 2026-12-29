@@ -52,6 +52,14 @@ import { KgxUiContext } from './provider/context.js';
 
 export type { KgxUiProviderProps } from './provider/props.js';
 export { KgxUiThemeScope } from './provider/scope.js';
+export {
+  fillText,
+  UiLanguageProvider,
+  useSay,
+  useUiLanguage,
+  type Say,
+  type UiLanguage,
+} from './provider/language.js';
 import { BROWSER_ADAPTIVE_SOURCE, readViewportMetrics } from '../adaptive/browser.js';
 import { AdaptiveContext, useProvidedAdaptiveStore, WindowContext } from '../adaptive/context.js';
 import { overWindow } from '../adaptive/window.js';

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
-import { Box, Glass, KgxIcon, Text, useKgxUi } from '@kgx/ui';
+import { Box, Glass, KgxIcon, Text, useKgxUi, useSay } from '@kgx/ui';
 import { VolumeIcon } from '../symbols.js';
 
 export interface LevelDisplayProps {
@@ -23,14 +23,15 @@ export function LevelDisplay({
   detail,
   open,
 }: LevelDisplayProps): React.ReactElement {
+  const t = useSay();
   const still = useKgxUi().viewport.reducedMotion;
   const level = muted ? 0 : Math.max(0, Math.min(100, value));
-  const name = kind === 'volume' ? 'Volume' : 'Brightness';
+  const name = t(kind === 'volume' ? 'Volume' : 'Brightness');
   return (
     <Box
       role="status"
       ariaLive="polite"
-      ariaLabel={open ? `${name}, ${muted ? 'muted' : `${Math.round(level)}%`}` : undefined}
+      ariaLabel={open ? `${name}, ${muted ? t('muted') : `${Math.round(level)}%`}` : undefined}
       motion={{
         initial: false,
         animate: { opacity: open ? 1 : 0, y: open || still ? 0 : -8 },

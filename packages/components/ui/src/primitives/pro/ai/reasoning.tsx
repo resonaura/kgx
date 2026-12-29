@@ -17,6 +17,7 @@ import { Box, Pressable, Row, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Chip } from '../../display/badge-chip.js';
 import { Link } from '../../navigation/breadcrumbs.js';
+import { useSay } from '../../provider/language.js';
 
 function borderBox(): BorderSpec {
   return { width: 1, style: 'solid', color: colorToken('borderSubtle') };
@@ -35,7 +36,7 @@ const CollapsibleContext = React.createContext<{
 }>({ isOpen: false, toggle: () => {} });
 
 function ChainOfThoughtRoot({
-  title = 'Chain of thought',
+  title: ownTitle,
   steps = [],
   defaultOpen = false,
   isOpen: controlledOpen,
@@ -53,6 +54,8 @@ function ChainOfThoughtRoot({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const title = ownTitle ?? t('Chain of thought');
   const { theme } = useKgxUi();
   const [internal, setInternal] = React.useState(defaultOpen);
   const isOpen = controlledOpen ?? internal;
@@ -103,6 +106,7 @@ function ChainOfThoughtTrigger({
 }: {
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const { isOpen, toggle } = React.useContext(CollapsibleContext);
   return (
     <Pressable onActivate={toggle} style={{ layout: { width: pct(100) }, cursor: 'pointer' }}>
@@ -112,7 +116,7 @@ function ChainOfThoughtTrigger({
             <KgxIcon name="sparkles" size={14} />
           </Box>
           <Text size={13} weight={600}>
-            {children ?? 'Thought process'}
+            {children ?? t('Thought process')}
           </Text>
         </Row>
         <Box style={{ typography: { color: colorToken('textMuted') } }}>

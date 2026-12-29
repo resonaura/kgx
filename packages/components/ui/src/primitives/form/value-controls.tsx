@@ -16,6 +16,7 @@ import { Box, Pressable, Row, Text, TextInput } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { Button } from '../kit/button.js';
 import { useControllable } from '../kit/controllable.js';
+import { useSay } from '../provider/language.js';
 
 export interface ValueStepperProps {
   readonly id?: string;
@@ -51,6 +52,7 @@ export function ValueStepper({
   className,
   style,
 }: ValueStepperProps): React.ReactElement {
+  const t = useSay();
   const [val, setVal] = useControllable(controlled, defaultValue, onChange);
   const canDec = !disabled && val - step >= min - 1e-9;
   const canInc = !disabled && val + step <= max + 1e-9;
@@ -96,7 +98,7 @@ export function ValueStepper({
       </Row>
       <Row
         role="group"
-        ariaLabel={typeof label === 'string' ? label : 'Stepper controls'}
+        ariaLabel={typeof label === 'string' ? label : t('Stepper controls')}
         align="center"
         gapPx={0}
         style={{
@@ -107,7 +109,7 @@ export function ValueStepper({
         }}
       >
         <Pressable
-          ariaLabel="Decrement"
+          ariaLabel={t('Decrement')}
           disabled={!canDec}
           onActivate={decrement}
           style={{
@@ -138,7 +140,7 @@ export function ValueStepper({
           }}
         />
         <Pressable
-          ariaLabel="Increment"
+          ariaLabel={t('Increment')}
           disabled={!canInc}
           onActivate={increment}
           style={{
@@ -180,14 +182,17 @@ export interface TextFieldLinkProps {
 /** Compact button link that reveals an inline text prompt and commits the entered value. */
 export function TextFieldLink({
   id,
-  label = 'Add Note…',
-  prompt = 'Enter text…',
+  label: ownLabel,
+  prompt: ownPrompt,
   defaultValue = '',
   onSubmit,
   disabled = false,
   className,
   style,
 }: TextFieldLinkProps): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Add Note…');
+  const prompt = ownPrompt ?? t('Enter text…');
   const { theme } = useKgxUi();
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState(defaultValue);
@@ -240,10 +245,10 @@ export function TextFieldLink({
         }}
       />
       <Button size="sm" variant="primary" onPress={commit}>
-        Done
+        {t('Done')}
       </Button>
       <Button size="sm" variant="ghost" onPress={() => setEditing(false)}>
-        Cancel
+        {t('Cancel')}
       </Button>
     </Row>
   );

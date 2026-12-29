@@ -16,6 +16,7 @@ import type {
 } from './filesystem.js';
 import { formatSize } from './model.js';
 import type { FileProgress } from './work.js';
+import { useSay, useUiLanguage, type Say } from '../../provider/language.js';
 
 export type Editor = { readonly type: 'setTags' | 'setShared' };
 export interface ClipboardItem {
@@ -24,8 +25,10 @@ export interface ClipboardItem {
 }
 
 /** “Letter.txt”, or how many there are. */
-export const namesOf = (entries: readonly FileEntry[]): string =>
-  entries.length === 1 ? `“${entries[0]?.name ?? ''}”` : `${entries.length} Items`;
+export const namesOf = (entries: readonly FileEntry[], say: Say): string =>
+  entries.length === 1
+    ? say('“{name}”', { name: entries[0]?.name ?? '' })
+    : say('{count} Items', { count: entries.length });
 
 function Tags({
   entries,
@@ -38,6 +41,7 @@ function Tags({
   readonly onTags: (name: string) => void;
   readonly dismiss: () => void;
 }) {
+  const say = useSay();
   return (
     <Row gapPx={8} wrap style={{ layout: { padding: insets(5, 10) } }}>
       {tags.map(({ name, color }) => {
@@ -45,8 +49,8 @@ function Tags({
         return (
           <Pressable
             key={name}
-            ariaLabel={'Tag ' + name}
-            title={name}
+            ariaLabel={say('Tag {name}', { name: say(name) })}
+            title={say(name)}
             ariaPressed={active}
             onActivate={() => {
               onTags(name);
@@ -91,24 +95,30 @@ export function FileEditor({
   readonly tags: readonly FileTag[];
   readonly busy: boolean;
 }) {
+  const t = useSay();
   return (
     <Row gapPx={6} wrap paddingPx={8}>
       <Text size={12} weight={600}>
-        {editor.type === 'setTags' ? 'Tags' : 'Shared'}
+        {editor.type === 'setTags' ? t('Tags') : t('Shared')}
       </Text>
       {editor.type === 'setTags' ? (
         <Tags tags={tags} entries={entries} onTags={onTags} dismiss={dismiss} />
       ) : (
         <Button size="sm" isDisabled={busy} onPress={onShare}>
-          {entries.every(({ shared }) => shared) ? 'Remove from Shared' : 'Add to Shared'}
+          {entries.every(({ shared }) => shared) ? t('Remove from Shared') : t('Add to Shared')}
         </Button>
       )}
       <Button size="sm" variant="secondary" onPress={dismiss} isDisabled={busy}>
-        Cancel
+        {t('Cancel')}
       </Button>
     </Row>
   );
 }
+
+const PROGRESS = {
+  move: ['Moving “{name}”', 'Moving “{name}” and {left} more'],
+  copy: ['Copying “{name}”', 'Copying “{name}” and {left} more'],
+} as const;
 
 const ONE_LINE = {
   layout: { minWidth: px(0), overflow: 'hidden' },
@@ -127,21 +137,29 @@ export function FileNotices({
   readonly onFailure: { readonly label: string; readonly act: () => void };
   readonly reading: boolean;
 }) {
+  const language = useUiLanguage();
+  const t = language.say;
   return (
     <>
       {progress && (
         <Row gapPx={10} style={{ layout: { padding: insets(6, 12) } }}>
           <Text size={12} style={ONE_LINE}>
-            {`${progress.type === 'move' ? 'Moving' : 'Copying'} “${progress.name}”${progress.left > 0 ? ` and ${progress.left} more` : ''}`}
+            {t(PROGRESS[progress.type === 'move' ? 'move' : 'copy'][progress.left > 0 ? 1 : 0], {
+              name: progress.name,
+              left: progress.left,
+            })}
           </Text>
           <Box style={{ layout: { flexGrow: 1, width: px(60), minWidth: px(40) } }}>
-            <Progress aria-label="Progress" value={progress.done} max={progress.total} />
+            <Progress aria-label={t('Progress')} value={progress.done} max={progress.total} />
           </Box>
           <Text size={12} tone="secondary" style={{ layout: { flexShrink: 0 } }}>
-            {`${formatSize(progress.done)} of ${formatSize(progress.total)}`}
+            {t('{done} of {total}', {
+              done: formatSize(progress.done, language),
+              total: formatSize(progress.total, language),
+            })}
           </Text>
           <Button size="sm" variant="secondary" onPress={progress.stop}>
-            Stop
+            {t('Stop')}
           </Button>
         </Row>
       )}
@@ -154,7 +172,7 @@ export function FileNotices({
         </Row>
       ) : reading ? (
         <Row paddingPx={6} role="status">
-          <Text size={12}>Loading folder…</Text>
+          <Text size={12}>{t('Loading folder…')}</Text>
         </Row>
       ) : null}
     </>
@@ -162,6 +180,7 @@ export function FileNotices({
 }
 
 export interface FileCommands {
+  readonly say: Say;
   readonly source: FileSystemAdapter;
   readonly can: (type: FileOperation['type']) => boolean;
   /** The folder that new entries and pasted ones go to. */
@@ -194,7 +213,7 @@ const iconOf = ({ icon }: FileOpener): React.ReactNode =>
     <KgxIcon icon={normalizeSystemIcon(icon)} size={14} />
   );
 
-function openWithMenu({ openers, openWith, setOpener, source }: FileCommands): MenuEntry[] {
+function openWithMenu({ say, openers, openWith, setOpener, source }: FileCommands): MenuEntry[] {
   const able = openers.filter(({ other }) => !other);
   const rest = openers.filter(({ other }) => other);
   const [first, ...others] = able;
@@ -205,32 +224,34 @@ function openWithMenu({ openers, openWith, setOpener, source }: FileCommands): M
     onSelect: () => choose(opener.id),
   });
   const menu: MenuEntry[] = [
-    ...(first ? [{ ...row(first, openWith), label: `${first.name} (default)` }] : []),
+    ...(first
+      ? [{ ...row(first, openWith), label: say('{name} (default)', { name: first.name }) }]
+      : []),
     ...(others.length > 0 ? ['separator' as const] : []),
     ...others.map((opener) => row(opener, openWith)),
   ];
   if (rest.length > 0)
     menu.push(...(first ? ['separator' as const] : []), {
-      label: 'Other',
+      label: say('Other'),
       submenu: rest.map((opener) => row(opener, openWith)),
     });
   if (source.setOpener && openers.length > 1)
     menu.push('separator', {
-      label: 'Always Open With',
+      label: say('Always Open With'),
       submenu: openers.map((opener) => ({
         ...row(opener, setOpener),
         icon: undefined,
         checked: opener === first,
       })),
     });
-  return [{ label: 'Open With', submenu: menu }];
+  return [{ label: say('Open With'), submenu: menu }];
 }
 
 /** The menu for what is chosen, or for the folder itself where nothing is. */
 export function fileCommands(ctx: FileCommands, entries: readonly FileEntry[]): MenuEntry[] {
-  const { can, source, destination, clipboard, apply, stage } = ctx;
+  const { say, can, source, destination, clipboard, apply, stage } = ctx;
   const [first] = entries;
-  const pasted = clipboard && clipboard.entries.length > 1 ? 'Paste Items' : 'Paste Item';
+  const pasted = clipboard && clipboard.entries.length > 1 ? say('Paste Items') : say('Paste Item');
   const paste: MenuEntry[] =
     destination && (can('copy') || can('move'))
       ? [
@@ -247,20 +268,20 @@ export function fileCommands(ctx: FileCommands, entries: readonly FileEntry[]): 
     if (destination) {
       if (can('createDirectory'))
         list.push({
-          label: 'New Folder',
+          label: say('New Folder'),
           icon: <KgxIcon name="folder" size={14} />,
           shortcut: '⇧⌘N',
           onSelect: () => ctx.create('createDirectory'),
         });
       if (can('createFile'))
-        list.push({ label: 'New File', onSelect: () => ctx.create('createFile') });
+        list.push({ label: say('New File'), onSelect: () => ctx.create('createFile') });
       list.push(...paste);
     }
-    if (can('undo')) list.push({ label: 'Undo', shortcut: '⌘Z', onSelect: ctx.undo });
+    if (can('undo')) list.push({ label: say('Undo'), shortcut: '⌘Z', onSelect: ctx.undo });
     if (list.length) list.push('separator');
     list.push(
-      { label: 'Get Info', shortcut: '⌘I', onSelect: ctx.inspect },
-      { label: 'Refresh', shortcut: '⌘R', onSelect: ctx.refresh },
+      { label: say('Get Info'), shortcut: '⌘I', onSelect: ctx.inspect },
+      { label: say('Refresh'), shortcut: '⌘R', onSelect: ctx.refresh },
     );
     return list;
   }
@@ -268,11 +289,11 @@ export function fileCommands(ctx: FileCommands, entries: readonly FileEntry[]): 
   const thrown = entries.every(({ inTrash }) => inTrash);
   if (!thrown) list.push(...openWithMenu(ctx));
   if (thrown && can('restore'))
-    list.push({ label: 'Put Back', shortcut: '⌘⌫', onSelect: () => apply('restore') });
+    list.push({ label: say('Put Back'), shortcut: '⌘⌫', onSelect: () => apply('restore') });
   if (open && can('trash'))
     list.push(
       {
-        label: 'Move to Trash',
+        label: say('Move to Trash'),
         icon: <KgxIcon name="trash" size={14} />,
         shortcut: '⌘⌫',
         onSelect: () => apply('trash'),
@@ -281,37 +302,43 @@ export function fileCommands(ctx: FileCommands, entries: readonly FileEntry[]): 
     );
   if ((thrown || open) && can('delete'))
     list.push({
-      label: 'Delete Immediately…',
+      label: say('Delete Immediately…'),
       shortcut: '⌥⌘⌫',
       destructive: true,
       onSelect: () => ctx.discard('chosen'),
     });
   if (ctx.quickView)
     list.push({
-      label: `Quick View ${namesOf(entries.slice(0, 1))}`,
+      label: say('Quick View {entries}', { entries: namesOf(entries.slice(0, 1), say) }),
       icon: <KgxIcon name="eye" size={14} />,
       shortcut: 'Space',
       onSelect: ctx.quickView,
     });
-  list.push({ label: 'Get Info', shortcut: '⌘I', onSelect: ctx.inspect });
+  list.push({ label: say('Get Info'), shortcut: '⌘I', onSelect: ctx.inspect });
   if (open && entries.length === 1 && can('rename'))
-    list.push({ label: 'Rename', shortcut: 'F2', onSelect: ctx.rename });
+    list.push({ label: say('Rename'), shortcut: 'F2', onSelect: ctx.rename });
   if (open && can('duplicate'))
-    list.push({ label: 'Duplicate', shortcut: '⌘D', onSelect: () => apply('duplicate') });
+    list.push({ label: say('Duplicate'), shortcut: '⌘D', onSelect: () => apply('duplicate') });
   if (!thrown && destination && can('compress'))
-    list.push({ label: `Compress ${namesOf(entries)}`, onSelect: ctx.compress });
+    list.push({
+      label: say('Compress {entries}', { entries: namesOf(entries, say) }),
+      onSelect: ctx.compress,
+    });
   if (!thrown && destination && can('extract') && entries.every((one) => source.isArchive?.(one)))
-    list.push({ label: `Extract ${namesOf(entries)}`, onSelect: ctx.extract });
+    list.push({
+      label: say('Extract {entries}', { entries: namesOf(entries, say) }),
+      onSelect: ctx.extract,
+    });
   if (open && destination && entries.length > 1 && can('move') && can('createDirectory'))
     list.push({
-      label: `New Folder with Selection (${entries.length} Items)`,
+      label: say('New Folder with Selection ({count} Items)', { count: entries.length }),
       onSelect: ctx.gather,
     });
   if (!thrown && (can('copy') || can('move'))) list.push('separator');
   if (!thrown && can('copy'))
-    list.push({ label: 'Copy', shortcut: '⌘C', onSelect: () => stage('copy') });
+    list.push({ label: say('Copy'), shortcut: '⌘C', onSelect: () => stage('copy') });
   if (open && can('move'))
-    list.push({ label: 'Cut', shortcut: '⌘X', onSelect: () => stage('move') });
+    list.push({ label: say('Cut'), shortcut: '⌘X', onSelect: () => stage('move') });
   list.push(...paste);
   if (!thrown && can('setTags') && source.tags?.length)
     list.push('separator', {

@@ -27,6 +27,7 @@ import { RadioGroup } from './radio.js';
 import { KgxTextArea } from '../feedback.js';
 import { normalizeSystemIcon, useFormStyle } from '../layout/style-context.js';
 import { PalettePickerView, WheelPickerView } from './picker-styles.js';
+import { useSay } from '../provider/language.js';
 
 export type ToggleStyle = 'switch' | 'checkbox' | 'button';
 
@@ -303,7 +304,7 @@ export function SecureField({
   name,
   value: controlled,
   defaultValue = '',
-  placeholder = 'Password',
+  placeholder: ownPlaceholder,
   autoComplete = 'current-password',
   autoFocus,
   readOnly,
@@ -311,7 +312,7 @@ export function SecureField({
   onChange,
   onSubmit,
   disabled = false,
-  'aria-label': ariaLabel = 'Password',
+  'aria-label': ownAriaLabel,
   className,
   style,
 }: {
@@ -331,6 +332,9 @@ export function SecureField({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Password');
+  const ariaLabel = ownAriaLabel ?? t('Password');
   const { theme } = useKgxUi();
   const [val, setVal] = useControllable(controlled, defaultValue, onChange);
   const [revealed, setRevealed] = React.useState(false);
@@ -397,7 +401,7 @@ export function SecureField({
         }}
       />
       <Pressable
-        ariaLabel={revealed ? 'Hide password' : 'Show password'}
+        ariaLabel={revealed ? t('Hide password') : t('Show password')}
         disabled={disabled}
         onActivate={() => setRevealed((r) => !r)}
         style={{
@@ -435,7 +439,7 @@ export function TextEditor({
   rows = 5,
   disabled = false,
   onChange,
-  'aria-label': ariaLabel = 'Text editor',
+  'aria-label': ownAriaLabel,
   className,
   style,
 }: {
@@ -450,6 +454,8 @@ export function TextEditor({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Text editor');
   const [val, setVal] = useControllable(controlled, defaultValue, onChange);
   return (
     <KgxTextArea

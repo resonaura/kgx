@@ -42,6 +42,7 @@ import { GlassRim, type GlassRimProps } from './glass-rim.js';
 import { KgxIcon } from './icons/lucide.js';
 import { singleOutline } from './outline.js';
 import { fitSheetPanel, useSheetFit } from './overlay/sheet-fit.js';
+import { useSay } from './provider/language.js';
 
 export interface KgxScrollAreaProps {
   readonly id?: string;
@@ -149,6 +150,7 @@ export function KgxDialog({
   onClose,
   children,
 }: KgxDialogProps): React.ReactElement | null {
+  const t = useSay();
   const ctx = useKgxUi();
   const styles = useKgxStyles(dialogStyles, { size, backdrop });
   const fit = useSheetFit(size !== 'cover');
@@ -206,7 +208,7 @@ export function KgxDialog({
           {headerActions}
           <Pressable
             id="dialog-close"
-            ariaLabel="Close dialog"
+            ariaLabel={t('Close dialog')}
             style={styles.closeButton}
             onActivate={requestClose}
           >

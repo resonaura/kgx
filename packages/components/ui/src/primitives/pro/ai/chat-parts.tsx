@@ -20,6 +20,7 @@ import { Chip } from '../../display/badge-chip.js';
 import { CodeHighlight } from '../../syntax/highlight.js';
 import { resolveSyntaxLanguage } from '../../syntax/engine.js';
 import type { SyntaxTheme } from '../../syntax/types.js';
+import { useSay } from '../../provider/language.js';
 
 function hairlineBorder(side: 'top' | 'bottom' = 'bottom'): BorderSpec {
   const b = { width: 1, style: 'solid' as const, color: colorToken('border') };
@@ -53,8 +54,10 @@ export function ChatLoader({
   text,
   className,
   style,
-  ariaLabel = 'Loading',
+  ariaLabel: ownAriaLabel,
 }: ChatLoaderProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Loading');
   const [tick, setTick] = React.useState(0);
   const pxSize = LOADER_PX[size];
   const dotPx = size === 'sm' ? 4 : size === 'lg' ? 7 : 5;
@@ -325,6 +328,7 @@ function CodeBlockCopyButton({
   readonly onCopy?: (code: string) => void;
   readonly className?: string;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = React.useContext(CodeBlockContext);
   const [copied, setCopied] = React.useState(false);
   const textToCopy = propCode ?? ctx.code;
@@ -342,7 +346,7 @@ function CodeBlockCopyButton({
 
   return (
     <Button size="sm" variant="ghost" className={className} onPress={handleCopy}>
-      {copied ? 'Copied' : 'Copy'}
+      {copied ? t('Copied') : t('Copy')}
     </Button>
   );
 }

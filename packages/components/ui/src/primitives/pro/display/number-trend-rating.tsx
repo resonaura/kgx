@@ -17,6 +17,7 @@ import type { ControlSize } from '../../../tokens/controls.js';
 import { Box, Pressable, Row, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { useControllable } from '../../kit/controllable.js';
+import { useSay } from '../../provider/language.js';
 
 export interface NumberValueProps {
   readonly id?: string;
@@ -342,11 +343,13 @@ function RatingRoot({
   isReadOnly = false,
   isDisabled = false,
   icon,
-  'aria-label': ariaLabel = 'Rating',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: RatingProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Rating');
   const [value, setValue] = useControllable(controlledValue, defaultValue, onValueChange);
   const [hovered, setHovered] = React.useState<number | null>(null);
 

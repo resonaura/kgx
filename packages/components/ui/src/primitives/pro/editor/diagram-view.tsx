@@ -17,6 +17,7 @@ import {
   resolveDiagramGraph,
   type DiagramGraph,
 } from './diagram.js';
+import { useSay } from '../../provider/language.js';
 
 const NODE_TOKENS: readonly ColorValue[] = [
   colorToken('accent'),
@@ -40,6 +41,7 @@ export function FlowchartDiagram({
   source,
   language,
 }: FlowchartDiagramProps): React.ReactElement | null {
+  const t = useSay();
   const { theme } = useKgxUi();
   const graph = React.useMemo(
     () =>
@@ -158,7 +160,7 @@ export function FlowchartDiagram({
       <VectorGraphic
         preserveColors
         role="img"
-        ariaLabel={`Flowchart diagram with ${layout.nodes.length} nodes`}
+        ariaLabel={t('Flowchart diagram with {count} nodes', { count: layout.nodes.length })}
         viewWidth={layout.width}
         viewHeight={layout.height}
         width="100%"

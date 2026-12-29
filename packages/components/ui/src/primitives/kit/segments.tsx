@@ -29,6 +29,7 @@ import { DeletePlace } from './rail/delete.js';
 import { SegmentFace } from './rail/face.js';
 import { sharedPlaceWidth, useRailScroll } from './rail/scroll.js';
 import { SegmentsTrack } from './rail/track.js';
+import { useSay } from '../provider/language.js';
 
 export interface SegmentChoiceItem<T extends string = string> {
   readonly value: T;
@@ -83,11 +84,13 @@ export function SegmentsEngine<T extends string = string>({
   even: evenPlaces = false,
   purpose = 'choice',
   onDelete,
-  deleteLabel = 'Delete',
+  deleteLabel: ownDeleteLabel,
   className,
   style,
   onValueChange,
 }: SegmentsEngineProps<T>): React.ReactElement {
+  const t = useSay();
+  const deleteLabel = ownDeleteLabel ?? t('Delete');
   const ctx = useKgxUi();
   const segmented = kind === 'segmented';
   const floating = !segmented && variant === 'floating';

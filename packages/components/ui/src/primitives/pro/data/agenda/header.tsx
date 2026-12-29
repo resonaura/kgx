@@ -8,7 +8,9 @@ import { KgxIcon } from '../../../icons/lucide.js';
 import { Button } from '../../../kit/button.js';
 import { SegmentedControl } from '../../../kit/segments.js';
 import { formatMonthHeading, today } from '../../../date/model.js';
+import { agendaLabels } from './date.js';
 import { useAgendaContext, type AgendaView } from './types.js';
+import { useSay } from '../../../provider/language.js';
 
 export function AgendaHeader({
   className,
@@ -133,8 +135,9 @@ export function AgendaNavButton({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const ag = useAgendaContext();
-  const label = ariaLabel ?? (slot === 'next' ? 'Next' : 'Previous');
+  const label = ariaLabel ?? t(slot === 'next' ? 'Next' : 'Previous');
   return (
     <Button
       size="sm"
@@ -159,6 +162,7 @@ export function AgendaTodayButton({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const ag = useAgendaContext();
   return (
     <Button
@@ -168,7 +172,7 @@ export function AgendaTodayButton({
       style={style}
       onPress={() => ag?.goToToday()}
     >
-      {children ?? ag?.labels.today ?? 'Today'}
+      {children ?? ag?.labels.today ?? t('Today')}
     </Button>
   );
 }
@@ -184,20 +188,16 @@ export function AgendaViewSelector({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const ag = useAgendaContext();
   const currentView = ag?.view ?? 'week';
   const list: readonly AgendaView[] =
     views ?? (currentView === '3day' ? ['day', '3day', 'week', 'month'] : ['day', 'week', 'month']);
-  const viewLabels = ag?.labels.views ?? {
-    day: 'Day',
-    '3day': '3-Day',
-    week: 'Week',
-    month: 'Month',
-  };
+  const viewLabels = ag?.labels.views ?? agendaLabels(t).views;
 
   return (
     <SegmentedControl<AgendaView>
-      aria-label="Calendar view"
+      aria-label={t('Calendar view')}
       size={size}
       className={className}
       style={style}

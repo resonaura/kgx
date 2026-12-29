@@ -33,7 +33,7 @@ import { NoteList } from './view/list.js';
 import { NotePane } from './view/note.js';
 import { column, HEADER, MenuTool, Tool, Tools, useLibrary, useView } from './view/parts.js';
 import { Places } from './view/sidebar.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 const SIDEBAR = 200;
 const LIST = 246;
@@ -167,6 +167,7 @@ export function NotesApp({
   readonly window: ProgramWindow;
   readonly session: NotesSession;
 }): React.ReactElement {
+  const localize = useLocalize();
   const t = useTranslation();
   const library = useLibrary(session);
   const view = useView(session);
@@ -188,7 +189,7 @@ export function NotesApp({
   const title = (
     <Box style={{ layout: { minWidth: px(0), flexShrink: 1 } }}>
       <Text size={14} weight={700} tone="primary" style={{ typography: { truncate: true } }}>
-        {view.files ? t('Attachments') : placeName(library, view.place)}
+        {view.files ? t('Attachments') : placeName(library, view.place, localize)}
       </Text>
       {counts && !view.files && (
         <Text size={11} tone="muted" role="status" style={{ typography: { truncate: true } }}>

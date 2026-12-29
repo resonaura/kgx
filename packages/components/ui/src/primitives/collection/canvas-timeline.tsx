@@ -4,6 +4,7 @@ import { pct, px, type UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { Box, CanvasSurface } from '../elements.js';
+import { useSay } from '../provider/language.js';
 
 /** Scheduled periodic view re-rendering children on an explicit interval while honoring `reducedMotion`. */
 export function TimelineView({
@@ -35,7 +36,7 @@ export function Canvas({
   width = 320,
   height = 180,
   onDraw,
-  'aria-label': ariaLabel = 'Drawing canvas',
+  'aria-label': ownAriaLabel,
   className,
   style,
 }: {
@@ -49,6 +50,8 @@ export function Canvas({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Drawing canvas');
   const { viewport } = useKgxUi();
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const [measured, setMeasured] = React.useState({ width, height });

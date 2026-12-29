@@ -33,6 +33,7 @@ import {
   ROLES,
   type SheetSnapPoint,
 } from './sheet/physics.js';
+import { useSay } from '../provider/language.js';
 
 export type { SheetSnapPoint };
 export { rubberBand };
@@ -82,6 +83,7 @@ export function Sheet({
   onOpenChange,
   children,
 }: SheetProps): React.ReactElement | null {
+  const t = useSay();
   const ctx = useKgxUi();
   const skin = useSkin(sheetContract.name);
   const autoId = React.useId();
@@ -387,7 +389,7 @@ export function Sheet({
             >
               {rests.length > 1 ? (
                 <Pressable
-                  ariaLabel="Resize"
+                  ariaLabel={t('Resize')}
                   onActivate={cycleSnap}
                   style={skin.style('handle', {
                     layout: { width: px(36), height: px(5), padding: insets(0) },
@@ -418,7 +420,7 @@ export function Sheet({
             >
               {action != null && closeButton ? (
                 <Button
-                  aria-label="Close"
+                  aria-label={t('Close')}
                   size="md"
                   icon={<KgxIcon name="close" size={15} strokeWidth={1.75} />}
                   onClick={() => setOpen(false)}
@@ -435,7 +437,7 @@ export function Sheet({
                 <Box>{action}</Box>
               ) : closeButton ? (
                 <Button
-                  aria-label="Close"
+                  aria-label={t('Close')}
                   size="md"
                   icon={<KgxIcon name="close" size={15} strokeWidth={1.75} />}
                   onClick={() => setOpen(false)}

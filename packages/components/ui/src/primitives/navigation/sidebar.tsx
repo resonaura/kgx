@@ -26,6 +26,7 @@ import { KgxIcon } from '../icons/lucide.js';
 import type { IconSource } from '../icons/types.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
 import { Sidebar, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../kit/sidebar/index.js';
+import { useSay } from '../provider/language.js';
 
 // Structurally compatible with @kgx/platform-materials. Keep native bindings out of browser bundles.
 export interface SidebarBackdrop {
@@ -243,7 +244,7 @@ const Places = React.memo(function Places({
 export function NavigationSidebar({
   sections = NO_SECTIONS,
   beforeItems,
-  ariaLabel = 'Navigation',
+  ariaLabel: ownAriaLabel,
   children,
   footer,
   backdrop,
@@ -254,6 +255,8 @@ export function NavigationSidebar({
   width = 224,
   style,
 }: NavigationSidebarProps) {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Navigation');
   const { theme, viewport } = useKgxUi();
   const skin = useSkin(sidebarContract.name);
   const custom = skin.kind('surface') === 'skin';

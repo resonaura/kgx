@@ -5,6 +5,7 @@ import type { ControlSize } from '../../../tokens/controls.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Button, type ButtonRenderState } from '../button.js';
 import type { ButtonVariant } from './variants.js';
+import { useSay } from '../../provider/language.js';
 
 export type CloseButtonVariant = 'default' | ButtonVariant;
 
@@ -31,13 +32,15 @@ export function CloseButton({
   size = 'sm',
   isDisabled,
   disabled,
-  'aria-label': ariaLabel = 'Close',
+  'aria-label': ownAriaLabel,
   className,
   style,
   onPress,
   onClick,
   children,
 }: CloseButtonProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Close');
   const iconSize = size === 'lg' ? 16 : size === 'md' ? 14 : 12;
   const defaultIcon = <KgxIcon name="close" size={iconSize} strokeWidth={1.85} />;
   const resolvedVariant: ButtonVariant = variant === 'default' ? 'ghost' : variant;

@@ -21,6 +21,7 @@ import { useControllable } from '../kit/controllable.js';
 import { Separator } from '../layout/separator.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
 import { Tabs } from './tabs.js';
+import { useSay } from '../provider/language.js';
 
 export interface TabViewItem {
   readonly id: string;
@@ -51,6 +52,7 @@ export function TabView({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const initial = defaultSelection ?? items[0]?.id ?? '';
   const [selected, setSelected] = useControllable(controlled, initial, onSelectionChange);
   if (tabViewStyle === 'page') {
@@ -104,7 +106,7 @@ export function TabView({
       className={className}
       style={style}
     >
-      <Tabs.List aria-label="Tab views">
+      <Tabs.List aria-label={t('Tab views')}>
         {items.map((item) => (
           <Tabs.Tab key={item.id} id={item.id} isDisabled={item.disabled}>
             <Row align="center" gapPx={6}>
@@ -136,7 +138,7 @@ export function Inspector({
   isPresented: controlledOpen,
   defaultPresented = true,
   onPresentedChange,
-  title = 'Inspector',
+  title: ownTitle,
   inspectorWidth = 260,
   inspector,
   className,
@@ -154,6 +156,8 @@ export function Inspector({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const title = ownTitle ?? t('Inspector');
   const { theme } = useKgxUi();
   const [open, setOpen] = useControllable(controlledOpen, defaultPresented, onPresentedChange);
 
@@ -182,7 +186,7 @@ export function Inspector({
             icon={<KgxIcon name="info" size={14} />}
             onPress={() => setOpen(!open)}
           >
-            {open ? 'Hide Inspector' : 'Show Inspector'}
+            {open ? t('Hide Inspector') : t('Show Inspector')}
           </Button>
         </Row>
         {children}

@@ -22,6 +22,7 @@ import { KgxPopover } from '../feedback.js';
 import { Separator } from '../layout/separator.js';
 import { useControllable } from '../kit/controllable.js';
 import { useCollectionSelection, type CollectionKey, type SelectionMode } from './selection.js';
+import { useSay } from '../provider/language.js';
 
 interface DropdownCtx {
   readonly open: boolean;
@@ -189,11 +190,13 @@ export function DropdownMenu({
   disabledKeys,
   onAction,
   closeOnSelect,
-  'aria-label': ariaLabel = 'Menu',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: DropdownMenuProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Menu');
   const dropdown = React.useContext(DropdownContext);
   const sel = useCollectionSelection({
     selectionMode,

@@ -7,6 +7,7 @@ import { KgxIcon } from '../../icons/lucide.js';
 import { ScrollView, TextArea } from '../../media.js';
 import { CodeHighlight } from '../../syntax/highlight.js';
 import { DOC_CLEAR, docCodeTypography } from './look.js';
+import { useSay } from '../../provider/language.js';
 
 /** Height of the bar with the name of the file. */
 const HEADER = 34;
@@ -38,10 +39,13 @@ export function CodeEditor({
   lineNumbers = true,
   fontSize = 13,
   height = 320,
-  placeholder = '// Write code…',
-  ariaLabel = 'Code editor',
+  placeholder: ownPlaceholder,
+  ariaLabel: ownAriaLabel,
   onCopy,
 }: CodeEditorProps): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('// Write code…');
+  const ariaLabel = ownAriaLabel ?? t('Code editor');
   const [editing, setEditing] = React.useState(!readOnly);
   const [copied, setCopied] = React.useState(false);
   const lines = React.useMemo(() => value.split('\n'), [value]);
@@ -118,7 +122,7 @@ export function CodeEditor({
         >
           <KgxIcon name="terminal" size={13} color={colorToken('textMuted')} />
           <Text size={12} weight={600} tone="primary">
-            {fileName ?? (language ? language.toUpperCase() : 'PLAIN TEXT')}
+            {fileName ?? (language ? language.toUpperCase() : t('PLAIN TEXT'))}
           </Text>
           {fileName && language && (
             <Box
@@ -141,7 +145,7 @@ export function CodeEditor({
         >
           {!readOnly && onChange && (
             <Pressable
-              ariaLabel={editing ? 'Highlight preview' : 'Edit code'}
+              ariaLabel={editing ? t('Highlight preview') : t('Edit code')}
               onActivate={() => setEditing((v) => !v)}
               style={{
                 layout: {
@@ -162,12 +166,12 @@ export function CodeEditor({
                 color={colorToken('textSecondary')}
               />
               <Text size={11} weight={500} tone="secondary">
-                {editing ? 'Highlight' : 'Edit'}
+                {editing ? t('Highlight') : t('Edit')}
               </Text>
             </Pressable>
           )}
           <Pressable
-            ariaLabel="Copy code"
+            ariaLabel={t('Copy code')}
             onActivate={copy}
             style={{
               layout: {
@@ -188,7 +192,7 @@ export function CodeEditor({
               color={colorToken('textSecondary')}
             />
             <Text size={11} weight={500} tone="secondary">
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? t('Copied') : t('Copy')}
             </Text>
           </Pressable>
         </Box>

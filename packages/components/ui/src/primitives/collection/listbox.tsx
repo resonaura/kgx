@@ -19,6 +19,7 @@ import { Box, Pressable, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { KgxSpinner } from '../spinner.js';
 import { useCollectionSelection, type CollectionKey, type SelectionMode } from './selection.js';
+import { useSay } from '../provider/language.js';
 
 export interface ListBoxItemRenderState {
   readonly isSelected: boolean;
@@ -102,12 +103,14 @@ function ListBoxRoot<T = unknown>({
   onAction,
   variant = 'default',
   renderEmptyState,
-  'aria-label': ariaLabel = 'List',
+  'aria-label': ownAriaLabel,
   'aria-labelledby': ariaLabelledBy,
   className,
   style,
   children,
 }: ListBoxProps<T>): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('List');
   const { theme } = useKgxUi();
   const sel = useCollectionSelection({
     selectionMode,
@@ -422,6 +425,7 @@ export function ListBoxLoadMoreItem({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <Pressable
       disabled={isLoading}
@@ -451,7 +455,7 @@ export function ListBoxLoadMoreItem({
       ) : (
         (children ?? (
           <Text size={12.5} tone="accent" weight={500}>
-            Load more
+            {t('Load more')}
           </Text>
         ))
       )}

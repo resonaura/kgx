@@ -9,6 +9,7 @@ export {
 export { FileToolbar, HistoryButtons, type FileToolbarProps } from './toolbar.js';
 export { FileIcon, FilePathBar, FilePreview } from './preview.js';
 export { FileView } from './view.js';
+export { formatSize as formatFileSize, itemCount } from './model.js';
 export type { FileItem, FileSort, FileSortKey, FileViewMode, FileViewProps } from './model.js';
 export { groupLabels, type FileGroupKey } from './groups.js';
 export { FolderIcon, type FolderIconProps } from './folder.js';

@@ -216,6 +216,7 @@ export function FamilySection({
   readonly onRemove?: (id: string) => void;
   readonly headerAction?: React.ReactNode;
 }): React.ReactElement {
+  const t = useTranslation();
   const localize = useLocalize();
   return (
     <Section header={family.name} footer={family.subtitle}>
@@ -223,7 +224,7 @@ export function FamilySection({
         {headerAction && (
           <Row style={{ layout: { alignItems: 'center', justifyContent: 'between' } }}>
             <Text tone="secondary" size={12}>
-              {family.variants.length} {family.variants.length === 1 ? 'wallpaper' : 'variations'}
+              {t('Wallpapers: {count}', { count: family.variants.length })}
             </Text>
             {headerAction}
           </Row>

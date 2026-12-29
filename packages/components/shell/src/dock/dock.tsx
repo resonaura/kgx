@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostBounds, HostKeyEvent } from '@kgx/host';
 import { pct, px, rgba, type UiStyleSpec } from '@kgx/ir';
-import { Box, Glass, useKgxUi, type MenuEntry } from '@kgx/ui';
+import { Box, Glass, useKgxUi, type MenuEntry, useSay } from '@kgx/ui';
 import { useDockGlass } from '../glass.js';
 import { NodeMap } from '../parts.js';
 import { Caption } from './caption.js';
@@ -79,7 +79,7 @@ export const Dock = React.memo(function Dock(props: DockProps): React.ReactEleme
 function DockAt({
   side = 'bottom',
   items: given,
-  'aria-label': ariaLabel = 'Dock',
+  'aria-label': ownAriaLabel,
   tile = DOCK.tile,
   magnification = 1.6,
   strength,
@@ -97,6 +97,8 @@ function DockAt({
   target = null,
   tileAt,
 }: DockProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Dock');
   const { viewport, contentHost } = useKgxUi();
   const still = viewport.reducedMotion;
   const [large, setLarge] = React.useState(false);

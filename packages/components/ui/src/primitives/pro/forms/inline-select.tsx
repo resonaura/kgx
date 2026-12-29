@@ -19,6 +19,7 @@ import { Select as KitSelect, type SelectFieldItem } from '../../kit/select.js';
 import { KgxPopover } from '../../feedback.js';
 import { ListBoxContext } from '../../collection/listbox.js';
 import { useCollectionSelection, type CollectionKey } from '../../collection/selection.js';
+import { useSay } from '../../provider/language.js';
 
 interface InlineSelectCtx {
   readonly open: boolean;
@@ -152,7 +153,7 @@ export function InlineSelectTrigger({
 }
 
 export function InlineSelectValue({
-  placeholder = 'Select',
+  placeholder: ownPlaceholder,
   className,
   style,
   children,
@@ -162,6 +163,8 @@ export function InlineSelectValue({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Select');
   const ctx = React.useContext(InlineSelectContext);
   const text = ctx && ctx.selected.length > 0 ? ctx.selected.join(', ') : placeholder;
   return (

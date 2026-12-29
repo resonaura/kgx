@@ -27,7 +27,9 @@ import { Found } from './view/found.js';
 import { Lists } from './view/sidebar.js';
 import { useCalendar, useLook } from './view/parts.js';
 import { useTranslation } from '../../locale/i18n.js';
+import { useSystemTimeLocale } from '../../locale/system.js';
 
+const WEEK_STARTS = { 1: 'mon', 6: 'sat', 7: 'sun' } as const;
 const SIDEBAR = 176;
 /** What the days and the tools above them need. */
 const DAYS = 560;
@@ -65,6 +67,7 @@ export function CalendarApp({
   readonly session: CalendarSession;
 }): React.ReactElement {
   const t = useTranslation();
+  const system = useSystemTimeLocale();
   const library = useCalendar(session);
   const { day, picked, query, searching } = useLook(session);
   const { problem } = session.store;
@@ -205,6 +208,8 @@ export function CalendarApp({
               <Agenda
                 aria-label={t('Calendar')}
                 timeZone={session.zone}
+                hourCycle={system.is24HourTime ? 24 : 12}
+                firstDayOfWeek={WEEK_STARTS[system.firstDayOfWeek]}
                 view={view}
                 onViewChange={(next) => {
                   const known = VIEWS.find((one) => one === next);

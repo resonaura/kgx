@@ -19,6 +19,7 @@ import {
   type CollectionKey,
   type SelectionMode,
 } from '../../collection/selection.js';
+import { useSay } from '../../provider/language.js';
 
 export interface FileTreeNode {
   readonly id: string;
@@ -90,11 +91,13 @@ function FileTreeRoot({
   showGuideLines = true,
   size = 'md',
   onMove,
-  'aria-label': ariaLabel = 'File tree',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: FileTreeProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('File tree');
   const sel = useCollectionSelection({
     selectionMode,
     selectedKeys,

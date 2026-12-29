@@ -4,6 +4,7 @@ import type { HostSurfacePointerEvent } from '@kgx/host';
 import { colorToken, corners, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box, Row, Text } from '../../elements.js';
+import { useSay } from '../../provider/language.js';
 
 export function getAudioPeaks(samples: readonly number[], bars = 40): number[] {
   if (bars <= 0) return [];
@@ -51,10 +52,12 @@ export function Waveform({
   height = 36,
   isInteractive = true,
   onSeek,
-  ariaLabel = 'Audio waveform',
+  ariaLabel: ownAriaLabel,
   className,
   style,
 }: WaveformProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Audio waveform');
   const normalized = React.useMemo(() => peaks ?? getAudioPeaks([], 36), [peaks]);
   const clamped = Math.max(0, Math.min(1, progress));
 
@@ -134,6 +137,7 @@ export function VoiceVisualizer({
   className,
   style,
 }: VoiceVisualizerProps): React.ReactElement {
+  const t = useSay();
   const [tick, setTick] = React.useState(0);
 
   React.useEffect(() => {
@@ -158,7 +162,7 @@ export function VoiceVisualizer({
       className={className}
       dataKind="voice-visualizer"
       role="status"
-      ariaLabel={label ?? (isActive ? 'Voice active' : 'Voice idle')}
+      ariaLabel={label ?? (isActive ? t('Voice active') : t('Voice idle'))}
       style={style}
     >
       <Row gapPx={2} align="center" style={{ layout: { height: px(height) } }}>

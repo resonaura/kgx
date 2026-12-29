@@ -24,6 +24,7 @@ import {
 } from './combobox.js';
 import { FOCUS_RING } from './ring.js';
 import { useFilter, type CollectionKey } from './selection.js';
+import { useSay } from '../provider/language.js';
 
 export function AutocompleteTrigger({
   className,
@@ -87,6 +88,7 @@ export function AutocompleteClearButton({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement | null {
+  const t = useSay();
   const cb = React.useContext(ComboBoxContext);
   const hasVal = Boolean(
     cb && (cb.inputValue.length > 0 || (cb.selectedKeys !== 'all' && cb.selectedKeys.size > 0)),
@@ -95,7 +97,7 @@ export function AutocompleteClearButton({
   return (
     <CloseButton
       size="sm"
-      aria-label="Clear"
+      aria-label={t('Clear')}
       className={className}
       style={style}
       onPress={() => cb?.clear()}
@@ -114,7 +116,7 @@ export function AutocompletePopover(props: {
 
 export function AutocompleteFilter({
   filter,
-  placeholder = 'Filter...',
+  placeholder: ownPlaceholder,
   className,
   style,
   children,
@@ -125,6 +127,8 @@ export function AutocompleteFilter({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Filter...');
   const cb = React.useContext(ComboBoxContext);
   const { contains } = useFilter({ sensitivity: 'base' });
   const matcher = filter ?? contains;

@@ -21,6 +21,7 @@ import { EditorSidebar } from './view/sidebar.js';
 import { StatusBar } from './view/status-bar.js';
 import { useTranslation } from '../../locale/i18n.js';
 import { phraseWords } from '../../locale/phrase.js';
+import { shownName } from './untitled.js';
 
 const SIDEBAR = 216;
 
@@ -182,6 +183,7 @@ function NoticeBar({ session }: { readonly session: EditorSession }) {
 }
 
 function ActiveWorkspace({ session }: { readonly session: EditorSession }) {
+  const t = useTranslation();
   const state = useEditorState(session);
   const tab = session.activeTab();
   React.useSyncExternalStore(tab.writer.subscribe, tab.writer.state, tab.writer.state);
@@ -193,7 +195,7 @@ function ActiveWorkspace({ session }: { readonly session: EditorSession }) {
       <RichSurface
         key={tab.id}
         writer={tab.writer}
-        title={tab.name}
+        title={shownName(tab, t)}
         preferences={state.preferences}
         zoom={state.zoom}
         readOnly={tab.readOnly}
@@ -215,7 +217,7 @@ function ActiveWorkspace({ session }: { readonly session: EditorSession }) {
     <CodeSurface
       key={tab.id}
       writer={tab.writer}
-      title={tab.name}
+      title={shownName(tab, t)}
       mode={tab.mode}
       language={tab.language}
       indent={tab.indent}
@@ -261,7 +263,7 @@ export function EditorApp({
           ? {
               sidebar: {
                 width: SIDEBAR,
-                ariaLabel: 'Document Navigator',
+                ariaLabel: t('Document Navigator'),
                 backdrop: window.backdrop !== undefined,
                 header: (
                   <Box

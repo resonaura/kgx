@@ -2,7 +2,17 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
-import { Box, Button, KgxIcon, Pressable, Row, SegmentedControl, Stack, Text } from '@kgx/ui';
+import {
+  Box,
+  Button,
+  KgxIcon,
+  Pressable,
+  Row,
+  SegmentedControl,
+  Stack,
+  Text,
+  useSay,
+} from '@kgx/ui';
 import { Panel, PANEL, PanelGroup, PanelLine, PanelRow, PanelSection } from '../panel/rows.js';
 import { privacyToneColor, privacyToneForeground } from './colors.js';
 import { LivePreview } from './preview.js';
@@ -47,13 +57,14 @@ export function ScreenSharePopover({
   onToggleFillBackground,
   attachMiniPreview,
 }: ScreenSharePopoverProps): React.ReactElement {
+  const t = useSay();
   const [hoverPreview, setHoverPreview] = React.useState(false);
 
   return (
-    <Panel label="Screen Sharing" width={PANEL.width + 12}>
+    <Panel label={t('Screen Sharing')} width={PANEL.width + 12}>
       <Stack gapPx={8} paddingPx={4}>
         <PanelGroup>
-          <PanelSection>Sharing &amp; Recording</PanelSection>
+          <PanelSection>{t('Sharing & Recording')}</PanelSection>
           <Stack gapPx={4}>
             {sessions.map((session) => (
               <PanelRow
@@ -64,7 +75,7 @@ export function ScreenSharePopover({
                 symbol={<KgxIcon name="screen-share" size={14} />}
                 trailing={
                   <Button size="sm" variant="secondary" onClick={() => onStopSession(session.id)}>
-                    {session.audioOnly ? 'Stop' : 'Stop Sharing'}
+                    {session.audioOnly ? t('Stop') : t('Stop Sharing')}
                   </Button>
                 }
               />
@@ -77,7 +88,7 @@ export function ScreenSharePopover({
             <Stack gapPx={8} style={{ layout: { padding: insets(6, 6) } }}>
               <Row justify="between" align="center">
                 <Text size={12} weight={600}>
-                  Presenter Overlay
+                  {t('Presenter Overlay')}
                 </Text>
                 <Box
                   style={{
@@ -93,19 +104,19 @@ export function ScreenSharePopover({
               </Row>
 
               <SegmentedControl<ShellPresenterMode>
-                aria-label="Presenter Overlay Mode"
+                aria-label={t('Presenter Overlay Mode')}
                 value={presenterMode}
                 options={[
-                  { value: 'off', label: 'Off' },
-                  { value: 'small', label: 'Small' },
-                  { value: 'large', label: 'Large' },
+                  { value: 'off', label: t('Off') },
+                  { value: 'small', label: t('Small') },
+                  { value: 'large', label: t('Large') },
                 ]}
                 onValueChange={onPresenterModeChange}
               />
 
               {presenterMode === 'small' && (
                 <Text size={11} tone="secondary">
-                  Drag the circular camera bubble directly on your desktop to reposition it.
+                  {t('Drag the circular camera bubble directly on your desktop to reposition it.')}
                 </Text>
               )}
 
@@ -143,7 +154,7 @@ export function ScreenSharePopover({
                       }}
                     >
                       <Pressable
-                        ariaLabel="Swap Side"
+                        ariaLabel={t('Swap Side')}
                         onActivate={onToggleSwapSide}
                         style={{
                           layout: {
@@ -166,7 +177,7 @@ export function ScreenSharePopover({
                         />
                       </Pressable>
                       <Pressable
-                        ariaLabel="Fill Background"
+                        ariaLabel={t('Fill Background')}
                         onActivate={onToggleFillBackground}
                         style={{
                           layout: {

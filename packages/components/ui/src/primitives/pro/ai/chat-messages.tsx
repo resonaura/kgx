@@ -17,6 +17,7 @@ import { Button } from '../../kit/button.js';
 import { Avatar } from '../../display/avatar.js';
 import { Tooltip } from '../../overlay/tooltip.js';
 import { Markdown } from './markdown.js';
+import { useSay } from '../../provider/language.js';
 
 function subtleBorder(): BorderSpec {
   return { width: 1, style: 'solid', color: colorToken('border') };
@@ -219,6 +220,7 @@ function ChatMessageActionsRoot({
   style,
   children,
 }: ChatMessageActionsProps): React.ReactElement {
+  const t = useSay();
   const [copied, setCopied] = React.useState(false);
   const [vote, setVote] = React.useState<'up' | 'down' | null>(null);
 
@@ -238,19 +240,19 @@ function ChatMessageActionsRoot({
     <Row gapPx={4} align="center" className={className} style={style}>
       {children}
       {(onCopy || textToCopy) && (
-        <ChatMessageActionItem label={copied ? 'Copied' : 'Copy'} onPress={handleCopy}>
+        <ChatMessageActionItem label={copied ? t('Copied') : t('Copy')} onPress={handleCopy}>
           <KgxIcon name={copied ? 'check' : 'copy'} size={14} />
         </ChatMessageActionItem>
       )}
       {onRegenerate && (
-        <ChatMessageActionItem label="Regenerate" onPress={onRegenerate}>
+        <ChatMessageActionItem label={t('Regenerate')} onPress={onRegenerate}>
           <KgxIcon name="refresh" size={14} />
         </ChatMessageActionItem>
       )}
       {onFeedback && (
         <>
           <ChatMessageActionItem
-            label="Helpful"
+            label={t('Helpful')}
             isActive={vote === 'up'}
             onPress={() => {
               setVote('up');
@@ -260,7 +262,7 @@ function ChatMessageActionsRoot({
             <KgxIcon name="thumbs-up" size={14} />
           </ChatMessageActionItem>
           <ChatMessageActionItem
-            label="Not helpful"
+            label={t('Not helpful')}
             isActive={vote === 'down'}
             onPress={() => {
               setVote('down');

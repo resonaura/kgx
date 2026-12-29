@@ -11,6 +11,7 @@ import { createGlassSurfaceMaterial } from '../../../tokens/controls.js';
 import { ToolbarGroup } from '../../kit/toolbar.js';
 import { ActionMenu, type MenuEntry } from '../../kit/menu.js';
 import { sortLabels, type FileViewMode, type FileSort, type FileSortKey } from './model.js';
+import { fillText, useSay, type Say } from '../../provider/language.js';
 
 const modes: readonly (readonly [FileViewMode, string, SemanticIconName])[] = [
   ['icons', 'Icons', 'layout-grid'],
@@ -23,8 +24,8 @@ const modes: readonly (readonly [FileViewMode, string, SemanticIconName])[] = [
 export function HistoryButtons({
   onBack,
   onForward,
-  backLabel = 'Back',
-  forwardLabel = 'Forward',
+  backLabel: ownBackLabel,
+  forwardLabel: ownForwardLabel,
   width = 30,
 }: {
   readonly onBack?: () => void;
@@ -33,6 +34,9 @@ export function HistoryButtons({
   readonly forwardLabel?: string;
   readonly width?: number;
 }): React.ReactElement {
+  const t = useSay();
+  const backLabel = ownBackLabel ?? t('Back');
+  const forwardLabel = ownForwardLabel ?? t('Forward');
   return (
     <Pill>
       <Tool label={backLabel} icon="chevron-left" action={onBack} width={width} />
@@ -130,12 +134,12 @@ function Popup({
   items,
   label,
   icon,
-  sort = false,
+  chevron,
 }: {
   items: readonly MenuEntry[];
   label: string;
   icon: KgxIconProps['icon'];
-  sort?: boolean;
+  chevron?: 'sort' | 'view';
 }) {
   const [open, setOpen] = React.useState(false);
   return (
@@ -150,16 +154,20 @@ function Popup({
           icon={icon}
           action={() => setOpen(!open)}
           selected={open}
-          chevron={sort ? 'sort' : label === 'View' ? 'view' : undefined}
-          width={sort || label === 'View' ? 40 : 32}
+          chevron={chevron}
+          width={chevron ? 40 : 32}
         />
       }
     />
   );
 }
-export function fileSortMenu(sort: FileSort, change: (value: FileSort) => void): MenuEntry[] {
+export function fileSortMenu(
+  sort: FileSort,
+  change: (value: FileSort) => void,
+  say: Say = fillText,
+): MenuEntry[] {
   return (Object.keys(sortLabels) as FileSortKey[]).map((key) => ({
-    label: sortLabels[key],
+    label: say(sortLabels[key]),
     checked: sort.key === key,
     onSelect: () => change({ key }),
   }));
@@ -174,6 +182,7 @@ function LocationPopup({
   readonly icon?: KgxIconProps['icon'];
   readonly items: readonly MenuEntry[];
 }) {
+  const t = useSay();
   const [open, setOpen] = React.useState(false);
   const material = useToolbarGlass();
   return (
@@ -181,10 +190,10 @@ function LocationPopup({
       open={open}
       onOpenChange={setOpen}
       items={items}
-      aria-label={`Current folder: ${title}`}
+      aria-label={t('Current folder: {title}', { title })}
       trigger={
         <Pressable
-          ariaLabel={`Current folder: ${title}`}
+          ariaLabel={t('Current folder: {title}', { title })}
           onActivate={() => setOpen(!open)}
           style={{
             layout: {
@@ -263,6 +272,7 @@ export function FileToolbar({
   locationIcon,
   locationMenu,
 }: FileToolbarProps) {
+  const t = useSay();
   const material = useToolbarGlass();
   const [width, resize] = React.useState(640);
   const [searching, setSearching] = React.useState(false);
@@ -270,23 +280,23 @@ export function FileToolbar({
   const overflow = width < 480;
   const tiny = width < 415;
   const expand = narrow && (searching || search.length > 0);
-  const sortItems = fileSortMenu(sort, onSortChange);
+  const sortItems = fileSortMenu(sort, onSortChange, t);
   const extra: MenuEntry[] = [
     ...(overflow && onQuickView
-      ? [{ label: 'Quick View', disabled: !hasSelection, onSelect: onQuickView }]
+      ? [{ label: t('Quick View'), disabled: !hasSelection, onSelect: onQuickView }]
       : []),
     ...(overflow && onShare
-      ? [{ label: 'Share…', disabled: !hasSelection, onSelect: onShare }]
+      ? [{ label: t('Share…'), disabled: !hasSelection, onSelect: onShare }]
       : []),
-    ...(overflow && onTag ? [{ label: 'Tags…', disabled: !hasSelection, onSelect: onTag }] : []),
+    ...(overflow && onTag ? [{ label: t('Tags…'), disabled: !hasSelection, onSelect: onTag }] : []),
     ...(actions ?? []),
     ...(actions?.length ? ['separator' as const] : []),
-    ...(tiny || actions ? [{ label: 'Sort By', submenu: sortItems }] : []),
+    ...(tiny || actions ? [{ label: t('Sort By'), submenu: sortItems }] : []),
   ];
   return (
     <Row
       role="toolbar"
-      ariaLabel="File toolbar"
+      ariaLabel={t('File toolbar')}
       onLayout={(bounds) => resize(bounds.width)}
       gapPx={narrow ? 5 : 9}
       style={{
@@ -299,10 +309,11 @@ export function FileToolbar({
           <HistoryButtons onBack={onBack} onForward={onForward} width={28} />
           <Pill>
             <Popup
-              label="View"
+              label={t('View')}
+              chevron="view"
               icon={modes.find(([id]) => id === mode)?.[2] ?? 'layout-grid'}
               items={modes.map(([id, label]) => ({
-                label,
+                label: t(label),
                 checked: mode === id,
                 onSelect: () => onModeChange(id),
               }))}
@@ -310,7 +321,7 @@ export function FileToolbar({
           </Pill>
           {!tiny && (
             <Pill>
-              <Popup label="Sort by" icon="list-filter" sort items={sortItems} />
+              <Popup label={t('Sort by')} icon="list-filter" chevron="sort" items={sortItems} />
             </Pill>
           )}
           <Row justify="center" align="center" style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
@@ -342,10 +353,11 @@ export function FileToolbar({
           {narrow ? (
             <Pill>
               <Popup
-                label="View"
+                label={t('View')}
+                chevron="view"
                 icon={modes.find(([id]) => id === mode)?.[2] ?? 'list'}
                 items={modes.map(([id, label]) => ({
-                  label,
+                  label: t(label),
                   checked: mode === id,
                   onSelect: () => onModeChange(id),
                 }))}
@@ -369,32 +381,32 @@ export function FileToolbar({
           )}
           {!tiny && (
             <Pill>
-              <Popup label="Sort by" icon="list-filter" sort items={sortItems} />
+              <Popup label={t('Sort by')} icon="list-filter" chevron="sort" items={sortItems} />
             </Pill>
           )}
           {(extra.length > 0 || (!overflow && (onQuickView || onShare || onTag))) && (
             <Pill>
               {!overflow && onQuickView && (
                 <Tool
-                  label="Quick View"
+                  label={t('Quick View')}
                   icon="eye"
                   action={hasSelection ? onQuickView : undefined}
                 />
               )}
               {!overflow && onShare && (
-                <Tool label="Share" icon="share" action={hasSelection ? onShare : undefined} />
+                <Tool label={t('Share')} icon="share" action={hasSelection ? onShare : undefined} />
               )}
               {!overflow && onTag && (
-                <Tool label="Tags" icon="tags" action={hasSelection ? onTag : undefined} />
+                <Tool label={t('Tags')} icon="tags" action={hasSelection ? onTag : undefined} />
               )}
-              {extra.length > 0 && <Popup label="More" icon="more-horizontal" items={extra} />}
+              {extra.length > 0 && <Popup label={t('More')} icon="more-horizontal" items={extra} />}
             </Pill>
           )}
         </>
       )}
       {narrow && !expand ? (
         <Pill>
-          <Tool label="Search" icon="search" action={() => setSearching(true)} width={29} />
+          <Tool label={t('Search')} icon="search" action={() => setSearching(true)} width={29} />
         </Pill>
       ) : (
         <ToolbarGroup
@@ -414,10 +426,10 @@ export function FileToolbar({
         >
           <KgxIcon name="search" size={15} color={colorToken('textSecondary')} />
           <TextInput
-            ariaLabel="Search files"
+            ariaLabel={t('Search files')}
             value={search}
             onChange={onSearchChange}
-            placeholder="Search"
+            placeholder={t('Search')}
             autoFocus={expand}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
@@ -440,7 +452,7 @@ export function FileToolbar({
           />
           {(expand || search) && (
             <Tool
-              label="Clear search"
+              label={t('Clear search')}
               icon="close"
               width={20}
               action={() => {

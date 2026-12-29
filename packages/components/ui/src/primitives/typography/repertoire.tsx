@@ -15,6 +15,7 @@ import { Box, Pressable, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { Button } from '../kit/button.js';
 import { KgxScrollArea } from '../overlays.js';
+import { useSay } from '../provider/language.js';
 
 interface GlyphBlock {
   readonly id: string;
@@ -111,6 +112,7 @@ export function GlyphRepertoire({
   height = 300,
   style,
 }: GlyphRepertoireProps): React.ReactElement {
+  const t = useSay();
   const [blockId, setBlockId] = React.useState(defaultBlock);
   const block = GLYPH_BLOCKS.find((b) => b.id === blockId) ?? GLYPH_BLOCKS[0];
   const [selected, setSelected] = React.useState(block?.chars[0] ?? 'A');
@@ -170,7 +172,7 @@ export function GlyphRepertoire({
               icon={<KgxIcon name="copy" size={12} />}
               onPress={() => onCopyGlyph(selected)}
             >
-              Copy
+              {t('Copy')}
             </Button>
           )}
         </Row>
@@ -200,7 +202,7 @@ export function GlyphRepertoire({
             return (
               <Pressable
                 key={`${block?.id}-${idx}`}
-                ariaLabel={`Glyph ${ch}`}
+                ariaLabel={t('Glyph {glyph}', { glyph: ch })}
                 ariaPressed={active}
                 onActivate={() => setSelected(ch)}
                 style={{

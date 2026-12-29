@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { PanelLanguage } from './language.js';
 import * as React from 'react';
 import { colorToken } from '@kgx/ir';
-import { KgxIcon, Row, Stack } from '@kgx/ui';
+import { KgxIcon, Row, Stack, useSay } from '@kgx/ui';
 import { BatteryIcon } from '../glyphs.js';
 import { WifiIcon } from '../symbols.js';
 import { InputBadge, Settings, VolumeSlider } from './devices.js';
@@ -34,7 +33,7 @@ export interface BatteryPanelProps {
 }
 
 export function BatteryPanel({ state, onLowPower, onSettings }: BatteryPanelProps) {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
 
   const { level, plugged, charging, lowPower, detail } = state;
   return (
@@ -78,7 +77,7 @@ export function InputPanel({
   onEmoji,
   onSettings,
 }: InputPanelProps) {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
 
   return (
     <Panel label={t('Input Sources')} width={264}>
@@ -120,7 +119,7 @@ export interface FocusPanelProps {
 }
 
 export function FocusPanel({ enabled, onToggle, onSettings }: FocusPanelProps) {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
 
   return (
     <Panel label={t('Focus')}>
@@ -160,7 +159,7 @@ export interface ControlPanelProps {
 
 /** Control Center: what the other panels have, a press away. */
 export function ControlPanel(props: ControlPanelProps) {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
 
   const { wifi, bluetooth, sound, display, focus, dark } = props;
   const network = wifi.networks.find(({ connected }) => connected);

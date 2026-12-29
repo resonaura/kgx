@@ -44,6 +44,7 @@ import type { AlertStatus } from '../feedback/alert.js';
 import type { BackdropVariant } from './drawer.js';
 import { DialogCompoundContext, MODAL_WIDTH, type DialogCompoundCtx } from './dialog/context.js';
 import type { OverlayState } from './state.js';
+import { useSay } from '../provider/language.js';
 
 function hasCompoundBackdrop(children: React.ReactNode): boolean {
   let found = false;
@@ -429,7 +430,7 @@ export function AlertDialogIcon({
 }
 
 export function DialogCloseTrigger({
-  'aria-label': ariaLabel = 'Close',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
@@ -439,6 +440,8 @@ export function DialogCloseTrigger({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Close');
   const dlg = React.useContext(DialogCompoundContext);
   return (
     <CloseButton

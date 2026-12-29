@@ -30,6 +30,7 @@ import {
   useSurfaceVariant,
   type FieldValidateFn,
 } from './context.js';
+import { useSay } from '../provider/language.js';
 
 export interface SearchFieldRenderState {
   readonly value: string;
@@ -332,7 +333,7 @@ export function SearchFieldSearchIcon({
 }
 
 export function SearchFieldInput({
-  placeholder = 'Search',
+  placeholder: ownPlaceholder,
   'aria-label': ariaLabel,
   className,
   style,
@@ -342,6 +343,8 @@ export function SearchFieldInput({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Search');
   const sf = React.useContext(SearchFieldContext);
   return (
     <TextInput
@@ -386,7 +389,7 @@ export function SearchFieldInput({
 }
 
 export function SearchFieldClearButton({
-  'aria-label': ariaLabel = 'Clear search',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
@@ -396,6 +399,8 @@ export function SearchFieldClearButton({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement | null {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Clear search');
   const sf = React.useContext(SearchFieldContext);
   if (!sf || sf.value.length === 0 || sf.isDisabled || sf.isReadOnly) return null;
   return (

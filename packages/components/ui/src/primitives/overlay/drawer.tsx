@@ -20,6 +20,7 @@ import { CloseButton } from '../kit/button/close.js';
 import { useControllable } from '../kit/controllable.js';
 import { useModalSpringPresence } from '../kit/alert.js';
 import type { OverlayState } from './state.js';
+import { useSay } from '../provider/language.js';
 
 export type DrawerPlacement = 'left' | 'right' | 'top' | 'bottom';
 export type BackdropVariant = 'opaque' | 'blur' | 'transparent';
@@ -374,7 +375,7 @@ export function DrawerFooter({
 }
 
 export function DrawerCloseTrigger({
-  'aria-label': ariaLabel = 'Close drawer',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
@@ -384,6 +385,8 @@ export function DrawerCloseTrigger({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Close drawer');
   const drawer = React.useContext(DrawerContext);
   return (
     <CloseButton

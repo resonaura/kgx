@@ -24,6 +24,7 @@ import { GlassWithinContext, useControlSize, useControllable } from './controlla
 import { designField } from '../../design/field.js';
 import { DecorationLayer } from '../../design/layer.js';
 import { useFieldContext } from '../form/context.js';
+import { useSay } from '../provider/language.js';
 
 export interface InputProps {
   readonly id?: string;
@@ -105,6 +106,7 @@ export function Input({
   onBlur,
   onKeyDown,
 }: InputProps): React.ReactElement {
+  const t = useSay();
   const ctx = useKgxUi();
   const field = useFieldContext();
   const within = React.useContext(GlassWithinContext);
@@ -288,7 +290,7 @@ export function Input({
       )}
       {showClear && (
         <Pressable
-          ariaLabel="Clear"
+          ariaLabel={t('Clear')}
           onActivate={() => setValue('')}
           style={{
             layout: {
@@ -329,10 +331,12 @@ export type SearchFieldProps = Omit<InputProps, 'type'>;
 
 export function SearchField({
   icon,
-  placeholder = 'Search',
+  placeholder: ownPlaceholder,
   clearable = true,
   ...rest
 }: SearchFieldProps): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Search');
   const defaultIcon = <KgxIcon name="search" size={16} strokeWidth={1.6} />;
   return (
     <Input

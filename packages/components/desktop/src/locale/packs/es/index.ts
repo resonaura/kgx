@@ -18,6 +18,10 @@ import { editor } from './editor.js';
 import { notes } from './notes.js';
 import { pictures } from './pictures.js';
 import { viewer } from './viewer.js';
+import { explorer } from './explorer.js';
+import { parts } from './parts.js';
+import { camera } from './camera.js';
+import { counts } from './counts.js';
 import { notices } from './notices.js';
 
 export const words: Readonly<Record<string, string>> = {
@@ -39,5 +43,9 @@ export const words: Readonly<Record<string, string>> = {
   ...notes,
   ...pictures,
   ...viewer,
+  ...explorer,
+  ...parts,
+  ...camera,
+  ...counts,
   ...notices,
 };

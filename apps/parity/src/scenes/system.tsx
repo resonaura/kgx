@@ -15,6 +15,7 @@ import {
   Text,
   useResolvedWallpaper,
   VariableBlur,
+  VirtualList,
   WallpaperSurface,
 } from '@kgx/ui';
 import type { Specimen } from '../../../studio/src/gallery/types.js';
@@ -22,6 +23,8 @@ import type { Specimen } from '../../../studio/src/gallery/types.js';
 const nothing = (): void => undefined;
 const SPAN = { startLine: 1, endLine: 1 };
 const DIALOGS = { upsert: nothing, remove: nothing };
+
+const ROWS = Array.from({ length: 200 }, (_, at) => `Row ${at + 1}`);
 
 /** A picture of colours only, so that no file is loaded. */
 function Picture() {
@@ -86,6 +89,20 @@ export const system: readonly Specimen[] = [
           <Text>Under a lock screen</Text>
         </PopoverShield>
       </SystemDialogHostProvider>
+    ),
+  },
+  {
+    name: 'VirtualList',
+    render: () => (
+      <VirtualList
+        items={ROWS}
+        getKey={(row) => row}
+        rowHeight={28}
+        ariaLabel="Rows"
+        hideScrollBar
+        style={{ layout: { width: px(240), height: px(168) } }}
+        renderItem={(row) => <Text>{row}</Text>}
+      />
     ),
   },
   { name: 'EmojiPickerItem', render: () => <EmojiPickerItem emoji="🍋" label="Lemon" /> },

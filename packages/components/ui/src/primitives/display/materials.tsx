@@ -24,6 +24,7 @@ import { Glass } from '../kit/glass.js';
 import { useControllable } from '../kit/controllable.js';
 import { Canvas } from '../collection/list-outline.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
+import { useSay } from '../provider/language.js';
 
 export const ContainerShapeContext = React.createContext<number>(16);
 
@@ -126,6 +127,7 @@ export function EllipticalGradient({
   className,
   style,
 }: EllipticalGradientProps): React.ReactElement {
+  const t = useSay();
   const ctx = useKgxUi();
   const list = colors.length >= 2 ? colors : [colorToken('accent'), colorToken('surfaceSecondary')];
   const stops = list.map((c, idx) => ({
@@ -153,7 +155,7 @@ export function EllipticalGradient({
       <Canvas
         width={width}
         height={height}
-        aria-label="Elliptical gradient"
+        aria-label={t('Elliptical gradient')}
         onDraw={(c2d, size) => {
           const cx = size.width * centerX;
           const cy = size.height * centerY;
@@ -276,6 +278,7 @@ export function TipView({
   className,
   style,
 }: TipViewProps): React.ReactElement | null {
+  const t = useSay();
   const { theme } = useKgxUi();
   const [visible, setVisible] = useControllable(controlled, defaultPresented, (next) => {
     if (!next) onDismiss?.();
@@ -357,7 +360,7 @@ export function TipView({
           )}
         </Stack>
         <Pressable
-          ariaLabel="Dismiss tip"
+          ariaLabel={t('Dismiss tip')}
           onActivate={() => setVisible(false)}
           style={{
             layout: {

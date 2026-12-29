@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { Box } from '@kgx/ui';
-import { PanelLanguage } from '../panel/language.js';
+import { Box, useSay } from '@kgx/ui';
 import { boxAt, type DockSide, type DockSlot } from './geometry.js';
 import { layoutOf } from './layout.js';
 import { DockLabel } from './label.js';
@@ -41,7 +40,7 @@ export function Caption({
   readonly opened: string | null;
   readonly carried: ReturnType<typeof useDockPointer>['carried'];
 }): React.ReactElement | null {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
   const hovered = React.useSyncExternalStore(
     motion.subscribeHover,
     motion.readHover,

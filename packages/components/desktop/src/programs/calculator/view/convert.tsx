@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useSystemTimeLocale, formatSystemDate } from '../../../locale/system.js';
+import { useSystemTimeLocale, formatSystemDate, systemLocale } from '../../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
 import { ActionMenu, Box, KgxIcon, Pressable, Text } from '@kgx/ui';
@@ -9,7 +9,7 @@ import { showNumber } from '../model/numbers.js';
 import { CURRENCY, KINDS, unitsOf, type Unit } from '../model/units.js';
 import type { CalculatorSession } from '../session.js';
 import { fit } from './display.js';
-import { useTranslation, useLocalize } from '../../../locale/i18n.js';
+import { useLocalize, useTranslation } from '../../../locale/i18n.js';
 
 const LONG = 14;
 
@@ -18,13 +18,16 @@ function inParts(
   units: readonly Unit[],
   chosen: string,
   choose: (id: string) => void,
-  localize: (value: string) => string,
+  nameOf: (unit: Unit) => string,
 ): React.ComponentProps<typeof ActionMenu>['items'] {
-  const item = ({ id, name, sign }: Unit) => ({
-    label: name === sign ? name : `${localize(name)} (${sign})`,
-    checked: id === chosen,
-    onSelect: () => choose(id),
-  });
+  const item = (unit: Unit) => {
+    const name = nameOf(unit);
+    return {
+      label: name === unit.sign ? name : `${name} (${unit.sign})`,
+      checked: unit.id === chosen,
+      onSelect: () => choose(unit.id),
+    };
+  };
   if (units.length <= LONG) return units.map(item);
   const others = units.slice(LONG - 3);
   const parts = Array.from({ length: Math.ceil(others.length / LONG) }, (_, at) =>
@@ -40,6 +43,17 @@ function inParts(
   ];
 }
 
+/** Money has its names from the language itself, and the other units from the program. */
+function useUnitName(kind: string): (unit: Unit) => string {
+  const locale = systemLocale(useSystemTimeLocale());
+  const localize = useLocalize();
+  return React.useMemo(() => {
+    if (kind !== CURRENCY) return ({ name }: Unit) => localize(name);
+    const money = new Intl.DisplayNames([locale], { type: 'currency' });
+    return ({ id }: Unit) => money.of(id) ?? id;
+  }, [kind, locale, localize]);
+}
+
 function Side({
   session,
   side,
@@ -49,7 +63,7 @@ function Side({
   readonly side: 'from' | 'to';
   readonly width: number;
 }) {
-  const localize = useLocalize();
+  const nameOf = useUnitName(session.state.exchange.kind);
   const t = useTranslation();
   const [open, setOpen] = React.useState(false);
   const { exchange } = session.state;
@@ -82,13 +96,13 @@ function Side({
         align="start"
         open={open}
         onOpenChange={setOpen}
-        items={inParts(units, id, (next) => session.turnUnit(side, next), localize)}
+        items={inParts(units, id, (next) => session.turnUnit(side, next), nameOf)}
         trigger={
           <Pressable
             ariaLabel={t(typed ? 'From: {unit}' : 'To: {unit}', {
-              unit: localize(unit?.name) ?? id,
+              unit: unit ? nameOf(unit) : id,
             })}
-            title={localize(unit?.name) ?? id}
+            title={unit ? nameOf(unit) : id}
             disabled={units.length === 0}
             onActivate={() => setOpen(!open)}
             style={{

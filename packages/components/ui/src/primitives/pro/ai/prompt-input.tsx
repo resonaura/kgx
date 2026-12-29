@@ -17,6 +17,7 @@ import { KgxIcon } from '../../icons/lucide.js';
 import { Button } from '../../kit/button.js';
 import { Input } from '../../kit/input.js';
 import { Chip } from '../../display/badge-chip.js';
+import { useSay } from '../../provider/language.js';
 
 function hairline(): BorderSpec {
   return { width: 1, style: 'solid', color: colorToken('border') };
@@ -113,11 +114,12 @@ function ModelSelectorRoot({
 }
 
 function ModelSelectorTrigger({ label }: { readonly label?: string }): React.ReactElement {
+  const t = useSay();
   const { selectedModel, open, setOpen } = React.useContext(ModelSelectorContext);
   return (
     <Button size="sm" variant="outline" onPress={() => setOpen(!open)}>
       <Row gapPx={6} align="center">
-        <Text size={13}>{label ?? selectedModel?.name ?? 'Select model'}</Text>
+        <Text size={13}>{label ?? selectedModel?.name ?? t('Select model')}</Text>
         <KgxIcon name="chevron-down" size={13} />
       </Row>
     </Button>
@@ -125,8 +127,9 @@ function ModelSelectorTrigger({ label }: { readonly label?: string }): React.Rea
 }
 
 function ModelSelectorSearch(): React.ReactElement {
+  const t = useSay();
   const { query, setQuery } = React.useContext(ModelSelectorContext);
-  return <Input value={query} placeholder="Filter models..." onChange={setQuery} />;
+  return <Input value={query} placeholder={t('Filter models...')} onChange={setQuery} />;
 }
 
 function ModelSelectorGroup({
@@ -223,7 +226,7 @@ function PromptInputRoot({
   onSubmit,
   onStop,
   status = 'idle',
-  placeholder = 'Ask anything...',
+  placeholder: ownPlaceholder,
   isDisabled = false,
   className,
   style,
@@ -241,6 +244,8 @@ function PromptInputRoot({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Ask anything...');
   const [internal, setInternal] = React.useState(defaultValue);
   const value = controlledValue ?? internal;
   const tokenCount = usePromptInputTokens(value);
@@ -287,7 +292,9 @@ function PromptInputRoot({
           <>
             <PromptInputTextarea />
             <PromptInputFooter>
-              <Text size={11.5} tone="muted">{`${tokenCount} tokens`}</Text>
+              <Text size={11.5} tone="muted">
+                {t('{tokenCount} tokens', { tokenCount })}
+              </Text>
               <PromptInputSubmit />
             </PromptInputFooter>
           </>
@@ -349,6 +356,7 @@ function PromptInputTextarea({
 }
 
 function PromptInputSubmit(): React.ReactElement {
+  const t = useSay();
   const ctx = React.useContext(PromptInputContext);
   if (ctx.status === 'streaming' && ctx.onStop) {
     return (
@@ -358,7 +366,7 @@ function PromptInputSubmit(): React.ReactElement {
         icon={<KgxIcon name="stop" size={13} />}
         onPress={ctx.onStop}
       >
-        Stop
+        {t('Stop')}
       </Button>
     );
   }
@@ -371,7 +379,7 @@ function PromptInputSubmit(): React.ReactElement {
       isPending={ctx.status === 'submitted'}
       onPress={ctx.submit}
     >
-      Send
+      {t('Send')}
     </Button>
   );
 }

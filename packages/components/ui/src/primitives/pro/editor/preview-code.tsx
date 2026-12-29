@@ -12,6 +12,7 @@ import { DOC_ACCENT, DOC_CLEAR, docCodeTypography } from './look.js';
 import { serializeCodeBlock } from './markdown-patch.js';
 import { MicroButton } from './preview-inline.js';
 import type { MdCodeBlock } from './types.js';
+import { useSay } from '../../provider/language.js';
 
 const canFocus = (value: unknown): value is { focus: () => void } =>
   typeof value === 'object' &&
@@ -41,6 +42,7 @@ export function EditableCodeBlock({
   readonly onCopy: (text: string) => void;
   readonly onDelete: () => void;
 }): React.ReactElement {
+  const t = useSay();
   const [copied, setCopied] = React.useState(false);
   const [showSource, setShowSource] = React.useState(false);
   const textAreaRef = React.useRef<unknown>(null);
@@ -114,7 +116,7 @@ export function EditableCodeBlock({
         >
           {editing && !readOnly ? (
             <Input
-              aria-label="Code block language"
+              aria-label={t('Code block language')}
               placeholder="language"
               value={block.language ?? ''}
               onChange={(lang) => onPatch(serializeCodeBlock(block.code, lang, block.fence), true)}
@@ -134,27 +136,27 @@ export function EditableCodeBlock({
         >
           {diagramGraph && !editing && (
             <MicroButton
-              label={showSource ? 'Diagram' : 'Code'}
+              label={showSource ? t('Diagram') : t('Code')}
               icon={showSource ? 'eye' : 'terminal'}
               onClick={() => setShowSource((v) => !v)}
             />
           )}
           <MicroButton
-            label={copied ? 'Copied' : 'Copy'}
+            label={copied ? t('Copied') : t('Copy')}
             icon={copied ? 'check' : 'copy'}
             active={copied}
             onClick={handleCopy}
           />
           {!readOnly && (
             <MicroButton
-              label={editing ? 'Done' : 'Edit'}
+              label={editing ? t('Done') : t('Edit')}
               icon={editing ? 'check' : 'pencil'}
               active={editing}
               onClick={() => (editing ? onDeactivate() : onActivate())}
             />
           )}
           {editing && !readOnly && (
-            <MicroButton label="Delete code block" icon="trash" onClick={onDelete} />
+            <MicroButton label={t('Delete code block')} icon="trash" onClick={onDelete} />
           )}
         </Box>
       </Box>
@@ -163,7 +165,7 @@ export function EditableCodeBlock({
         <Box style={{ layout: { padding: insets(8, 12), width: pct(100) } }}>
           <TextArea
             textAreaRef={textAreaRef}
-            ariaLabel="Edit code block"
+            ariaLabel={t('Edit code block')}
             value={block.code}
             rows={rows}
             onChange={(next) =>

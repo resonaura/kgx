@@ -12,7 +12,8 @@ import { DeleteDialog } from './dialogs.js';
 import { fileError, useDirectory } from './directory.js';
 import { validateFileName, type FileEntry, type FileSystemAdapter } from './filesystem.js';
 import { type FileItem, type FileViewMode } from './model.js';
-import { useChosen } from './work.js';
+import { freeName, useChosen } from './work.js';
+import { useSay } from '../../provider/language.js';
 
 /** A kind of files to choose from. */
 export interface FileFilter {
@@ -68,13 +69,15 @@ export function FileChooser({
   defaultMode = 'icons',
   filters = [],
   defaultFilter = 0,
-  action = ACTIONS[purpose],
+  action: named,
   height = 500,
   leadingActions,
   onLocationChange,
   onDone,
   ...browser
 }: FileChooserProps): React.ReactElement {
+  const t = useSay();
+  const action = named ?? t(ACTIONS[purpose]);
   const [location, go] = React.useState(defaultLocation ?? source.rootId);
   const [mode, setMode] = React.useState<FileViewMode>(defaultMode);
   const [query, search] = React.useState('');
@@ -158,9 +161,7 @@ export function FileChooser({
     else finish(files);
   };
   const create = (): void => {
-    const names = new Set([...index.values()].map((entry) => entry.name.toLowerCase()));
-    let free = 'New Folder';
-    for (let count = 2; names.has(free.toLowerCase()); count += 1) free = `New Folder ${count}`;
+    const free = freeName(index.values(), t('New Folder'));
     source
       .execute?.(
         { type: 'createDirectory', parentId: location, name: free },
@@ -219,11 +220,11 @@ export function FileChooser({
           }}
         >
           <Text size={13} tone="secondary">
-            Save As:
+            {t('Save As:')}
           </Text>
           <Input
             autoFocus
-            aria-label="Save As"
+            aria-label={t('Save As')}
             size="sm"
             value={name}
             onChange={(next) => {
@@ -272,7 +273,7 @@ export function FileChooser({
         empty={
           <Box paddingPx={24}>
             <Text tone="secondary">
-              {loading ? 'Loading…' : query ? 'No matching files' : 'This folder is empty'}
+              {loading ? t('Loading…') : query ? t('No matching files') : t('This folder is empty')}
             </Text>
           </Box>
         }
@@ -304,15 +305,15 @@ export function FileChooser({
         <Row align="center" gapPx={8}>
           {creates && (
             <Button size="sm" onPress={create}>
-              New Folder
+              {t('New Folder')}
             </Button>
           )}
           {filters.length > 1 && (
             <Picker
               size="sm"
-              aria-label="Kinds of files"
+              aria-label={t('Kinds of files')}
               selection={String(filter)}
-              options={filters.map((one, at) => ({ value: String(at), label: one.name }))}
+              options={filters.map((one, at) => ({ value: String(at), label: t(one.name) }))}
               onSelectionChange={(at) => {
                 setFilter(Number(at));
                 choose([]);
@@ -323,17 +324,17 @@ export function FileChooser({
         </Row>
         <Row align="center" gapPx={8}>
           <Button size="sm" onPress={() => onDone(null)}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button size="sm" variant="primary" isDisabled={!ready} onPress={confirm}>
-            {enters ? 'Open' : action}
+            {enters ? t('Open') : action}
           </Button>
         </Row>
       </Row>
       {taken && (
         <DeleteDialog
-          title={`“${taken.name}” is there already. Replace it?`}
-          action="Replace"
+          title={t('“{name}” is there already. Replace it?', { name: taken.name })}
+          action={t('Replace')}
           onAnswer={(sure) => {
             ask(null);
             if (sure) save(true);

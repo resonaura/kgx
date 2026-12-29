@@ -15,6 +15,7 @@ import { useRetroLook } from '../../../tokens/retro.js';
 import { Box, Pressable, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { Separator } from '../../layout/separator.js';
 import type { BackdropVariant } from '../../overlay/drawer.js';
+import { useSay } from '../../provider/language.js';
 
 export interface CommandCtx {
   readonly open: boolean;
@@ -45,6 +46,7 @@ export function CommandList({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const cmd = React.useContext(CommandContext);
   const hasVisibleItem = React.useMemo(() => {
     if (!cmd || !cmd.inputValue.trim()) return true;
@@ -93,7 +95,7 @@ export function CommandList({
                 }}
               >
                 <Text size={13} tone="muted">
-                  No results found.
+                  {t('No results found.')}
                 </Text>
               </Box>
             ))}

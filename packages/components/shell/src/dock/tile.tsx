@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
-import { Box, Pressable, Text } from '@kgx/ui';
+import { Box, Pressable, Text, type Say, useSay } from '@kgx/ui';
 import { AppIcon, Picture, type IconPicture, type ShellIcon } from '../parts.js';
 import { turned, type DockSide } from './geometry.js';
 
@@ -50,13 +50,13 @@ export interface TileProps {
   readonly onBlur: () => void;
 }
 
-const spoken = ({ label, badge, progress, running, kind }: DockItem): string =>
+const spoken = ({ label, badge, progress, running, kind }: DockItem, say: Say): string =>
   [
-    label,
-    kind === 'window' ? 'minimised window' : undefined,
+    say(label),
+    kind === 'window' ? say('minimised window') : undefined,
     badge === undefined ? undefined : `${badge}`,
     progress === undefined ? undefined : `${Math.round(progress * 100)} %`,
-    running ? 'running' : undefined,
+    running ? say('running') : undefined,
   ]
     .filter((part) => part !== undefined)
     .join(', ');
@@ -153,6 +153,7 @@ export const Tile = React.memo(function Tile({
   onFocus,
   onBlur,
 }: TileProps): React.ReactElement {
+  const say = useSay();
   const full = tile * max;
   const { id, kind, icon, thumbnail, preview, label, badge, progress, bouncing } = item;
   const handleActivate = React.useCallback(() => onActivate(id), [onActivate, id]);
@@ -194,7 +195,7 @@ export const Tile = React.memo(function Tile({
           pressableRef={nodeRef}
           dataKind="dock-tile"
           dataAttrs={{ 'data-dock-id': item.id }}
-          ariaLabel={spoken(item)}
+          ariaLabel={spoken(item, say)}
           ariaBusy={bouncing}
           {...(hasMenu ? { ariaHasPopup: 'menu' as const, ariaExpanded: menuOpen } : {})}
           tabIndex={tabIndex}

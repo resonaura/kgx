@@ -14,6 +14,7 @@ import { Popover } from '../kit/picker/menu.js';
 import { FieldContext } from '../form/context.js';
 import { Calendar } from './calendar.js';
 import { CalendarDate, formatCalendarDate, parseDateOptional, type DateValue } from './model.js';
+import { useSay, useUiLanguage } from '../provider/language.js';
 
 interface DatePickerCtx {
   readonly id: string;
@@ -69,9 +70,9 @@ function DatePickerRoot({
   onOpenChange,
   minValue,
   maxValue,
-  locale,
+  locale: ownLocale,
   calendarSystem,
-  placeholder = 'Select date',
+  placeholder: ownPlaceholder,
   isDisabled = false,
   isInvalid = false,
   isRequired = false,
@@ -81,6 +82,10 @@ function DatePickerRoot({
   style,
   children,
 }: DatePickerProps): React.ReactElement {
+  const spokenLocale = useUiLanguage().locale;
+  const locale = ownLocale ?? spokenLocale;
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Select date');
   const autoId = React.useId();
   const id = explicitId ?? autoId;
   const controlledParsed =
@@ -250,6 +255,7 @@ export function DatePickerPopover({
   readonly trigger?: React.ReactNode;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const dp = React.useContext(DatePickerContext);
   return (
     <Popover
@@ -258,7 +264,7 @@ export function DatePickerPopover({
       minWidth={268}
       maxHeight={380}
       paddingPx={4}
-      ariaLabel="Choose date"
+      ariaLabel={t('Choose date')}
       onOpenChange={(next) => dp?.setOpen(next)}
       trigger={trigger ?? <DatePickerTrigger />}
     >

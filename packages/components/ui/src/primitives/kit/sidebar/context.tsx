@@ -18,6 +18,7 @@ import { Box } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Button, type ButtonProps } from '../button.js';
 import { GlassWithinContext, useControllable } from '../controllable.js';
+import { useSay } from '../../provider/language.js';
 
 export type SidebarCollapsible = 'offcanvas' | 'icon' | 'none';
 
@@ -169,12 +170,14 @@ export function Sidebar({
   collapsible: requested = 'offcanvas',
   value: controlled,
   defaultValue = null,
-  'aria-label': ariaLabel = 'Sidebar',
+  'aria-label': ownAriaLabel,
   className,
   style,
   onValueChange,
   children,
 }: SidebarProps): React.ReactElement | null {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Sidebar');
   const ctx = useKgxUi();
   const skin = useSkin(sidebarContract.name);
   const shared = React.useContext(SidebarSharedContext);
@@ -290,6 +293,7 @@ export function Sidebar({
 }
 
 export function SidebarTrigger({ icon, onClick, ...rest }: ButtonProps): React.ReactElement {
+  const t = useSay();
   const shared = useSidebar() as SidebarInternalContextValue;
   const shown = shared.isMobile ? shared.openMobile : shared.open;
   const defaultIcon = <KgxIcon name="panel-left" size={18} strokeWidth={1.6} />;
@@ -297,7 +301,7 @@ export function SidebarTrigger({ icon, onClick, ...rest }: ButtonProps): React.R
   return (
     <Button
       icon={icon ?? defaultIcon}
-      aria-label="Toggle Sidebar"
+      aria-label={t('Toggle Sidebar')}
       aria-controls={shared.id}
       aria-expanded={shown}
       onClick={() => {

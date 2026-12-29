@@ -21,6 +21,7 @@ import { useControllable } from '../kit/controllable.js';
 import { Separator } from '../layout/separator.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
 import { SplitSidebarColumn } from './split-sidebar.js';
+import { useSay } from '../provider/language.js';
 
 export interface NavigationEntry {
   readonly id: string;
@@ -69,6 +70,7 @@ export function NavigationStack({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const { theme } = useKgxUi();
   const [stack, setStack] = useControllable<readonly NavigationEntry[]>(
     controlledPath,
@@ -150,7 +152,7 @@ export function NavigationStack({
                     onPress={pop}
                     style={{ typography: { color: colorToken('accent') } }}
                   >
-                    Back
+                    {t('Back')}
                   </Button>
                 )}
                 {activeTitle && (
@@ -315,6 +317,7 @@ export function NavigationSplitView({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const [vis, setVis] = useControllable(
     controlledVis,
     defaultColumnVisibility,
@@ -391,19 +394,19 @@ export function NavigationSplitView({
             <Button
               size="sm"
               isIconOnly
-              aria-label="Toggle sidebar column"
+              aria-label={t('Toggle sidebar column')}
               onPress={cycleVisibility}
             >
               <KgxIcon name="panel-left" size={15} />
             </Button>
             <Text size={12} tone="muted">
               {vis === 'detailOnly'
-                ? 'Detail only'
+                ? t('Detail only')
                 : vis === 'doubleColumn'
-                  ? '2 columns'
+                  ? t('2 columns')
                   : content
-                    ? '3 columns'
-                    : 'Split view'}
+                    ? t('3 columns')
+                    : t('Split view')}
             </Text>
           </Row>
           {detailHeaderTrailing ? (

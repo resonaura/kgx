@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { PanelLanguage } from './language.js';
 import * as React from 'react';
-import { Box, KgxIcon, Text } from '@kgx/ui';
+import { Box, KgxIcon, Text, useSay } from '@kgx/ui';
 import { colorToken } from '@kgx/ir';
 import { DeviceIcon } from '../devices.js';
 import { EthernetIcon, LockIcon, VolumeIcon, WifiIcon } from '../symbols.js';
@@ -34,7 +33,7 @@ export interface WifiPanelProps {
 }
 
 export function WifiPanel({ state, onToggle, onSelect, onSettings }: WifiPanelProps) {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
 
   const [more, setMore] = React.useState(false);
   const { available, enabled, scanning, networks } = state;
@@ -156,7 +155,7 @@ export interface BluetoothPanelProps {
 }
 
 export function BluetoothPanel({ state, onToggle, onSelect, onSettings }: BluetoothPanelProps) {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
 
   const { available, enabled, devices } = state;
   return (
@@ -197,7 +196,7 @@ export function VolumeSlider({
   readonly state: SoundState;
   readonly onVolume: (volume: number) => void;
 }) {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
   return (
     <PanelSlider
       label={t('Volume')}
@@ -226,7 +225,7 @@ export function SoundPanel({
   onOutput,
   onSettings,
 }: SoundPanelProps) {
-  const t = React.useContext(PanelLanguage);
+  const t = useSay();
 
   const [more, setMore] = React.useState(false);
   const { available, outputs } = state;

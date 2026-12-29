@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { useClock, PanelLanguage } from '@kgx/shell';
+import { useClock } from '@kgx/shell';
+import { fillText, UiLanguageProvider, type Say, type UiLanguage } from '@kgx/ui';
 import { languageOf, isMessage, say } from './messages.js';
 import { useWords } from './languages/load.js';
 import { loadWords } from './languages/words.js';
@@ -22,14 +23,15 @@ export function SystemTimeLocaleProvider({
   const languages = value.preferredLanguages;
   const words = useWords();
   React.useEffect(() => void loadWords(languages), [languages]);
-  const localize = React.useCallback(
-    (text: string) => (isMessage(text) ? say(languages, text) : text),
-    [languages, words],
-  );
+  const language = React.useMemo<UiLanguage>(() => {
+    const speak: Say = (text, values) =>
+      isMessage(text) ? say(languages, text, values) : fillText(text, values);
+    return { locale: systemLocale(value), say: speak };
+  }, [languages, value.region, words]);
   return React.createElement(
     systemTimeLocaleStore.Provider,
     { value },
-    React.createElement(PanelLanguage.Provider, { value: localize }, children),
+    React.createElement(UiLanguageProvider, { value: language }, children),
   );
 }
 export const changeTime = (

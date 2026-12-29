@@ -18,6 +18,7 @@ import { Pressable, Row, Text } from '../../elements.js';
 import { Separator } from '../../layout/separator.js';
 import { useControllable } from '../../kit/controllable.js';
 import { SegmentedControl, type SegmentChoiceItem } from '../../kit/segments.js';
+import { useSay } from '../../provider/language.js';
 
 interface SegmentCtx {
   readonly selectedKey: string;
@@ -51,11 +52,13 @@ function SegmentRoot({
   defaultSelectedKey = '',
   onSelectionChange,
   isDisabled = false,
-  'aria-label': ariaLabel = 'Segment control',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: SegmentProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Segment control');
   const { theme } = useKgxUi();
   const skin = useSkin(segmentedContract.name);
   const [selectedKey, setSelectedKey] = useControllable(

@@ -22,6 +22,7 @@ import { KgxIcon } from '../icons/lucide.js';
 import { useControllable } from '../kit/controllable.js';
 import { Glass } from '../kit/glass.js';
 import { themedEntranceTransform, useThemedPresence } from '../kit/popup/motion.js';
+import { useSay } from '../provider/language.js';
 
 export interface SpotlightState {
   readonly value: string;
@@ -68,7 +69,7 @@ export function Spotlight({
   onSubmit,
   onDismiss,
   onVoice,
-  placeholder = 'Search or Ask',
+  placeholder: ownPlaceholder,
   'aria-label': ariaLabel,
   leading,
   trailing,
@@ -81,6 +82,8 @@ export function Spotlight({
   children,
   ...input
 }: SpotlightProps) {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Search or Ask');
   const { caret: global, theme, viewport } = useKgxUi();
   const retro = useRetroLook();
   const dark = theme.mode === 'dark';
@@ -217,7 +220,7 @@ export function Spotlight({
                 weight={700}
                 style={{ typography: { color: retro.headerTextColor } }}
               >
-                {ariaLabel ?? 'Search'}
+                {ariaLabel ?? t('Search')}
               </Text>
             </Row>
           )}
@@ -242,7 +245,7 @@ export function Spotlight({
               ? trailing
               : isMetro && (
                   <Pressable
-                    ariaLabel="Submit search"
+                    ariaLabel={t('Submit search')}
                     onActivate={submit}
                     style={{
                       layout: {
@@ -289,7 +292,7 @@ export function Spotlight({
 
   const voice = onVoice && (
     <Pressable
-      ariaLabel="Voice search"
+      ariaLabel={t('Voice search')}
       onActivate={onVoice}
       disabled={input.disabled}
       style={{

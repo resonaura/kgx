@@ -49,7 +49,7 @@ export function FilesSettings({
     >
       <ScrollView style={{ layout: { maxHeight: px(360) } }}>
         <Stack gapPx={12}>
-          <Section header="General">
+          <Section header={t('General')}>
             <Picker<string>
               label={t('New windows show')}
               selection={wishes.first ?? first}
@@ -66,7 +66,7 @@ export function FilesSettings({
               onSelectionChange={(returnKey) => change({ returnKey })}
             />
           </Section>
-          <Section header="Names">
+          <Section header={t('Names')}>
             <Toggle
               label={t('Show hidden files')}
               isOn={wishes.hidden}
@@ -83,7 +83,7 @@ export function FilesSettings({
               onIsOnChange={(foldersFirst) => change({ foldersFirst })}
             />
           </Section>
-          <Section header="Window">
+          <Section header={t('Window')}>
             <Toggle
               label={t('Show the path bar')}
               isOn={wishes.pathBar}
@@ -95,7 +95,7 @@ export function FilesSettings({
               onIsOnChange={(confirmEmpty) => change({ confirmEmpty })}
             />
           </Section>
-          <Section header="Show in the sidebar">
+          <Section header={t('Show in the sidebar')}>
             {all.map(({ id, label }) => (
               <Toggle
                 key={id}

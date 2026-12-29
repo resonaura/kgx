@@ -206,6 +206,7 @@ export function NoteList({
   readonly here: boolean;
   readonly onHere: () => void;
 }) {
+  const localize = useLocalize();
   const t = useTranslation();
   const system = useSystemTimeLocale();
   useLibrary(session);
@@ -226,7 +227,7 @@ export function NoteList({
       >
         {groups.map(({ label, notes }, index) => (
           <Box key={label || index} style={{ layout: { width: pct(100) } }}>
-            {label !== '' && <GroupLabel>{label}</GroupLabel>}
+            {label !== '' && <GroupLabel>{localize(label)}</GroupLabel>}
             {notes.map((entry) => (
               <Row
                 key={entry.id}

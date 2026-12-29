@@ -25,6 +25,7 @@ import {
   type RichTextCommand,
   type RichTextEditorController,
 } from './rich-text-controls.js';
+import { useSay } from '../../provider/language.js';
 
 export {
   RichTextEditorActionButton,
@@ -61,13 +62,15 @@ function RichTextEditorRoot({
   placeholder,
   maxLength,
   variant = 'primary',
-  'aria-label': ariaLabel = 'Rich text editor',
+  'aria-label': ownAriaLabel,
   isDisabled = false,
   isReadOnly = false,
   className,
   style,
   children,
 }: RichTextEditorProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Rich text editor');
   const { theme } = useKgxUi();
   const [value, setValueRaw] = useControllable(controlledValue, defaultValue, onValueChange);
   const [history, setHistory] = React.useState<string[]>(() => [defaultValue]);
@@ -155,10 +158,12 @@ function RichTextEditorRoot({
               <RichTextEditorToggleButton command="strike">S</RichTextEditorToggleButton>
               <RichTextEditorToggleButton command="code">{'</>'}</RichTextEditorToggleButton>
               <RichTextEditorToggleButton command="heading1">H1</RichTextEditorToggleButton>
-              <RichTextEditorToggleButton command="bulletList">List</RichTextEditorToggleButton>
+              <RichTextEditorToggleButton command="bulletList">
+                {t('List')}
+              </RichTextEditorToggleButton>
               <RichTextEditorLinkPopover />
-              <RichTextEditorActionButton action="undo">Undo</RichTextEditorActionButton>
-              <RichTextEditorActionButton action="redo">Redo</RichTextEditorActionButton>
+              <RichTextEditorActionButton action="undo">{t('Undo')}</RichTextEditorActionButton>
+              <RichTextEditorActionButton action="redo">{t('Redo')}</RichTextEditorActionButton>
             </RichTextEditorBubbleMenu>
             <RichTextEditorContent placeholder={placeholder} />
             <RichTextEditorCharacterCount maxLength={maxLength} showWords />
@@ -170,7 +175,7 @@ function RichTextEditorRoot({
 }
 
 export function RichTextEditorContent({
-  placeholder = 'Write something…',
+  placeholder: ownPlaceholder,
   rows = 6,
   className,
   style,
@@ -180,6 +185,8 @@ export function RichTextEditorContent({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Write something…');
   const editor = React.useContext(RichTextEditorContext);
   return (
     <Box
@@ -297,6 +304,7 @@ export function RichTextEditorCharacterCount({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const editor = React.useContext(RichTextEditorContext);
   const text = editor?.value ?? '';
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -320,12 +328,12 @@ export function RichTextEditorCharacterCount({
     >
       {showWords && (
         <Text mono size={11.5} tone="muted">
-          {words} words
+          {t('{words} words', { words })}
         </Text>
       )}
       <Text mono size={11.5} tone={maxLength && text.length > maxLength ? 'critical' : 'muted'}>
         {text.length}
-        {maxLength !== undefined ? ` / ${maxLength}` : ' chars'}
+        {maxLength !== undefined ? ` / ${maxLength}` : t(' chars')}
       </Text>
     </Row>
   );

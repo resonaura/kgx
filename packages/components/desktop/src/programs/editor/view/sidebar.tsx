@@ -9,6 +9,7 @@ import type { EditorSession } from '../session.js';
 import { ACCENT, CLEAR } from '../surface/look.js';
 import { useEditorState } from './parts.js';
 import { useTranslation, useLocalize } from '../../../locale/i18n.js';
+import { shownName } from '../untitled.js';
 
 function SidebarSwitch({
   value,
@@ -241,7 +242,7 @@ function FilesPane({ session }: { readonly session: EditorSession }) {
                   },
                 }}
               >
-                {tab.name}
+                {shownName(tab, t)}
               </Text>
               {tab.dirty && (
                 <Text

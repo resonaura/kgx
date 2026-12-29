@@ -9,8 +9,10 @@ import { gridOf, groupFiles, lineAway } from './groups.js';
 import { filePath, sortFiles, type FileItem, type FileSort, type FileViewProps } from './model.js';
 import { FileTable } from './table.js';
 import { Columns, Gallery, Grid } from './views.js';
+import { useSay } from '../../provider/language.js';
 
 export function FileView(props: FileViewProps) {
+  const t = useSay();
   const [selectionId, lead] = useControllable<string | null>(
     props.selection,
     null,
@@ -40,7 +42,7 @@ export function FileView(props: FileViewProps) {
   const gathers = props.mode === 'icons' || props.mode === 'list';
   const groupBy = gathers ? props.groupBy : undefined;
   const groups = React.useMemo(
-    () => groupFiles(sortFiles(props.items, sort, foldersFirst), groupBy),
+    () => groupFiles(sortFiles(props.items, sort, foldersFirst), groupBy, undefined, t),
     [props.items, sort, foldersFirst, groupBy],
   );
   const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
@@ -169,7 +171,7 @@ export function FileView(props: FileViewProps) {
       gapPx={0}
       onLayout={measure}
       style={{ layout: { ...fill.layout, overflow: 'hidden' } }}
-      ariaLabel="Files"
+      ariaLabel={t('Files')}
       tabIndex={0}
       {...(props.groundRef ? { boxRef: props.groundRef } : {})}
       onKeyDown={handleKey}
@@ -190,7 +192,7 @@ export function FileView(props: FileViewProps) {
   if (!props.menu) return content;
   return (
     <ContextMenu
-      aria-label={target ? target.name + ' actions' : 'Folder actions'}
+      aria-label={target ? t('{name} actions', { name: target.name }) : t('Folder actions')}
       items={props.menu(target)}
       onOpenChange={(open) => {
         props.onMenuChange?.(open);

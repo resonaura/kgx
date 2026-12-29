@@ -25,7 +25,6 @@ export * from './glyphs.js';
 export { DeviceIcon } from './devices.js';
 export { EthernetIcon, LockIcon, signalBars, VolumeIcon, WifiIcon } from './symbols.js';
 export * from './panel/types.js';
-export { PanelLanguage } from './panel/language.js';
 export {
   Disc,
   Panel,

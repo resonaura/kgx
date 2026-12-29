@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, KgxIcon, Pressable, Row, Stack, Text } from '@kgx/ui';
+import { Box, KgxIcon, Pressable, Row, Stack, Text, useSay } from '@kgx/ui';
 import { Panel, PANEL, PanelGroup, PanelLine, PanelRow, PanelSection } from '../panel/rows.js';
 import { privacyToneColor, privacyToneForeground } from './colors.js';
 
@@ -55,18 +55,19 @@ export const MicModeSection = React.memo(function MicModeSection({
   backendLabel,
   onSelectMode,
 }: MicModeSectionProps): React.ReactElement {
+  const t = useSay();
   return (
     <Stack gapPx={2} dataKind="mic-mode-list">
       {MIC_MODE_ITEMS.map((item) => {
         const active = mode === item.id;
         const detail =
           item.id === 'voice-isolation' && active && backendLabel
-            ? `${item.description} (${backendLabel})`
-            : item.description;
+            ? `${t(item.description)} (${backendLabel})`
+            : t(item.description);
         return (
           <PanelRow
             key={item.id}
-            label={item.label}
+            label={t(item.label)}
             detail={detail}
             checked={active}
             on={active}
@@ -85,13 +86,14 @@ export const MicLevelMeter = React.memo(function MicLevelMeter({
 }: {
   readonly level: number;
 }): React.ReactElement {
+  const t = useSay();
   const clamped = Math.max(0, Math.min(1, level));
   const bars = 14;
   return (
     <Row
       align="center"
       gapPx={2}
-      ariaLabel={`Microphone input level ${Math.round(clamped * 100)}%`}
+      ariaLabel={t('Microphone input level {level}%', { level: Math.round(clamped * 100) })}
       dataKind="mic-level-meter"
       style={{ layout: { height: px(10), flexGrow: 1 } }}
     >
@@ -150,11 +152,12 @@ export function MicModePopover({
   onSelectMode,
   onSelectDevice,
 }: MicModePopoverProps): React.ReactElement {
+  const t = useSay();
   const [showDevices, setShowDevices] = React.useState(false);
   const activeDevice = devices.find((d) => d.selected) ?? devices[0];
 
   return (
-    <Panel label="Microphone" width={PANEL.width}>
+    <Panel label={t('Microphone')} width={PANEL.width}>
       <Stack gapPx={8} paddingPx={4}>
         {apps && apps.length > 1 && onSelectClient && (
           <Row gapPx={6} wrap style={{ layout: { padding: insets(2, 4) } }}>
@@ -213,7 +216,7 @@ export function MicModePopover({
                   {appName}
                 </Text>
                 <Text size={11} tone="secondary" style={{ typography: { truncate: true } }}>
-                  {activeDevice?.name ?? 'Managed Microphone'}
+                  {activeDevice?.name ?? t('Managed Microphone')}
                 </Text>
               </Stack>
             </Row>
@@ -225,14 +228,14 @@ export function MicModePopover({
         </PanelGroup>
 
         <PanelGroup>
-          <PanelSection>Mic Mode</PanelSection>
+          <PanelSection>{t('Mic Mode')}</PanelSection>
           <MicModeSection mode={mode} backendLabel={backendLabel} onSelectMode={onSelectMode} />
         </PanelGroup>
 
         {devices.length > 0 && (
           <PanelGroup>
             <PanelRow
-              label="Input Device"
+              label={t('Input Device')}
               detail={activeDevice?.name}
               expanded={showDevices}
               onActivate={() => setShowDevices((open) => !open)}

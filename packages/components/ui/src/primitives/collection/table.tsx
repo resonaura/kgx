@@ -34,6 +34,7 @@ import {
   TableRow,
   type TableRowProps,
 } from './table-body.js';
+import { useSay } from '../provider/language.js';
 
 export {
   TableBody,
@@ -80,11 +81,13 @@ function TableRoot({
   defaultSortDescriptor,
   onSortChange,
   onRowAction,
-  'aria-label': ariaLabel = 'Table',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: TableProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Table');
   const { theme } = useKgxUi();
   const sel = useCollectionSelection({
     selectionMode,
@@ -246,6 +249,7 @@ export function TableHeader<T = unknown>({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode | ((column: T) => React.ReactNode);
 }): React.ReactElement {
+  const t = useSay();
   const tbl = React.useContext(TableContext);
   const allSelected =
     tbl != null &&
@@ -287,7 +291,7 @@ export function TableHeader<T = unknown>({
           }}
         >
           <Checkbox
-            aria-label="Select all rows"
+            aria-label={t('Select all rows')}
             isSelected={allSelected}
             onChange={() => tbl.selectAll(tbl.allRowKeys)}
           />

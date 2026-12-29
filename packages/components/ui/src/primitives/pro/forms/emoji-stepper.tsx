@@ -14,6 +14,7 @@ import type { ControlSize } from '../../../tokens/controls.js';
 import { Box, Pressable, Row, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { useControllable } from '../../kit/controllable.js';
+import { useSay } from '../../provider/language.js';
 
 interface EmojiReactionCtx {
   readonly size: ControlSize;
@@ -194,11 +195,13 @@ function NumberStepperRoot({
   formatOptions,
   isDisabled = false,
   onChange,
-  'aria-label': ariaLabel = 'Number stepper',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: NumberStepperProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Number stepper');
   const [value, setValue] = useControllable(controlledValue, defaultValue, onChange);
   const places = (String(step).split('.')[1] ?? '').length;
   const stepBy = React.useCallback(
@@ -321,6 +324,7 @@ function StepperBtn({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = React.useContext(NumberStepperContext);
   const atBound = ctx
     ? dir === -1
@@ -331,7 +335,7 @@ function StepperBtn({
   const dim = ctx?.size === 'lg' ? 30 : ctx?.size === 'sm' ? 22 : 26;
   return (
     <Pressable
-      ariaLabel={ariaLabel ?? (dir === -1 ? 'Decrease' : 'Increase')}
+      ariaLabel={ariaLabel ?? (dir === -1 ? t('Decrease') : t('Increase'))}
       disabled={disabled}
       className={className}
       onActivate={() => {

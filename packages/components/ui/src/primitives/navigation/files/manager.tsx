@@ -17,9 +17,10 @@ import {
   type FileCommands,
 } from './commands.js';
 import { ConflictDialog, DeleteDialog, InfoDialog } from './dialogs.js';
-import { useChosen, useOpeners, useSpace, useWork } from './work.js';
+import { freeName, useChosen, useOpeners, useSpace, useWork } from './work.js';
 import { fileKey } from './keys.js';
 import type { FileEntry, FileOperation, FileSystemAdapter } from './filesystem.js';
+import { useSay } from '../../provider/language.js';
 
 export interface FileManagerHandle {
   readonly commands: FileCommands;
@@ -99,6 +100,7 @@ export function FileManager({
   onSelectionChange,
   ...props
 }: FileManagerProps) {
+  const t = useSay();
   const [location, navigate] = useControllable(
     props.location,
     props.defaultLocation ?? source.rootId,
@@ -179,28 +181,21 @@ export function FileManager({
     type: 'trash' | 'duplicate' | 'restore' | 'delete',
     list: readonly FileEntry[] = entries,
   ) => perform(list.map(({ id }) => ({ type, id })));
-  /** A name that nothing here has: `New Folder 2`. */
-  const free = (stem: string, end = ''): string => {
-    const names = new Set([...index.values()].map(({ name }) => name.toLowerCase()));
-    for (let count = 1; ; count += 1) {
-      const name = `${stem}${count === 1 ? '' : ` ${count}`}${end}`;
-      if (!names.has(name.toLowerCase())) return name;
-    }
-  };
+  const free = (stem: string, end?: string): string => freeName(index.values(), stem, end);
   const begin = (ids: readonly string[]) => {
     choose(ids);
     rename(ids[0] ?? null, true);
   };
   const create = (type: 'createDirectory' | 'createFile') => {
     if (!destination) return;
-    const name = type === 'createFile' ? free('New File', '.txt') : free('New Folder');
+    const name = type === 'createFile' ? free(t('New File'), '.txt') : free(t('New Folder'));
     perform([{ type, parentId: destination, name }], begin);
   };
   const gather = () => {
     if (!destination) return;
     const moved = entries;
     void work.run(async (signal) => {
-      const name = free('New Folder With Items');
+      const name = free(t('New Folder With Items'));
       const made = await work.execute(
         { type: 'createDirectory', parentId: destination, name },
         signal,
@@ -263,6 +258,7 @@ export function FileManager({
     });
   };
   const commands: FileCommands = {
+    say: t,
     source,
     can,
     destination,
@@ -402,7 +398,11 @@ export function FileManager({
           query || loading || error ? (
             <Box paddingPx={16}>
               <Text tone="secondary">
-                {loading ? 'Loading…' : error ? 'Unable to read folder' : 'No matching files'}
+                {loading
+                  ? t('Loading…')
+                  : error
+                    ? t('Unable to read folder')
+                    : t('No matching files')}
               </Text>
             </Box>
           ) : (
@@ -431,22 +431,22 @@ export function FileManager({
               failure={failure ?? error}
               onFailure={
                 failure
-                  ? { label: 'Dismiss', act: () => fail(undefined) }
-                  : { label: 'Retry', act: refresh }
+                  ? { label: t('Dismiss'), act: () => fail(undefined) }
+                  : { label: t('Retry'), act: refresh }
               }
               reading={reading > 0}
             />
             {location === source.trashId && can('emptyTrash') && (
               <Row justify="between" paddingPx={8}>
                 <Text tone="secondary" size={12}>
-                  Trash
+                  {t('Trash')}
                 </Text>
                 <Button
                   size="sm"
                   isDisabled={!directory.children?.length || busy}
                   onPress={() => commands.discard('trash')}
                 >
-                  Empty
+                  {t('Empty')}
                 </Button>
               </Row>
             )}
@@ -458,10 +458,10 @@ export function FileManager({
         <DeleteDialog
           title={
             deleting === 'trash'
-              ? 'Erase everything in the Trash?'
-              : `Delete ${namesOf(entries)} for good?`
+              ? t('Erase everything in the Trash?')
+              : t('Delete {entries} for good?', { entries: namesOf(entries, t) })
           }
-          action={deleting === 'trash' ? 'Empty Trash' : 'Delete'}
+          action={t(deleting === 'trash' ? 'Empty Trash' : 'Delete')}
           onAnswer={(sure) => {
             discard(null);
             if (!sure) return;

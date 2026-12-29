@@ -22,7 +22,7 @@ import type { CalculatorSession } from '../session.js';
 import { Rule } from './display.js';
 import { Header } from './header.js';
 import { HISTORY } from './layout.js';
-import { useTranslation } from '../../../locale/i18n.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 const DAY = 86_400_000;
 
@@ -91,6 +91,7 @@ export function Past({
   readonly window: ProgramWindow;
   readonly session: CalculatorSession;
 }) {
+  const localize = useLocalize();
   const t = useTranslation();
   const system = useSystemTimeLocale();
   const { past } = session.state;
@@ -143,7 +144,7 @@ export function Past({
                   {first && (
                     <Box style={{ layout: { padding: insets(index === 0 ? 4 : 14, 8, 4, 8) } }}>
                       <Text size={11} weight={700} tone="secondary">
-                        {day}
+                        {localize(day)}
                       </Text>
                     </Box>
                   )}

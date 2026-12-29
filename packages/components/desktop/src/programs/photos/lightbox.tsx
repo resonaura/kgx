@@ -3,10 +3,19 @@
 import { useSystemTimeLocale, formatMoment } from '../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
-import { Box, Button, Image, KgxIcon, Pressable, Text } from '@kgx/ui';
+import {
+  Box,
+  Button,
+  Image,
+  KgxIcon,
+  Pressable,
+  Text,
+  formatFileSize,
+  useUiLanguage,
+} from '@kgx/ui';
 import type { DedupMatchReason, PhotoSourceKind, UnifiedPhoto } from '../sync/index.js';
 import type { PhotosSession } from './session.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 const SOURCE_LABELS: Readonly<Record<PhotoSourceKind, string>> = {
   local: 'On Disk',
@@ -20,13 +29,6 @@ const REASON_LABELS: Readonly<Record<DedupMatchReason, string>> = {
   'exif-time-dims': 'EXIF camera + capture time + resolution',
 };
 
-const formatSize = (bytes: number | undefined): string => {
-  if (!bytes || bytes <= 0) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
-
 export function PhotoLightbox({
   session,
   photos,
@@ -38,6 +40,8 @@ export function PhotoLightbox({
   readonly photo: UnifiedPhoto;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const language = useUiLanguage();
+  const localize = useLocalize();
   const t = useTranslation();
   const system = useSystemTimeLocale();
   const index = photos.findIndex((p) => p.id === photo.id);
@@ -295,7 +299,7 @@ export function PhotoLightbox({
               timeStyle: 'short',
             }),
             photo.width && photo.height ? `${photo.width}×${photo.height}` : '',
-            formatSize(photo.fileSize),
+            photo.fileSize ? formatFileSize(photo.fileSize, language) : '',
             photo.cameraModel ?? photo.cameraMake ?? '',
             photo.locationLabel ?? '',
           ]
@@ -306,7 +310,7 @@ export function PhotoLightbox({
           <Text size={11} tone="accent">
             {t('Deduplicated ({count} copies): {sources}', {
               count: photo.refs.length,
-              sources: photo.matchReasons.map((r) => REASON_LABELS[r]).join(', '),
+              sources: photo.matchReasons.map((r) => localize(REASON_LABELS[r])).join(', '),
             })}
           </Text>
         )}

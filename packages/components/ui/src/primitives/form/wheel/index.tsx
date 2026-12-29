@@ -14,6 +14,7 @@ import { useKgxUi } from '../../context.js';
 import { Box, Text } from '../../elements.js';
 import { WheelDrum } from './drum.js';
 import { WHEEL_DRUM_HEIGHT_PX, WHEEL_LENS_HEIGHT_PX, type PickerStyleOption } from './math.js';
+import { useSay } from '../../provider/language.js';
 
 export { WheelDrum, type WheelDrumProps } from './drum.js';
 export { type PickerStyleOption } from './math.js';
@@ -61,6 +62,7 @@ export function WheelPicker({
   className,
   style,
 }: WheelPickerProps): React.ReactElement {
+  const t = useSay();
   const { theme } = useKgxUi();
   const lensTop = Math.round((WHEEL_DRUM_HEIGHT_PX - WHEEL_LENS_HEIGHT_PX) / 2);
   const pillAlpha = theme.mode === 'dark' ? 0.085 : 0.06;
@@ -69,7 +71,7 @@ export function WheelPicker({
     <Box
       id={id}
       role={columns.length > 1 ? 'group' : undefined}
-      ariaLabel={columns.length > 1 ? (ariaLabel ?? 'Wheel picker group') : undefined}
+      ariaLabel={columns.length > 1 ? (ariaLabel ?? t('Wheel picker group')) : undefined}
       className={className}
       dataKind="picker-wheel-group"
       style={composeStyles(

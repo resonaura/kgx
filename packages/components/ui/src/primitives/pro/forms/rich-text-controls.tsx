@@ -13,6 +13,7 @@ import { composeStyles } from '../../../styles/sheet.js';
 import { Pressable, Stack, Text, TextInput } from '../../elements.js';
 import { Popover } from '../../kit/picker/menu.js';
 import { Button } from '../../kit/button.js';
+import { useSay } from '../../provider/language.js';
 
 export type RichTextCommand =
   | 'bold'
@@ -201,6 +202,7 @@ export function RichTextEditorLinkPopover({
 }: {
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const editor = React.useContext(RichTextEditorContext);
   const [open, setOpen] = React.useState(false);
   const [url, setUrl] = React.useState('');
@@ -221,7 +223,7 @@ export function RichTextEditorLinkPopover({
         >
           {children ?? (
             <Text size={12.5} weight={600}>
-              Link
+              {t('Link')}
             </Text>
           )}
         </Pressable>
@@ -237,7 +239,7 @@ export function RichTextEditorLinkPopover({
             setOpen(false);
           }}
         >
-          Apply
+          {t('Apply')}
         </Button>
       </Stack>
     </Popover>

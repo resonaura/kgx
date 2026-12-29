@@ -12,6 +12,7 @@ import {
   type WheelPickerColumn,
   type WheelPickerProps,
 } from './wheel/index.js';
+import { useSay } from '../provider/language.js';
 
 export {
   WheelPicker,
@@ -41,6 +42,7 @@ export function PalettePickerView<T extends string>({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <Box id={id} dataKind="picker-palette" className={className} style={style}>
       <ToggleButtonGroup
@@ -48,7 +50,7 @@ export function PalettePickerView<T extends string>({
         disallowEmptySelection
         size="sm"
         isDisabled={disabled}
-        aria-label={label ?? 'Palette picker'}
+        aria-label={label ?? t('Palette picker')}
         selectedKeys={[value]}
         onSelectionChange={(keys) => {
           const next = Array.from(keys)[0] as T | undefined;

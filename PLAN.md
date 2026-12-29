@@ -1080,11 +1080,17 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [~] K11.24 Languages. Done: the Englishes of America, Britain and Canada; over a thousand languages and
   country variants of CLDR, and those of the first peoples of America, under their own names
   (`desktop/src/locale/languages`), with a search in Settings; 24 packs of words (`locale/packs`) that load by
-  themselves and give way to the next language of the person. Ukrainian and German speak the whole system
-  (`WHOLE` in `words.ts`), ten more hold some 85 frequent words, twelve
-  (Navajo, Cherokee, Inuktitut, Cree, Ojibwe and others) are drafts that no speaker has read, and say so.
-  Fonts of 25 more scripts are bundled (`tooling/fonts/catalog.json`), Cherokee, Canadian syllabics and
-  Osage among them. Checked by `test/locale` and in the studio. Next: fuller packs, review by speakers.
+  themselves and give way to the next language of the person. English, Russian and twelve more (`WHOLE`
+  in `words.ts`: Ukrainian, German, Spanish, French, Italian, Polish, both Portugueses, Japanese, Korean and
+  both Chineses) have words for the shell, Settings and the programs. Components of `@kgx/ui` and
+  `@kgx/shell` say their own texts through `UiLanguageProvider`, which the desktop fills from its
+  dictionary, so other applications can do the same. Twelve (Navajo, Cherokee, Inuktitut, Cree, Ojibwe
+  and others) are drafts that no speaker has read, and say so. Fonts of 25 more scripts are bundled
+  (`tooling/fonts/catalog.json`), Cherokee, Canadian syllabics and Osage among them. Checked by
+  `test/locale` and in the studio. No native speaker has read any of the words. English on purpose: names
+  of clock dials, sounds and wallpapers, documents that serve as samples, and the bench of privacy.
+  Next: the words of casting, Audio & MIDI Setup and the parts of the shell that change with them,
+  Spanish of Latin America, review by speakers.
 - [~] K11.25 Several displays: the Dock comes to the display where the pointer pushes at its edge, and a
   Displays page to place them, choose the main one, mirror, scale and turn them.
   Done: the Dock and Launchpad go to the called display, or to the outer one at a side; the Displays

@@ -16,6 +16,7 @@ import { Box, Row, Stack, Text } from '../../elements.js';
 import { useControllable } from '../../kit/controllable.js';
 import { KgxSwitch } from '../../kit/switch.js';
 import { Slider, SliderFill, SliderOutput, SliderThumb, SliderTrack } from '../../form/slider.js';
+import { useSay } from '../../provider/language.js';
 
 export type CellVariant = 'default' | 'secondary' | 'tertiary';
 
@@ -194,6 +195,7 @@ function CellSliderRoot({
   style,
   children,
 }: CellSliderProps): React.ReactElement {
+  const t = useSay();
   const { theme } = useKgxUi();
   return (
     <Box
@@ -228,7 +230,7 @@ function CellSliderRoot({
         {children ?? (
           <Stack gapPx={8}>
             <Row justify="between" align="center">
-              <CellLabel>Value</CellLabel>
+              <CellLabel>{t('Value')}</CellLabel>
               <SliderOutput />
             </Row>
             <SliderTrack>

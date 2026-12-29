@@ -24,6 +24,7 @@ import {
   DropdownSubmenuIndicator,
   DropdownSubmenuTrigger,
 } from '../../collection/dropdown.js';
+import { useSay } from '../../provider/language.js';
 
 interface CompoundContextMenuCtx {
   readonly open: boolean;
@@ -50,13 +51,14 @@ export interface CompoundContextMenuProps {
 }
 
 function ContextMenuRoot(props: CompoundContextMenuProps): React.ReactElement {
+  const t = useSay();
   const ctx = useKgxUi();
   if (props.items !== undefined) {
     return (
       <KitContextMenu
         id={props.id}
         items={props.items}
-        aria-label={props['aria-label'] ?? 'Context menu'}
+        aria-label={props['aria-label'] ?? t('Context menu')}
         disabled={props.disabled ?? props.isDisabled}
         className={props.className}
         style={props.style}

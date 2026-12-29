@@ -7,21 +7,22 @@ import { KgxIcon } from '../../icons/lucide.js';
 import { Entry, EntryName, fill, flexible, selection, type View } from './entry.js';
 import { Field } from './field.js';
 import { gridOf, ICON_SIZES, NAME_HEIGHT } from './groups.js';
-import { filePath, formatSize, sortFiles, type FileItem } from './model.js';
+import { filePath, formatSize, itemCount, sortFiles, type FileItem } from './model.js';
 import { FileIcon, FilePreview, FileTagDots } from './preview.js';
+import { useUiLanguage, type UiLanguage } from '../../provider/language.js';
 
 const HEADING = 30;
 
-function itemSubtitle(item: FileItem): string | undefined {
+function itemSubtitle(item: FileItem, language: UiLanguage): string | undefined {
   if (item.children !== undefined || item.childCount !== undefined) {
     const count = item.childCount ?? item.children?.length;
-    if (count === undefined) return undefined;
-    return count === 1 ? '1 item' : `${count} items`;
+    return count === undefined ? undefined : itemCount(count, language);
   }
-  return item.size !== undefined ? formatSize(item.size) : undefined;
+  return item.size !== undefined ? formatSize(item.size, language) : undefined;
 }
 
 export function Grid({ view }: { view: View }) {
+  const language = useUiLanguage();
   const icon = view.iconSize ?? ICON_SIZES.usual;
   const showInfo = view.showItemInfo === true;
   const textScale = useAdaptive((environment) => environment.textScale);
@@ -132,7 +133,7 @@ export function Grid({ view }: { view: View }) {
                   </Box>
                   {showInfo &&
                     (() => {
-                      const info = itemSubtitle(item);
+                      const info = itemSubtitle(item, language);
                       return info ? (
                         <Text
                           size={10.5}

@@ -17,6 +17,7 @@ import { Entry, EntryName, fill, flexible, selection, type View } from './entry.
 import { fileKind, formatDate, formatSize, sortFiles, sortLabels, type FileItem } from './model.js';
 import { Field } from './field.js';
 import { FileIcon, FileTagDots } from './preview.js';
+import { useUiLanguage } from '../../provider/language.js';
 
 export function FileTable({ view }: { view: View }) {
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
@@ -40,6 +41,8 @@ export function FileTable({ view }: { view: View }) {
     else next.add(id);
     setExpanded(next);
   };
+  const language = useUiLanguage();
+  const { say } = language;
   const columns = [
     { key: 'name', width: 0 },
     { key: 'modified', width: 170 },
@@ -85,7 +88,7 @@ export function FileTable({ view }: { view: View }) {
           return (
             <Pressable
               key={key}
-              ariaLabel={'Sort by ' + sortLabels[key]}
+              ariaLabel={say('Sort by {key}', { key: say(sortLabels[key]) })}
               ariaPressed={current}
               onActivate={() =>
                 view.onSortChange({ key, descending: current && !view.sort.descending })
@@ -125,7 +128,7 @@ export function FileTable({ view }: { view: View }) {
               }
             >
               <Text size={11} weight={current ? 600 : 400} tone={current ? 'primary' : 'secondary'}>
-                {sortLabels[key]}
+                {say(sortLabels[key])}
               </Text>
               {current && (
                 <KgxIcon name={view.sort.descending ? 'chevron-down' : 'chevron-up'} size={11} />
@@ -213,7 +216,12 @@ export function FileTable({ view }: { view: View }) {
                   >
                     {item.children && !view.collection && (
                       <Pressable
-                        ariaLabel={(expanded.has(item.id) ? 'Collapse ' : 'Expand ') + item.name}
+                        ariaLabel={say(
+                          expanded.has(item.id) ? 'Collapse {name}' : 'Expand {name}',
+                          {
+                            name: item.name,
+                          },
+                        )}
                         ariaExpanded={expanded.has(item.id)}
                         onActivate={() => toggle(item)}
                         style={{
@@ -278,14 +286,14 @@ export function FileTable({ view }: { view: View }) {
                           }}
                         >
                           {key === 'modified'
-                            ? formatDate(item.modified)
+                            ? formatDate(item.modified, language)
                             : key === 'opened'
                               ? item.opened === undefined
                                 ? '--'
-                                : formatDate(item.opened)
+                                : formatDate(item.opened, language)
                               : key === 'size'
-                                ? formatSize(item.size)
-                                : fileKind(item)}
+                                ? formatSize(item.size, language)
+                                : say(fileKind(item))}
                         </Text>
                       ))}
                     </Entry>

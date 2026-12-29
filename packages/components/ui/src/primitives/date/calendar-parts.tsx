@@ -28,6 +28,7 @@ import {
   getWeekdayLabels,
   today,
 } from './model.js';
+import { useSay } from '../provider/language.js';
 
 export function CalendarHeader({
   className,
@@ -124,12 +125,13 @@ export function CalendarNavButton({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const cal = React.useContext(CalendarContext);
   const retro = useRetroLook();
   const dir = slot === 'next' ? 1 : -1;
   return (
     <Pressable
-      ariaLabel={ariaLabel ?? (slot === 'next' ? 'Next month' : 'Previous month')}
+      ariaLabel={ariaLabel ?? (slot === 'next' ? t('Next month') : t('Previous month'))}
       disabled={cal?.isDisabled}
       className={className}
       dataKind={`calendar-nav-${slot}`}

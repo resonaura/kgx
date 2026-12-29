@@ -17,11 +17,13 @@ import type {
 import { fileKind, formatDate, formatSize, type FileItem } from './model.js';
 import { FileIcon } from './preview.js';
 import { useMeasure, type Conflict } from './work.js';
+import { useSay, useUiLanguage } from '../../provider/language.js';
 
 const WIDE = { layout: { maxWidth: px(380) } } as const;
 
 /** Asks what to do with a name that is taken. */
 export function ConflictDialog({ conflict }: { readonly conflict: Conflict }): React.ReactElement {
+  const t = useSay();
   const [all, setAll] = React.useState(false);
   const { name, folder, left, answer } = conflict;
   return (
@@ -30,26 +32,30 @@ export function ConflictDialog({ conflict }: { readonly conflict: Conflict }): R
       autoFocus
       dismissible={false}
       style={WIDE}
-      title={`“${name}” is already there`}
-      description={`Do you want to replace the ${folder ? 'folder' : 'file'} with the one you are moving?`}
+      title={t('“{name}” is already there', { name })}
+      description={t(
+        folder
+          ? 'Do you want to replace the folder with the one you are moving?'
+          : 'Do you want to replace the file with the one you are moving?',
+      )}
       actions={
         <>
           <Button variant="secondary" onPress={() => answer('stop', all)}>
-            Stop
+            {t('Stop')}
           </Button>
           {left > 0 && (
             <Button variant="secondary" onPress={() => answer('skip', all)}>
-              Skip
+              {t('Skip')}
             </Button>
           )}
           <Button variant="secondary" onPress={() => answer('replace', all)}>
-            Replace
+            {t('Replace')}
           </Button>
-          <Button onPress={() => answer('keepBoth', all)}>Keep Both</Button>
+          <Button onPress={() => answer('keepBoth', all)}>{t('Keep Both')}</Button>
         </>
       }
     >
-      {left > 0 && <Checkbox checked={all} onCheckedChange={setAll} label="Do this for all" />}
+      {left > 0 && <Checkbox checked={all} onCheckedChange={setAll} label={t('Do this for all')} />}
     </AlertDialog>
   );
 }
@@ -64,19 +70,20 @@ export function DeleteDialog({
   readonly action: string;
   readonly onAnswer: (sure: boolean) => void;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <AlertDialog
       open
       autoFocus
       title={title}
-      description="You can’t undo this."
+      description={t('You can’t undo this.')}
       onOpenChange={(open) => {
         if (!open) onAnswer(false);
       }}
       actions={
         <>
           <Button variant="secondary" onPress={() => onAnswer(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="danger" onPress={() => onAnswer(true)}>
             {action}
@@ -118,6 +125,7 @@ function AccessPart({
   readonly entry: FileEntry;
   readonly onChange?: () => void;
 }): React.ReactElement | null {
+  const t = useSay();
   const [access, set] = React.useState<FileAccess | null>(null);
   const [failure, fail] = React.useState<string>();
   const live = React.useRef(true);
@@ -151,13 +159,13 @@ function AccessPart({
   const fixed = !mayChange || !source.setAccess;
   const people = [
     ['owner', user],
-    ['group', `${team} (group)`],
-    ['others', 'Everyone else'],
+    ['group', t('{name} (group)', { name: team })],
+    ['others', t('Everyone else')],
   ] as const;
   return (
     <Stack gapPx={5} style={{ layout: { margin: insets(6, 0, 0, 0) } }}>
       <Text size={12} weight={600}>
-        Who may use it
+        {t('Who may use it')}
       </Text>
       {people.map(([who, name]) => (
         <Row key={who} gapPx={8} justify="between">
@@ -165,9 +173,9 @@ function AccessPart({
             {name}
           </Text>
           <Select
-            aria-label={`Access of ${name}`}
+            aria-label={t('Access of {name}', { name })}
             value={access[who]}
-            items={RIGHTS}
+            items={RIGHTS.map(({ value, label }) => ({ value, label: t(label) }))}
             disabled={fixed}
             onValueChange={(right) => {
               if (isRight(right)) change({ [who]: right });
@@ -180,13 +188,13 @@ function AccessPart({
           checked={access.runs}
           disabled={fixed}
           onCheckedChange={(runs) => change({ runs })}
-          label="Can be started as a program"
+          label={t('Can be started as a program')}
         />
       ) : (
         !fixed && (
           <Row justify="end">
             <Button size="sm" variant="secondary" onPress={() => change({}, true)}>
-              Apply to What Is Inside
+              {t('Apply to What Is Inside')}
             </Button>
           </Row>
         )
@@ -221,10 +229,12 @@ export function InfoDialog({
   readonly onChange?: () => void;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const language = useUiLanguage();
+  const t = language.say;
   const measured = useMeasure(source, entry);
   const facts: readonly (readonly [string, string | undefined])[] = [
-    ['Kind', fileKind(item)],
-    ['Size', entry.size === undefined ? measured : formatSize(entry.size)],
+    ['Kind', t(fileKind(item))],
+    ['Size', entry.size === undefined ? measured : formatSize(entry.size, language)],
     [
       'Items',
       measured === undefined && entry.type === 'directory' && entry.childCount !== undefined
@@ -232,10 +242,10 @@ export function InfoDialog({
         : undefined,
     ],
     ['Where', where],
-    ['Created', entry.created === undefined ? undefined : formatDate(entry.created)],
-    ['Modified', entry.modified === undefined ? undefined : formatDate(entry.modified)],
+    ['Created', entry.created === undefined ? undefined : formatDate(entry.created, language)],
+    ['Modified', entry.modified === undefined ? undefined : formatDate(entry.modified, language)],
     ['Tags', entry.tags?.length ? entry.tags.join(', ') : undefined],
-    ['Access', entry.readOnly ? 'You can only read' : 'You can read and write'],
+    ['Access', t(entry.readOnly ? 'You can only read' : 'You can read and write')],
     ...Object.entries(entry.info ?? {}),
   ];
   return (
@@ -243,28 +253,28 @@ export function InfoDialog({
       open
       autoFocus
       style={WIDE}
-      title={`${entry.name} Info`}
+      title={t('{name} Info', { name: entry.name })}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      actions={<Button onPress={onClose}>Done</Button>}
+      actions={<Button onPress={onClose}>{t('Done')}</Button>}
     >
       <Row justify="center">
         <FileIcon item={item} size={64} />
       </Row>
       <Stack gapPx={5}>
         {facts.map(([name, value]) =>
-          value === undefined ? null : <Fact key={name} name={name} value={value} />,
+          value === undefined ? null : <Fact key={name} name={t(name)} value={value} />,
         )}
       </Stack>
       {source.access && <AccessPart source={source} entry={entry} onChange={onChange} />}
       {openers.length > 0 && onOpener && (
         <Stack gapPx={5} style={{ layout: { margin: insets(6, 0, 0, 0) } }}>
           <Text size={12} weight={600}>
-            Open all files of this kind with
+            {t('Open all files of this kind with')}
           </Text>
           <Select
-            aria-label="Open with"
+            aria-label={t('Open with')}
             value={openers[0]?.id}
             items={openers.map(({ id, name }) => ({ value: id, label: name }))}
             onValueChange={onOpener}

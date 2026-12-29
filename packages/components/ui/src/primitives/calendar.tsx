@@ -10,6 +10,7 @@ import { colorToken, corners, insets, px, rgba } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
 import { useKgxUi } from './context.js';
 import { Box, Grid, Pressable, Row, Stack, Text } from './elements.js';
+import { useSay } from './provider/language.js';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 
@@ -47,10 +48,12 @@ export function KgxCalendar({
   maxDate,
   markedDates,
   dayShape = 'rounded',
-  ariaLabel = 'Calendar',
+  ariaLabel: ownAriaLabel,
   onChange,
   onMonthChange,
 }: KgxCalendarProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Calendar');
   const { theme } = useKgxUi();
   const initial = parseYmd(value);
   const [cursor, setCursor] = React.useState<{ year: number; month: number }>({
@@ -88,7 +91,7 @@ export function KgxCalendar({
     <Stack gapPx={10} role="group" ariaLabel={ariaLabel} style={{ layout: { minWidth: px(252) } }}>
       <Row justify="between">
         <Pressable
-          ariaLabel="Previous month"
+          ariaLabel={t('Previous month')}
           style={{
             layout: {
               width: px(28),
@@ -111,7 +114,7 @@ export function KgxCalendar({
           {monthLabel}
         </Text>
         <Pressable
-          ariaLabel="Next month"
+          ariaLabel={t('Next month')}
           style={{
             layout: {
               width: px(28),

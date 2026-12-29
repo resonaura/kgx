@@ -17,6 +17,7 @@ import { KgxIcon } from '../../icons/lucide.js';
 import { Button } from '../../kit/button.js';
 import { Chip } from '../../display/badge-chip.js';
 import { VoiceVisualizer } from './voice-controls.js';
+import { useSay } from '../../provider/language.js';
 
 function subtleBorder(): BorderSpec {
   return { width: 1, style: 'solid', color: colorToken('border') };
@@ -56,6 +57,7 @@ export function MicSelector({
   className,
   style,
 }: MicSelectorProps): React.ReactElement {
+  const t = useSay();
   const [detected, setDetected] = React.useState<readonly MicDevice[]>(devices ?? DEFAULT_MICS);
   const [internalVal, setInternalVal] = React.useState(defaultValue);
   const [internalMuted, setInternalMuted] = React.useState(false);
@@ -120,7 +122,7 @@ export function MicSelector({
         variant={muted ? 'danger-soft' : 'secondary'}
         isIconOnly
         isDisabled={isDisabled}
-        aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
+        aria-label={muted ? t('Unmute microphone') : t('Mute microphone')}
         onPress={toggleMute}
       >
         <KgxIcon name={muted ? 'mic-off' : 'mic'} size={15} />
@@ -137,7 +139,7 @@ export function MicSelector({
             onPress={() => setOpen((o) => !o)}
           >
             <Row gapPx={6} align="center">
-              <Text size={13}>{activeDevice?.label ?? 'Microphone'}</Text>
+              <Text size={13}>{activeDevice?.label ?? t('Microphone')}</Text>
               <KgxIcon name="chevron-down" size={13} />
             </Row>
           </Button>
@@ -222,12 +224,14 @@ function SpeechInputRoot({
   isRecording: controlledRecording,
   defaultRecording = false,
   onRecordingChange,
-  placeholder = 'Speak or type your message...',
+  placeholder: ownPlaceholder,
   isDisabled = false,
   className,
   style,
   children,
 }: SpeechInputProps): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Speak or type your message...');
   const [internalVal, setInternalVal] = React.useState(defaultValue);
   const [internalRec, setInternalRec] = React.useState(defaultRecording);
   const [elapsedSec, setElapsedSec] = React.useState(0);
@@ -330,6 +334,7 @@ function SpeechInputRoot({
 }
 
 function SpeechInputTrigger(): React.ReactElement {
+  const t = useSay();
   const { recording, toggleRecording, disabled } = React.useContext(SpeechInputContext);
   return (
     <Button
@@ -339,7 +344,7 @@ function SpeechInputTrigger(): React.ReactElement {
       isDisabled={disabled}
       onPress={toggleRecording}
     >
-      {recording ? 'Stop mic' : 'Record'}
+      {recording ? t('Stop mic') : t('Record')}
     </Button>
   );
 }
@@ -355,10 +360,12 @@ function SpeechInputVisualizer(): React.ReactElement {
 }
 
 function SpeechInputTextarea({
-  placeholder = 'Transcript...',
+  placeholder: ownPlaceholder,
 }: {
   readonly placeholder?: string;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Transcript...');
   const { value, setValue, disabled } = React.useContext(SpeechInputContext);
   return (
     <KgxTextArea
@@ -372,6 +379,7 @@ function SpeechInputTextarea({
 }
 
 function SpeechInputSubmit(): React.ReactElement {
+  const t = useSay();
   const { submit, value, disabled } = React.useContext(SpeechInputContext);
   return (
     <Button
@@ -381,16 +389,17 @@ function SpeechInputSubmit(): React.ReactElement {
       isDisabled={disabled || !value.trim()}
       onPress={submit}
     >
-      Send
+      {t('Send')}
     </Button>
   );
 }
 
 function SpeechInputCancel(): React.ReactElement {
+  const t = useSay();
   const { cancel } = React.useContext(SpeechInputContext);
   return (
     <Button size="sm" variant="ghost" icon={<KgxIcon name="close" size={14} />} onPress={cancel}>
-      Cancel
+      {t('Cancel')}
     </Button>
   );
 }

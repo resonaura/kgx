@@ -17,6 +17,7 @@ import { Box, Pressable, Row, Stack, VectorGraphic } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { CloseButton } from '../../kit/button/close.js';
 import { useControllable } from '../../kit/controllable.js';
+import { useSay } from '../../provider/language.js';
 
 export interface MapViewport {
   readonly center: readonly [number, number]; // [lng, lat]
@@ -76,6 +77,7 @@ function MapRoot({
   style,
   children,
 }: MapProps): React.ReactElement {
+  const t = useSay();
   const { theme } = useKgxUi();
   const [viewport, setViewport] = useControllable<MapViewport>(
     controlledViewport,
@@ -110,7 +112,7 @@ function MapRoot({
       <Box
         id={id}
         role="region"
-        ariaLabel="Interactive map"
+        ariaLabel={t('Interactive map')}
         className={className}
         dataKind="map"
         onLayout={(s) => {
@@ -166,7 +168,7 @@ function MapRoot({
 export function MapMarker({
   latitude,
   longitude,
-  'aria-label': ariaLabel = 'Map marker',
+  'aria-label': ownAriaLabel,
   onClick,
   className,
   style,
@@ -181,6 +183,8 @@ export function MapMarker({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Map marker');
   const map = React.useContext(MapContext);
   const pos = map ? map.project(longitude, latitude) : { x: 0, y: 0 };
   return (
@@ -249,6 +253,7 @@ export function MapPopup({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const { theme } = useKgxUi();
   const map = React.useContext(MapContext);
   const pos = map ? map.project(longitude, latitude) : { x: 40, y: 40 };
@@ -274,7 +279,7 @@ export function MapPopup({
       )}
     >
       <Box>{children}</Box>
-      {closeButton && <CloseButton size="sm" aria-label="Close popup" onPress={onClose} />}
+      {closeButton && <CloseButton size="sm" aria-label={t('Close popup')} onPress={onClose} />}
     </Row>
   );
 }
@@ -287,6 +292,7 @@ export function MapControls({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const map = React.useContext(MapContext);
   return (
     <Stack
@@ -299,7 +305,7 @@ export function MapControls({
       )}
     >
       <Pressable
-        ariaLabel="Zoom in"
+        ariaLabel={t('Zoom in')}
         onActivate={() => map?.zoomIn()}
         style={{
           layout: {
@@ -318,7 +324,7 @@ export function MapControls({
         <KgxIcon name="plus" size={14} />
       </Pressable>
       <Pressable
-        ariaLabel="Zoom out"
+        ariaLabel={t('Zoom out')}
         onActivate={() => map?.zoomOut()}
         style={{
           layout: {

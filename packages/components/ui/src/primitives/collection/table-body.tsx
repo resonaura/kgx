@@ -15,6 +15,7 @@ import { Checkbox } from '../form/selection-groups.js';
 import { KgxSpinner } from '../spinner.js';
 import type { CollectionKey } from './selection.js';
 import { TableContext } from './table.js';
+import { useSay } from '../provider/language.js';
 
 export function TableBody<T = unknown>({
   items,
@@ -81,6 +82,7 @@ export function TableRow({
   onAction,
   children,
 }: TableRowProps): React.ReactElement {
+  const t = useSay();
   const tbl = React.useContext(TableContext);
   const autoId = React.useId();
   const rowKey = id ?? autoId;
@@ -153,7 +155,7 @@ export function TableRow({
           }}
         >
           <Checkbox
-            aria-label={`Select row ${String(rowKey)}`}
+            aria-label={t('Select row {row}', { row: String(rowKey) })}
             isSelected={selected}
             isDisabled={disabled}
             onChange={() => tbl.toggleKey(rowKey)}
@@ -293,11 +295,12 @@ export function TableLoadMoreContent({
   readonly isLoading?: boolean;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   return isLoading ? (
     <KgxSpinner size="sm" />
   ) : (
     <Text size={13} weight={500} tone="accent">
-      {children ?? 'Load more'}
+      {children ?? t('Load more')}
     </Text>
   );
 }

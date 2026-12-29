@@ -29,6 +29,7 @@ import {
   CommandList,
   CommandSeparator,
 } from './command-list.js';
+import { useSay } from '../../provider/language.js';
 
 export { CommandFooter, CommandGroup, CommandItem, CommandList, CommandSeparator };
 
@@ -235,7 +236,7 @@ export function CommandContainer({
 }
 
 export function CommandDialog({
-  'aria-label': ariaLabel = 'Command menu',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
@@ -245,6 +246,8 @@ export function CommandDialog({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Command menu');
   return (
     <Stack
       role="dialog"
@@ -350,12 +353,14 @@ export function CommandInputGroupPrefix({
 }
 
 export function CommandInputGroupInput({
-  placeholder = 'Type a command or search...',
+  placeholder: ownPlaceholder,
   autoFocus = true,
 }: {
   readonly placeholder?: string;
   readonly autoFocus?: boolean;
 }): React.ReactElement {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Type a command or search...');
   const cmd = React.useContext(CommandContext);
   const onKeyDown = (ev: HostKeyEvent) => {
     if (!cmd) return;
@@ -399,9 +404,12 @@ export function CommandInputGroupSuffix({
 }
 
 export function CommandInputGroupClearButton(): React.ReactElement | null {
+  const t = useSay();
   const cmd = React.useContext(CommandContext);
   if (!cmd?.inputValue) return null;
-  return <CloseButton size="sm" aria-label="Clear search" onPress={() => cmd.setInputValue('')} />;
+  return (
+    <CloseButton size="sm" aria-label={t('Clear search')} onPress={() => cmd.setInputValue('')} />
+  );
 }
 
 export const CommandInputGroup = Object.assign(CommandInputGroupRoot, {

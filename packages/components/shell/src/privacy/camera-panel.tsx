@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
-import { Box, KgxIcon, Pressable, Row, Stack, Text } from '@kgx/ui';
+import { Box, KgxIcon, Pressable, Row, Stack, Text, useSay } from '@kgx/ui';
 import { Panel, PANEL, PanelGroup, PanelLine, PanelRow, PanelSection } from '../panel/rows.js';
 import { CameraEffectSubPanel, EffectTile, type CameraExpandedPanel } from './camera-controls.js';
 import { privacyToneColor, privacyToneForeground } from './colors.js';
@@ -74,6 +74,7 @@ export function CameraEffectsPopover({
   attachPreview,
   embeddedMic,
 }: CameraEffectsPopoverProps): React.ReactElement {
+  const t = useSay();
   const [expanded, setExpanded] = React.useState<CameraExpandedPanel>(null);
   const [previewHover, setPreviewHover] = React.useState(false);
   const attach = React.useCallback(
@@ -92,7 +93,7 @@ export function CameraEffectsPopover({
         : 'Standard';
 
   return (
-    <Panel label="Video Effects" width={PANEL.width + 16}>
+    <Panel label={t('Video Effects')} width={PANEL.width + 16}>
       <Stack gapPx={8} paddingPx={4}>
         {apps && apps.length > 1 && onSelectClient ? (
           <Row gapPx={6} wrap style={{ layout: { padding: insets(2, 4) } }}>
@@ -175,7 +176,7 @@ export function CameraEffectsPopover({
               attach={attach}
               width={640}
               height={336}
-              ariaLabel="Camera preview"
+              ariaLabel={t('Camera preview')}
             />
           )}
           {!effects.centerStage && (previewHover || effects.framing.zoom > 1) && (
@@ -195,7 +196,7 @@ export function CameraEffectsPopover({
               {([1, 1.5, 2] as const).map((zoom) => (
                 <Pressable
                   key={zoom}
-                  ariaLabel={`Zoom ${zoom}x`}
+                  ariaLabel={t('Zoom {zoom}x', { zoom })}
                   onActivate={() => onUpdateEffects({ framing: { ...effects.framing, zoom } })}
                   style={{
                     layout: { padding: insets(2, 6) },
@@ -220,12 +221,12 @@ export function CameraEffectsPopover({
                 effects.framing.panX !== 0 ||
                 effects.framing.panY !== 0) && (
                 <Pressable
-                  ariaLabel="Reset framing"
+                  ariaLabel={t('Reset framing')}
                   onActivate={() => onUpdateEffects({ framing: { zoom: 1, panX: 0, panY: 0 } })}
                   style={{ layout: { padding: insets(2, 6) }, corners: corners(8, 'round') }}
                 >
                   <Text size={10.5} style={{ typography: { color: privacyToneForeground() } }}>
-                    Reset
+                    {t('Reset')}
                   </Text>
                 </Pressable>
               )}
@@ -237,13 +238,13 @@ export function CameraEffectsPopover({
           <Stack gapPx={6} style={{ layout: { padding: insets(4, 4) } }}>
             <Row gapPx={6} justify="between" wrap>
               <EffectTile
-                label="Center Stage"
+                label={t('Center Stage')}
                 icon="scan-face"
                 active={effects.centerStage}
                 onToggle={() => onUpdateEffects({ centerStage: !effects.centerStage })}
               />
               <EffectTile
-                label="Portrait"
+                label={t('Portrait')}
                 icon="aperture"
                 active={effects.portrait}
                 expandable
@@ -252,7 +253,7 @@ export function CameraEffectsPopover({
                 onExpand={() => toggleSub('portrait')}
               />
               <EffectTile
-                label="Studio Light"
+                label={t('Studio Light')}
                 icon="sun-dim"
                 active={effects.studioLight}
                 expandable
@@ -261,7 +262,7 @@ export function CameraEffectsPopover({
                 onExpand={() => toggleSub('studioLight')}
               />
               <EffectTile
-                label="Edge Light"
+                label={t('Edge Light')}
                 icon="sun"
                 active={effects.edgeLight}
                 expandable
@@ -270,7 +271,7 @@ export function CameraEffectsPopover({
                 onExpand={() => toggleSub('edgeLight')}
               />
               <EffectTile
-                label="Background"
+                label={t('Background')}
                 icon="image"
                 active={effects.background.kind !== 'none'}
                 expandable
@@ -294,7 +295,7 @@ export function CameraEffectsPopover({
                 onExpand={() => toggleSub('background')}
               />
               <EffectTile
-                label="Reactions"
+                label={t('Reactions')}
                 icon="hand"
                 active={effects.reactionsGestures}
                 expandable
@@ -317,8 +318,8 @@ export function CameraEffectsPopover({
         {embeddedMic && (
           <PanelGroup>
             <PanelRow
-              label="Mic Mode"
-              detail={micModeLabel}
+              label={t('Mic Mode')}
+              detail={t(micModeLabel)}
               symbol={<KgxIcon name="mic" size={14} />}
               on={embeddedMic.mode === 'voice-isolation'}
               expanded={expanded === 'mic'}
@@ -327,7 +328,7 @@ export function CameraEffectsPopover({
             {expanded === 'mic' && (
               <>
                 <PanelLine />
-                <PanelSection>Audio Input Mode</PanelSection>
+                <PanelSection>{t('Audio Input Mode')}</PanelSection>
                 <MicModeSection
                   mode={embeddedMic.mode}
                   backendLabel={embeddedMic.backendLabel}

@@ -12,6 +12,8 @@ import {
   Slider,
   Stack,
   Text,
+  formatFileSize,
+  useUiLanguage,
 } from '@kgx/ui';
 import { fileKindLabel, formatDuration } from '../media/types.js';
 import { FiltersAndGrainTab, HistogramView } from './inspector-film.js';
@@ -159,10 +161,11 @@ function InfoTab({
 }) {
   const localize = useLocalize();
   const t = useTranslation();
+  const language = useUiLanguage();
   const rows: (readonly [string, string])[] = [
     ['Name', state.name],
-    ['Kind', fileKindLabel(state.name)],
-    ['Size', state.size >= 1024 ? `${(state.size / 1024).toFixed(1)} KB` : `${state.size} B`],
+    ['Kind', localize(fileKindLabel(state.name))],
+    ['Size', formatFileSize(state.size, language)],
     ...(state.bitmap
       ? [
           [

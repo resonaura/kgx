@@ -22,6 +22,7 @@ import { ModalFooter, ModalHeader } from '../kit/modal.js';
 import { Sheet as KitSheet, type SheetProps as KitSheetProps } from '../kit/sheet.js';
 import type { BackdropVariant } from './drawer.js';
 import { DialogHeading } from './dialogs.js';
+import { useSay } from '../provider/language.js';
 
 interface SheetCompoundCtx {
   readonly open: boolean;
@@ -292,7 +293,7 @@ export function SheetBody({
 }
 
 export function SheetCloseTrigger({
-  'aria-label': ariaLabel = 'Close sheet',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
@@ -302,6 +303,8 @@ export function SheetCloseTrigger({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Close sheet');
   const sh = React.useContext(SheetCompoundContext);
   return (
     <CloseButton

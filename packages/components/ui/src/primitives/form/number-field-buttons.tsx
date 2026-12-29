@@ -5,6 +5,7 @@ import { composeStyles } from '../../styles/sheet.js';
 import type { ControlSize } from '../../tokens/controls.js';
 import { Box, Pressable } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
+import { useSay } from '../provider/language.js';
 
 export interface NumberFieldRenderState {
   readonly value: number;
@@ -55,6 +56,7 @@ function StepButton({
   style,
   children,
 }: NumberFieldStepButtonProps & { readonly dir: 1 | -1 }): React.ReactElement {
+  const t = useSay();
   const nf = React.useContext(NumberFieldContext);
   const atBound =
     nf != null &&
@@ -63,7 +65,7 @@ function StepButton({
   const disabled = Boolean(nf?.isDisabled || nf?.isReadOnly || atBound);
   return (
     <Pressable
-      ariaLabel={ariaLabel ?? (dir === -1 ? 'Decrement' : 'Increment')}
+      ariaLabel={ariaLabel ?? (dir === -1 ? t('Decrement') : t('Increment'))}
       disabled={disabled}
       className={className}
       dataKind={dir === -1 ? 'number-field-decrement' : 'number-field-increment'}

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, Button, KgxIcon, Pressable, Row, Slider, Stack, Text } from '@kgx/ui';
+import { Box, Button, KgxIcon, Pressable, Row, Slider, Stack, Text, useSay } from '@kgx/ui';
 import { PanelLine } from '../panel/rows.js';
 import { privacyToneColor, privacyToneForeground } from './colors.js';
 import type {
@@ -46,6 +46,7 @@ export function EffectTile({
   readonly onToggle: () => void;
   readonly onExpand?: () => void;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <Box
       style={{
@@ -91,7 +92,7 @@ export function EffectTile({
       </Pressable>
       {expandable && onExpand && (
         <Pressable
-          ariaLabel={`${label} options`}
+          ariaLabel={t('{label} options', { label })}
           ariaExpanded={expanded}
           onActivate={onExpand}
           style={{
@@ -131,12 +132,13 @@ export function CameraEffectSubPanel({
   readonly onTriggerReaction: (kind: ShellReactionKind) => void;
   readonly onChooseCustomBackground?: () => void;
 }): React.ReactElement | null {
+  const t = useSay();
   if (expanded === 'portrait') {
     return (
       <Stack gapPx={4} style={{ layout: { padding: insets(4, 4) } }}>
         <PanelLine />
         <Slider
-          label="Portrait Blur"
+          label={t('Portrait Blur')}
           min={0}
           max={100}
           value={Math.round(effects.portraitBlur * 100)}
@@ -150,7 +152,7 @@ export function CameraEffectSubPanel({
       <Stack gapPx={4} style={{ layout: { padding: insets(4, 4) } }}>
         <PanelLine />
         <Slider
-          label="Studio Light Intensity"
+          label={t('Studio Light Intensity')}
           min={0}
           max={100}
           value={Math.round(effects.studioLightIntensity * 100)}
@@ -164,14 +166,14 @@ export function CameraEffectSubPanel({
       <Stack gapPx={6} style={{ layout: { padding: insets(4, 4) } }}>
         <PanelLine />
         <Slider
-          label="Edge Light Brightness"
+          label={t('Edge Light Brightness')}
           min={10}
           max={100}
           value={Math.round(effects.edgeLightBrightness * 100)}
           onChange={(v) => onUpdateEffects({ edgeLight: true, edgeLightBrightness: v / 100 })}
         />
         <Slider
-          label="Color Temperature (Warm ↔ Cool)"
+          label={t('Color Temperature (Warm ↔ Cool)')}
           min={0}
           max={100}
           value={Math.round(effects.edgeLightTemperature * 100)}
@@ -190,7 +192,7 @@ export function CameraEffectSubPanel({
             return (
               <Pressable
                 key={bg.id}
-                ariaLabel={`Background ${bg.label}`}
+                ariaLabel={t('Background {label}', { label: t(bg.label) })}
                 onActivate={() => onUpdateEffects({ background: bg })}
                 style={{
                   layout: { padding: insets(4, 8) },
@@ -209,7 +211,7 @@ export function CameraEffectSubPanel({
                     },
                   }}
                 >
-                  {bg.label}
+                  {t(bg.label)}
                 </Text>
               </Pressable>
             );
@@ -221,7 +223,7 @@ export function CameraEffectSubPanel({
               icon={<KgxIcon name="plus" size={12} />}
               onClick={onChooseCustomBackground}
             >
-              Custom Image
+              {t('Custom Image')}
             </Button>
           )}
         </Row>
@@ -233,7 +235,7 @@ export function CameraEffectSubPanel({
       <Stack gapPx={6} style={{ layout: { padding: insets(4, 4) } }}>
         <PanelLine />
         <Text size={11} tone="secondary">
-          Trigger Reaction (or use hand gestures)
+          {t('Trigger Reaction (or use hand gestures)')}
         </Text>
         <Row gapPx={5} wrap>
           {REACTION_BUTTONS.map((r) => (
@@ -244,7 +246,7 @@ export function CameraEffectSubPanel({
               icon={<KgxIcon name={r.icon} size={13} />}
               onClick={() => onTriggerReaction(r.id)}
             >
-              {r.label}
+              {t(r.label)}
             </Button>
           ))}
         </Row>

@@ -14,6 +14,7 @@ import { CLEAR } from '../surface/look.js';
 import { column, useEditorState } from './parts.js';
 import { MarkdownPreview } from './preview.js';
 import { useTranslation } from '../../../locale/i18n.js';
+import { shownName } from '../untitled.js';
 
 const DOUBLE_CLICK_MS = 350;
 
@@ -96,7 +97,7 @@ export function MarkdownWorkspace({
     <CodeSurface
       key={tab.id}
       writer={tab.writer}
-      title={tab.name}
+      title={shownName(tab, t)}
       mode={tab.mode === 'rich' ? 'code' : tab.mode}
       language={tab.language}
       indent={tab.indent}

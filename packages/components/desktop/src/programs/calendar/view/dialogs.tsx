@@ -9,6 +9,7 @@ import type { CalendarSession } from '../session.js';
 import { EventEditor } from './editor.js';
 import { Swatch, useCalendar, useLook } from './parts.js';
 import { useTranslation } from '../../../locale/i18n.js';
+import { phraseWords } from '../../../locale/phrase.js';
 
 const COLOR_NAMES = COLORS.map((color) => [color, color.replace('hue', '')] as const);
 
@@ -175,7 +176,7 @@ export function CalendarDialogs({
         </Row>
       }
     >
-      <Text size={13}>{notice}</Text>
+      <Text size={13}>{notice.map((said) => phraseWords(said, t)).join('\n')}</Text>
     </AlertDialog>
   );
 }

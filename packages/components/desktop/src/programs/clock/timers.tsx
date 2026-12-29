@@ -290,7 +290,7 @@ export function TimersTab({
                       label: t('Hours'),
                       options: HOURS_OPTIONS,
                       value: String(hours),
-                      unit: hours === 1 ? 'hour' : 'hours',
+                      unit: t(hours === 1 ? 'hour' : 'hours'),
                       unitWidthPx: 44,
                       onChange: (val) => {
                         const n = Number.parseInt(val, 10);
@@ -302,7 +302,7 @@ export function TimersTab({
                       label: t('Minutes'),
                       options: MINUTES_OPTIONS,
                       value: String(minutes),
-                      unit: 'min',
+                      unit: t('min'),
                       unitWidthPx: 32,
                       onChange: (val) => {
                         const n = Number.parseInt(val, 10);
@@ -314,7 +314,7 @@ export function TimersTab({
                       label: t('Seconds'),
                       options: SECONDS_OPTIONS,
                       value: String(seconds),
-                      unit: 'sec',
+                      unit: t('sec'),
                       unitWidthPx: 32,
                       onChange: (val) => {
                         const n = Number.parseInt(val, 10);

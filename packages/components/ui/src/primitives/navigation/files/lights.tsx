@@ -27,6 +27,7 @@ import { GlassRim } from '../../glass-rim.js';
 import { useIconOptions } from '../../icons/context.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import type { IconPackOptions } from '../../icons/types.js';
+import { useSay } from '../../provider/language.js';
 
 export interface WindowControlsProps {
   readonly active?: boolean;
@@ -131,6 +132,7 @@ export function WindowControls({
   variant,
   trafficLightStyle,
 }: WindowControlsProps) {
+  const t = useSay();
   const { viewport, theme, windowChrome } = useKgxUi();
   const retro = useRetroLook();
   const iconOptions = useIconOptions();
@@ -184,7 +186,7 @@ export function WindowControls({
     return (
       <Row
         role="group"
-        ariaLabel="Window controls"
+        ariaLabel={t('Window controls')}
         dataKind="window-controls-classic"
         gapPx={flush ? 0 : chrome.useSkinControls ? 2 : 4}
         style={{ layout: { flexShrink: 0 } }}
@@ -240,8 +242,8 @@ export function WindowControls({
           const button = (
             <Pressable
               key={action}
-              ariaLabel={label}
-              title={label}
+              ariaLabel={t(label)}
+              title={t(label)}
               disabled={!click}
               onActivate={click}
               style={style}
@@ -275,7 +277,7 @@ export function WindowControls({
   return (
     <Row
       role="group"
-      ariaLabel="Window controls"
+      ariaLabel={t('Window controls')}
       dataKind={`window-controls-${lightMode}`}
       gapPx={gap}
       onPointerEnter={() => setHover(true)}
@@ -362,7 +364,7 @@ export function WindowControls({
           const button = (
             <Pressable
               key={label}
-              ariaLabel={zoomed && index === 2 ? 'Restore' : label}
+              ariaLabel={zoomed && index === 2 ? t('Restore') : t(label)}
               disabled={!enabled}
               onActivate={actions[index]}
               onFocus={() => setFocus(true)}

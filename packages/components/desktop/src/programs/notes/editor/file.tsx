@@ -2,27 +2,16 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { ActionMenu, Box, Image, KgxIcon, Text } from '@kgx/ui';
+import { ActionMenu, Box, Image, KgxIcon, Text, formatFileSize, useUiLanguage } from '@kgx/ui';
 import type { Attachment } from '../library/types.js';
 import type { FileBlock } from '../text/types.js';
 import { CLEAR, ACCENT } from './look.js';
 import { useTranslation } from '../../../locale/i18n.js';
 
-export function sizeText(bytes: number): string {
-  if (bytes < 1000) return `${bytes} bytes`;
-  const units = ['KB', 'MB', 'GB'];
-  let value = bytes / 1000;
-  let unit = 0;
-  while (value >= 1000 && unit < units.length - 1) {
-    value /= 1000;
-    unit += 1;
-  }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
-}
-
 export const isPicture = ({ mime }: Attachment): boolean => mime.startsWith('image/');
 
 export function FileCard({ file }: { readonly file: Attachment }) {
+  const language = useUiLanguage();
   return (
     <Box
       style={{
@@ -44,7 +33,7 @@ export function FileCard({ file }: { readonly file: Attachment }) {
           {file.name}
         </Text>
         <Text tone="secondary" size={11}>
-          {sizeText(file.size)}
+          {formatFileSize(file.size, language)}
         </Text>
       </Box>
     </Box>

@@ -28,6 +28,7 @@ import {
   type ToastPromiseOptions,
   type ToastVariant,
 } from './toast-queue.js';
+import { useSay } from '../provider/language.js';
 
 export {
   defaultToastQueue,
@@ -75,6 +76,7 @@ export function ToastProvider({
   style,
   children,
 }: ToastProviderProps): React.ReactElement | null {
+  const t = useSay();
   const ctx = useKgxUi();
   const items = React.useSyncExternalStore(queue.subscribe, queue.getSnapshot, queue.getSnapshot);
   const visible = items.slice(-maxVisibleToasts);
@@ -87,7 +89,7 @@ export function ToastProvider({
   const region = (
     <Stack
       role="region"
-      ariaLabel="Notifications"
+      ariaLabel={t('Notifications')}
       gapPx={gap}
       className={className}
       dataKind="toast-provider"
@@ -328,7 +330,7 @@ export function ToastActionButton({
 }
 
 export function ToastCloseButton({
-  'aria-label': ariaLabel = 'Dismiss notification',
+  'aria-label': ownAriaLabel,
   className,
   style,
 }: {
@@ -336,6 +338,8 @@ export function ToastCloseButton({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Dismiss notification');
   const ctx = React.useContext(ToastItemContext);
   return (
     <CloseButton

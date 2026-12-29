@@ -27,6 +27,7 @@ import {
   SliderSteps,
   type SliderRenderState,
 } from './slider-marks.js';
+import { useSay } from '../provider/language.js';
 
 export { SliderMark, SliderMarks, SliderOutput, SliderSteps, type SliderRenderState };
 
@@ -376,6 +377,7 @@ export function SliderThumb({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = React.useContext(SliderCompoundContext);
   const skin = useSkin(sliderContract.name);
   const vertical = ctx?.orientation === 'vertical';
@@ -406,7 +408,7 @@ export function SliderThumb({
   return (
     <Box
       role="slider"
-      ariaLabel={name ?? `Slider thumb ${index + 1}`}
+      ariaLabel={name ?? t('Slider thumb {index}', { index: index + 1 })}
       ariaValueMin={ctx?.values[index - 1] ?? ctx?.minValue}
       ariaValueMax={ctx?.values[index + 1] ?? ctx?.maxValue}
       ariaValueNow={val}
@@ -424,7 +426,7 @@ export function SliderThumb({
       }}
     >
       <Pressable
-        ariaLabel={name ?? `Slider thumb ${index + 1}`}
+        ariaLabel={name ?? t('Slider thumb {index}', { index: index + 1 })}
         disabled={ctx?.isDisabled}
         className={className}
         dataKind="slider-thumb"

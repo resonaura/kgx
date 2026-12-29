@@ -25,6 +25,7 @@ import {
   type SkinToneId,
 } from '../../emoji/data.js';
 import { EmojiPanel } from '../../emoji/picker.js';
+import { useSay } from '../../provider/language.js';
 
 export interface EmojiEntry {
   readonly emoji: string;
@@ -232,6 +233,7 @@ export function EmojiPickerContent({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = React.useContext(EmojiPickerContext);
   const query = ctx?.query ?? '';
   const toneId: SkinToneId = SKIN_TONES[ctx?.skinToneIndex ?? 0]?.id ?? 'none';
@@ -261,7 +263,7 @@ export function EmojiPickerContent({
     <Stack gapPx={8} className={className} dataKind="emoji-picker-content" style={style}>
       <TextInput
         value={query}
-        placeholder="Search emoji..."
+        placeholder={t('Search emoji...')}
         onChange={(next) => ctx?.setQuery(next)}
         style={{
           layout: { width: pct(100), padding: insets(6, 10) },

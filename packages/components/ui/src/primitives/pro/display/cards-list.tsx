@@ -21,6 +21,7 @@ import {
   type CollectionKey,
   type SelectionMode,
 } from '../../collection/selection.js';
+import { useSay } from '../../provider/language.js';
 export {
   ItemCard,
   ItemCardAction,
@@ -74,11 +75,13 @@ function ListViewRoot<T = unknown>({
   items,
   onAction,
   renderEmptyState,
-  'aria-label': ariaLabel = 'List view',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: ListViewProps<T>): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('List view');
   const { theme } = useKgxUi();
   const sel = useCollectionSelection({
     selectionMode,

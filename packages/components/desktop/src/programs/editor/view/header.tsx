@@ -18,22 +18,27 @@ import type { EditorSession, EditorTab } from '../session.js';
 import { CLEAR } from '../surface/look.js';
 import { HEADER, MenuTool, Tool, Tools, useEditorState } from './parts.js';
 import { useTranslation, useLocalize } from '../../../locale/i18n.js';
+import { shownName } from '../untitled.js';
 
 const space = <Box style={{ layout: { flexGrow: 1, minWidth: px(6) } }} />;
 
-function modeBadgeLabel(tab: EditorTab): string {
+function modeBadgeLabel(
+  tab: EditorTab,
+  t: ReturnType<typeof useTranslation>,
+  localize: (text: string) => string,
+): string {
   if (tab.mode === 'rich') {
     const map: Readonly<Record<string, string>> = {
       docx: 'DOCX',
       doc: 'DOC',
       odt: 'ODT',
-      rtf: 'Rich Text',
-      html: 'HTML · Rich',
+      rtf: t('Rich Text'),
+      html: t('HTML · Rich'),
     };
-    return map[tab.format] ?? 'Rich Text';
+    return map[tab.format] ?? t('Rich Text');
   }
-  const label = languageLabel(tab.language);
-  return tab.languageAuto && tab.language !== 'plaintext' ? `${label} · Auto` : label;
+  const label = localize(languageLabel(tab.language));
+  return tab.languageAuto && tab.language !== 'plaintext' ? t('{label} · Auto', { label }) : label;
 }
 
 function MarkdownModeSwitch({
@@ -191,7 +196,7 @@ export function EditorHeader({
           }}
         >
           <Text size={13.5} weight={600} tone="primary" style={{ typography: { truncate: true } }}>
-            {tab.name}
+            {shownName(tab, t)}
           </Text>
           {tab.dirty && (
             <Box
@@ -228,7 +233,7 @@ export function EditorHeader({
             }}
           >
             <Text size={11} weight={600} style={{ typography: { color: colorToken('accent') } }}>
-              {modeBadgeLabel(tab)}
+              {modeBadgeLabel(tab, t, localize)}
             </Text>
           </Pressable>
         )}
@@ -414,7 +419,7 @@ export function TabStrip({ session }: { readonly session: EditorSession }) {
                 tone={active ? 'primary' : 'secondary'}
                 style={{ typography: { truncate: true } }}
               >
-                {tab.name}
+                {shownName(tab, t)}
               </Text>
               {tab.dirty && (
                 <Box
@@ -427,7 +432,7 @@ export function TabStrip({ session }: { readonly session: EditorSession }) {
               )}
             </Pressable>
             <Pressable
-              ariaLabel={t('Close {name}', { name: tab.name })}
+              ariaLabel={t('Close {name}', { name: shownName(tab, t) })}
               onActivate={() => session.closeTab(tab.id)}
               style={{
                 layout: {

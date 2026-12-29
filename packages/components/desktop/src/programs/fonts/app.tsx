@@ -22,7 +22,7 @@ import { FontsSpecimenGrid, FontsSpecimenList } from './cards.js';
 import type { FontsSection, FontsSession } from './session.js';
 import type { FontFamilyRecord } from './types.js';
 import { EmojiStudioView, FontDetailView, GoogleCatalogView } from './views.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 import { phraseWords } from '../../locale/phrase.js';
 
 const SIDEBAR = 216;
@@ -94,6 +94,7 @@ export function FontsApp({
   readonly session: FontsSession;
 }): React.ReactElement {
   const t = useTranslation();
+  const localize = useLocalize();
   const { controls } = window;
   useBackdrop(window, SIDEBAR);
 
@@ -142,18 +143,18 @@ export function FontsApp({
       },
       {
         title: t('Collections'),
-        items: COLLECTIONS.map((c) => ({ ...c })),
+        items: COLLECTIONS.map((c) => ({ ...c, label: localize(c.label) })),
       },
       {
         title: t('Languages'),
         items: SCRIPTS.map((script) => ({
           id: `script:${script}`,
-          label: script,
+          label: localize(script),
           icon: 'globe' as const,
         })),
       },
     ],
-    [data.families],
+    [data.families, t, localize],
   );
 
   return (
@@ -194,7 +195,7 @@ export function FontsApp({
               />
             )}
             <Text size={15} weight={600} tone="primary" style={{ typography: { truncate: true } }}>
-              {selectedFont ? selectedFont.family : sectionTitleOf(view.section)}
+              {selectedFont ? selectedFont.family : localize(sectionTitleOf(view.section))}
             </Text>
           </Row>
 
@@ -383,7 +384,9 @@ export function FontsApp({
                 </Row>
               </Row>
               <Text size={11.5} tone="muted">
-                {visible.length} {visible.length === 1 ? 'family' : 'families'}
+                {visible.length === 1
+                  ? t('1 family')
+                  : t('{count} families', { count: visible.length })}
               </Text>
             </Row>
 

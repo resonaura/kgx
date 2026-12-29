@@ -19,6 +19,7 @@ import {
   type EditableTextualBlock,
 } from './preview-inline.js';
 import type { DocBlockKind } from './types.js';
+import { useSay } from '../../provider/language.js';
 
 export type { EditableTextualBlock };
 
@@ -63,6 +64,7 @@ export function EditableTextBlock({
   onLink,
   onFootnote,
 }: EditableTextBlockProps): React.ReactElement {
+  const t = useSay();
   const inputRef = React.useRef<unknown>(null);
   const value = editableTextOf(block);
 
@@ -172,11 +174,11 @@ export function EditableTextBlock({
   const editorControl = (
     <TextArea
       textAreaRef={inputRef}
-      ariaLabel={`Edit ${block.type}`}
+      ariaLabel={t('Edit {type}', { type: block.type })}
       value={value}
       rows={rows}
       readOnly={readOnly}
-      placeholder={block.type === 'heading' ? 'Heading…' : 'Write Markdown…'}
+      placeholder={block.type === 'heading' ? t('Heading…') : t('Write Markdown…')}
       onChange={(next) => onPatch(serializeTextual(block, next), true)}
       onKeyDown={handleKeyDown}
       style={{
@@ -234,7 +236,7 @@ export function EditableTextBlock({
         >
           <KgxIcon name={meta.icon} size={14} strokeWidth={2.2} color={meta.color} />
           <Text size={12.5} weight={700} style={{ typography: { color: meta.color } }}>
-            {meta.label}
+            {t(meta.label)}
           </Text>
         </Box>
         {editing ? (
@@ -408,7 +410,7 @@ export function EditableTextBlock({
             {block.listKind === 'check' ? (
               <Pressable
                 role="checkbox"
-                ariaLabel={block.text || 'Task item'}
+                ariaLabel={block.text || t('Task item')}
                 ariaChecked={block.checked}
                 disabled={readOnly}
                 stopPropagation

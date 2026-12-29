@@ -534,8 +534,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Actions"
+          "optional": true
         },
         {
           "name": "open",
@@ -7879,8 +7878,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Toggle inspector"
+          "optional": true
         },
         {
           "name": "className",
@@ -8942,8 +8940,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Filter..."
+          "optional": true
         },
         {
           "name": "className",
@@ -11813,8 +11810,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Drawing canvas"
+          "optional": true
         },
         {
           "name": "className",
@@ -13850,8 +13846,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Select"
+          "optional": true
         },
         {
           "name": "className",
@@ -14824,8 +14819,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Attach"
+          "optional": true
         }
       ],
       "events": [
@@ -14986,8 +14980,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Loading"
+          "optional": true
         }
       ],
       "events": [],
@@ -15349,8 +15342,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Tool calls"
+          "optional": true
         },
         {
           "name": "className",
@@ -16471,8 +16463,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Close"
+          "optional": true
         },
         {
           "name": "aria-labelledby",
@@ -16824,16 +16815,14 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "// Write code…"
+          "optional": true
         },
         {
           "name": "ariaLabel",
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Code editor"
+          "optional": true
         }
       ],
       "events": [
@@ -19196,8 +19185,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Command menu"
+          "optional": true
         },
         {
           "name": "className",
@@ -19379,8 +19367,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Type a command or search..."
+          "optional": true
         },
         {
           "name": "autoFocus",
@@ -20650,8 +20637,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Data grid"
+          "optional": true
         },
         {
           "name": "className",
@@ -21915,8 +21901,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Close"
+          "optional": true
         },
         {
           "name": "className",
@@ -22794,8 +22779,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Close drawer"
+          "optional": true
         },
         {
           "name": "className",
@@ -23340,8 +23324,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Menu"
+          "optional": true
         },
         {
           "name": "className",
@@ -24656,16 +24639,14 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Edit"
+          "optional": true
         },
         {
           "name": "doneLabel",
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Done"
+          "optional": true
         }
       ],
       "events": [
@@ -34241,8 +34222,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Help"
+          "optional": true
         }
       ],
       "events": [
@@ -34268,16 +34248,14 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Back"
+          "optional": true
         },
         {
           "name": "forwardLabel",
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Forward"
+          "optional": true
         },
         {
           "name": "width",
@@ -35364,8 +35342,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Select"
+          "optional": true
         },
         {
           "name": "className",
@@ -36518,8 +36495,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Inspector"
+          "optional": true
         },
         {
           "name": "inspectorWidth",
@@ -38180,8 +38156,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Calendar"
+          "optional": true
         }
       ],
       "events": [
@@ -50962,8 +50937,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Map marker"
+          "optional": true
         },
         {
           "name": "className",
@@ -51284,8 +51258,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Markdown editor"
+          "optional": true
         }
       ],
       "events": [
@@ -54113,8 +54086,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Toggle navigation menu"
+          "optional": true
         },
         {
           "name": "className",
@@ -54390,8 +54362,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Navigation"
+          "optional": true
         },
         {
           "name": "backdrop",
@@ -55983,8 +55954,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Next page"
+          "optional": true
         },
         {
           "name": "className",
@@ -56070,8 +56040,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Previous page"
+          "optional": true
         },
         {
           "name": "className",
@@ -56176,8 +56145,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Paste"
+          "optional": true
         },
         {
           "name": "fallbackText",
@@ -62049,8 +62017,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Rename"
+          "optional": true
         }
       ],
       "events": [
@@ -62624,8 +62591,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Write something…"
+          "optional": true
         },
         {
           "name": "rows",
@@ -64230,8 +64196,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Search"
+          "optional": true
         },
         {
           "name": "scopes",
@@ -64734,8 +64699,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Clear search"
+          "optional": true
         },
         {
           "name": "className",
@@ -64806,8 +64770,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Search"
+          "optional": true
         },
         {
           "name": "aria-label",
@@ -65050,8 +65013,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Password"
+          "optional": true
         },
         {
           "name": "autoComplete",
@@ -65095,8 +65057,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Password"
+          "optional": true
         },
         {
           "name": "className",
@@ -65733,8 +65694,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Delete"
+          "optional": true
         },
         {
           "name": "className",
@@ -67112,8 +67072,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Close sheet"
+          "optional": true
         },
         {
           "name": "className",
@@ -70678,8 +70637,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Search or Ask"
+          "optional": true
         },
         {
           "name": "id",
@@ -74561,8 +74519,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Remove tag"
+          "optional": true
         },
         {
           "name": "className",
@@ -75068,8 +75025,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Text editor"
+          "optional": true
         },
         {
           "name": "className",
@@ -75314,8 +75270,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Enter text…"
+          "optional": true
         },
         {
           "name": "defaultValue",
@@ -76855,8 +76810,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Dismiss notification"
+          "optional": true
         },
         {
           "name": "className",
@@ -78250,6 +78204,31 @@
           "optional": true
         }
       ],
+      "available": true
+    },
+    {
+      "name": "UiLanguageProvider",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Everything below speaks this language. Names of files, networks and people stay as they are.",
+      "props": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "json"
+          },
+          "optional": false
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
       "available": true
     },
     {
@@ -79902,8 +79881,7 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Audio waveform"
+          "optional": true
         },
         {
           "name": "className",
@@ -80528,16 +80506,14 @@
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "OK"
+          "optional": true
         },
         {
           "name": "cancelLabel",
           "type": {
             "kind": "string"
           },
-          "optional": true,
-          "default": "Cancel"
+          "optional": true
         },
         {
           "name": "destructive",

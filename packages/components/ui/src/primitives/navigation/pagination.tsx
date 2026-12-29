@@ -15,6 +15,7 @@ import { useKgxUi } from '../context.js';
 import { Box, Pressable, Row, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { useControllable } from '../kit/controllable.js';
+import { useSay } from '../provider/language.js';
 
 interface PaginationCtx {
   readonly size: ControlSize;
@@ -63,11 +64,13 @@ function PaginationRoot({
   total,
   onChange,
   isDisabled = false,
-  'aria-label': ariaLabel = 'Pagination',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: PaginationProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Pagination');
   const [page, setPageRaw] = useControllable(controlledPage, defaultPage, onChange);
   const setPage = React.useCallback(
     (next: number) => {
@@ -287,12 +290,14 @@ export function PaginationNextIcon({
 
 export function PaginationPrevious({
   isDisabled,
-  'aria-label': ariaLabel = 'Previous page',
+  'aria-label': ownAriaLabel,
   className,
   style,
   onPress,
   children,
 }: PaginationLinkProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Previous page');
   const ctx = React.useContext(PaginationContext);
   const autoDisabled = ctx.page !== undefined ? ctx.page <= 1 : false;
   return (
@@ -313,12 +318,14 @@ export function PaginationPrevious({
 
 export function PaginationNext({
   isDisabled,
-  'aria-label': ariaLabel = 'Next page',
+  'aria-label': ownAriaLabel,
   className,
   style,
   onPress,
   children,
 }: PaginationLinkProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Next page');
   const ctx = React.useContext(PaginationContext);
   const autoDisabled =
     ctx.page !== undefined && ctx.total !== undefined ? ctx.page >= ctx.total : false;

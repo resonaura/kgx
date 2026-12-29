@@ -31,6 +31,7 @@ import {
   WHEEL_TRACK_STIFFNESS,
   type PickerStyleOption,
 } from './math.js';
+import { useSay } from '../../provider/language.js';
 
 export interface WheelDrumProps<T extends string = string> {
   readonly id?: string;
@@ -83,6 +84,7 @@ export function WheelDrum<T extends string = string>({
   className,
   style,
 }: WheelDrumProps<T>): React.ReactElement {
+  const t = useSay();
   const { viewport } = useKgxUi();
   const activeIdx = Math.max(
     0,
@@ -358,7 +360,7 @@ export function WheelDrum<T extends string = string>({
       id={id}
       role="listbox"
       tabIndex={disabled ? -1 : 0}
-      ariaLabel={ariaLabel ?? 'Wheel picker'}
+      ariaLabel={ariaLabel ?? t('Wheel picker')}
       className={className}
       dataKind="picker-wheel"
       onPointerDownEvent={onPointerDownEvent}

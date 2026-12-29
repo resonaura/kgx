@@ -7,6 +7,7 @@ import { KgxIcon } from '../../icons/lucide.js';
 import type { SemanticIconName } from '../../icons/types.js';
 import { DOC_ACCENT, DOC_CLEAR } from './look.js';
 import type { MarkdownEditorMode } from './types.js';
+import { useSay } from '../../provider/language.js';
 
 const MODES: readonly (readonly [MarkdownEditorMode, string, SemanticIconName])[] = [
   ['edit', 'Edit', 'compose'],
@@ -47,6 +48,7 @@ export function MarkdownToolbar({
   onWrap,
   onInsertBlock,
 }: MarkdownToolbarProps): React.ReactElement {
+  const t = useSay();
   return (
     <Box
       style={{
@@ -87,7 +89,7 @@ export function MarkdownToolbar({
           return (
             <Pressable
               key={id}
-              ariaLabel={`${label} view`}
+              ariaLabel={t('{label} view', { label: t(label) })}
               onActivate={() => onMode(id)}
               style={{
                 layout: {
@@ -110,7 +112,7 @@ export function MarkdownToolbar({
                 color={active ? DOC_ACCENT : colorToken('textSecondary')}
               />
               <Text size={11} weight={active ? 600 : 500} tone={active ? 'primary' : 'secondary'}>
-                {label}
+                {t(label)}
               </Text>
             </Pressable>
           );
@@ -131,7 +133,7 @@ export function MarkdownToolbar({
         {editable && (
           <>
             <Pressable
-              ariaLabel="Insert bold"
+              ariaLabel={t('Insert bold')}
               onActivate={() => onWrap('**')}
               style={{
                 layout: {
@@ -150,7 +152,7 @@ export function MarkdownToolbar({
               </Text>
             </Pressable>
             <Pressable
-              ariaLabel="Insert italic"
+              ariaLabel={t('Insert italic')}
               onActivate={() => onWrap('*')}
               style={{
                 layout: {
@@ -171,7 +173,7 @@ export function MarkdownToolbar({
             {QUICK_BLOCKS.map(([label, icon, snippet]) => (
               <Pressable
                 key={label}
-                ariaLabel={`Insert ${label}`}
+                ariaLabel={t('Insert {label}', { label: t(label) })}
                 onActivate={() => onInsertBlock(snippet)}
                 style={{
                   layout: {
@@ -191,7 +193,7 @@ export function MarkdownToolbar({
               >
                 <KgxIcon name={icon} size={11} color={colorToken('textSecondary')} />
                 <Text size={11} weight={500} tone="secondary">
-                  {label}
+                  {t(label)}
                 </Text>
               </Pressable>
             ))}
@@ -200,7 +202,7 @@ export function MarkdownToolbar({
 
         {mode === 'split' && (
           <Pressable
-            ariaLabel="Toggle synchronized scrolling"
+            ariaLabel={t('Toggle synchronized scrolling')}
             onActivate={onToggleSync}
             style={{
               layout: {
@@ -227,7 +229,7 @@ export function MarkdownToolbar({
               weight={syncScroll ? 600 : 500}
               tone={syncScroll ? 'accent' : 'secondary'}
             >
-              Sync
+              {t('Sync')}
             </Text>
           </Pressable>
         )}

@@ -26,6 +26,7 @@ import type { EditorSession } from '../session.js';
 import { OpenDiskDialog, SaveAsDialog } from './disk-dialogs.js';
 import { useEditorState } from './parts.js';
 import { useTranslation, useLocalize } from '../../../locale/i18n.js';
+import { shownName } from '../untitled.js';
 
 type Answer = readonly [label: string, act: () => void];
 
@@ -232,15 +233,24 @@ function DocumentInfoDialog({
   const tab = session.activeTab();
   const stats = documentStats(tab.writer.state().draft.blocks);
   const rows: readonly (readonly [string, string])[] = [
-    ['Name', tab.name],
-    ['Mode', tab.mode === 'rich' ? 'Rich Text' : tab.mode === 'code' ? 'Code' : 'Plain Text'],
+    ['Name', shownName(tab, t)],
+    ['Mode', t(tab.mode === 'rich' ? 'Rich Text' : tab.mode === 'code' ? 'Code' : 'Plain Text')],
     ['Format', tab.format.toUpperCase()],
-    ['Language', tab.mode === 'rich' ? 'Formatted Document' : languageLabel(tab.language)],
+    [
+      'Language',
+      tab.mode === 'rich' ? t('Formatted Document') : localize(languageLabel(tab.language)),
+    ],
     ['Lines', String(stats.lines)],
     ['Paragraphs', String(stats.paragraphs)],
     ['Words', String(stats.words)],
-    ['Characters', `${stats.characters} (${stats.nonWhitespace} without spaces)`],
-    ['Estimated Reading', `~${stats.readingMinutes} min`],
+    [
+      'Characters',
+      t('{count} ({bare} without spaces)', {
+        count: stats.characters,
+        bare: stats.nonWhitespace,
+      }),
+    ],
+    ['Estimated Reading', t('~{count} min', { count: stats.readingMinutes })],
     ...(tab.path ? [['Location', tab.path] as const] : []),
   ];
   return (
@@ -308,7 +318,7 @@ function SettingsDialog({
       style={{ layout: { width: px(440) } }}
     >
       <Form formStyle="grouped">
-        <Section header="New Documents">
+        <Section header={t('New Documents')}>
           <Picker<'rich' | 'plain'>
             label={t('Default format')}
             selection={preferences.defaultMode}
@@ -337,7 +347,7 @@ function SettingsDialog({
             onChange={(fontSize) => session.prefer({ fontSize })}
           />
         </Section>
-        <Section header="Code & Indentation">
+        <Section header={t('Code & Indentation')}>
           <Toggle
             label={t('Auto-detect code & Markdown')}
             isOn={preferences.autoDetectLanguage}
@@ -420,7 +430,9 @@ export function EditorDialogs({ session }: { readonly session: EditorSession }) 
       const tab = state.tabs.find(({ id }) => id === tabId);
       return (
         <Question
-          title={t('Do you want to keep the changes in “{name}”?', { name: tab?.name ?? '' })}
+          title={t('Do you want to keep the changes in “{name}”?', {
+            name: tab ? shownName(tab, t) : '',
+          })}
           text={t('They are lost if you do not save them.')}
           close={close}
           other={['Don’t Save', () => session.discardTab(tabId)]}

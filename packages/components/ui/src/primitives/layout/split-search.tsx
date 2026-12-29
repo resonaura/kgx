@@ -18,6 +18,7 @@ import { SegmentedControl } from '../kit/segments.js';
 import { useControllable } from '../kit/controllable.js';
 import { Resizable, ResizableHandle, ResizablePanel } from '../pro/navigation/resizable.js';
 import { SearchField } from '../form/search-field.js';
+import { useSay } from '../provider/language.js';
 
 export interface SplitViewProps {
   readonly id?: string;
@@ -127,7 +128,7 @@ export function Searchable<S extends string = string>({
   query: controlledQuery,
   defaultQuery = '',
   onQueryChange,
-  prompt = 'Search',
+  prompt: ownPrompt,
   scopes,
   scope: controlledScope,
   defaultScope,
@@ -138,6 +139,8 @@ export function Searchable<S extends string = string>({
   style,
   children,
 }: SearchableProps<S>): React.ReactElement {
+  const t = useSay();
+  const prompt = ownPrompt ?? t('Search');
   const { theme } = useKgxUi();
   const [query, setQuery] = useControllable(controlledQuery, defaultQuery, onQueryChange);
   const initialScope = defaultScope ?? scopes?.[0]?.value ?? ('' as S);
@@ -168,7 +171,7 @@ export function Searchable<S extends string = string>({
         <SearchField value={query} placeholder={prompt} aria-label={prompt} onChange={setQuery} />
         {scopes && scopes.length > 0 && (
           <SegmentedControl<S>
-            aria-label="Search scope"
+            aria-label={t('Search scope')}
             value={scope}
             onChange={setScope}
             items={scopes.map((item) => ({ value: item.value, label: item.label }))}

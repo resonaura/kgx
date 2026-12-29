@@ -17,6 +17,7 @@ import { Select as KitSelect, type SelectFieldProps as KitSelectProps } from '..
 import { FieldContext } from '../form/context.js';
 import { ListBoxContext } from './listbox.js';
 import { useCollectionSelection, type CollectionKey, type SelectionMode } from './selection.js';
+import { useSay } from '../provider/language.js';
 
 interface SelectCompoundCtx {
   readonly id: string;
@@ -415,6 +416,7 @@ export function SelectClearButton({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement | null {
+  const t = useSay();
   const ctx = React.useContext(SelectCompoundContext);
   const hasValue = ctx && ctx.selectedKeys !== 'all' && ctx.selectedKeys.size > 0;
   if (!hasValue || ctx.isDisabled) return null;
@@ -422,7 +424,7 @@ export function SelectClearButton({
     <Box stopPropagation onPress={() => ctx.clear()}>
       <CloseButton
         size="sm"
-        aria-label="Clear selection"
+        aria-label={t('Clear selection')}
         className={className}
         style={style}
         onPress={() => ctx.clear()}

@@ -13,6 +13,7 @@ import { composeStyles } from '../../styles/sheet.js';
 import { Box, Pressable, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import type { CollectionKey, SelectionMode } from './selection.js';
+import { useSay } from '../provider/language.js';
 
 export type SortDirection = 'ascending' | 'descending';
 
@@ -92,13 +93,14 @@ export function TableColumnResizer({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const tbl = React.useContext(TableContext);
   const col = React.useContext(ColumnContext);
   const startRef = React.useRef<{ x: number; w: number } | null>(null);
   return (
     <Box
       role="separator"
-      ariaLabel="Resize column"
+      ariaLabel={t('Resize column')}
       className={className}
       dataKind="table-column-resizer"
       onPointerDownEvent={(ev: HostSurfacePointerEvent) => {

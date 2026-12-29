@@ -18,6 +18,7 @@ import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { Box, VectorGraphic } from '../elements.js';
 import { Canvas } from '../collection/list-outline.js';
+import { useSay } from '../provider/language.js';
 
 export interface ShapeProps {
   readonly fill?: ColorValue | SemanticColorToken;
@@ -311,6 +312,7 @@ export function RadialGradient({
   readonly centerX?: number;
   readonly centerY?: number;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = useKgxUi();
   const stops = normalizedStops(rest).map((s) => ({
     offset: s.offset,
@@ -331,7 +333,7 @@ export function RadialGradient({
       <Canvas
         width={width}
         height={height}
-        aria-label="Radial gradient"
+        aria-label={t('Radial gradient')}
         onDraw={(c2d, size) => {
           const cx = size.width * centerX;
           const cy = size.height * centerY;
@@ -362,6 +364,7 @@ export function AngularGradient({
   style,
   ...rest
 }: GradientViewProps & { readonly startAngleDeg?: number }): React.ReactElement {
+  const t = useSay();
   const ctx = useKgxUi();
   const stops = normalizedStops(rest).map((s) => ({
     offset: s.offset,
@@ -382,7 +385,7 @@ export function AngularGradient({
       <Canvas
         width={width}
         height={height}
-        aria-label="Angular gradient"
+        aria-label={t('Angular gradient')}
         onDraw={(c2d, size) => {
           const cx = size.width / 2;
           const cy = size.height / 2;
@@ -423,6 +426,7 @@ export function MeshGradient({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = useKgxUi();
   const cssColors = colors.map((c) =>
     resolveColorToCss(resolveColorInput(c) ?? colorToken('accent'), ctx.theme),
@@ -442,7 +446,7 @@ export function MeshGradient({
       <Canvas
         width={width}
         height={height}
-        aria-label="Mesh gradient"
+        aria-label={t('Mesh gradient')}
         onDraw={(c2d, size) => {
           c2d.fillStyle = cssColors[0] ?? '#3b82f6';
           c2d.fillRect(0, 0, size.width, size.height);

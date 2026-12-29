@@ -18,6 +18,7 @@ import {
 import { COLOURS, type Colours } from './colours.js';
 import { HISTORIES, type Ground, type TerminalSession, type TerminalWishes } from './session.js';
 import { useTranslation, useLocalize, localizeItems } from '../../locale/i18n.js';
+import { formatSystemNumber, useSystemTimeLocale } from '../../locale/system.js';
 
 export const useTerminalWishes = ({ wishes }: TerminalSession): TerminalWishes =>
   React.useSyncExternalStore(wishes.subscribe, wishes.state, wishes.state);
@@ -41,6 +42,7 @@ export function TerminalSettings({
   readonly onClose: () => void;
 }): React.ReactElement {
   const localize = useLocalize();
+  const system = useSystemTimeLocale();
   const t = useTranslation();
   const wishes = useTerminalWishes(session);
   const command = useKeyStyle() === 'command';
@@ -57,7 +59,7 @@ export function TerminalSettings({
     >
       <ScrollView style={{ layout: { maxHeight: px(360) } }}>
         <Stack gapPx={12}>
-          <Section header="Look">
+          <Section header={t('Look')}>
             <Picker<Colours>
               label={t('Colours')}
               selection={wishes.colours}
@@ -101,20 +103,20 @@ export function TerminalSettings({
               onIsOnChange={(boldBright) => change({ boldBright })}
             />
           </Section>
-          <Section header="Keyboard">
+          <Section header={t('Keyboard')}>
             <Toggle
               label={t('Alt is the Meta key')}
               isOn={wishes.altIsMeta ?? !command}
               onIsOnChange={(altIsMeta) => change({ altIsMeta })}
             />
           </Section>
-          <Section header="Tabs" footer={t('The number of lines counts for new tabs.')}>
+          <Section header={t('Tabs')} footer={t('The number of lines counts for new tabs.')}>
             <Picker<string>
               label={t('Lines to go back')}
               selection={String(wishes.history)}
               options={HISTORIES.map((count) => ({
                 value: String(count),
-                label: count.toLocaleString('en'),
+                label: formatSystemNumber(system, count),
               }))}
               onSelectionChange={(history) => change({ history: Number(history) })}
             />

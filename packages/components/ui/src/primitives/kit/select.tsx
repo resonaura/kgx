@@ -29,6 +29,7 @@ import {
   type PickerIcon,
 } from './picker/appearance.js';
 import { SelectFormInput } from './picker/form.js';
+import { useSay } from '../provider/language.js';
 
 export interface SelectFieldItem<T extends string = string> {
   readonly value: T;
@@ -74,7 +75,7 @@ export function Select<T extends string = string>({
   defaultValues,
   open: controlledOpen,
   defaultOpen = false,
-  placeholder = 'Select…',
+  placeholder: ownPlaceholder,
   disabled = false,
   required,
   size: explicitSize,
@@ -88,6 +89,8 @@ export function Select<T extends string = string>({
   onMultiChange,
   onOpenChange,
 }: SelectFieldProps<T>) {
+  const t = useSay();
+  const placeholder = ownPlaceholder ?? t('Select…');
   const ctx = useKgxUi();
   const skin = useSkin(selectContract.name);
   const within = React.useContext(GlassWithinContext);
@@ -463,7 +466,7 @@ export function Select<T extends string = string>({
       {!items.length && (
         <Box paddingPx={10}>
           <Text size={13} tone="muted">
-            No options
+            {t('No options')}
           </Text>
         </Box>
       )}

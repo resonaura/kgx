@@ -23,9 +23,11 @@ import {
   tagColorsFor,
   fileKind,
   formatSize,
+  itemCount,
   formatDate,
   type FileItem,
 } from './model.js';
+import { useSay, useUiLanguage } from '../../provider/language.js';
 
 export function FileTagDots({
   item,
@@ -71,6 +73,7 @@ export function FileTagDots({
 }
 
 function PreviewTags({ item, onTag }: { item: FileItem; onTag?: (item: FileItem) => void }) {
+  const t = useSay();
   const { theme } = useKgxUi();
   const colors = tagColorsFor(item);
   return (
@@ -103,7 +106,7 @@ function PreviewTags({ item, onTag }: { item: FileItem; onTag?: (item: FileItem)
       })}
       {onTag ? (
         <Pressable
-          ariaLabel="Add Tag"
+          ariaLabel={t('Add Tag')}
           onActivate={() => onTag(item)}
           style={{
             layout: { padding: insets(1, 3) },
@@ -119,12 +122,12 @@ function PreviewTags({ item, onTag }: { item: FileItem; onTag?: (item: FileItem)
               },
             }}
           >
-            Add Tag
+            {t('Add Tag')}
           </Text>
         </Pressable>
       ) : !item.tags?.length ? (
         <Text tone="secondary" size={12}>
-          No tags
+          {t('No tags')}
         </Text>
       ) : null}
     </Row>
@@ -193,10 +196,14 @@ export function FilePreview({
   readonly size?: number;
   readonly children?: React.ReactNode;
 }) {
+  const language = useUiLanguage();
+  const t = language.say;
   const information = {
-    ...(item.created !== undefined ? { Created: formatDate(item.created) } : {}),
-    ...(item.modified !== undefined ? { Modified: formatDate(item.modified) } : {}),
-    ...(item.opened !== undefined ? { 'Last opened': formatDate(item.opened) } : {}),
+    ...(item.created !== undefined ? { [t('Created')]: formatDate(item.created, language) } : {}),
+    ...(item.modified !== undefined
+      ? { [t('Modified')]: formatDate(item.modified, language) }
+      : {}),
+    ...(item.opened !== undefined ? { [t('Last opened')]: formatDate(item.opened, language) } : {}),
     ...item.info,
   };
   const title = (
@@ -205,18 +212,18 @@ export function FilePreview({
         {item.name}
       </Text>
       <Text tone="secondary" size={12} style={{ typography: { truncate: true } }}>
-        {fileKind(item)}
+        {t(fileKind(item))}
         {item.size !== undefined
-          ? ' – ' + formatSize(item.size)
+          ? ' – ' + formatSize(item.size, language)
           : item.children
-            ? ' – ' + (item.childCount ?? item.children.length) + ' items'
+            ? ' – ' + itemCount(item.childCount ?? item.children.length, language)
             : ''}
       </Text>
     </Stack>
   );
   return (
     <ScrollView
-      ariaLabel="File preview"
+      ariaLabel={t('File preview')}
       style={{
         layout: {
           minWidth: px(0),
@@ -244,7 +251,7 @@ export function FilePreview({
         {Object.keys(information).length > 0 && (
           <Stack gapPx={0}>
             <Text size={13} weight={600}>
-              Information
+              {t('Information')}
             </Text>
             {Object.entries(information).map(([key, value]) => (
               <Row
@@ -279,7 +286,7 @@ export function FilePreview({
         )}
         <Stack gapPx={5}>
           <Text size={13} weight={600}>
-            Tags
+            {t('Tags')}
           </Text>
           <PreviewTags item={item} onTag={onTag} />
         </Stack>
@@ -302,11 +309,12 @@ export function FilePathBar({
   /** Stands at the end: how many entries there are. */
   readonly status?: string;
 }) {
+  const t = useSay();
   const { theme } = useKgxUi();
   const colors = resolveWindowColors(theme);
   return (
     <Row
-      ariaLabel="Path"
+      ariaLabel={t('Path')}
       gapPx={3}
       style={{
         layout: { height: px(28), padding: insets(0, 12), overflow: 'hidden', flexShrink: 0 },

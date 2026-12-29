@@ -11,6 +11,7 @@ import {
   Text,
   useKgxUi,
   type MenuEntry,
+  useSay,
 } from '@kgx/ui';
 import type { HostMotionLayerHandle } from '@kgx/host';
 import { AppIcon, ICON_TILE, iconCorner, type ShellIcon } from '../parts.js';
@@ -104,6 +105,7 @@ export interface CellProps {
 
 /** One cell, which slides to its place when the others change. */
 export const Cell = React.memo(function Cell(props: CellProps): React.ReactElement {
+  const t = useSay();
   const { icon, width, height, x, y, still, target, name, editing = false, menu } = props;
   const wide = Math.min(width, icon + 28);
   const shakes = editing && !still;
@@ -111,7 +113,7 @@ export const Cell = React.memo(function Cell(props: CellProps): React.ReactEleme
     <Box
       id={props.id}
       role="option"
-      ariaLabel={props.folder ? `${name}, folder` : name}
+      ariaLabel={props.folder ? t('{name}, folder', { name }) : name}
       ariaSelected={props.selected}
       dataKind="launchpad-cell"
       onPress={props.onActivate}
@@ -157,7 +159,7 @@ export const Cell = React.memo(function Cell(props: CellProps): React.ReactEleme
         {editing && props.onRemove && (
           <Box
             role="button"
-            ariaLabel={`Remove ${name}`}
+            ariaLabel={t('Remove {name}', { name })}
             dataKind="launchpad-remove"
             stopPropagation
             onPress={props.onRemove}
@@ -264,11 +266,12 @@ export function PageDots({
   readonly page: number;
   readonly onPage: (page: number) => void;
 }): React.ReactElement | null {
+  const t = useSay();
   if (count < 2) return null;
   return (
     <Box
       role="group"
-      ariaLabel="Pages"
+      ariaLabel={t('Pages')}
       style={{
         layout: { display: 'flex', direction: 'row', justifyContent: 'center', gap: px(4) },
       }}
@@ -278,7 +281,7 @@ export function PageDots({
           // The dots are all alike, so a page is known by its place.
           key={index}
           role="button"
-          ariaLabel={`Page ${index + 1} of ${count}`}
+          ariaLabel={t('Page {number} of {count}', { number: index + 1, count })}
           ariaSelected={index === page}
           stopPropagation
           onPress={() => onPage(index)}

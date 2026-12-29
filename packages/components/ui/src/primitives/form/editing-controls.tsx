@@ -18,6 +18,7 @@ import {
   today,
   type DateValue,
 } from '../date/model.js';
+import { useSay } from '../provider/language.js';
 
 export type EditModeState = 'inactive' | 'active';
 
@@ -67,14 +68,17 @@ export function EditModeProvider({
 
 /** Standard toggle button switching containing `EditModeProvider` between Edit and Done. */
 export function EditButton({
-  editLabel = 'Edit',
-  doneLabel = 'Done',
+  editLabel: ownEditLabel,
+  doneLabel: ownDoneLabel,
   onPress,
 }: {
   readonly editLabel?: string;
   readonly doneLabel?: string;
   readonly onPress?: (next: EditModeState) => void;
 }): React.ReactElement {
+  const t = useSay();
+  const editLabel = ownEditLabel ?? t('Edit');
+  const doneLabel = ownDoneLabel ?? t('Done');
   const edit = useEditMode();
   const isEditing = edit.mode === 'active';
   return (
@@ -107,12 +111,14 @@ export function RenameActionProvider({
 
 /** Standard button triggering contextual rename mode. */
 export function RenameButton({
-  label = 'Rename',
+  label: ownLabel,
   onRename,
 }: {
   readonly label?: string;
   readonly onRename?: () => void;
 }): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Rename');
   const ctxAction = React.useContext(RenameActionContext);
   return (
     <Button
@@ -128,7 +134,7 @@ export function RenameButton({
 
 /** Clipboard paste control reading plain text via `navigator.clipboard` with safe fallback. */
 export function PasteButton({
-  label = 'Paste',
+  label: ownLabel,
   fallbackText = '',
   onPaste,
 }: {
@@ -136,6 +142,8 @@ export function PasteButton({
   readonly fallbackText?: string;
   readonly onPaste: (text: string) => void;
 }): React.ReactElement {
+  const t = useSay();
+  const label = ownLabel ?? t('Paste');
   const handlePaste = () => {
     const clip = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
     if (clip && typeof clip.readText === 'function') {
@@ -179,6 +187,7 @@ export function MultiDatePicker({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const [initialDates] = React.useState<readonly CalendarDate[]>(() =>
     defaultValues.map((d) => parseDateOptional(d)).filter((d): d is CalendarDate => d !== null),
   );
@@ -241,14 +250,16 @@ export function MultiDatePicker({
           <Text size={13} weight={600}>
             {label}
           </Text>
-          <Text size={12} tone="muted">{`${selected.length} selected`}</Text>
+          <Text size={12} tone="muted">
+            {t('{count} selected', { count: selected.length })}
+          </Text>
         </Row>
       ) : null}
       <Row justify="between" align="center">
         <Button
           size="sm"
           variant="ghost"
-          aria-label="Previous month"
+          aria-label={t('Previous month')}
           icon={<KgxIcon name="chevron-left" size={14} />}
           onPress={() => shiftMonth(-1)}
         />
@@ -258,7 +269,7 @@ export function MultiDatePicker({
         <Button
           size="sm"
           variant="ghost"
-          aria-label="Next month"
+          aria-label={t('Next month')}
           icon={<KgxIcon name="chevron-right" size={14} />}
           onPress={() => shiftMonth(1)}
         />
@@ -321,16 +332,17 @@ export function FullScreenCover({
   readonly title?: string;
   readonly children?: React.ReactNode;
 }): React.ReactElement | null {
+  const t = useSay();
   if (!isPresented) return null;
   return (
     <Modal
       open={isPresented}
-      title={title ?? 'Details'}
+      title={title ?? t('Details')}
       onOpenChange={onPresentedChange}
       size="lg"
       footer={
         <Button size="sm" variant="secondary" onPress={() => onPresentedChange(false)}>
-          Done
+          {t('Done')}
         </Button>
       }
     >

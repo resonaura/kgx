@@ -19,6 +19,7 @@ import { nowMs, useControllable } from './controllable.js';
 import { Input } from './input.js';
 import { FieldDoor } from './picker/field.js';
 import { PickerOptionRow, PickerPopover, usePopoverSpringPresence } from './picker/menu.js';
+import { useSay } from '../provider/language.js';
 
 export interface ComboboxItem<T extends string = string> {
   readonly value: T;
@@ -75,6 +76,7 @@ export function Combobox<T extends string = string>({
   onOpenChange,
   onInputValueChange,
 }: ComboboxProps<T>): React.ReactElement {
+  const t = useSay();
   const ctx = useKgxUi();
   const autoId = React.useId();
   const baseId = id ?? autoId;
@@ -177,7 +179,7 @@ export function Combobox<T extends string = string>({
       trailing={
         <Pressable
           tabIndex={-1}
-          ariaLabel="Show options"
+          ariaLabel={t('Show options')}
           ariaExpanded={open}
           disabled={disabled}
           onActivate={() => {

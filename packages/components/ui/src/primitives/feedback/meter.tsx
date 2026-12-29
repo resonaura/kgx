@@ -14,6 +14,7 @@ import { useSkin } from '../../design/skin.js';
 import { composeStyles } from '../../styles/sheet.js';
 import type { ControlSize } from '../../tokens/controls.js';
 import { Box, Stack, Text } from '../elements.js';
+import { useSay } from '../provider/language.js';
 
 export type FeedbackColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
 
@@ -79,11 +80,13 @@ function MeterRoot({
   color = 'accent',
   formatOptions,
   valueLabel,
-  'aria-label': ariaLabel = 'Meter',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: MeterProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Meter');
   const span = Math.max(1e-9, maxValue - minValue);
   const clamped = Math.max(minValue, Math.min(maxValue, value));
   const percentage = ((clamped - minValue) / span) * 100;

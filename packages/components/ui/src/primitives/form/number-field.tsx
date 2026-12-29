@@ -35,6 +35,7 @@ import {
   type NumberFieldStepButtonProps,
 } from './number-field-buttons.js';
 import { clampNumberStep, formatNumberValue, parseLocaleNumber } from './number-format.js';
+import { useUiLanguage } from '../provider/language.js';
 
 export {
   NumberFieldDecrementButton,
@@ -83,7 +84,7 @@ function NumberFieldRoot(props: NumberFieldProps): React.ReactElement {
     maxValue = Infinity,
     step = 1,
     formatOptions,
-    locale,
+    locale: ownLocale,
     isRequired = false,
     isInvalid: explicitInvalid,
     validate,
@@ -98,6 +99,8 @@ function NumberFieldRoot(props: NumberFieldProps): React.ReactElement {
     render,
     children,
   } = props;
+  const spokenLocale = useUiLanguage().locale;
+  const locale = ownLocale ?? spokenLocale;
 
   const autoId = React.useId();
   const id = explicitId ?? autoId;

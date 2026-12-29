@@ -25,6 +25,7 @@ import {
   type ColorChannel,
   type ColorInput,
 } from './utils.js';
+import { useSay } from '../provider/language.js';
 
 interface ColorAreaCtx {
   readonly color: ColorModel;
@@ -64,11 +65,13 @@ function ColorAreaRoot({
   colorSpace = 'hsb',
   isDisabled = false,
   showDots = false,
-  'aria-label': ariaLabel = 'Color area',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: ColorAreaProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Color area');
   const { theme } = useKgxUi();
   const picker = React.useContext(ColorPickerContext);
   const controlledModel = React.useMemo(() => {
@@ -249,6 +252,7 @@ export function ColorAreaThumb({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   const ctx = React.useContext(ColorAreaContext);
   const handleKeyDown = (event: HostKeyEvent) => {
     if (!ctx || ctx.isDisabled) return;
@@ -269,7 +273,7 @@ export function ColorAreaThumb({
   return (
     <Pressable
       role="slider"
-      ariaLabel="Color selector"
+      ariaLabel={t('Color selector')}
       disabled={ctx?.isDisabled}
       className={className}
       dataKind="color-area-thumb"

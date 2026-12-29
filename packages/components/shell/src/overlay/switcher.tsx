@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostKeyEvent } from '@kgx/host';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
-import { Box, Glass, Text, useKgxUi } from '@kgx/ui';
+import { Box, Glass, Text, useKgxUi, useSay } from '@kgx/ui';
 import { useDockGlass } from '../glass.js';
 import { AppIcon, focusNode, type ShellIcon } from '../parts.js';
 import { switcherSizes } from './sizes.js';
@@ -56,8 +56,10 @@ export function Switcher({
   onSelect,
   onCommit,
   onCancel,
-  'aria-label': ariaLabel = 'Switch application',
+  'aria-label': ownAriaLabel,
 }: SwitcherProps): React.ReactElement | null {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Switch application');
   const still = useKgxUi().viewport.reducedMotion;
   const glass = useDockGlass(strength);
   const baseId = React.useId();
@@ -113,7 +115,7 @@ export function Switcher({
               key={item.id}
               id={`${baseId}-${item.id}`}
               role="option"
-              ariaLabel={item.badge === undefined ? item.name : `${item.name}, ${item.badge}`}
+              ariaLabel={item.badge === undefined ? t(item.name) : `${t(item.name)}, ${item.badge}`}
               ariaSelected={on}
               onPointerEnter={() => onSelect(item.id)}
               onPress={() => onCommit(item.id)}
@@ -198,7 +200,7 @@ export function Switcher({
                     weight={600}
                     style={{ typography: { whiteSpace: 'nowrap' } }}
                   >
-                    {item.name}
+                    {t(item.name)}
                   </Text>
                 </Box>
               )}

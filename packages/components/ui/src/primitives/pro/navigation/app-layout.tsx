@@ -17,6 +17,7 @@ import { KgxIcon } from '../../icons/lucide.js';
 import { useControllable } from '../../kit/controllable.js';
 import { Drawer } from '../../overlay/drawer.js';
 import { SidebarProvider, SidebarTrigger, useSidebar } from '../../kit/sidebar/context.js';
+import { useSay } from '../../provider/language.js';
 
 export interface AppLayoutContextValue {
   readonly isAsideOpen: boolean;
@@ -159,7 +160,7 @@ export function AppLayoutMenuToggle({
 }
 
 export function AppLayoutAsideTrigger({
-  'aria-label': ariaLabel = 'Toggle inspector',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
@@ -169,6 +170,8 @@ export function AppLayoutAsideTrigger({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Toggle inspector');
   const layout = React.useContext(AppLayoutContext);
   return (
     <Pressable

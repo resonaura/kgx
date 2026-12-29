@@ -6,6 +6,7 @@ import { Checkbox } from '../../form/selection-groups.js';
 import { Box, Pressable, Row, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import type { DataGridColumn, DataGridSortDescriptor, FlatGridRow } from './data-grid-tree.js';
+import { useSay } from '../../provider/language.js';
 
 export interface DataGridCardsProps<T> {
   readonly columns: readonly DataGridColumn<T>[];
@@ -79,6 +80,7 @@ export function DataGridCards<T>({
   onToggleSort,
   onRowAction,
 }: DataGridCardsProps<T>): React.ReactElement {
+  const t = useSay();
   const title = columns.find((column) => column.isRowHeader) ?? columns[0];
   const details = columns.filter((column) => column !== title);
   const sortable = columns.filter((column) => column.allowsSorting);
@@ -87,7 +89,7 @@ export function DataGridCards<T>({
       {sortable.length > 0 && (
         <Row
           role="toolbar"
-          ariaLabel="Sort rows"
+          ariaLabel={t('Sort rows')}
           gapPx={6}
           style={{
             layout: { wrap: 'wrap', padding: insets(8, 12) },
@@ -182,7 +184,7 @@ export function DataGridCards<T>({
               {showCheckboxes && (
                 <Box stopPropagation>
                   <Checkbox
-                    aria-label={`Select row ${String(key)}`}
+                    aria-label={t('Select row {row}', { row: String(key) })}
                     isSelected={selected}
                     isDisabled={disabled}
                     onChange={() => onToggleRow(key)}
@@ -205,7 +207,7 @@ export function DataGridCards<T>({
               {hasChildren && (
                 <Box stopPropagation>
                   <Pressable
-                    ariaLabel={expanded ? 'Collapse row' : 'Expand row'}
+                    ariaLabel={expanded ? t('Collapse row') : t('Expand row')}
                     ariaExpanded={expanded}
                     onActivate={() => onToggleExpand(key)}
                     style={{ ...plain, layout: { padding: insets(6) }, cursor: 'pointer' }}

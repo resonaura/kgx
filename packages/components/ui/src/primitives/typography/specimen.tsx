@@ -14,6 +14,7 @@ import {
 import { composeStyles } from '../../styles/sheet.js';
 import { Box, Pressable, Row, Stack, Text, TextInput } from '../elements.js';
 import { Slider } from '../form/slider.js';
+import { useSay } from '../provider/language.js';
 
 export interface ScriptSample {
   readonly id: string;
@@ -124,6 +125,7 @@ export function FontSpecimen({
   showControls = true,
   style,
 }: FontSpecimenProps): React.ReactElement {
+  const t = useSay();
   const [innerSize, setInnerSize] = React.useState(defaultFontSize);
   const [innerWeight, setInnerWeight] = React.useState<400 | 500 | 600 | 700>(400);
   const [innerItalic, setInnerItalic] = React.useState(false);
@@ -163,7 +165,7 @@ export function FontSpecimen({
             {WEIGHTS.map((w) => (
               <Pressable
                 key={w}
-                ariaLabel={`Weight ${w}`}
+                ariaLabel={t('Weight {weight}', { weight: w })}
                 ariaPressed={weight === w}
                 onActivate={() => setInnerWeight(w)}
                 style={{
@@ -180,7 +182,7 @@ export function FontSpecimen({
               </Pressable>
             ))}
             <Pressable
-              ariaLabel="Italic"
+              ariaLabel={t('Italic')}
               ariaPressed={italic}
               onActivate={() => setInnerItalic((v) => !v)}
               style={{
@@ -196,17 +198,17 @@ export function FontSpecimen({
                 tone={italic ? 'accent' : 'secondary'}
                 style={{ typography: { italic: true } }}
               >
-                Italic
+                {t('Italic')}
               </Text>
             </Pressable>
           </Row>
           <Row align="center" gapPx={8} style={{ layout: { width: px(160) } }}>
             <Text size={11} tone="muted" mono>
-              {Math.round(size)}pt
+              {t('{round}pt', { round: Math.round(size) })}
             </Text>
             <Box style={{ layout: { flexGrow: 1 } }}>
               <Slider
-                aria-label="Specimen size"
+                aria-label={t('Specimen size')}
                 min={12}
                 max={72}
                 step={1}
@@ -220,7 +222,7 @@ export function FontSpecimen({
 
       {editable ? (
         <TextInput
-          ariaLabel={`Type specimen in ${fontFamily}`}
+          ariaLabel={t('Type specimen in {fontFamily}', { fontFamily })}
           value={text}
           onChange={setText}
           style={{
@@ -275,6 +277,7 @@ export function FontWaterfall({
   italic = false,
   style,
 }: FontWaterfallProps): React.ReactElement {
+  const t = useSay();
   return (
     <Stack dataKind="font-waterfall" gapPx={10} style={style}>
       {sizes.map((pt) => (
@@ -293,7 +296,7 @@ export function FontWaterfall({
           }}
         >
           <Text size={11} tone="muted" mono style={{ layout: { width: px(36), flexShrink: 0 } }}>
-            {pt}pt
+            {t('{pt}pt', { pt })}
           </Text>
           <Box style={{ layout: { flexGrow: 1, minWidth: px(0), overflow: 'hidden' } }}>
             <Text

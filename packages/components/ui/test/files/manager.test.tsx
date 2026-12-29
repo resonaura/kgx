@@ -17,6 +17,8 @@ import {
   type FileRights,
   type FileSystemAdapter,
   type FileWatch,
+  fillText,
+  UiLanguageProvider,
 } from '../../src/index.js';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
@@ -46,7 +48,12 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function mount(fs: FileSystemAdapter, props: Partial<FileManagerProps> = {}) {
+/** Mounted with `words`, the manager is in another language. */
+async function mount(
+  fs: FileSystemAdapter,
+  props: Partial<FileManagerProps> = {},
+  words: Readonly<Record<string, string>> = {},
+) {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400);
   const parent = document.createElement('div');
@@ -55,9 +62,13 @@ async function mount(fs: FileSystemAdapter, props: Partial<FileManagerProps> = {
   await act(async () =>
     root.render(
       <KgxUiProvider design={mizu} mode="dark" viewport={{ reducedMotion: true }}>
-        <KeyStyleScope style="command">
-          <FileManager fileSystem={fs} defaultMode="icons" {...props} />
-        </KeyStyleScope>
+        <UiLanguageProvider
+          value={{ locale: 'de', say: (text, values) => fillText(words[text] ?? text, values) }}
+        >
+          <KeyStyleScope style="command">
+            <FileManager fileSystem={fs} defaultMode="icons" {...props} />
+          </KeyStyleScope>
+        </UiLanguageProvider>
       </KgxUiProvider>,
     ),
   );
@@ -467,4 +478,13 @@ it('shows who may use an entry, and changes that, or says why not', async () => 
     expect.objectContaining({ group: 'read', others: 'none' }),
     true,
   );
+});
+
+it('speaks the language of the application, and leaves the names of files', async () => {
+  const words = { '{count} items': '{count} Objekte', 'New Folder': 'Neuer Ordner' };
+  await mount(disk(), {}, words);
+  const text = () => document.body.textContent ?? '';
+  expect(text()).toContain('6 Objekte');
+  expect(text()).not.toContain('6 items');
+  expect(entry('a.txt')).toBeTruthy();
 });

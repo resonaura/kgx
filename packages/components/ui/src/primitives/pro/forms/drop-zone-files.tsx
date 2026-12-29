@@ -16,6 +16,7 @@ import { Box, Pressable, Row, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { CloseButton } from '../../kit/button/close.js';
 import { ProgressBar } from '../../feedback/progress.js';
+import { useSay } from '../../provider/language.js';
 
 export type DropZoneFileStatus = 'pending' | 'uploading' | 'done' | 'error';
 
@@ -215,9 +216,10 @@ export function DropZoneFileRetryTrigger({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <Pressable
-      ariaLabel="Retry upload"
+      ariaLabel={t('Retry upload')}
       className={className}
       onActivate={onPress}
       style={composeStyles(
@@ -232,7 +234,7 @@ export function DropZoneFileRetryTrigger({
     >
       {children ?? (
         <Text size={12} weight={600} tone="accent">
-          Retry
+          {t('Retry')}
         </Text>
       )}
     </Pressable>
@@ -248,10 +250,11 @@ export function DropZoneFileRemoveTrigger({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
   return (
     <CloseButton
       size="sm"
-      aria-label="Remove file"
+      aria-label={t('Remove file')}
       className={className}
       style={style}
       onPress={onPress}

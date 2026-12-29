@@ -34,6 +34,7 @@ import { AeroFileExplorer } from './retro/aero.js';
 import { MetroFileExplorer } from './retro/metro.js';
 import { AcrylFileExplorer } from './retro/acryl.js';
 import { FluentFileExplorer } from './retro/fluent.js';
+import { useUiLanguage, type Say } from '../../provider/language.js';
 
 export interface FileBrowserProps extends Pick<
   FileViewProps,
@@ -101,11 +102,12 @@ export interface FileBrowserProps extends Pick<
 const groupMenu = (
   current: FileGroupKey | undefined,
   change: (key: FileGroupKey | undefined) => void,
+  say: Say,
 ): MenuEntry[] => [
-  { label: 'None', checked: current === undefined, onSelect: () => change(undefined) },
+  { label: say('None'), checked: current === undefined, onSelect: () => change(undefined) },
   'separator',
   ...(['kind', 'modified', 'size', 'tags'] as const).map((key) => ({
-    label: groupLabels[key],
+    label: say(groupLabels[key]),
     checked: current === key,
     onSelect: () => change(key),
   })),
@@ -113,6 +115,8 @@ const groupMenu = (
 
 /** Browses an application-owned tree. File mutations and window commands stay with the host. */
 export function FileBrowser(props: FileBrowserProps) {
+  const language = useUiLanguage();
+  const t = language.say;
   const { root, locations, windowControls, height = 480, style, menu, banner, preview } = props;
   const [location, setLocation] = useControllable(
     props.location,
@@ -225,12 +229,12 @@ export function FileBrowser(props: FileBrowserProps) {
     </Box>
   );
   const actions = (item: FileItem | null): MenuEntry[] => [
-    ...(item ? [{ label: 'Open', onSelect: () => open(item) }] : []),
+    ...(item ? [{ label: t('Open'), onSelect: () => open(item) }] : []),
     ...(menu?.(item, current) ?? []),
     ...(item || menu ? ['separator' as const] : []),
-    { label: 'Sort By', submenu: fileSortMenu(sort, setSort) },
+    { label: t('Sort By'), submenu: fileSortMenu(sort, setSort, t) },
     ...(props.onGroupByChange && (mode === 'icons' || mode === 'list')
-      ? [{ label: 'Group By', submenu: groupMenu(props.groupBy, props.onGroupByChange) }]
+      ? [{ label: t('Group By'), submenu: groupMenu(props.groupBy, props.onGroupByChange, t) }]
       : []),
   ];
   const choose = (id: string | null) => {
@@ -312,7 +316,7 @@ export function FileBrowser(props: FileBrowserProps) {
       empty={
         query ? (
           <Box paddingPx={24}>
-            <Text tone="secondary">No matching files</Text>
+            <Text tone="secondary">{t('No matching files')}</Text>
           </Box>
         ) : (
           props.empty
@@ -387,7 +391,7 @@ export function FileBrowser(props: FileBrowserProps) {
         locations
           ? {
               sections: locations,
-              ariaLabel: 'File locations',
+              ariaLabel: t('File locations'),
               width: props.sidebarWidth,
               header: controls,
               selection: current.id,
@@ -457,13 +461,13 @@ export function FileBrowser(props: FileBrowserProps) {
           items={[...parents, ...branch]}
           onOpen={open}
           status={[
-            fileCount(items, props.selected ?? (selected ? [selected.id] : [])),
+            fileCount(items, props.selected ?? (selected ? [selected.id] : []), language),
             ...(props.note === undefined ? [] : [props.note]),
           ].join(', ')}
         >
           {mode === 'icons' && props.onIconSizeChange && (
             <Slider
-              aria-label="Icon size"
+              aria-label={t('Icon size')}
               size="sm"
               min={ICON_SIZES.least}
               max={ICON_SIZES.most}

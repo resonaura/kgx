@@ -5,6 +5,7 @@ import { composeStyles } from '../../styles/sheet.js';
 import { Button } from '../kit/button.js';
 import { useControllable } from '../kit/controllable.js';
 import { Modal, type ModalProps } from '../kit/modal.js';
+import { useSay } from '../provider/language.js';
 
 export interface WindowDialogProps extends Omit<ModalProps, 'footer' | 'title'> {
   readonly title: string;
@@ -24,14 +25,17 @@ export function WindowDialog({
   onOpenChange,
   onConfirm,
   onCancel,
-  confirmLabel = 'OK',
-  cancelLabel = 'Cancel',
+  confirmLabel: ownConfirmLabel,
+  cancelLabel: ownCancelLabel,
   confirmDisabled,
   destructive,
   style,
   children,
   ...rest
 }: WindowDialogProps) {
+  const t = useSay();
+  const confirmLabel = ownConfirmLabel ?? t('OK');
+  const cancelLabel = ownCancelLabel ?? t('Cancel');
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
   const cancel = () => {
     if (open) {

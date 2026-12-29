@@ -17,6 +17,7 @@ import { KgxIcon } from '../../icons/lucide.js';
 import { Separator } from '../../layout/separator.js';
 import { Link } from '../../navigation/breadcrumbs.js';
 import { useControllable } from '../../kit/controllable.js';
+import { useSay } from '../../provider/language.js';
 
 export interface NavbarContextValue {
   readonly isMenuOpen: boolean;
@@ -276,7 +277,7 @@ export function NavbarSpacer(): React.ReactElement {
 }
 
 export function NavbarMenuToggle({
-  srLabel = 'Toggle navigation menu',
+  srLabel: ownSrLabel,
   className,
   style,
 }: {
@@ -284,6 +285,8 @@ export function NavbarMenuToggle({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const t = useSay();
+  const srLabel = ownSrLabel ?? t('Toggle navigation menu');
   const nav = React.useContext(NavbarContext);
   return (
     <Pressable

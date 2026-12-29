@@ -80,7 +80,7 @@ function LanguagePicker({ session }: { readonly session: EditorSession }) {
     tab.mode === 'rich'
       ? 'Rich Text'
       : tab.languageAuto && tab.language !== 'plaintext'
-        ? `${languageLabel(tab.language)} (Auto)`
+        ? t('{language} (Auto)', { language: localize(languageLabel(tab.language)) })
         : languageLabel(tab.language);
 
   return (

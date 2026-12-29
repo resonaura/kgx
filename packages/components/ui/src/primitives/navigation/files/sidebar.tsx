@@ -5,6 +5,7 @@ import {
   type NavigationSidebarProps,
   type NavigationSidebarSection,
 } from '../sidebar.js';
+import { useSay } from '../../provider/language.js';
 export type {
   NavigationLocation as FileLocation,
   NavigationSidebarSection as FileSidebarSection,
@@ -13,5 +14,6 @@ export interface FileSidebarProps extends NavigationSidebarProps {
   readonly sections: readonly NavigationSidebarSection[];
 }
 export function FileSidebar(props: FileSidebarProps) {
-  return <NavigationSidebar ariaLabel="File locations" {...props} />;
+  const t = useSay();
+  return <NavigationSidebar ariaLabel={t('File locations')} {...props} />;
 }

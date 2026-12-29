@@ -83,15 +83,19 @@ export function notesIn(library: Library, place: string, now: number): readonly 
   return kept.filter((note) => note.folder === place);
 }
 
-export const placeName = (library: Library, place: string): string =>
-  place === ALL
-    ? 'All Notes'
-    : place === TRASH
-      ? 'Recently Deleted'
-      : place.startsWith('tag:')
-        ? `#${place.slice(4)}`
-        : (library.folders.find(({ id }) => id === place)?.name ??
-          placeName(library, FIRST_FOLDER));
+/** What the place is called. The names that the system gave are said by `localize`. */
+export function placeName(
+  library: Library,
+  place: string,
+  localize: (name: string) => string = (name) => name,
+): string {
+  if (place === ALL) return localize('All Notes');
+  if (place === TRASH) return localize('Recently Deleted');
+  if (place.startsWith('tag:')) return `#${place.slice(4)}`;
+  const folder = library.folders.find(({ id }) => id === place);
+  if (!folder) return placeName(library, FIRST_FOLDER, localize);
+  return folder.rule || folder.id === FIRST_FOLDER ? localize(folder.name) : folder.name;
+}
 
 export function allTags(library: Library): readonly string[] {
   const kept = library.notes.filter(({ deleted }) => deleted === undefined);

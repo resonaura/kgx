@@ -14,6 +14,7 @@ import {
 import { composeStyles } from '../../../styles/sheet.js';
 import { useKgxUi } from '../../context.js';
 import { Box, Pressable, Row } from '../../elements.js';
+import { useSay } from '../../provider/language.js';
 export {
   EmptyState,
   EmptyStateContent,
@@ -277,11 +278,13 @@ function ActionBarRoot({
   isOpen = true,
   isAttached = false,
   orientation = 'horizontal',
-  'aria-label': ariaLabel = 'Actions',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: ActionBarProps): React.ReactElement | null {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Actions');
   const { theme } = useKgxUi();
   if (!isOpen) return null;
   return (

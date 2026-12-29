@@ -25,6 +25,7 @@ import { Button } from './button.js';
 import { nowMs, useControllable } from './controllable.js';
 import { menuPullHandlers, menuRowBase } from './popup/menu.js';
 import { SubmenuPopover, useMenuSurfaceStyle } from './popup/submenu.js';
+import { useSay } from '../provider/language.js';
 
 export interface MenuActionItem {
   readonly type?: 'item';
@@ -415,7 +416,7 @@ export interface ActionMenuProps {
 export function ActionMenu({
   id,
   items,
-  'aria-label': ariaLabel = 'Actions',
+  'aria-label': ownAriaLabel,
   icon,
   trigger,
   open: controlled,
@@ -426,6 +427,8 @@ export function ActionMenu({
   style,
   onOpenChange,
 }: ActionMenuProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Actions');
   const ctx = useKgxUi();
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
   const { shown, surfaceStyle, skin, retro, radius } = useMenuSurfaceStyle(open, 0.78);

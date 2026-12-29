@@ -39,6 +39,7 @@ import {
   type DateValue,
   type WeekdayName,
 } from './model.js';
+import { useSay, useUiLanguage } from '../provider/language.js';
 
 export {
   CalendarContext,
@@ -116,7 +117,7 @@ function CalendarRoot({
   weeksInMonth,
   visibleDuration,
   pageBehavior = 'visible',
-  locale,
+  locale: ownLocale,
   calendarSystem,
   isDisabled = false,
   isReadOnly = false,
@@ -124,11 +125,15 @@ function CalendarRoot({
   isYearPickerOpen: controlledYearOpen,
   defaultYearPickerOpen = false,
   onYearPickerOpenChange,
-  'aria-label': ariaLabel = 'Calendar',
+  'aria-label': ownAriaLabel,
   className,
   style,
   children,
 }: CalendarProps): React.ReactElement {
+  const spokenLocale = useUiLanguage().locale;
+  const locale = ownLocale ?? spokenLocale;
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Calendar');
   const { theme } = useKgxUi();
   const retro = useRetroLook();
   const [uncontrolledDates, setUncontrolledDates] = React.useState<readonly CalendarDate[]>(() =>

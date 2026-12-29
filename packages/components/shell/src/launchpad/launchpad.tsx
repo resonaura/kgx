@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostKeyEvent, HostSurfaceWheelEvent } from '@kgx/host';
 import { colorToken, insets, px, rgba, SolidMaterial, BackdropMaterial } from '@kgx/ir';
-import { Box, Glass, KgxIcon, Text, TextInput, useKgxUi, type MenuEntry } from '@kgx/ui';
+import { Box, Glass, KgxIcon, Text, TextInput, useKgxUi, type MenuEntry, useSay } from '@kgx/ui';
 import { AppIcon, focusNode } from '../parts.js';
 import { useLaunchpadDrag } from './drag.js';
 import { FolderView, folderColumns } from './folder.js';
@@ -88,8 +88,10 @@ function LaunchpadScreen({
   folderName = 'Folder',
   onRemove,
   menuOf,
-  'aria-label': ariaLabel = 'Launchpad',
+  'aria-label': ownAriaLabel,
 }: LaunchpadProps): React.ReactElement {
+  const t = useSay();
+  const ariaLabel = ownAriaLabel ?? t('Launchpad');
   const { viewport } = useKgxUi();
   const still = viewport.reducedMotion;
   const baseId = React.useId();
@@ -303,11 +305,11 @@ function LaunchpadScreen({
           inputRef={input}
           autoFocus
           role="combobox"
-          ariaLabel="Search"
+          ariaLabel={t('Search')}
           ariaExpanded
           ariaControls={`${baseId}-grid`}
           ariaActiveDescendant={selected === null ? undefined : domId(selected)}
-          placeholder="Search"
+          placeholder={t('Search')}
           placeholderColor={HINT}
           value={query}
           onChange={(next: string) => {
@@ -337,7 +339,7 @@ function LaunchpadScreen({
             // A page has no name of its own.
             key={number}
             role="group"
-            ariaLabel={`Page ${number + 1} of ${pages.length}`}
+            ariaLabel={t('Page {number} of {count}', { number: number + 1, count: pages.length })}
             inert={number !== page || folder !== undefined}
             style={{
               layout: {
@@ -405,7 +407,7 @@ function LaunchpadScreen({
           }}
         >
           <Text style={{ typography: { size: 20, color: rgba(255, 255, 255, 0.7) } }}>
-            {sought ? 'No Results' : 'No Applications'}
+            {sought ? t('No Results') : t('No Applications')}
           </Text>
         </Box>
       )}

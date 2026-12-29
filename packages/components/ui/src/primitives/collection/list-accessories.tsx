@@ -9,6 +9,7 @@ import type { IconSource } from '../icons/types.js';
 import { Button } from '../kit/button.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
 import { KgxSpinner } from '../spinner.js';
+import { useSay } from '../provider/language.js';
 
 export type ListRowAccessory = 'none' | 'disclosure' | 'checkmark';
 
@@ -16,12 +17,14 @@ export type ListRowAccessory = 'none' | 'disclosure' | 'checkmark';
 export function ListRefreshBar({
   onRefresh,
   isRefreshing: controlledRefreshing,
-  refreshLabel = 'Refresh',
+  refreshLabel: ownRefreshLabel,
 }: {
   readonly onRefresh: () => Promise<void> | void;
   readonly isRefreshing?: boolean;
   readonly refreshLabel?: string;
 }): React.ReactElement {
+  const t = useSay();
+  const refreshLabel = ownRefreshLabel ?? t('Refresh');
   const [pending, setPending] = React.useState(false);
   const active = controlledRefreshing ?? pending;
 
@@ -51,11 +54,11 @@ export function ListRefreshBar({
           <KgxIcon name="refresh" size={13} color={colorToken('textMuted')} />
         )}
         <Text size={12} tone="muted">
-          {active ? 'Updating…' : refreshLabel}
+          {active ? t('Updating…') : refreshLabel}
         </Text>
       </Row>
       <Button size="sm" variant="ghost" isDisabled={active} onPress={trigger}>
-        {active ? 'Syncing' : 'Reload'}
+        {active ? t('Syncing') : t('Reload')}
       </Button>
     </Row>
   );
@@ -65,12 +68,14 @@ export function ListRefreshBar({
 export function ListRowLeading({
   icon,
   onDelete,
-  deleteLabel = 'Delete item',
+  deleteLabel: ownDeleteLabel,
 }: {
   readonly icon?: IconSource;
   readonly onDelete?: () => void;
   readonly deleteLabel?: string;
 }): React.ReactElement | null {
+  const t = useSay();
+  const deleteLabel = ownDeleteLabel ?? t('Delete item');
   const edit = useEditMode();
   const showDelete = Boolean(onDelete) && edit.mode === 'active';
   if (!showDelete && icon === undefined) return null;
