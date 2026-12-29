@@ -7,8 +7,8 @@ type Load = () => Promise<{ readonly words: Words }>;
 /** The words that are met most. The rest of the system speaks the next language of the person. */
 const TRANSLATED: Readonly<Record<string, Load>> = {
   de: () => import('../packs/de/index.js'),
-  es: () => import('../packs/es.js'),
-  fr: () => import('../packs/fr.js'),
+  es: () => import('../packs/es/index.js'),
+  fr: () => import('../packs/fr/index.js'),
   it: () => import('../packs/it.js'),
   ja: () => import('../packs/ja.js'),
   ko: () => import('../packs/ko.js'),
@@ -49,7 +49,7 @@ export function packOf(tag: string): string | null {
   return null;
 }
 /** Packs that speak the whole system. New words may come before their translation; a test allows a few. */
-export const WHOLE: ReadonlySet<string> = new Set(['de', 'uk']);
+export const WHOLE: ReadonlySet<string> = new Set(['de', 'es', 'fr', 'uk']);
 export const isDraft = (pack: string): boolean => Object.hasOwn(DRAFTS, pack);
 
 const loaded = new Map<string, Words>();

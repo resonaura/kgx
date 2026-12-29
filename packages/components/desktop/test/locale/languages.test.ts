@@ -70,7 +70,7 @@ describe('the languages', () => {
       'full',
       'full',
       'full',
-      'partial',
+      'full',
       'draft',
       'formats',
     ]);
@@ -108,7 +108,8 @@ describe('the packs of words', () => {
     await loadWords(['nv', 'es-MX']);
     expect(say(['nv', 'es-MX', 'en-US'], 'Today')).toBe('Díí jį́');
     expect(say(['nv', 'es-MX', 'en-US'], 'Open')).toBe('Abrir');
-    expect(say(['nv', 'es-MX', 'en-GB'], 'colorFilters')).toBe('Colour Filters');
+    expect(say(['nv', 'es-MX', 'en-GB'], 'colorFilters')).toBe('Filtros de color');
+    expect(say(['nv', 'en-GB'], 'colorFilters')).toBe('Colour Filters');
     expect(say(['nv', 'ru'], 'Open')).toBe('Открыть');
     expect(say(['nv'], 'colorFilters')).toBe('Color Filters');
   });
@@ -124,7 +125,7 @@ describe('the packs of words', () => {
     expect([uk('initial Tuesday'), uk('initial Thursday')]).toEqual(['Вт', 'Чт']);
   });
 
-  it('keep every name that is filled in, and have the words of the system where they are whole', async () => {
+  it('keep every name that is filled in, and leave out no word that another whole one has', async () => {
     await loadWords(PACK_TAGS);
     const names = (text: string) => (text.match(/\{\w+\}/g) ?? []).toSorted().join();
     for (const tag of PACK_TAGS)
@@ -132,11 +133,17 @@ describe('the packs of words', () => {
         expect(names(text), `${tag}: ${word}`).toBe(
           names(isMessage(word) ? say(['en-US'], word) : word),
         );
+    // A new feature falls back until its words are translated, but then in every one of them.
+    const translated = (tag: string) =>
+      Object.keys(wordsOf(tag) ?? {}).filter((word) => ENGLISH.has(word));
+    const all = new Set([...WHOLE].flatMap(translated));
+    expect(all.size).toBeGreaterThan(1900);
     for (const tag of WHOLE) {
-      const words = wordsOf(tag) ?? {};
-      const missing = [...ENGLISH].filter((word) => !Object.hasOwn(words, word));
-      // A new feature brings its words before they are translated, and falls back until then.
-      expect(missing.length, `${tag}: ${missing.join(', ')}`).toBeLessThan(ENGLISH.size * 0.03);
+      const words = new Set(translated(tag));
+      expect(
+        [...all].filter((word) => !words.has(word)),
+        tag,
+      ).toEqual([]);
     }
   });
 
