@@ -13,8 +13,10 @@ import {
 import { colorsync, magnifier, meter } from './art/colors.js';
 import { mail, reminders, shortcuts, stickies } from './art/daily.js';
 import { audio, monitor, stocks, voice } from './art/lines.js';
+import { fonts } from './art/fonts.js';
 import { photos } from './art/photos.js';
 import { console, disk, print, sysinfo, voiceover } from './art/tools.js';
+import { vivid } from './art/vivid.js';
 import { editor } from './editor/icon.js';
 import { viewer } from './viewer/icon.js';
 
@@ -128,7 +130,7 @@ const notes: LayeredIcon = {
       specular: false,
       layers: [
         {
-          path: [506, 762].map((y) => rectPath(132, y, 760, 16, 8)).join(''),
+          path: [508, 737].map((y) => rectPath(168, y, 688, 18, 9)).join(''),
           light: '#d3d1ca',
           dark: '#5f5f61',
           tintable: 0.4,
@@ -140,7 +142,7 @@ const notes: LayeredIcon = {
       layers: [
         {
           // Wider than the tile, which cuts it to its own corners.
-          path: 'M0 0H1024V250H0Z',
+          path: 'M0 0H1024V283H0Z',
           light: ['#ffdc5e', '#f8bd1a'],
           dark: ['#f5c93f', '#d99a0b'],
           tintable: [1, 0.84],
@@ -152,9 +154,9 @@ const notes: LayeredIcon = {
       layers: [
         {
           path: grid(
-            Array.from({ length: 15 }, (_, index) => 64 + index * 64),
-            [290],
-            (x, y) => circlePath(x, y, 11),
+            Array.from({ length: 15 }, (_, index) => 113 + index * 57),
+            [317],
+            (x, y) => circlePath(x, y, 10),
           ),
           light: '#bdbab0',
           dark: '#77777a',
@@ -272,20 +274,19 @@ const launchpad: LayeredIcon = {
 /** The sign that a shell waits with, one outline so that the light runs around it once. */
 const PROMPT = polygonPath(
   [
-    [246, 277],
-    [266, 246],
-    [398, 329],
-    [398, 355],
-    [266, 438],
-    [246, 407],
-    [350, 342],
+    [240, 246],
+    [414, 336],
+    [414, 368],
+    [240, 458],
+    [240, 406],
+    [344, 352],
   ],
-  9,
+  7,
 );
 
 /** A dark tile with a prompt of glass, and the place to write at. */
 const terminal: LayeredIcon = {
-  ground: { light: ['#242426', '#09090a'], dark: ['#202022', '#080809'] },
+  ground: { light: ['#2a2a2c', '#050506'], dark: ['#262628', '#050506'] },
   groups: [
     {
       shadow: { kind: 'neutral', opacity: 0.6 },
@@ -293,17 +294,17 @@ const terminal: LayeredIcon = {
       layers: [
         {
           path: PROMPT,
-          run: [0, 246, 0, 438],
-          light: ['#f4f5f8', '#a9acb5'],
+          run: [0, 246, 0, 458],
+          light: ['#ffffff', '#e4e6ec'],
           tintable: [0.94, 0.7],
-          opacity: 0.86,
+          opacity: 0.94,
         },
         {
-          path: rectPath(424, 446, 150, 34, 9),
-          run: [0, 440, 0, 484],
-          light: ['#d9dbe1', '#9b9ea8'],
+          path: rectPath(440, 474, 194, 42, 10),
+          run: [0, 466, 0, 524],
+          light: ['#ffffff', '#e4e6ec'],
           tintable: [0.86, 0.66],
-          opacity: 0.86,
+          opacity: 0.94,
         },
       ],
     },
@@ -342,39 +343,7 @@ const weather: LayeredIcon = {
   ],
 };
 
-/** Font Book–inspired specimen book tile with warm ivory/slate pages, bookmark ribbon, and bold Aa glyph. */
-const fonts: LayeredIcon = {
-  ground: { light: ['#f6f5f0', '#dcd9cf'], dark: ['#2e2f36', '#141519'] },
-  groups: [
-    {
-      shadow: { kind: 'neutral', opacity: 0.28 },
-      layers: [
-        {
-          path: 'M712 0H816V336L764 282L712 336Z',
-          light: ['#f25c54', '#d63230'],
-          dark: ['#f46b62', '#c82d2b'],
-          tintable: [0.95, 0.72],
-        },
-      ],
-    },
-    {
-      shadow: { kind: 'neutral', opacity: 0.22 },
-      layers: [
-        {
-          // Sculpted geometric uppercase A + lowercase a specimen composition.
-          path:
-            'M216 742L376 314H462L622 742H536L498 634H340L302 742H216ZM364 562H474L419 404L364 562Z' +
-            'M744 742V698C722 728 686 748 640 748C572 748 524 704 524 644C524 578 576 542 664 534L738 526V508C738 470 712 446 668 446C628 446 602 464 592 492L530 474C548 416 600 382 674 382C762 382 814 428 814 510V742H744ZM738 584L674 590C624 596 598 614 598 644C598 674 622 692 658 692C706 692 738 660 738 612V584Z',
-          light: ['#1d1e22', '#353740'],
-          dark: ['#ffffff', '#d7dce6'],
-          tintable: [0.9, 0.72],
-        },
-      ],
-    },
-  ],
-};
-
-export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
+const ART: Readonly<Record<string, LayeredIcon>> = {
   launchpad,
   files,
   editor,
@@ -405,3 +374,8 @@ export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   magnifier,
   voiceover,
 };
+
+/** What the programs of the system look like. */
+export const APP_ART: Readonly<Record<string, LayeredIcon>> = Object.fromEntries(
+  Object.entries(ART).map(([id, icon]) => [id, vivid(icon)]),
+);

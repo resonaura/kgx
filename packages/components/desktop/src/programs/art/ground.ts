@@ -6,7 +6,7 @@ import { hue, type IconPaint, type LayeredIcon } from '@kgx/icons';
 
 type Ground = LayeredIcon['ground'];
 
-const NIGHT: IconPaint = [hue('graphite', -0.66), hue('graphite', -0.84)];
+const NIGHT: IconPaint = [hue('graphite', -0.66), hue('graphite', -0.89)];
 
 export const PAPER: Ground = { light: [hue('paper'), hue('graphite', 0.8)], dark: NIGHT };
 export const GRAPHITE: Ground = { light: NIGHT, dark: NIGHT };

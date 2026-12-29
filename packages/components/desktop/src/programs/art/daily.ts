@@ -3,10 +3,11 @@
 import {
   circlePath,
   hue,
-  linePath,
+  polygonPath,
   rectPath,
   turnedRectPath,
   wirePath,
+  type IconGroup,
   type IconHue,
   type IconLayer,
   type LayeredIcon,
@@ -165,54 +166,41 @@ export const stickies: LayeredIcon = {
   ],
 };
 
-/** A link of a chain, lying aslant. */
-const link = (x: number, y: number): string =>
-  linePath([x - 116, y + 116], [x + 116, y - 116], 272);
+/** One action: a tile of glass that lies, seen from above. */
+const action = (
+  y: number,
+  light: IconLayer['light'],
+  tintable: IconLayer['tintable'],
+  opacity: number,
+): IconGroup => ({
+  shadow: { kind: 'neutral', opacity: 0.45 },
+  ...(opacity < 1 ? { glass: { zoom: 0.98, rimZoom: 1.06, bevel: 40, dispersion: 0.2 } } : {}),
+  layers: [
+    {
+      path: polygonPath(
+        [
+          [512, y - 200],
+          [844, y],
+          [512, y + 200],
+          [180, y],
+        ],
+        92,
+      ),
+      middle: [512, y],
+      run: [314, y - 120, 710, y + 120],
+      light,
+      tintable,
+      opacity,
+    },
+  ],
+});
 
+/** Our own: actions that lie on each other and are one. */
 export const shortcuts: LayeredIcon = {
-  ground: plate([hue('indigo', 0.06), hue('indigo', -0.3)]),
+  ground: plate([hue('violet', -0.32), hue('indigo', -0.4)]),
   groups: [
-    {
-      shadow: { kind: 'neutral', opacity: 0.4 },
-      layers: [
-        {
-          path: link(456, 456),
-          run: [220, 220, 600, 600],
-          light: [hue('orange', 0.1), hue('coral', 0.04)],
-          dark: [hue('orange'), hue('coral', -0.06)],
-          tintable: [0.7, 0.5],
-        },
-      ],
-    },
-    {
-      shadow: { kind: 'neutral', opacity: 0.4 },
-      glass: { zoom: 0.94, rimZoom: 1.08, bevel: 60 },
-      layers: [
-        {
-          path: link(568, 568),
-          middle: [568, 568],
-          run: [430, 430, 800, 800],
-          light: [hue('cyan', 0.12), hue('blue', 0.06)],
-          dark: [hue('cyan', 0.02), hue('blue', -0.04)],
-          tintable: [0.7, 0.5],
-          opacity: 0.86,
-        },
-      ],
-    },
-    {
-      // What the one hands to the other.
-      specular: false,
-      layers: [
-        {
-          path: link(456, 456),
-          within: link(568, 568),
-          run: [350, 674, 674, 350],
-          light: [hue('magenta', 0.24), hue('violet', 0.34)],
-          dark: [hue('magenta', 0.1), hue('violet', 0.2)],
-          tintable: [1, 0.86],
-          opacity: 0.94,
-        },
-      ],
-    },
+    action(654, [hue('blue', 0.1), hue('violet', 0.1)], [0.4, 0.3], 1),
+    action(512, [hue('violet', 0.3), hue('magenta', 0.06)], [0.68, 0.55], 0.84),
+    action(370, [hue('pink', 0.16), hue('orange', 0.1)], [0.96, 0.8], 0.88),
   ],
 };

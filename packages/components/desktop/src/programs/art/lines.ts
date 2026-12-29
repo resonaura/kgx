@@ -16,29 +16,37 @@ import { GRAPHITE } from './ground.js';
 
 type Point = readonly [number, number];
 
+/** Up and down in long strokes, as a day on the market goes. */
 const PRICES: readonly Point[] = [
-  [20, 668],
-  [170, 606],
-  [300, 640],
-  [440, 500],
-  [548, 508],
-  [660, 372],
-  [776, 440],
-  [890, 372],
-  [1004, 250],
+  [20, 676],
+  [122, 606],
+  [198, 652],
+  [306, 512],
+  [410, 724],
+  [512, 492],
+  [580, 536],
+  [660, 336],
+  [768, 604],
+  [856, 452],
+  [916, 498],
+  [1004, 262],
 ];
-const CROSS = [660, 372] as const;
-/** The same as one soft curve through all of them. */
-const COURSE: readonly Point[] = PRICES.slice(1).flatMap((to, index) => {
-  const from = PRICES[index] ?? to;
-  const [before, after] = [PRICES[index - 1] ?? from, PRICES[index + 2] ?? to];
-  return Array.from({ length: 14 }, (_, step): Point => {
-    const t = (index === 0 ? step : step + 1) / (index === 0 ? 13 : 14);
-    const along = (axis: 0 | 1): number => {
-      const [a, b, c, d] = [before[axis], from[axis], to[axis], after[axis]];
-      const bend = (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3;
-      return (2 * b + (c - a) * t + bend) / 2;
-    };
+const CROSS = [660, 352] as const;
+/** The same with each turn as a bend that begins this far from it. */
+const BEND = 44;
+const COURSE: readonly Point[] = PRICES.flatMap((turn, index) => {
+  const [before, after] = [PRICES[index - 1], PRICES[index + 1]];
+  if (!before || !after) return [turn];
+  const towards = (to: Point): Point => {
+    const [dx, dy] = [to[0] - turn[0], to[1] - turn[1]];
+    const part = Math.min(0.5, BEND / Math.hypot(dx, dy));
+    return [turn[0] + dx * part, turn[1] + dy * part];
+  };
+  const [from, to] = [towards(before), towards(after)];
+  return Array.from({ length: 13 }, (_, step): Point => {
+    const t = step / 12;
+    const along = (axis: 0 | 1): number =>
+      (1 - t) ** 2 * from[axis] + 2 * t * (1 - t) * turn[axis] + t ** 2 * to[axis];
     return [along(0), along(1)];
   });
 });
@@ -50,62 +58,83 @@ export const stocks: LayeredIcon = {
       specular: false,
       layers: [
         {
-          path: [212, 436, 884].map((x) => rectPath(x - 4, 0, 8, 1024, 0)).join(''),
+          // The light of a screen behind the line.
+          path: 'M0 0H1024V1024H0Z',
+          glow: [512, 560, 560],
+          fade: 0,
+          light: hue('slate', 0.1),
+          tintable: 0,
+          opacity: 0.42,
+        },
+        {
+          path: [212, 392, 572, 846].map((x) => rectPath(x - 4, 0, 8, 1024, 0)).join(''),
           light: hue('paper'),
           tintable: 0.6,
-          opacity: 0.12,
+          opacity: 0.2,
         },
         {
           path: `M${COURSE.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}V1024H20Z`,
-          light: hue('green'),
+          light: hue('slate', 0.3),
           tintable: 0.8,
-          run: [0, 300, 0, 900],
+          run: [0, 330, 0, 960],
           fade: 0,
-          opacity: 0.34,
-        },
-        {
-          path: rectPath(CROSS[0] - 6, 0, 12, 1024, 0),
-          light: hue('paper'),
-          tintable: 0.8,
-          opacity: 0.5,
-        },
-      ],
-    },
-    {
-      shadow: { kind: 'neutral', opacity: 0.4 },
-      layers: [
-        {
-          path: tracePath(COURSE, 26),
-          run: [0, 268, 0, 660],
-          light: [hue('green', 0.3), hue('green', 0.02)],
-          tintable: [1, 0.86],
+          opacity: 0.4,
         },
       ],
     },
     {
       shadow: { kind: 'neutral', opacity: 0.6 },
+      layers: [
+        {
+          path: tracePath(COURSE, 24),
+          run: [0, 262, 0, 724],
+          light: [hue('paper'), hue('graphite', 0.82)],
+          tintable: [1, 0.86],
+        },
+      ],
+    },
+    {
+      shadow: { kind: 'neutral', opacity: 0.5 },
+      layers: [
+        {
+          path: rectPath(CROSS[0] - 10, 0, 20, 1024, 0),
+          run: [0, 0, 0, 1024],
+          light: [hue('cyan', -0.04), hue('blue', 0.06)],
+          tintable: [0.8, 0.6],
+        },
+      ],
+    },
+    {
+      shadow: { kind: 'neutral', opacity: 0.5 },
       glass: { zoom: 1.3, rimZoom: 0.84, bevel: 60, dispersion: 0.4 },
       layers: [
         {
-          path: circlePath(...CROSS, 108),
+          path: circlePath(...CROSS, 104),
           middle: CROSS,
           light: hue('paper'),
           tintable: [0.6, 0.4],
-          opacity: 0.26,
+          opacity: 0.2,
         },
       ],
     },
     {
       shadow: { kind: 'neutral', opacity: 0.4 },
-      layers: [{ path: circlePath(...CROSS, 48), light: hue('paper'), tintable: 1 }],
+      layers: [
+        {
+          path: circlePath(...CROSS, 52),
+          run: [0, CROSS[1] - 52, 0, CROSS[1] + 52],
+          light: [hue('cyan', 0.24), hue('blue')],
+          tintable: 1,
+        },
+      ],
     },
   ],
 };
 
-const SAID = [30, 74, 46, 150, 296, 190, 344, 220, 110] as const;
-const AHEAD = [120, 206, 92, 150, 60, 34] as const;
-const STEP = 46;
-const HEAD = 582;
+const SAID = [25, 62, 39, 126, 249, 160, 289, 185, 92] as const;
+const AHEAD = [101, 173, 77, 126, 50, 29] as const;
+const STEP = 39;
+const HEAD = 571;
 
 export const voice: LayeredIcon = {
   ground: GRAPHITE,
@@ -115,7 +144,7 @@ export const voice: LayeredIcon = {
       layers: [
         {
           path: SAID.map((h, at) =>
-            rectPath(HEAD - (SAID.length - at) * STEP - 10, 512 - h, 20, h * 2, 10),
+            rectPath(HEAD - (SAID.length - at) * STEP - 9, 512 - h, 18, h * 2, 9),
           ).join(''),
           run: [0, 170, 0, 854],
           light: [hue('red', 0.12), hue('red', -0.02)],
@@ -123,34 +152,24 @@ export const voice: LayeredIcon = {
         },
         {
           path: AHEAD.map((h, at) =>
-            rectPath(HEAD + (at + 1) * STEP - 10, 512 - h, 20, h * 2, 10),
+            rectPath(HEAD + (at + 1) * STEP - 9, 512 - h, 18, h * 2, 9),
           ).join(''),
-          light: hue('graphite', 0.1),
-          dark: hue('graphite', -0.1),
-          tintable: 0.44,
-        },
-        { path: rectPath(HEAD - 6, 150, 12, 724, 6), light: hue('paper'), tintable: 1 },
-      ],
-    },
-    {
-      shadow: { kind: 'neutral', opacity: 0.6 },
-      glass: { zoom: 1.35, rimZoom: 0.8, bevel: 60, dispersion: 0.4 },
-      layers: [
-        {
-          path: circlePath(HEAD, 512, 92),
-          middle: [HEAD, 512],
           light: hue('paper'),
-          tintable: [0.6, 0.4],
-          opacity: 0.26,
+          tintable: 0.6,
         },
       ],
     },
     {
+      // Where it is now.
+      shadow: { kind: 'neutral', opacity: 0.4 },
       layers: [
         {
-          path: circlePath(HEAD, 512, 40),
-          run: [0, 472, 0, 552],
-          light: [hue('red', 0.12), hue('red', -0.06)],
+          path:
+            rectPath(HEAD - 7, 208, 14, 608, 7) +
+            circlePath(HEAD, 208, 29) +
+            circlePath(HEAD, 816, 29),
+          run: [0, 126, 0, 898],
+          light: [hue('blue', 0.34), hue('blue', 0.16)],
           tintable: 1,
         },
       ],
