@@ -11,7 +11,7 @@ import type { OpenThings, SocketStat } from '../model/types.js';
 import { INSPECTOR_PAGES, type InspectorPage, type MonitorSession } from '../session.js';
 import { Ending } from './ending.js';
 import { PartFrame } from './frame.js';
-import { useFormats, useProcessName } from './words.js';
+import { useFormats, useNamed, useProcessName } from './words.js';
 
 const PAGE_NAMES: Readonly<Record<InspectorPage, Message>> = {
   memory: 'Memory',
@@ -159,7 +159,9 @@ function Known({
   const t = useTranslation();
   const [page, setPage] = React.useState(first);
   const facts = useFacts(row);
-  const parent = session.now.state()?.rows.find(({ pid }) => pid === row.parent);
+  const named = useNamed();
+  const above = session.now.state()?.rows.find(({ pid }) => pid === row.parent);
+  const parent = above && named(above);
   return (
     <>
       <Stack gapPx={12} style={{ layout: { padding: insets(4, 18, 12, 18), flexShrink: 0 } }}>
@@ -242,7 +244,9 @@ export function ProcessInspector({
     session.now.state,
     session.now.state,
   );
-  const row = derived?.rows.find((one) => one.pid === pid);
+  const named = useNamed();
+  const known = derived?.rows.find((one) => one.pid === pid);
+  const row = known && named(known);
   return (
     <PartFrame window={window} title={row ? `${name(row)} (${pid})` : title}>
       {row ? (

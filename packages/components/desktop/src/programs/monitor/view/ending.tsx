@@ -4,6 +4,7 @@ import * as React from 'react';
 import { AlertDialog, Button, Input, Row, Stack, Text } from '@kgx/ui';
 import { useTranslation } from '../../../locale/i18n.js';
 import type { MonitorSession } from '../session.js';
+import { useNamed } from './words.js';
 
 /** The question before processes end, in the window that asked for it. */
 export function Ending({
@@ -20,6 +21,7 @@ export function Ending({
     session.view.state,
     session.view.state,
   );
+  const named = useNamed();
   const [password, setPassword] = React.useState('');
   const asked = ending !== null && ending.at === at;
   React.useEffect(() => {
@@ -28,7 +30,8 @@ export function Ending({
   if (!asked) return null;
   const { pids, step, force, wrong } = ending;
   const close = (): void => session.show({ ending: null });
-  const name = session.now.state()?.rows.find(({ pid }) => pid === pids[0])?.name;
+  const first = session.now.state()?.rows.find(({ pid }) => pid === pids[0]);
+  const name = first && named(first).name;
   const title =
     pids.length === 1 && name !== undefined
       ? t('Are you sure you want to quit “{name}”?', { name })

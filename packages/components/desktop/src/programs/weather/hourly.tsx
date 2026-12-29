@@ -281,7 +281,10 @@ export function HourlyConditionsCard({
                   size={11.5}
                   weight={isNow && idx === 0 ? 700 : 500}
                   style={{
-                    typography: { color: isNow && idx === 0 ? INK_PRIMARY : INK_SECONDARY },
+                    typography: {
+                      color: isNow && idx === 0 ? INK_PRIMARY : INK_SECONDARY,
+                      whiteSpace: 'nowrap',
+                    },
                   }}
                 >
                   {isNow && idx === 0 ? t('Now') : hourText(systemUnits, pt.hour)}

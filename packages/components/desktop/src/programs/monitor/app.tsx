@@ -26,6 +26,7 @@ import type { MonitorSession } from './session.js';
 import { Ending } from './view/ending.js';
 import { Summary, SUMMARY } from './view/summary.js';
 import { ProcessTable } from './view/table.js';
+import { useNamed } from './view/words.js';
 
 const SEARCH = 170;
 /** Below this the field of the search has no room beside the tabs. */
@@ -206,16 +207,17 @@ export function MonitorApp({
   );
   const { tab, scope, sorts } = kept;
   const sort = sorts[tab];
+  const named = useNamed();
   const shown = React.useMemo(
     () =>
-      shownRows(derived?.rows ?? [], {
+      shownRows((derived?.rows ?? []).map(named), {
         scope,
         query: view.query,
         value: sortValue(tab, sort.column),
         down: sort.down,
         closed: view.closed,
       }),
-    [derived, scope, view.query, view.closed, tab, sort],
+    [derived, named, scope, view.query, view.closed, tab, sort],
   );
   const widths = React.useMemo(
     () =>

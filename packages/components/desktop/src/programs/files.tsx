@@ -18,6 +18,7 @@ import {
 import { corners, insets, pct, rgba, type UiStyleSpec } from '@kgx/ir';
 import type { Volume, VolumesPort } from '../core/ports.js';
 import { FilesSettings, useFilesWishes } from './explorer/dialogs.js';
+import { withNames } from './explorer/names.js';
 import { CLOSED, KEEP, localizePlaces, sectionsOf } from './explorer/places.js';
 import { ConnectDialog, UnlockDialog } from './explorer/servers.js';
 import {
@@ -143,7 +144,7 @@ export function FilesApp({
   const session = shared ?? own;
   const disk = React.useMemo<FileSystemAdapter>(
     () => ({
-      ...withThumbnails(whole, media),
+      ...withThumbnails(withNames(whole, localize), media),
       dropped: (entries, place) => {
         if (place !== KEEP) return false;
         for (const { id, type } of entries)
@@ -151,7 +152,7 @@ export function FilesApp({
         return true;
       },
     }),
-    [whole, media, session],
+    [whole, media, session, localize],
   );
   const wishes = useFilesWishes(session);
   const command = useKeyStyle() === 'command';

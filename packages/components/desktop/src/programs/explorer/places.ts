@@ -70,8 +70,10 @@ const KNOWN: ReadonlySet<string> = new Set([
   'Desktop',
   'Documents',
   'Downloads',
+  'Home',
   'Music',
   'Pictures',
+  'Recents',
   'Trash',
   'Videos',
 ]);
