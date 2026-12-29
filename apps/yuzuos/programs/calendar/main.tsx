@@ -68,7 +68,7 @@ export default defineProgram({
       if (paths.length === 0) return;
       readFiles(paths).then(
         (read) => session.take(read),
-        (error: unknown) => session.set({ notice: reasonOf(error) }),
+        (error: unknown) => session.set({ notice: [reasonOf(error)] }),
       );
     };
     take(files);
