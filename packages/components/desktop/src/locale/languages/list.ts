@@ -14,9 +14,44 @@ const languageData: Readonly<
 > = data.supplemental.languageData;
 const TAG = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?(-valencia)?$/;
 
-const english = new Intl.DisplayNames('en', { type: 'language', fallback: 'none' });
-/** The name of a language in another one, or nothing when it has none there. */
-const named = (names: Intl.DisplayNames, tag: string): string | undefined => names.of(tag);
+/** The names of languages in one of them, or nothing for those that have none there. */
+export interface LanguageNames {
+  of(tag: string): string | undefined;
+}
+
+/** Dari is what the people of Afghanistan call it, not a Persian of another country. */
+const OWN_LANGUAGE: ReadonlySet<string> = new Set(['fa-AF']);
+
+/**
+ * Many languages write their names small in a sentence. In a list each begins a line. A capital
+ * further on, as in isiZulu, is there on purpose, and Georgian begins no word with one.
+ */
+function capital(name: string, locale: string): string {
+  if (/^(?:\p{Ll}+\p{Lu}|\p{Script=Georgian})/u.test(name)) return name;
+  const [first = ''] = name;
+  return first.toLocaleUpperCase(locale) + name.slice(first.length);
+}
+
+/** A variant of a country goes by the language and the country: "English (Canada)". */
+export function languageNames(locale: string): LanguageNames {
+  const plainly = new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' });
+  const byCountry = new Intl.DisplayNames(locale, {
+    type: 'language',
+    fallback: 'none',
+    languageDisplay: 'standard',
+  });
+  return {
+    of: (tag) => {
+      const names = new Intl.Locale(tag).region && !OWN_LANGUAGE.has(tag) ? byCountry : plainly;
+      const name = names.of(tag);
+      return name && capital(name, locale);
+    },
+  };
+}
+
+const english = languageNames('en');
+/** "Canadian English" and the like, by which people may look for them too. */
+const spoken = new Intl.DisplayNames('en', { type: 'language', fallback: 'none' });
 
 /**
  * Every language and variant of a country that CLDR knows, and those of the first peoples of
@@ -29,7 +64,7 @@ export const LANGUAGES: readonly string[] = [
     ...Object.keys(languageData),
     ...Object.keys(NAMES),
   ]),
-].filter((tag) => tag !== 'en' && TAG.test(tag) && (NAMES[tag] ?? named(english, tag)));
+].filter((tag) => tag !== 'en' && TAG.test(tag) && (NAMES[tag] ?? english.of(tag)));
 const known: ReadonlySet<string> = new Set(LANGUAGES);
 export const isLanguage = (tag: unknown): tag is string =>
   typeof tag === 'string' && known.has(tag);
@@ -42,22 +77,24 @@ export function languageFor(language: string, region: string): string | undefine
 const own = new Map<string, string>();
 /** What its speakers call it. */
 export function ownName(tag: string): string {
-  const found = own.get(tag) ?? OWN[tag];
+  const found = own.get(tag);
   if (found) return found;
+  const written = OWN[tag];
   const name =
+    (written && capital(written, tag)) ??
     (Intl.DisplayNames.supportedLocalesOf(tag).length > 0
-      ? named(new Intl.DisplayNames(tag, { type: 'language', fallback: 'none' }), tag)
+      ? languageNames(tag).of(tag)
       : undefined) ??
     NAMES[tag] ??
-    named(english, tag) ??
+    english.of(tag) ??
     tag;
   own.set(tag, name);
   return name;
 }
 
 /** What it is called in the language of the person. */
-export function nameIn(names: Intl.DisplayNames, tag: string): string {
-  return named(names, tag) ?? NAMES[tag] ?? named(english, tag) ?? tag;
+export function nameIn(names: LanguageNames, tag: string): string {
+  return names.of(tag) ?? NAMES[tag] ?? english.of(tag) ?? tag;
 }
 
 /** How much of the system speaks it: all of it, a part, a few words, or only dates and numbers. */
@@ -89,7 +126,7 @@ const terms = new Map<string, string>();
 const termsOf = (tag: string): string => {
   const found = terms.get(tag);
   if (found !== undefined) return found;
-  const made = plain([ownName(tag), named(english, tag), NAMES[tag], tag].join(' '));
+  const made = plain([ownName(tag), english.of(tag), spoken.of(tag), NAMES[tag], tag].join(' '));
   terms.set(tag, made);
   return made;
 };
@@ -97,7 +134,7 @@ const termsOf = (tag: string): string => {
 export function searchLanguages(
   query: string,
   region: string,
-  names: Intl.DisplayNames,
+  names: LanguageNames,
 ): readonly string[] {
   const parts = plain(query).trim().split(/\s+/);
   const near = new Map(LANGUAGES.map((tag) => [tag, spokenIn(region, tag) ? 0 : 1]));

@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   coverageOf,
+  languageNames,
   LANGUAGES,
   nameIn,
   ownName,
@@ -15,7 +16,7 @@ import { ENGLISH, say } from '../../src/locale/messages.js';
 import { readTimeLocale } from '../../src/locale/state.js';
 import { systemLocale } from '../../src/locale/system.js';
 
-const english = new Intl.DisplayNames('en', { type: 'language', fallback: 'none' });
+const english = languageNames('en');
 
 describe('the languages', () => {
   it('are over a thousand, each with a name', () => {
@@ -27,6 +28,20 @@ describe('the languages', () => {
   it('have the variants of the countries', () => {
     for (const tag of ['es-MX', 'es-AR', 'fr-CA', 'pt-PT', 'de-AT', 'en-AU', 'ar-EG', 'zh-Hant'])
       expect(LANGUAGES).toContain(tag);
+  });
+
+  it('of a country are called by the language and the country', () => {
+    expect(['en-CA', 'en-GB', 'fr-CA', 'es-MX'].map(ownName)).toEqual([
+      'English (Canada)',
+      'English (United Kingdom)',
+      'Français (Canada)',
+      'Español (México)',
+    ]);
+    expect(nameIn(languageNames('ru'), 'en-CA')).toBe('Английский (Канада)');
+    expect(['uk', 'zu', 'ka'].map(ownName)).toEqual(['Українська', 'isiZulu', 'ქართული']);
+    expect(ownName('zh-Hans')).toBe('简体中文');
+    expect(ownName('fa-AF')).toBe('دری');
+    expect(searchLanguages('canadian english', 'US', english)).toEqual(['en-CA']);
   });
 
   it('have those of the first peoples under the names they gave them', () => {

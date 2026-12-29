@@ -7,6 +7,7 @@ import { useTranslation, type Message } from '../locale/i18n.js';
 import {
   coverageOf,
   nameIn,
+  languageNames,
   ownName,
   searchLanguages,
   type Coverage,
@@ -39,10 +40,7 @@ export function LanguagePicker({
   const t = useTranslation();
   const [query, search] = React.useState('');
   const [shown, show] = React.useState(PAGE);
-  const names = React.useMemo(
-    () => new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' }),
-    [locale],
-  );
+  const names = React.useMemo(() => languageNames(locale), [locale]);
   const found = React.useMemo(
     () => searchLanguages(query, region, names).filter((tag) => !chosen.includes(tag)),
     [query, region, names, chosen],
