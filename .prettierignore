@@ -14,3 +14,5 @@ docs/migration/references/legacy.yml
 packages/*/*/test/fixtures
 packages/graphics/shaders/src/generated
 apps/cli/templates/*/README.md
+apps/studio/public/fonts/manifest.json
+apps/yuzuos/assets/fonts/manifest.json
