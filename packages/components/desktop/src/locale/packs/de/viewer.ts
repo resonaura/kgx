@@ -202,4 +202,17 @@ export const viewer = {
   Encryption: 'Verschlüsselung',
   ISO: 'ISO',
   Software: 'Software',
+  'Not inserted: the document is protected with a password':
+    'Nicht eingefügt: Das Dokument ist mit einem Kennwort geschützt',
+  'Not inserted: {reason}': 'Nicht eingefügt: {reason}',
+  'No table of contents': 'Kein Inhaltsverzeichnis',
+  'Table of Contents': 'Inhaltsverzeichnis',
+  'Highlights and Notes': 'Hervorhebungen und Notizen',
+  Collapse: 'Einklappen',
+  Expand: 'Ausklappen',
+  'No results': 'Keine Treffer',
+  'RESULTS ({count})': 'TREFFER ({count})',
+  'Search results': 'Suchergebnisse',
+  'Insert Pages from File…': 'Seiten aus Datei einfügen …',
+  'Nothing is open': 'Nichts geöffnet',
 };

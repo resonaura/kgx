@@ -201,4 +201,17 @@ export const viewer = {
   Encryption: '暗号化',
   ISO: 'ISO',
   Software: 'ソフトウェア',
+  'Not inserted: the document is protected with a password':
+    '挿入できませんでした：書類はパスワードで保護されています',
+  'Not inserted: {reason}': '挿入できませんでした：{reason}',
+  'No table of contents': '目次なし',
+  'Table of Contents': '目次',
+  'Highlights and Notes': 'ハイライトとメモ',
+  Collapse: '折りたたむ',
+  Expand: '展開',
+  'No results': '結果なし',
+  'RESULTS ({count})': '結果 ({count})',
+  'Search results': '検索結果',
+  'Insert Pages from File…': 'ファイルからページを挿入…',
+  'Nothing is open': '何も開いていません',
 };

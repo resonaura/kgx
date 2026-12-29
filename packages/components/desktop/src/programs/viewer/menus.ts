@@ -2,7 +2,13 @@
 
 import type { BarMenu } from '@kgx/shell';
 import type { ViewerSession } from './session.js';
+import type { SidebarMode } from './types.js';
 
+const SIDEBAR_MODES: readonly (readonly [SidebarMode, string])[] = [
+  ['thumbnails', 'Thumbnails'],
+  ['contents', 'Table of Contents'],
+  ['notes', 'Highlights and Notes'],
+];
 const RULE = 'separator' as const;
 
 /** Menu bar entries for Viewer. */
@@ -20,6 +26,13 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
           label: 'Open From Computer…',
           shortcut: '⌘O',
           onSelect: () => void session.importLocalFiles(),
+        },
+        { label: 'New Tab', shortcut: '⌘T', onSelect: () => void session.newTab() },
+        {
+          label: 'Close Tab',
+          shortcut: '⌘W',
+          disabled: s.tabs.length < 2,
+          onSelect: () => void session.closeTab(),
         },
         RULE,
         {
@@ -76,6 +89,7 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
           ? [
               RULE,
               { label: 'Insert Blank Page', onSelect: () => session.insertBlankPage() },
+              { label: 'Insert Pages from File…', onSelect: () => void session.insertFromFiles() },
               { label: 'Duplicate Page', onSelect: () => session.duplicatePdfPage() },
               {
                 label: 'Delete Page',
@@ -92,11 +106,19 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
       label: 'View',
       items: [
         {
-          label: 'Thumbnails',
-          checked: s.sidebar,
-          shortcut: '⌥⌘2',
-          onSelect: () => session.set({ sidebar: !s.sidebar }),
+          label: 'Hide Sidebar',
+          checked: !s.sidebar,
+          shortcut: '⌥⌘1',
+          onSelect: () => session.set({ sidebar: false }),
         },
+        ...SIDEBAR_MODES.map(([sidebarMode, label], index) => ({
+          label,
+          checked:
+            s.sidebar && !s.contactSheet && (isPdf ? s.sidebarMode : 'thumbnails') === sidebarMode,
+          disabled: !isPdf && sidebarMode !== 'thumbnails',
+          shortcut: `⌥⌘${index + 2}`,
+          onSelect: () => session.set({ sidebar: true, contactSheet: false, sidebarMode }),
+        })),
         {
           label: 'Contact Sheet',
           checked: s.contactSheet,

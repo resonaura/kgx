@@ -201,4 +201,17 @@ export const viewer = {
   Encryption: 'Шифрування',
   ISO: 'ISO',
   Software: 'Програма',
+  'Not inserted: the document is protected with a password':
+    'Не вставлено: документ захищено паролем',
+  'Not inserted: {reason}': 'Не вставлено: {reason}',
+  'No table of contents': 'Немає змісту',
+  'Table of Contents': 'Зміст',
+  'Highlights and Notes': 'Виділення та нотатки',
+  Collapse: 'Згорнути',
+  Expand: 'Розгорнути',
+  'No results': 'Немає результатів',
+  'RESULTS ({count})': 'РЕЗУЛЬТАТИ ({count})',
+  'Search results': 'Результати пошуку',
+  'Insert Pages from File…': 'Вставити сторінки з файлу…',
+  'Nothing is open': 'Нічого не відкрито',
 };

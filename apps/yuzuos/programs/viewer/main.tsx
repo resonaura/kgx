@@ -34,8 +34,7 @@ export default defineProgram({
   start: ({ host, files }) => {
     const session = new ViewerSession(mediaOf(host));
     const take = (given: readonly string[]): void => {
-      const [first] = splitLinks(given).files;
-      if (first !== undefined) session.openById(first).catch(report);
+      session.openFiles(splitLinks(given).files).catch(report);
     };
     take(files);
     const stop = shareMenus(

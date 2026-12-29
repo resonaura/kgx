@@ -10,10 +10,11 @@ import {
   type ExportFormat,
   type ExportPicture,
 } from './export.js';
+import { pagesFrom } from './pdf/insert.js';
 import { PdfLockedError } from './pdf/paper.js';
 import { DEFAULT_PHOTO_EDIT } from './presets.js';
 import { decodeMediaIntoPatch, ZOOMS, type ViewerState } from './session-state.js';
-import { ViewerPicks } from './select/picks.js';
+import { ViewerTabs } from './tabs.js';
 import type { InspectorTab } from './types.js';
 import { phrase } from '../../locale/phrase.js';
 
@@ -27,12 +28,11 @@ export {
 const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Opens, shows and saves the documents of Viewer. */
-export class ViewerSession extends ViewerPicks {
-  private loadToken = 0;
+export class ViewerSession extends ViewerTabs {
   private readonly importedBytes = new Map<string, Uint8Array>();
-  /** The document as it was read. A photo is saved from it, and not from what the screen shows. */
-  private original: Uint8Array | null = null;
-  private saving: Promise<boolean> | null = null;
+  private opening: Promise<void> = Promise.resolve();
+  /** The picture that nobody asked for. */
+  private offered: string | null = null;
   /** What was asked for while there were changes that are not saved. */
   private waiting: (() => void | Promise<void>) | null = null;
 
@@ -48,16 +48,19 @@ export class ViewerSession extends ViewerPicks {
     return this.bridge;
   }
 
-  async ensureOpened(): Promise<void> {
-    if (this.state().activeId !== null || this.state().loading) return;
-    for (const folder of this.bridge.folders?.() ?? []) {
-      const items = (await this.bridge.list?.(folder.id)) ?? [];
-      const [first] = items;
-      if (first) return this.openEntry(first, items, folder.id);
-    }
-    const items = (await this.bridge.list?.()) ?? [];
-    const [first] = items;
-    if (first) await this.openEntry(first, items);
+  /** Shows the first picture there is, unless something else is open. */
+  ensureOpened(): Promise<void> {
+    return this.inTurn(async () => {
+      if (this.state().activeId !== null || this.state().loading) return;
+      const folders = this.bridge.folders?.() ?? [];
+      for (const folder of [...folders.map(({ id }) => id), undefined]) {
+        const items = (await this.bridge.list?.(folder)) ?? [];
+        const [first] = items;
+        if (!first) continue;
+        this.offered = first.id;
+        return this.openEntry(first, items, folder);
+      }
+    });
   }
 
   async openFolder(folderId: string): Promise<void> {
@@ -77,6 +80,27 @@ export class ViewerSession extends ViewerPicks {
         ? siblings
         : ((await this.bridge.list?.(folder || undefined)) ?? [entry]);
     await this.openEntry(entry, list, folder);
+  }
+
+  /**
+   * Opens files that were asked for from elsewhere, each where it is open already or in a tab of its
+   * own. The picture that Viewer showed by itself makes room for the first of them.
+   */
+  openFiles(ids: readonly string[]): Promise<void> {
+    return this.inTurn(async () => {
+      for (const id of ids) {
+        const { activeId, dirty } = this.state();
+        if (activeId === id || (await this.found(id))) continue;
+        if (activeId !== null && (dirty || activeId !== this.offered)) await this.newTab();
+        await this.openById(id);
+      }
+    });
+  }
+
+  private inTurn(work: () => Promise<void>): Promise<void> {
+    const done = this.opening.then(work);
+    this.opening = done.catch(() => undefined);
+    return done;
   }
 
   /** Goes on at once, or asks first what becomes of the changes. */
@@ -101,10 +125,11 @@ export class ViewerSession extends ViewerPicks {
     siblings: readonly MediaEntry[] = this.state().siblings,
     folder = entry.folder ?? this.state().folder,
   ): Promise<void> {
+    if (await this.found(entry.id)) return;
     await this.whenKept(() => this.load(entry, siblings, folder));
   }
 
-  private async load(
+  protected async load(
     entry: MediaEntry,
     siblings: readonly MediaEntry[],
     folder: string,
@@ -142,14 +167,14 @@ export class ViewerSession extends ViewerPicks {
       const bytes = this.importedBytes.get(entry.id) ?? (await this.bridge.read(entry.id));
       if (token !== this.loadToken) return;
       this.original = bytes;
-      await this.show(entry, bytes, token);
+      await this.read(entry, bytes, token);
     } catch (error) {
       if (token !== this.loadToken) return;
       this.set({ loading: false, error: words(error) });
     }
   }
 
-  private async show(
+  private async read(
     entry: MediaEntry,
     bytes: Uint8Array,
     token: number,
@@ -170,7 +195,7 @@ export class ViewerSession extends ViewerPicks {
     const { activeId, name, kind } = this.state();
     if (!activeId || !this.original) return;
     try {
-      await this.show({ id: activeId, name, kind }, this.original, this.loadToken, password);
+      await this.read({ id: activeId, name, kind }, this.original, this.loadToken, password);
     } catch (error) {
       this.set({ locked: null, error: words(error) });
     }
@@ -192,6 +217,25 @@ export class ViewerSession extends ViewerPicks {
     });
     const [first] = added;
     if (first) await this.openEntry(first, [...added, ...this.state().siblings]);
+  }
+
+  /** Puts the pages of documents, or pictures, behind the page that is shown. */
+  async insertFromFiles(): Promise<void> {
+    const { activeId, pdf, pageIndex } = this.state();
+    if (!pdf) return;
+    try {
+      for (const { name, bytes } of (await this.bridge.importLocal?.()) ?? []) {
+        const added = await pagesFrom(name, bytes, pdf.pages[pageIndex]);
+        // Another document may be shown by now.
+        if (this.state().activeId === activeId) this.insertPages(added);
+      }
+    } catch (error) {
+      this.notify(
+        error instanceof PdfLockedError
+          ? phrase('Not inserted: the document is protected with a password')
+          : phrase('Not inserted: {reason}', { reason: words(error) }),
+      );
+    }
   }
 
   /** Shows one part of the inspector, or puts it away when it is that one already. */
@@ -282,8 +326,7 @@ export class ViewerSession extends ViewerPicks {
     return true;
   }
 
-  /** The program ends and cannot ask: the changes go to a copy, and the document stays as it was. */
-  async keep(): Promise<void> {
+  protected async keepShown(): Promise<void> {
     await this.saving;
     const { activeId, name, dirty } = this.state();
     if (!activeId || !dirty || !this.bridge.write || this.importedBytes.has(activeId)) return;

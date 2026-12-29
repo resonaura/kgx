@@ -2,6 +2,16 @@
 
 import type { HostKeyEvent } from '@kgx/host';
 import type { ViewerSession, ViewerState } from './session.js';
+import type { SidebarMode } from './types.js';
+
+/** What the keys from 1 to 6 write on a Mac while Option is held. */
+const WITH_OPTION = '¡™£¢∞§';
+const digitOf = (key: string): string | undefined => {
+  if (/^[1-6]$/.test(key)) return key;
+  const at = key.length === 1 ? WITH_OPTION.indexOf(key) : -1;
+  return at < 0 ? undefined : String(at + 1);
+};
+const MODES: readonly SidebarMode[] = ['thumbnails', 'contents', 'notes'];
 
 export function handleViewerKeys(
   session: ViewerSession,
@@ -13,6 +23,18 @@ export function handleViewerKeys(
   if (mod && key === 'z') {
     if (event.shiftKey) session.redo();
     else session.undo();
+    return true;
+  }
+  if (mod && key === 't') {
+    void session.newTab();
+    return true;
+  }
+  if (mod && key === 'w' && state.tabs.length > 1) {
+    void session.closeTab();
+    return true;
+  }
+  if (event.ctrlKey && event.key === 'Tab') {
+    void session.stepTab(event.shiftKey ? -1 : 1);
     return true;
   }
   if (mod && key === 's') {
@@ -58,6 +80,14 @@ export function handleViewerKeys(
   // A Mac writes another letter while Option is held.
   if (mod && event.altKey && (key === 'c' || key === 'ç') && state.kind === 'image') {
     session.set({ colorHud: !state.colorHud });
+    return true;
+  }
+  const digit = mod && event.altKey ? digitOf(event.key) : undefined;
+  if (digit !== undefined) {
+    const mode = MODES[Number(digit) - 2];
+    if (digit === '1') session.set({ sidebar: false });
+    else if (digit === '6') session.set({ contactSheet: !state.contactSheet });
+    else if (mode) session.set({ sidebar: true, contactSheet: false, sidebarMode: mode });
     return true;
   }
   const picked = state.pick !== null && !state.pick.loose;

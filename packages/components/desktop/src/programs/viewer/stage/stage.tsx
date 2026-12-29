@@ -12,7 +12,7 @@ import {
   transparentColor,
 } from '@kgx/ir';
 import type { HostSurfaceWheelEvent } from '@kgx/host';
-import { Box, CanvasSurface, KgxIcon, Row, ScrollView, Stack, Text } from '@kgx/ui';
+import { Box, Button, CanvasSurface, KgxIcon, Row, ScrollView, Stack, Text } from '@kgx/ui';
 import { asCanvasLike, pixelRatio, presentCanvas, sharpContext } from '../../media/types.js';
 import { gradeImagePixels } from '../image-ops.js';
 import { usePaper } from '../pdf/paper.js';
@@ -139,6 +139,16 @@ export function ViewerStage({
       </Row>
     );
   }
+  if (state.activeId === null)
+    return (
+      <Stack justify="center" align="center" gapPx={14} style={{ layout: { flexGrow: 1 } }}>
+        <KgxIcon name="image" size={36} color={colorToken('textSecondary')} />
+        <Text size={13} tone="secondary">
+          {t('Nothing is open')}
+        </Text>
+        <Button onClick={() => void session.importLocalFiles()}>{t('Open From Computer…')}</Button>
+      </Stack>
+    );
   if (state.locked) return <LockedStage session={session} wrong={state.locked.wrong} />;
   if (state.error) {
     return (
@@ -166,7 +176,11 @@ export function ViewerStage({
               shadows: [{ offsetX: 0, offsetY: 8, blurRadius: 24, color: rgba(0, 0, 0, 0.14) }],
             }}
           >
-            <Text size={13} mono style={{ typography: { lineHeight: 1.6 } }}>
+            <Text
+              size={13}
+              mono
+              style={{ typography: { lineHeight: 1.6, whiteSpace: 'pre-wrap' } }}
+            >
               {state.textContent}
             </Text>
           </Box>

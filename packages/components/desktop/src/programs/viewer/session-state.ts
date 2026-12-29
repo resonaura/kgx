@@ -19,6 +19,7 @@ import {
   DEFAULT_MARKUP_STYLE,
   type CropRect,
   type InspectorTab,
+  type SidebarMode,
   type MarkupStyle,
   type PhotoEditState,
   type PixelMask,
@@ -30,6 +31,9 @@ import type { Phrase } from '../../locale/phrase.js';
 export interface PdfSearchMatch {
   readonly pageIndex: number;
   readonly span: PdfTextSpan;
+  /** What stands on the line around it. */
+  readonly before: string;
+  readonly after: string;
 }
 
 /** A chosen part of a photo. While it is `loose` it is still pulled at, and has no outline. */
@@ -52,7 +56,15 @@ export interface AboutPicture {
 }
 const NOTHING: AboutPicture = { shot: null, keywords: [] };
 
+export interface ViewerTab {
+  readonly id: number;
+  /** Of the document in it, while the tab is not the one that is shown. */
+  readonly name: string;
+}
+
 export interface ViewerState {
+  readonly tab: number;
+  readonly tabs: readonly ViewerTab[];
   readonly activeId: string | null;
   readonly name: string;
   readonly kind: MediaKind;
@@ -95,6 +107,7 @@ export interface ViewerState {
   readonly pdfMatchIndex: number;
   readonly textContent: string | null;
   readonly sidebar: boolean;
+  readonly sidebarMode: SidebarMode;
   readonly contactSheet: boolean;
   readonly inspector: boolean;
   readonly inspectorTab: InspectorTab;
@@ -150,6 +163,8 @@ export const FULL_CROP: CropRect = { x: 0.08, y: 0.08, width: 0.84, height: 0.84
 export const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4] as const;
 
 export const INITIAL_VIEWER_STATE: ViewerState = {
+  tab: 1,
+  tabs: [{ id: 1, name: '' }],
   activeId: null,
   name: 'Viewer',
   kind: 'other',
@@ -188,6 +203,7 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   pdfMatchIndex: 0,
   textContent: null,
   sidebar: true,
+  sidebarMode: 'thumbnails',
   contactSheet: false,
   inspector: false,
   inspectorTab: 'filters',
@@ -212,6 +228,13 @@ let uid = 0;
 export const nextMarkupId = (prefix = 'mk'): string =>
   `${prefix}-${Date.now().toString(36)}-${++uid}`;
 
+/** The words right before a place, so few that the place itself is seen in a narrow column. */
+const beginning = (text: string): string => {
+  if (text.length <= 14) return text;
+  const word = text.indexOf(' ', text.length - 14);
+  return `…${text.slice(word < 0 ? -14 : word + 1)}`;
+};
+
 /** Finds words on all pages, and where on its line each of them is. */
 export async function findInPdf(
   pdf: PdfDocumentModel | null,
@@ -227,7 +250,12 @@ export async function findInPdf(
       for (let at = line.indexOf(needle); at >= 0; at = line.indexOf(needle, at + needle.length)) {
         const text = span.text.slice(at, at + needle.length);
         const place = { x: span.x + at * wide, width: needle.length * wide };
-        hits.push({ pageIndex, span: { ...span, ...place, text } });
+        hits.push({
+          pageIndex,
+          span: { ...span, ...place, text },
+          before: beginning(span.text.slice(0, at)),
+          after: span.text.slice(at + needle.length, at + needle.length + 80),
+        });
       }
     }
   }
@@ -256,7 +284,7 @@ export function rotatePageIn(
 export function movePageIn(
   pdf: PdfDocumentModel,
   index: number,
-  delta: -1 | 1,
+  delta: number,
 ): { readonly pdf: PdfDocumentModel; readonly pageIndex: number } | null {
   const target = index + delta;
   if (target < 0 || target >= pdf.pages.length) return null;

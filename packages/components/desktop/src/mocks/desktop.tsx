@@ -397,7 +397,7 @@ export function MockDesktop({
       onOpen: (app, what) => {
         const { links, files: paths } = splitLinks(what);
         if (app === 'editor') for (const path of paths) void texts.openPath(path);
-        if (app === 'viewer' && paths[0] !== undefined) void pictures.openById(paths[0]);
+        if (app === 'viewer') void pictures.openFiles(paths);
         if (app === 'notes') followNotes(session, links);
         if (app === 'calendar') followCalendar(events, links);
         if (app === 'monitor') machine.session.follow(what);
@@ -469,7 +469,7 @@ export function MockDesktop({
         next.open(app);
         if (path === undefined) return;
         if (app === 'editor') void texts.openPath(path);
-        else void pictures.openById(path);
+        else void pictures.openFiles([path]);
       };
       ready.current?.(next, system, { ...parts, system });
     },

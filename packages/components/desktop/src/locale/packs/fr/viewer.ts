@@ -201,4 +201,17 @@ export const viewer = {
   Encryption: 'Chiffrement',
   ISO: 'ISO',
   Software: 'Logiciel',
+  'Not inserted: the document is protected with a password':
+    'Non inséré : le document est protégé par un mot de passe',
+  'Not inserted: {reason}': 'Non inséré : {reason}',
+  'No table of contents': 'Aucune table des matières',
+  'Table of Contents': 'Table des matières',
+  'Highlights and Notes': 'Surlignages et notes',
+  Collapse: 'Réduire',
+  Expand: 'Développer',
+  'No results': 'Aucun résultat',
+  'RESULTS ({count})': 'RÉSULTATS ({count})',
+  'Search results': 'Résultats de la recherche',
+  'Insert Pages from File…': 'Insérer des pages depuis un fichier…',
+  'Nothing is open': 'Rien n’est ouvert',
 };

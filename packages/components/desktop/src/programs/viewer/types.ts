@@ -169,6 +169,9 @@ export interface SavedSignature {
   readonly aspect?: number;
 }
 
+/** What the sidebar shows of a document. */
+export type SidebarMode = 'thumbnails' | 'contents' | 'notes';
+
 export type InspectorTab = 'filters' | 'adjust' | 'notes' | 'info';
 
 export interface MarkupStyle {

@@ -3,7 +3,7 @@
 import { createValue } from '../../core/value.js';
 import { croppedFrom, flipped, mapMarkup, turned, turnedRect } from './markup/map.js';
 import { restyled } from './markup/style.js';
-import { normalizeRotation, type PdfDocumentModel } from './pdf/types.js';
+import { normalizeRotation, type PdfDocumentModel, type PdfPageModel } from './pdf/types.js';
 import { autoLevelsOf } from './grade/tones.js';
 import { computeAutoEnhance, DEFAULT_PHOTO_EDIT, isPhotoEdited, presetById } from './presets.js';
 import {
@@ -35,6 +35,11 @@ import { phrase, type Phrase } from '../../locale/phrase.js';
 
 const MAX_HISTORY = 40;
 
+export interface ViewerHistory {
+  readonly past: HistorySnapshot[];
+  readonly future: HistorySnapshot[];
+}
+
 /** What is done to the document that is open: a photo, or the pages of a PDF. */
 export class ViewerEdits {
   readonly view = createValue<ViewerState>(INITIAL_VIEWER_STATE);
@@ -63,6 +68,19 @@ export class ViewerEdits {
     this.past = [];
     this.future = [];
     this.set({ canUndo: false, canRedo: false });
+  }
+
+  protected takeHistory(): ViewerHistory {
+    const { past, future } = this;
+    this.resetHistory();
+    return { past, future };
+  }
+
+  protected giveHistory({ past, future }: ViewerHistory): void {
+    this.going = null;
+    this.past = past;
+    this.future = future;
+    this.set({ canUndo: past.length > 0, canRedo: future.length > 0 });
   }
 
   protected pushHistory(going?: string): void {
@@ -309,12 +327,22 @@ export class ViewerEdits {
     this.set({ pdf: rotatePageIn(pdf, index, delta), dirty: true });
   }
 
-  movePdfPage(index: number, delta: -1 | 1): void {
+  movePdfPage(index: number, delta: number): void {
     const pdf = this.state().pdf;
     const moved = pdf ? movePageIn(pdf, index, delta) : null;
     if (!moved) return;
     this.pushHistory();
     this.set({ ...moved, dirty: true });
+  }
+
+  /** Puts pages behind the one that is shown, and shows the first of them. */
+  insertPages(added: readonly PdfPageModel[]): void {
+    const { pdf, pageIndex } = this.state();
+    if (!pdf || added.length === 0) return;
+    this.pushHistory();
+    const own = added.map((page) => ({ ...page, id: nextMarkupId('page') }));
+    const pages = pdf.pages.toSpliced(pageIndex + 1, 0, ...own);
+    this.set({ pdf: { ...pdf, pages }, pageIndex: pageIndex + 1, dirty: true });
   }
 
   insertBlankPage(afterIndex = this.state().pageIndex): void {
@@ -383,8 +411,11 @@ export class ViewerEdits {
   stepPdfMatch(delta: -1 | 1): void {
     const { pdfMatches, pdfMatchIndex } = this.state();
     if (pdfMatches.length === 0) return;
-    const next = (pdfMatchIndex + delta + pdfMatches.length) % pdfMatches.length;
-    const hit = pdfMatches[next];
-    this.set({ pdfMatchIndex: next, ...(hit ? { pageIndex: hit.pageIndex } : {}) });
+    this.showPdfMatch((pdfMatchIndex + delta + pdfMatches.length) % pdfMatches.length);
+  }
+
+  showPdfMatch(index: number): void {
+    const hit = this.state().pdfMatches[index];
+    if (hit) this.set({ pdfMatchIndex: index, pageIndex: hit.pageIndex });
   }
 }

@@ -201,4 +201,17 @@ export const viewer = {
   Encryption: '암호화',
   ISO: 'ISO',
   Software: '소프트웨어',
+  'Not inserted: the document is protected with a password':
+    '삽입하지 못함: 문서가 암호로 보호되어 있습니다',
+  'Not inserted: {reason}': '삽입하지 못함: {reason}',
+  'No table of contents': '목차 없음',
+  'Table of Contents': '목차',
+  'Highlights and Notes': '하이라이트 및 메모',
+  Collapse: '접기',
+  Expand: '펼치기',
+  'No results': '결과 없음',
+  'RESULTS ({count})': '결과 ({count})',
+  'Search results': '검색 결과',
+  'Insert Pages from File…': '파일에서 페이지 삽입…',
+  'Nothing is open': '열린 항목 없음',
 };

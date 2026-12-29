@@ -7,7 +7,8 @@ import { BARE, useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
 import { ViewerInspector } from './inspect/inspector.js';
 import type { ViewerSession } from './session.js';
-import { ContactSheet, ViewerSidebar } from './sidebar.js';
+import { ContactSheet } from './sidebar/sheet.js';
+import { ViewerSidebar } from './sidebar/sidebar.js';
 import { useWindowKeys } from '../keys.js';
 import { LeaveDialog } from './leave.js';
 import { SignaturePadDialog, TextAnnotationDialog } from './markup/signature.js';
@@ -15,6 +16,7 @@ import { ViewerStage } from './stage/stage.js';
 import { MarkupStrip } from './markup/strip.js';
 import { ColorPanel } from './panels/color.js';
 import { ExportSheet } from './panels/export.js';
+import { DocumentTabs } from './panels/tabs.js';
 import { SizeSheet } from './panels/size.js';
 import { ViewerPill, ViewerTool } from './tool.js';
 import { handleViewerKeys } from './keys.js';
@@ -56,7 +58,7 @@ export function ViewerApp({
   const buttons = controls && (
     <WindowControls
       {...controls}
-      {...(onClose ? { onClose: () => void session.whenKept(onClose) } : {})}
+      {...(onClose ? { onClose: () => void session.whenAllKept(onClose) } : {})}
     />
   );
   const marking =
@@ -131,6 +133,7 @@ export function ViewerApp({
             width={window.width - (sidebar ? SIDEBAR : 78)}
           />
           {marking && <MarkupStrip session={session} state={state} />}
+          <DocumentTabs session={session} state={state} />
           <Row
             align="stretch"
             gapPx={0}
