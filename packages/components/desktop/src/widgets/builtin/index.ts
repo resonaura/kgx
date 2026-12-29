@@ -15,6 +15,7 @@ import { createWeatherWidgetProvider } from './weather.js';
 export { createCalendarWidgetProvider } from './calendar.js';
 export { createClockWidgetProvider } from './clock.js';
 export { createMonitorWidgetProvider } from './monitor.js';
+export { createStocksWidgetProvider, STOCKS_WIDGET, type StocksSource } from './stocks.js';
 export { createNotesWidgetProvider } from './notes.js';
 export { toggleNoteChecklistInBackground } from './notes-data.js';
 export { createWeatherWidgetProvider } from './weather.js';

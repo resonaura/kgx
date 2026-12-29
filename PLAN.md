@@ -1147,7 +1147,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       process of the tests, not with a real account. Not there: OAuth (Gmail and Outlook.com need a
       password for programs, or do not let anyone in), more than the newest 1000 letters of a mailbox,
       own drafts on the server, printing. Not tried on real hardware: the microphone, PipeWire.
-- [ ] K11.36 Stocks with a widget, Stickies and Shortcuts.
+- [~] K11.36 Stocks with a widget, Stickies and Shortcuts. Stocks is done: made up prices that say so, or
+  those of Twelve Data with a key of the person (not tried with a real key).
 - [ ] K11.37 Disk Utility over one storage service shared with Settings, Print Center with the sheet of
       the system, Console and System Information.
 - [ ] K11.38 ColorSync Utility, Digital Colour Meter, Magnifier and VoiceOver Utility.

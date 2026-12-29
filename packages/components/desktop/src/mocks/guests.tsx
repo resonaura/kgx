@@ -12,7 +12,9 @@ import type { RemindersSession } from '../programs/reminders/index.js';
 import type { VfsBytes } from './dialogs.js';
 import { mailGuest } from './guests/mail.js';
 import { remindersGuest } from './guests/reminders.js';
+import { stocksGuest } from './guests/stocks.js';
 import { voiceGuest } from './guests/voice.js';
+import type { WidgetProvider } from '../widgets/sdk/types.js';
 import type { MockSystem } from './system.js';
 import type { Props } from './window.js';
 
@@ -44,13 +46,16 @@ export class Guests {
   readonly reminders: RemindersSession;
   /** Pages that programs bring to the settings. */
   readonly pages: readonly SettingsPage[];
+  readonly widgets: readonly WidgetProvider[];
 
   constructor(home: GuestHome) {
     const { session, ...reminders } = remindersGuest(home);
     this.reminders = session;
     const { page, ...mail } = mailGuest(home);
     this.pages = [page];
-    this.all = [mail, reminders, voiceGuest(home)];
+    const { widget, ...stocks } = stocksGuest(home);
+    this.widgets = [widget];
+    this.all = [mail, reminders, stocks, voiceGuest(home)];
   }
 
   of(id: string): Guest | undefined {

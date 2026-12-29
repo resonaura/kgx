@@ -305,16 +305,17 @@ export function MockDesktop({
     }),
   );
   React.useEffect(() => () => privacyStack.dispose(), [privacyStack]);
-  const [guests] = React.useState(
-    () =>
-      new Guests({
-        keep: keep ?? createMemoryStore,
-        dialogs: fileDialogs,
-        io: vfsIo,
-        calendar: events,
-        locale: () => shell.current?.state().wishes.timeLocale ?? TIME_LOCALE,
-      }),
-  );
+  const [guests] = React.useState(() => {
+    const made = new Guests({
+      keep: keep ?? createMemoryStore,
+      dialogs: fileDialogs,
+      io: vfsIo,
+      calendar: events,
+      locale: () => shell.current?.state().wishes.timeLocale ?? TIME_LOCALE,
+    });
+    for (const widget of made.widgets) widgets.register(widget);
+    return made;
+  });
   const [parts] = React.useState(() => ({
     notes: session,
     calendar: events,

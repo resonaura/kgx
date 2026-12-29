@@ -166,6 +166,17 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 460, minHeight: 380 },
   },
   {
+    id: 'stocks',
+    categories: ['Office', 'Network'],
+    name: 'Stocks',
+    title: 'Stocks',
+    keywords: ['shares', 'market', 'ticker', 'finance', 'акции', 'биржа', 'котировки', 'акції'],
+    width: 1080,
+    height: 720,
+    ownTitle: 52,
+    limits: { minWidth: 440, minHeight: 420 },
+  },
+  {
     id: 'voice',
     categories: ['Audio', 'Utility'],
     name: 'Voice Memos',

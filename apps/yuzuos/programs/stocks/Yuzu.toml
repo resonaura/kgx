@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.stocks"
+name = "Stocks"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["shares", "market", "ticker", "finance", "акции", "биржа", "котировки", "акції"]
+categories = ["Office", "Network"]
+permissions = []
+single = true
+
+[window]
+width = 1080
+height = 720
+minWidth = 440
+minHeight = 420
+title = 52

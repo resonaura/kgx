@@ -9,11 +9,13 @@ import {
   createClockWidgetProvider,
   createMonitorWidgetProvider,
   createNotesWidgetProvider,
+  createStocksWidgetProvider,
   createWeatherWidgetProvider,
   parseWidgetManifestList,
   WIDGET_IPC_TOPICS,
   WidgetLink,
   type ActionIntentResult,
+  type StocksSource,
   type WidgetIpcTransport,
   type WidgetManifest,
   type WidgetProvider,
@@ -37,6 +39,7 @@ import {
 } from '@kgx/yuzu-registry/node';
 import { widgetsFile } from '../../apps/folders.js';
 import { appIdOf, programOf } from '../../programs/names.js';
+import { stocksSource } from '../stocks.js';
 import { openStore } from '../store.js';
 
 interface ExternalSnapshot {
@@ -221,12 +224,18 @@ const loadSession = (): MonitorSession =>
     { load: () => null, save: () => undefined },
   ));
 
+/** The lists that Stocks writes. Prices are asked for only while a widget shows them. */
+let market: StocksSource | undefined;
+const stocks = (): StocksSource =>
+  (market ??= stocksSource(process.env, (error) => console.error(`Stocks: ${String(error)}`)));
+
 const SYSTEM_WIDGET_FACTORIES: Readonly<Record<string, () => WidgetProvider>> = {
   'com.kazumigx.yuzuos.clock.world': () => createClockWidgetProvider(),
   'com.kazumigx.yuzuos.notes.checklist': () => createNotesWidgetProvider(),
   'com.kazumigx.yuzuos.weather.forecast': () => createWeatherWidgetProvider(),
   'com.kazumigx.yuzuos.calendar.upcoming': () => createCalendarWidgetProvider(),
   'com.kazumigx.yuzuos.monitor.usage': () => createMonitorWidgetProvider(loadSession()),
+  'com.kazumigx.yuzuos.stocks.watchlist': () => createStocksWidgetProvider(stocks()),
 };
 
 function createBundleProvider(manifest: WidgetManifest, ipc: WidgetIpcTransport): WidgetProvider {

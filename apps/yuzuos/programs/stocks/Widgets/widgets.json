@@ -1,0 +1,25 @@
+{
+  "widgets": [
+    {
+      "id": "com.kazumigx.yuzuos.stocks.watchlist",
+      "appId": "com.kazumigx.yuzuos.stocks",
+      "appName": "Stocks",
+      "displayName": "Watchlist",
+      "description": "Prices of the symbols that you follow, throughout the day.",
+      "supportedFamilies": ["small", "medium", "large"],
+      "refreshPolicy": { "intervalSeconds": 0, "throttleWhenHidden": true },
+      "configurationSchema": {
+        "fields": [
+          {
+            "key": "symbol",
+            "label": "Symbol",
+            "type": "dynamicOptions",
+            "defaultValue": "list",
+            "queryKey": "symbols",
+            "emptyLabel": "Watchlist"
+          }
+        ]
+      }
+    }
+  ]
+}
