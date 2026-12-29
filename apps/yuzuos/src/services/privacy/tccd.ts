@@ -16,6 +16,7 @@ import {
 } from '@kgx/desktop';
 import { Variant, type DBusConnection } from '@kgx/platform-desktop';
 import { text } from '../bus.js';
+import { TCC_BUS_NAME, TCC_INTERFACE, TCC_OBJECT_PATH } from './names.js';
 import { openTccDatabase, type TccDatabase, type TccDatabaseOptions } from './tcc-db.js';
 import {
   createWirePlumberAccessController,
@@ -23,9 +24,7 @@ import {
   type WirePlumberAccessOptions,
 } from './wireplumber.js';
 
-export const TCC_BUS_NAME = 'org.yuzuos.Tcc1';
-export const TCC_OBJECT_PATH = '/org/yuzuos/Tcc1';
-export const TCC_INTERFACE = 'org.yuzuos.Tcc1';
+export { TCC_BUS_NAME, TCC_INTERFACE, TCC_OBJECT_PATH };
 
 const PREF_EXTERNAL_INDICATORS = 'indicators_on_external_displays';
 

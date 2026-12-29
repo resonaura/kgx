@@ -8,6 +8,7 @@ import { openNotesData } from './notes/data.js';
 import { openRemindersData } from './reminders/data.js';
 import { serve } from './line/serve.js';
 import { fields } from './line/words.js';
+import { openVoiceData } from './voice/data.js';
 
 const { kind, file, before, readOnly } = fields(workerData);
 if (typeof file !== 'string') throw new Error('There is no such data.');
@@ -19,6 +20,9 @@ if (kind === 'calendar') {
 } else if (kind === 'reminders') {
   const { load, save, search, close, readOnly: reason } = openRemindersData(place);
   serve({ load, save, search, close }, reason);
+} else if (kind === 'voice') {
+  const { load, save, close, readOnly: reason } = openVoiceData(place);
+  serve({ load, save, close }, reason);
 } else if (kind === 'notes') {
   const data = openNotesData({ ...place, ...(typeof before === 'string' ? { before } : {}) });
   const { load, save, search, text, close, readOnly: reason } = data;

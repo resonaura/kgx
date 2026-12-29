@@ -68,6 +68,17 @@ export {
   type RemindersLibrary,
   type RemindersRepository,
 } from './reminders/library/types.js';
+export { plainRecording, readVoice } from './voice/library/read.js';
+export { firstSound, firstVoice } from './voice/library/samples.js';
+export { openKeptVoice, type VoiceStore } from './voice/library/store.js';
+export {
+  EMPTY_VOICE,
+  type Recording,
+  type VoiceChange,
+  type VoiceLibrary,
+  type VoiceRepository,
+  type Word,
+} from './voice/library/types.js';
 export { dataBytes, dataText } from './notes/host.js';
 export { writeMarkdown, writePlain } from './notes/text/markdown.js';
 export { newId, tableBlock, textBlock } from './notes/text/types.js';

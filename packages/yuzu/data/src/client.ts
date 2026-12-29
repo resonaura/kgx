@@ -7,6 +7,7 @@ export {
   connectCalendar,
   connectNotes,
   connectReminders,
+  connectVoice,
   type CalendarLine,
   type Line,
   type NotesLine,

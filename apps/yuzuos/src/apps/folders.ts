@@ -77,6 +77,12 @@ export const remindersFile = (env: Env): string => {
   return join(data, 'yuzuos/reminders/reminders.db');
 };
 
+/** What is known of the recordings of the voice. Their sound is in `sounds` beside it. */
+export const voiceFile = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/voice/voice.db');
+};
+
 export const notesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);
   return join(data, 'yuzuos/notes/notes.db');

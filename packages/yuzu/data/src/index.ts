@@ -10,3 +10,4 @@ export {
   type RemindersDataOptions,
 } from './reminders/data.js';
 export { openDatabase, type Database, type DatabaseOptions } from './sqlite/database.js';
+export { openVoiceData, type VoiceData, type VoiceDataOptions } from './voice/data.js';

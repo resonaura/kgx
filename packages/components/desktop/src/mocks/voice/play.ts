@@ -2,27 +2,21 @@
 
 import type { Speaker } from '../../programs/voice/index.js';
 import type { Piece } from '../../programs/voice/sound/flow.js';
+import { Heard } from '../../programs/voice/sound/heard.js';
 
 /** So much is made ahead: a page that is behind others is called only once a second. */
 const AHEAD = 1.5;
 const BLOCK = 0.12;
 
-interface Mark {
-  readonly begins: number;
-  readonly long: number;
-  readonly from: number;
-  readonly to: number;
-}
-
 /** Plays the pieces one after another, and knows which of them is heard. */
 export function playOnPage(rate: number, pieces: Iterator<Piece>, ended: () => void): Speaker {
   const context = new AudioContext();
   const out = context.destination;
-  let marks: Mark[] = [];
+  const heard = new Heard(rate);
   let next = context.currentTime + 0.05;
   let all = false;
   let stopped = false;
-  let last = 0;
+  let stoppedAt = 0;
 
   const more = (): void => {
     while (!all && next < context.currentTime + AHEAD) {
@@ -42,10 +36,10 @@ export function playOnPage(rate: number, pieces: Iterator<Piece>, ended: () => v
       const samples = buffer.getChannelData(0);
       let at = 0;
       next = Math.max(next, context.currentTime);
-      for (const { samples: part, from, to } of parts) {
-        samples.set(part, at);
-        marks.push({ begins: next + at / rate, long: part.length / rate, from, to });
-        at += part.length;
+      for (const part of parts) {
+        samples.set(part.samples, at);
+        heard.put(next + at / rate, part);
+        at += part.samples.length;
       }
       const source = context.createBufferSource();
       source.buffer = buffer;
@@ -54,20 +48,13 @@ export function playOnPage(rate: number, pieces: Iterator<Piece>, ended: () => v
       next += length / rate;
     }
   };
-  const at = (): number => {
-    const now = context.currentTime - (context.outputLatency || context.baseLatency || 0);
-    const index = marks.findLastIndex(({ begins }) => begins <= now);
-    const mark = marks[Math.max(0, index)];
-    if (!mark) return last;
-    if (index > 64) marks = marks.slice(index);
-    const share = Math.max(0, Math.min(1, (now - mark.begins) / mark.long));
-    last = mark.from + (mark.to - mark.from) * share;
-    return last;
-  };
+  const at = (): number =>
+    stopped
+      ? stoppedAt
+      : heard.at(context.currentTime - (context.outputLatency || context.baseLatency || 0));
   const stop = (): void => {
     if (stopped) return;
-    last = at();
-    marks = [];
+    stoppedAt = at();
     stopped = true;
     clearInterval(timer);
     void context.close();

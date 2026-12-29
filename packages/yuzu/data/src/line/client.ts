@@ -10,6 +10,8 @@ import type {
   Reminder,
   RemindersLibrary,
   RemindersRepository,
+  VoiceLibrary,
+  VoiceRepository,
 } from '@kgx/desktop/data';
 import type { NotesHit } from '../notes/data.js';
 import { fields, type Ask, type Place } from './words.js';
@@ -129,6 +131,17 @@ export async function connectReminders(place: Place, script: URL = OWN): Promise
     load: async () => (await ask('load')) as RemindersLibrary | null,
     save: async (change) => void (await ask('save', change)),
     search: async (query, most) => (await ask('search', query, most)) as readonly Reminder[],
+    close,
+  };
+}
+
+/** What is known of the recordings, in the same way. */
+export async function connectVoice(place: Place, script: URL = OWN): Promise<VoiceRepository> {
+  const { readOnly, ask, close } = await connect({ ...place, kind: 'voice' }, script);
+  return {
+    ...(readOnly === undefined ? {} : { readOnly }),
+    load: async () => (await ask('load')) as VoiceLibrary | null,
+    save: async (change) => void (await ask('save', change)),
     close,
   };
 }

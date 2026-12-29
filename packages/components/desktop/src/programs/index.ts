@@ -162,4 +162,18 @@ export {
   type TerminalPort,
 } from './terminal/index.js';
 export { ViewerApp, viewerMenus, ViewerSession } from './viewer/index.js';
+export {
+  VoiceApp,
+  voiceMenus,
+  VoiceSession,
+  type Going,
+  type Listener,
+  type SoundFiles,
+  type Speaker,
+  type Speech,
+  type VoiceHost,
+} from './voice/index.js';
+export type { Piece } from './voice/sound/flow.js';
+export { Heard } from './voice/sound/heard.js';
+export { atRate, decodeWav, encodeWav, type Sound } from './voice/sound/wav.js';
 export { openWeather, WeatherApp, weatherMenus, WeatherSession } from './weather/index.js';
