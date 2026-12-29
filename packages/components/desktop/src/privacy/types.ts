@@ -353,7 +353,7 @@ export function effectiveAuthValue(entry: TccEntry | undefined, now = Date.now()
 
 const SERVICE_NOUN: Readonly<Record<TccService, string>> = {
   camera: 'camera',
-  microphone: 'microphone',
+  microphone: 'microphoneNoun',
   'screen-recording': 'screen and system audio',
   'system-audio-only': 'system audio',
   location: 'current location',

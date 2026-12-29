@@ -10,6 +10,7 @@ import type { ProgramLink } from '../programs/links.js';
 import type { RemindersSession } from '../programs/reminders/index.js';
 import type { VfsBytes } from './dialogs.js';
 import { remindersGuest } from './guests/reminders.js';
+import { voiceGuest } from './guests/voice.js';
 import type { MockSystem } from './system.js';
 import type { Props } from './window.js';
 
@@ -43,7 +44,7 @@ export class Guests {
   constructor(home: GuestHome) {
     const { session, ...reminders } = remindersGuest(home);
     this.reminders = session;
-    this.all = [reminders];
+    this.all = [reminders, voiceGuest(home)];
   }
 
   of(id: string): Guest | undefined {

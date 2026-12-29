@@ -15,6 +15,7 @@ import { counts } from './counts.js';
 import { details } from './details.js';
 import { notices } from './notices.js';
 import { reminders } from './apps/reminders.js';
+import { voice } from './apps/voice.js';
 
 const words = {
   ...desk,
@@ -32,6 +33,7 @@ const words = {
   ...details,
   ...notices,
   ...reminders,
+  ...voice,
 };
 
 /** What the programs themselves say. Of one type each, or the union of them all is too large. */

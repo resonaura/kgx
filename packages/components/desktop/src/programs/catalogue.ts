@@ -154,6 +154,17 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 460, minHeight: 380 },
   },
   {
+    id: 'voice',
+    categories: ['Audio', 'Utility'],
+    name: 'Voice Memos',
+    title: 'Voice Memos',
+    keywords: ['record', 'microphone', 'dictaphone', 'диктофон', 'запись', 'микрофон', 'запис'],
+    width: 900,
+    height: 620,
+    ownTitle: 52,
+    limits: { minWidth: 400, minHeight: 460 },
+  },
+  {
     id: 'calculator',
     categories: ['Utility'],
     name: 'Calculator',

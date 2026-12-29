@@ -131,6 +131,7 @@ export const privacy = {
   '“{app}” would like to use Bluetooth.': '«{app}» quiere usar Bluetooth.',
   '“{app}” would like to access the {noun}.': '«{app}» quiere acceder a: {noun}.',
   camera: 'cámara',
+  microphoneNoun: 'micrófono',
   'all files on this computer': 'todos los archivos de este ordenador',
   'files and folders': 'archivos y carpetas',
   'Desktop folder': 'carpeta Escritorio',

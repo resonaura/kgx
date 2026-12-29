@@ -131,6 +131,7 @@ export const privacy = {
   '“{app}” would like to use Bluetooth.': '‘{app}’에서 Bluetooth를 사용하려고 합니다.',
   '“{app}” would like to access the {noun}.': '‘{app}’에서 다음 항목에 접근하려고 합니다: {noun}.',
   camera: '카메라',
+  microphoneNoun: '마이크',
   'all files on this computer': '이 컴퓨터의 모든 파일',
   'files and folders': '파일 및 폴더',
   'Desktop folder': '데스크탑 폴더',

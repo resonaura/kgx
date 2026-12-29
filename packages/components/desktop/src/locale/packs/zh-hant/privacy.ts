@@ -119,6 +119,7 @@ export const privacy = {
   '“{app}” would like to use Bluetooth.': '「{app}」想要使用藍牙。',
   '“{app}” would like to access the {noun}.': '「{app}」想要取用{noun}。',
   camera: '相機',
+  microphoneNoun: '麥克風',
   'all files on this computer': '這部電腦上的所有檔案',
   'files and folders': '檔案與檔案夾',
   'Desktop folder': '「桌面」檔案夾',

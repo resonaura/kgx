@@ -250,6 +250,8 @@ export const privacy = {
     'Приложение «{app}» запрашивает доступ: {noun}.',
   ],
   camera: ['camera', 'камера'],
+  // The word by itself is the input of sound in Settings.
+  microphoneNoun: ['microphone', 'микрофон'],
   'all files on this computer': ['all files on this computer', 'все файлы на этом компьютере'],
   'files and folders': ['files and folders', 'файлы и папки'],
   'Desktop folder': ['Desktop folder', 'папка «Рабочий стол»'],

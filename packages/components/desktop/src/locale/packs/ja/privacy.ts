@@ -133,6 +133,7 @@ export const privacy = {
   '“{app}” would like to use Bluetooth.': '“{app}”がBluetoothの使用を求めています。',
   '“{app}” would like to access the {noun}.': '“{app}”が{noun}へのアクセスを求めています。',
   camera: 'カメラ',
+  microphoneNoun: 'マイク',
   'all files on this computer': 'このコンピュータ上のすべてのファイル',
   'files and folders': 'ファイルとフォルダ',
   'Desktop folder': 'デスクトップフォルダ',
