@@ -10,6 +10,7 @@ import {
   type LayeredIcon,
 } from '@kgx/icons';
 import { PAPER } from '../art/ground.js';
+import { engraving } from './engraving.js';
 
 const PICTURE = rectPath(168, 168, 640, 640, 136);
 const LOUPE = [664, 664] as const;
@@ -92,11 +93,11 @@ export const viewer: LayeredIcon = {
         {
           path: shine(-8, 34) + shine(112, 214),
           run: [600, 460, 760, 880],
-          light: hue('graphite', 0.1),
-          dark: hue('graphite', -0.5),
-          monochrome: metal(-0.6, -0.74, 0.8),
+          light: hue('graphite', -0.4),
+          dark: hue('graphite', -0.7),
+          monochrome: metal(-0.74, -0.86, 0.9),
           tintable: 0.1,
-          opacity: 0.4,
+          opacity: 0.62,
           fine: true,
         },
         {
@@ -109,14 +110,14 @@ export const viewer: LayeredIcon = {
       ],
     },
     {
-      shadow: { kind: 'neutral', opacity: 0.5 },
+      shadow: { kind: 'neutral', opacity: 0.7 },
       layers: [
         {
           path: ringPath(...LOUPE, 170, 76),
-          run: [LOUPE[0] - 120, LOUPE[1] - 130, LOUPE[0] + 120, LOUPE[1] + 130],
-          light: [hue('graphite', -0.5), hue('graphite', -0.86)],
-          dark: [hue('graphite', -0.36), hue('graphite', -0.8)],
-          monochrome: metal(-0.34, -0.72, 0.96),
+          run: [LOUPE[0], LOUPE[1] - 170, LOUPE[0], LOUPE[1] + 170],
+          light: [hue('graphite', -0.62), hue('graphite', -0.86)],
+          dark: [hue('graphite', -0.6), hue('graphite', -0.88)],
+          monochrome: metal(-0.62, -0.84, 0.97),
           tintable: [1, 0.8],
         },
       ],
@@ -124,11 +125,28 @@ export const viewer: LayeredIcon = {
     {
       specular: false,
       layers: [
+        // The ring is round: it takes light on its shoulders and falls to the eyepiece.
         {
-          path: ringPath(...LOUPE, 112, 18),
-          run: [LOUPE[0] - 80, LOUPE[1] - 80, LOUPE[0] + 80, LOUPE[1] + 80],
-          light: [hue('ink'), hue('graphite', 0.1)],
-          tintable: [0.34, 0.3],
+          path: ringPath(...LOUPE, 170, 9),
+          run: [LOUPE[0] - 90, LOUPE[1] - 150, LOUPE[0] + 90, LOUPE[1] + 150],
+          light: hue('paper'),
+          fade: 0.12,
+          tintable: 0.8,
+          opacity: 0.34,
+        },
+        {
+          path: ringPath(...LOUPE, 114, 20),
+          run: [LOUPE[0], LOUPE[1] - 114, LOUPE[0], LOUPE[1] + 114],
+          light: [hue('ink'), hue('graphite', -0.3)],
+          monochrome: metal(-0.96, -0.3, 1),
+          tintable: [0.1, 0.3],
+        },
+        {
+          path: engraving('VIEWER • 10X', LOUPE, { r: 139, height: 25, weight: 4.6 }),
+          light: hue('graphite', 0.46),
+          tintable: 0.6,
+          opacity: 0.9,
+          fine: true,
         },
       ],
     },

@@ -6,7 +6,6 @@ import {
   mixHex,
   rectPath,
   tracePath,
-  wirePath,
   type IconHue,
   type IconLayer,
   type LayeredIcon,
@@ -18,18 +17,31 @@ import { GRAPHITE } from './ground.js';
 type Point = readonly [number, number];
 
 const PRICES: readonly Point[] = [
-  [20, 660],
-  [150, 610],
-  [236, 654],
-  [352, 494],
-  [452, 616],
-  [570, 420],
+  [20, 668],
+  [170, 606],
+  [300, 640],
+  [440, 500],
+  [548, 508],
   [660, 372],
-  [748, 520],
-  [850, 440],
-  [1004, 268],
+  [776, 440],
+  [890, 372],
+  [1004, 250],
 ];
 const CROSS = [660, 372] as const;
+/** The same as one soft curve through all of them. */
+const COURSE: readonly Point[] = PRICES.slice(1).flatMap((to, index) => {
+  const from = PRICES[index] ?? to;
+  const [before, after] = [PRICES[index - 1] ?? from, PRICES[index + 2] ?? to];
+  return Array.from({ length: 14 }, (_, step): Point => {
+    const t = (index === 0 ? step : step + 1) / (index === 0 ? 13 : 14);
+    const along = (axis: 0 | 1): number => {
+      const [a, b, c, d] = [before[axis], from[axis], to[axis], after[axis]];
+      const bend = (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3;
+      return (2 * b + (c - a) * t + bend) / 2;
+    };
+    return [along(0), along(1)];
+  });
+});
 
 export const stocks: LayeredIcon = {
   ground: GRAPHITE,
@@ -44,7 +56,7 @@ export const stocks: LayeredIcon = {
           opacity: 0.12,
         },
         {
-          path: `M${PRICES.map(([x, y]) => `${x} ${y}`).join('L')}V1024H20Z`,
+          path: `M${COURSE.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}V1024H20Z`,
           light: hue('green'),
           tintable: 0.8,
           run: [0, 300, 0, 900],
@@ -63,7 +75,7 @@ export const stocks: LayeredIcon = {
       shadow: { kind: 'neutral', opacity: 0.4 },
       layers: [
         {
-          path: wirePath(PRICES, 26),
+          path: tracePath(COURSE, 26),
           run: [0, 268, 0, 660],
           light: [hue('green', 0.3), hue('green', 0.02)],
           tintable: [1, 0.86],

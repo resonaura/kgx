@@ -128,7 +128,7 @@ const notes: LayeredIcon = {
       specular: false,
       layers: [
         {
-          path: [470, 582, 694].map((y) => rectPath(196, y, 632, 12, 6)).join(''),
+          path: [506, 762].map((y) => rectPath(132, y, 760, 16, 8)).join(''),
           light: '#d3d1ca',
           dark: '#5f5f61',
           tintable: 0.4,
@@ -140,7 +140,7 @@ const notes: LayeredIcon = {
       layers: [
         {
           // Wider than the tile, which cuts it to its own corners.
-          path: 'M0 0H1024V318H0Z',
+          path: 'M0 0H1024V250H0Z',
           light: ['#ffdc5e', '#f8bd1a'],
           dark: ['#f5c93f', '#d99a0b'],
           tintable: [1, 0.84],
@@ -152,9 +152,9 @@ const notes: LayeredIcon = {
       layers: [
         {
           path: grid(
-            Array.from({ length: 13 }, (_, index) => 128 + index * 64),
-            [358],
-            (x, y) => circlePath(x, y, 7),
+            Array.from({ length: 15 }, (_, index) => 64 + index * 64),
+            [290],
+            (x, y) => circlePath(x, y, 11),
           ),
           light: '#bdbab0',
           dark: '#77777a',
@@ -269,21 +269,41 @@ const launchpad: LayeredIcon = {
   ],
 };
 
-// A dark terminal tile with a small prompt in the upper left.
+/** The sign that a shell waits with, one outline so that the light runs around it once. */
+const PROMPT = polygonPath(
+  [
+    [246, 277],
+    [266, 246],
+    [398, 329],
+    [398, 355],
+    [266, 438],
+    [246, 407],
+    [350, 342],
+  ],
+  9,
+);
+
+/** A dark tile with a prompt of glass, and the place to write at. */
 const terminal: LayeredIcon = {
   ground: { light: ['#242426', '#09090a'], dark: ['#202022', '#080809'] },
   groups: [
     {
+      shadow: { kind: 'neutral', opacity: 0.6 },
+      glass: { zoom: 1, rimZoom: 1, bevel: 8 },
       layers: [
         {
-          path:
-            linePath([205, 225], [365, 325], 34) +
-            linePath([365, 325], [205, 425], 34) +
-            circlePath(365, 325, 17) +
-            rectPath(405, 482, 205, 32, 3),
-          light: ['#ffffff', '#f1f3f7'],
-          dark: ['#f4f5f9', '#d9dce4'],
-          tintable: 1,
+          path: PROMPT,
+          run: [0, 246, 0, 438],
+          light: ['#f4f5f8', '#a9acb5'],
+          tintable: [0.94, 0.7],
+          opacity: 0.86,
+        },
+        {
+          path: rectPath(424, 446, 150, 34, 9),
+          run: [0, 440, 0, 484],
+          light: ['#d9dbe1', '#9b9ea8'],
+          tintable: [0.86, 0.66],
+          opacity: 0.86,
         },
       ],
     },
