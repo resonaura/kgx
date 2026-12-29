@@ -13,5 +13,18 @@ export const displayWords = {
   ],
   displayLooks: ['Looks like', 'Размер интерфейса'],
   displayPixels: ['Pixels', 'Пиксели'],
+  displayScale: ['Interface Size', 'Масштаб интерфейса'],
+  displayMode: ['Resolution', 'Разрешение'],
+  displayModeAt: ['{width} × {height}, {rate} Hz', '{width} × {height}, {rate} Гц'],
+  displayKeep: ['Keep this resolution?', 'Оставить это разрешение?'],
+  displayKeepHint: [
+    'The previous one comes back in {seconds} s.',
+    'Прежнее вернётся через {seconds} с.',
+  ],
+  displayKeepIt: ['Keep', 'Оставить'],
+  displayRevert: ['Go Back', 'Вернуть'],
+  displayTurn: ['Rotation', 'Поворот'],
+  displayNoTurn: ['Standard', 'Стандартный'],
+  displayDegrees: ['{degrees}°', '{degrees}°'],
   displaySize: ['{width} × {height}', '{width} × {height}'],
 } as const;

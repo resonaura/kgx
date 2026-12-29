@@ -2,11 +2,20 @@
 
 import * as React from 'react';
 import { colorToken, corners, px, SolidMaterial } from '@kgx/ir';
-import { Box, LabeledContent, Section, Text, Toggle } from '@kgx/ui';
+import { Box, LabeledContent, Picker, Section, Text, Toggle } from '@kgx/ui';
 import type { DisplaysPort } from '../core/ports.js';
 import { useTranslation } from '../locale/i18n.js';
 import { usePort } from '../view/context.js';
-import { around, moveDisplay, type Display, type Point } from './arrange.js';
+import {
+  around,
+  moveDisplay,
+  type Display,
+  type DisplayChange,
+  type DisplayMode,
+  type DisplayTurn,
+  type Point,
+} from './arrange.js';
+import { ResolutionTrial } from './trial.js';
 
 const BOARD = { width: 500, height: 210, margin: 26 };
 /** A press that went less than this chose a display, and did not move it. */
@@ -158,16 +167,96 @@ function Board({
   );
 }
 
+const TURNS: readonly DisplayTurn[] = [0, 90, 180, 270];
+const modeKey = ({ width, height, refresh }: DisplayMode): string =>
+  `${width}x${height}@${refresh}`;
+
+/** The size of the interface, the resolution and the way of the picture. */
+function Picture({
+  display: { scale, scales = [], mode, modes = [], turn = 0 },
+  change,
+}: {
+  readonly display: Display;
+  readonly change: (change: DisplayChange) => void;
+}) {
+  const t = useTranslation();
+  const all = new Map([...modes, ...(mode ? [mode] : [])].map((each) => [modeKey(each), each]));
+  const sorted = [...all.values()].toSorted(
+    (a, b) => b.width - a.width || b.height - a.height || b.refresh - a.refresh,
+  );
+  return (
+    <>
+      {scales.length > 1 && (
+        <Picker
+          label={t('displayScale')}
+          selection={String(scale)}
+          options={scales.map((each) => ({
+            value: String(each),
+            label: `${Math.round(each * 100)}%`,
+          }))}
+          onSelectionChange={(next) => change({ scale: Number(next) })}
+        />
+      )}
+      {mode && sorted.length > 1 && (
+        <Picker
+          label={t('displayMode')}
+          selection={modeKey(mode)}
+          options={sorted.map((each) => ({
+            value: modeKey(each),
+            label: t('displayModeAt', {
+              width: each.width,
+              height: each.height,
+              rate: Number((each.refresh / 1000).toFixed(2)),
+            }),
+          }))}
+          onSelectionChange={(next) => {
+            const wanted = all.get(next);
+            if (wanted) change({ mode: wanted });
+          }}
+        />
+      )}
+      <Picker
+        label={t('displayTurn')}
+        selection={String(turn)}
+        options={TURNS.map((degrees) => ({
+          value: String(degrees),
+          label: degrees === 0 ? t('displayNoTurn') : t('displayDegrees', { degrees }),
+        }))}
+        onSelectionChange={(next) => {
+          const wanted = TURNS.find((degrees) => String(degrees) === next);
+          if (wanted !== undefined) change({ turn: wanted });
+        }}
+      />
+    </>
+  );
+}
+
 /** Where the displays stand, and which of them is the main one. */
 export function DisplaysArrangement({ port }: { readonly port: DisplaysPort }) {
   const t = useTranslation();
   const { displays } = usePort(port);
   const [picked, choose] = React.useState('');
+  /** A resolution that the person has yet to agree to, and how all stood without it. */
+  const [trial, attempt] = React.useState<{
+    readonly id: string;
+    readonly mode: string;
+    readonly before: readonly Display[];
+  }>();
   const chosen = displays.find(({ id }) => id === picked) ?? displays[0];
   if (!chosen) return null;
   const index = displays.indexOf(chosen);
   const { frame, scale } = chosen;
   const several = displays.length > 1;
+  const change = (wanted: DisplayChange): void => {
+    if (wanted.mode) attempt({ id: chosen.id, mode: modeKey(wanted.mode), before: displays });
+    port.change?.(chosen.id, wanted);
+  };
+  // The host may refuse it. Then there is nothing to ask about.
+  const tried =
+    trial &&
+    displays.some(({ id, mode }) => id === trial.id && mode && modeKey(mode) === trial.mode)
+      ? trial
+      : undefined;
   return (
     <>
       {several && (
@@ -199,7 +288,17 @@ export function DisplaysArrangement({ port }: { readonly port: DisplaysPort }) {
             height: Math.round(frame.height * scale),
           })}
         />
+        {port.change && <Picture display={chosen} change={change} />}
       </Section>
+      {tried && (
+        <ResolutionTrial
+          keep={() => attempt(undefined)}
+          back={() => {
+            attempt(undefined);
+            port.arrange(tried.before);
+          }}
+        />
+      )}
     </>
   );
 }

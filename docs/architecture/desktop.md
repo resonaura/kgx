@@ -223,6 +223,24 @@ The window manager applies the destination rectangle once. The drawing layer map
 to the last visible rectangle and animates to identity. A live drag follows the pointer
 directly. The edge preview uses the same pixel rounding and client limits as the drop.
 
+## Several displays
+
+The compositor draws into one window, and its screens are parts of that window. `Compositor.placeScreens`
+says where they lie; the compositor then offers a `wl_output` for each, tells every surface which of
+them it is on, keeps menus on the one they open on, and lets a program fill the one its window is on or
+the one it asks for. All of them have the scale of the window: a display with fewer pixels gets a
+picture that the host makes smaller.
+
+A window covers real displays only when its host allows that. `apps/yuzuos` knows one host that does,
+Sway: over its socket it asks for `fullscreen enable global`, reads the displays, and moves, scales and
+turns them (`src/services/displays`). What the person chose is kept by maker, model and number in
+`displays.json` and applied when that display comes back. The shell offers this as `org.yuzuos.Displays`
+on the session bus, which Settings uses. On any other host, or with `--nested`, there is one screen of
+the size of the window and no such port, so the page has nothing to arrange.
+
+Not there: mirroring, which Sway does not have, displays that are switched off, and displays without a
+host (DRM/KMS), as ADR 0010 plans them.
+
 ## Linux verification handoff
 
 Run only inside the owner's isolated test session. Keep the host desktop, existing processes,

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { Display, DisplaysState } from '../displays/arrange.js';
+import type { Display, DisplayChange, DisplaysState } from '../displays/arrange.js';
 import type { BluetoothMore } from '../bluetooth/port.js';
 import type { ColorMatrix } from '../system/colors.js';
 import type { WifiMore } from '../wireless/wifi.js';
@@ -166,6 +166,8 @@ export interface DisplayPort extends Port<DisplayState> {
 export interface DisplaysPort extends Port<DisplaysState> {
   readonly arrange: (displays: readonly Display[]) => void;
   readonly setMain: (id: string) => void;
+  /** Left out where the size and the way of the picture are not for this system to choose. */
+  readonly change?: (id: string, change: DisplayChange) => void;
 }
 
 export interface InputPort extends Port<readonly InputSource[]> {

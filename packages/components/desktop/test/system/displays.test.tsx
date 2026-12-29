@@ -2,9 +2,16 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { act } from 'react';
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StorePort } from '../../src/core/ports.js';
-import { makeMain, moveDisplay, shared, type Display } from '../../src/displays/arrange.js';
+import { createValue } from '../../src/core/value.js';
+import {
+  makeMain,
+  moveDisplay,
+  shared,
+  type Display,
+  type DisplaysState,
+} from '../../src/displays/arrange.js';
 import { DisplaysArrangement } from '../../src/displays/page.js';
 import { createPageDisplays } from '../../src/mocks/index.js';
 import { screen } from '../fixtures/screen.js';
@@ -96,4 +103,91 @@ it('has nothing to arrange where there is one display', () => {
   expect(page.root.querySelector('[data-kgx-kind="displays-board"]')).toBeNull();
   expect(page.root.textContent).not.toContain('Main Display');
   page.close();
+});
+
+it('changes the picture of the chosen display where the host can', () => {
+  const change = vi.fn();
+  const { port } = createPageDisplays([
+    {
+      ...PAIR[0]!,
+      scales: [1, 1.5, 2],
+      mode: { width: 2000, height: 1200, refresh: 59_940 },
+      modes: [
+        { width: 1280, height: 720, refresh: 60_000 },
+        { width: 2000, height: 1200, refresh: 59_940 },
+      ],
+    },
+  ]);
+  const page = screen(<DisplaysArrangement port={{ ...port, change }} />);
+  const text = page.root.textContent ?? '';
+  for (const shown of ['200%', '2000 × 1200, 59.94 Hz', 'Standard']) expect(text).toContain(shown);
+  page.close();
+  const plain = screen(<DisplaysArrangement port={port} />);
+  expect(plain.root.textContent).not.toContain('Rotation');
+  plain.close();
+});
+
+describe('a new resolution', () => {
+  const small = { width: 1280, height: 720, refresh: 60_000 };
+  const large = { width: 2000, height: 1200, refresh: 60_000 };
+  const begin = (accepts = true) => {
+    const first: Display = { ...PAIR[0]!, mode: large, modes: [small, large], scales: [2] };
+    const value = createValue<DisplaysState>({ displays: [first] });
+    const arrange = vi.fn((displays: readonly Display[]) => value.set(() => ({ displays })));
+    const page = screen(
+      <DisplaysArrangement
+        port={{
+          ...value,
+          arrange,
+          setMain: () => undefined,
+          change: (_, change) => {
+            if (accepts)
+              value.set(({ displays }) => ({ displays: [{ ...displays[0]!, ...change }] }));
+          },
+        }}
+      />,
+    );
+    page.click(page.named('Resolution', 'combobox'));
+    const choice = page
+      .all('button[role="option"]')
+      .find(({ textContent }) => textContent?.includes('1280 × 720'));
+    page.click(choice!);
+    const asked = () => document.body.textContent?.includes('Keep this resolution?') ?? false;
+    return { page, value, arrange, first, asked };
+  };
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('stays when the person says so', () => {
+    const { page, value, arrange, asked } = begin();
+    expect(asked()).toBe(true);
+    page.click(page.named('Keep', 'button'));
+    wait(60_000);
+    page.close();
+    expect(asked()).toBe(false);
+    expect(value.state().displays[0]?.mode).toEqual(small);
+    expect(arrange).not.toHaveBeenCalled();
+  });
+
+  it('goes when nobody answers, or the page is left', () => {
+    const { page, value, arrange, first, asked } = begin();
+    wait(14_000);
+    expect(value.state().displays[0]?.mode).toEqual(small);
+    wait(1000);
+    expect(value.state().displays).toEqual([first]);
+    expect(asked()).toBe(false);
+    page.close();
+    expect(arrange).toHaveBeenCalledOnce();
+    const left = begin();
+    left.page.close();
+    expect(left.value.state().displays).toEqual([left.first]);
+  });
+
+  it('is no question when the display did not take it', () => {
+    const { page, asked } = begin(false);
+    expect(asked()).toBe(false);
+    page.close();
+  });
 });

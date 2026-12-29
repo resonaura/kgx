@@ -79,6 +79,7 @@ export interface SystemOptions {
   readonly restart?: (() => void) | undefined;
   /** Inside of another desktop, whose services stay with it. */
   readonly nested?: boolean;
+  readonly displays?: DesktopPorts['displays'] | undefined;
   /** Puts a text into the clipboard. */
   readonly copy: (text: string) => void;
   readonly report: (message: string) => void;
@@ -451,6 +452,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         mute: nothing,
         select: nothing,
       },
+      ...(options.displays ? { displays: options.displays } : {}),
       display: display ?? { ...absent({}), setBrightness: nothing },
       // The compositor has one layout, that of the system, and cannot change it yet.
       input: { ...absent([]), select: nothing },

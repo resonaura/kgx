@@ -5,6 +5,7 @@ import {
   createValue,
   keepEmojiArtIn,
   type BluetoothPort,
+  type DisplaysPort,
   type Value,
   type WifiPort,
   ShortcutManager,
@@ -19,6 +20,7 @@ import { Service, systemBus } from '../../src/services/bus.js';
 import type { Headsets } from '../../src/services/bluetooth/headsets.js';
 import { borrowHeadsets, HEADSETS } from '../../src/services/bluetooth/shared.js';
 import { openBluetooth } from '../../src/services/bluetooth/manager.js';
+import { borrowDisplays, DISPLAYS } from '../../src/services/displays/shared.js';
 import { openWifi } from '../../src/services/network/manager.js';
 import { openShortcutsConfig } from '../../src/services/system/shortcuts-config.js';
 import {
@@ -38,12 +40,16 @@ interface Opened<T> {
 }
 
 /** A service of the computer. This program is a process of its own and asks the service itself. */
-function follow<T>(name: string, start: (service: Service) => Promise<Opened<T>>) {
+function follow<T>(
+  name: string,
+  start: (service: Service) => Promise<Opened<T>>,
+  busOf: () => Promise<DBusConnection> = systemBus,
+) {
   const port = createValue<T | undefined>(undefined);
   let stop: (() => void) | undefined;
   let over = false;
   const open = async (): Promise<void> => {
-    const bus = await systemBus();
+    const bus = await busOf();
     if (over || !(await bus.hasOwner(name))) {
       bus.close();
       return;
@@ -89,14 +95,22 @@ const useFollowed = <T,>({ subscribe, state }: Value<T>): T =>
 
 interface SettingsProps extends Omit<
   React.ComponentProps<typeof SettingsApp>,
-  'wifi' | 'bluetooth'
+  'wifi' | 'bluetooth' | 'displays'
 > {
   readonly wifi: Value<WifiPort | undefined>;
   readonly bluetooth: Value<BluetoothPort | undefined>;
+  readonly displays: Value<DisplaysPort | undefined>;
 }
 
-function Settings({ wifi, bluetooth, ...props }: SettingsProps) {
-  return <SettingsApp {...props} wifi={useFollowed(wifi)} bluetooth={useFollowed(bluetooth)} />;
+function Settings({ wifi, bluetooth, displays, ...props }: SettingsProps) {
+  return (
+    <SettingsApp
+      {...props}
+      wifi={useFollowed(wifi)}
+      bluetooth={useFollowed(bluetooth)}
+      displays={useFollowed(displays)}
+    />
+  );
 }
 
 export default defineProgram({
@@ -166,6 +180,11 @@ export default defineProgram({
       const headsets = await shellHeadsets();
       return openBluetooth(service, report, headsets ? { headsets } : {});
     });
+    const displays = follow(
+      DISPLAYS,
+      (shell) => borrowDisplays(shell, report),
+      () => DBusConnection.session({ ...process.env }),
+    );
     const notify = (): void => {
       host.notifications
         .notify({ tag: 'try', title: 'Tea is ready', body: 'Four minutes have passed.' })
@@ -176,6 +195,7 @@ export default defineProgram({
         <Settings
           wifi={wifi.port}
           bluetooth={bluetooth.port}
+          displays={displays.port}
           copy={(text) => void host.clipboard.writeText(text).catch(report)}
           window={window}
           settings={settings}
@@ -190,6 +210,7 @@ export default defineProgram({
       stop: () => {
         wifi.stop();
         bluetooth.stop();
+        displays.stop();
         stopShortcutsWatch();
         shortcuts.dispose();
       },

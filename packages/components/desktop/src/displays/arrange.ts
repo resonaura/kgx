@@ -2,6 +2,23 @@
 
 import type { Rect } from '@kgx/spaces';
 
+export interface DisplayMode {
+  /** In pixels, before the picture is turned. */
+  readonly width: number;
+  readonly height: number;
+  /** In thousandths of a hertz. */
+  readonly refresh: number;
+}
+
+/** How far the picture is turned, in degrees. */
+export type DisplayTurn = 0 | 90 | 180 | 270;
+
+export interface DisplayChange {
+  readonly scale?: number;
+  readonly turn?: DisplayTurn;
+  readonly mode?: DisplayMode;
+}
+
 export interface Display {
   readonly id: string;
   readonly name?: string;
@@ -9,6 +26,11 @@ export interface Display {
   readonly frame: Rect;
   /** Pixels in a point. */
   readonly scale: number;
+  readonly turn?: DisplayTurn;
+  readonly mode?: DisplayMode;
+  /** What it can be changed to, where the host can do that. */
+  readonly modes?: readonly DisplayMode[];
+  readonly scales?: readonly number[];
 }
 
 export interface DisplaysState {

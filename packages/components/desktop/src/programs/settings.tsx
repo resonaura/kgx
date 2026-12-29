@@ -157,6 +157,7 @@ function SettingsWindow({
   copy,
   wifi = ports?.wifi,
   bluetooth = ports?.bluetooth,
+  displays = ports?.displays,
   state,
 }: HostProps & { state: SettingsState }) {
   const t = useTranslation();
@@ -368,7 +369,7 @@ function SettingsWindow({
               <DeskGestures {...props} />
             </>
           )}
-          {page === 'Displays' && ports?.displays && <DisplaysArrangement port={ports.displays} />}
+          {page === 'Displays' && displays && <DisplaysArrangement port={displays} />}
           {page === 'Displays' && <NightShift {...props} can={state.canColor === true} />}
           {page === 'Accessibility' && <ColorFilters {...props} can={state.canColor === true} />}
           {page === 'Login Items & Extensions' && (

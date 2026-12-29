@@ -1,6 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 export { Desktop, type DesktopProps } from './view/desktop.js';
+export {
+  around,
+  makeMain,
+  moveDisplay,
+  type Display,
+  type DisplayChange,
+  type DisplayMode,
+  type DisplaysState,
+  type DisplayTurn,
+} from './displays/arrange.js';
 export type { ScreenLayout } from './system/edge.js';
 export { Themed, type ThemedProps } from './view/themed.js';
 export { useApps, useShell, useShellState, type AppView } from './view/context.js';

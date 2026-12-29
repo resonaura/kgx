@@ -1088,8 +1088,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Displays page to place them, choose the main one, mirror, scale and turn them.
   Done: the Dock and Launchpad go to the called display, or to the outer one at a side; the Displays
   page places them by a drag or the keys and chooses the main one, and the studio with `?screens=2`
-  really stands so. Next: several outputs in the compositor, which has one; until then YuzuOS has no
-  such port and its page does not offer it. Mirroring, scale and turning come with those outputs.
+  really stands so. YuzuOS has several outputs in its compositor, and on Sway its window lies over all
+  displays, which the page moves, scales, turns and gives a resolution. Checked with stand-ins and with
+  headless displays in CI, never with real ones. Open: mirroring, which Sway does not have, a question
+  whether to keep a resolution, and displays without a host (DRM/KMS).
 - [+] K11.26 The whole Wi-Fi page: details of a network, forgetting and joining by itself, passwords,
   other networks by name, asking to join, private addresses, by NetworkManager. A cable has its own
   sign in the menu bar, whose menu stays the one of Wi-Fi, and its details on the Network page.
