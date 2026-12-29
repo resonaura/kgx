@@ -65,6 +65,7 @@ export type { Guests } from './calendar/guests.js';
 export * from './mail/index.js';
 export * from './stickies/index.js';
 export * from './shortcuts/index.js';
+export * from './disk/index.js';
 export * from './stocks/index.js';
 export {
   photosMenus,

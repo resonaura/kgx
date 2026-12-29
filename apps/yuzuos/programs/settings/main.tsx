@@ -16,6 +16,7 @@ import {
   linkToAccount,
   SettingsApp,
   splitLinks,
+  StorageUses,
   type WallpaperHostPort,
 } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
@@ -31,6 +32,7 @@ import { borrowHeadsets, HEADSETS } from '../../src/services/bluetooth/shared.js
 import { openBluetooth } from '../../src/services/bluetooth/manager.js';
 import { borrowDisplays, DISPLAYS } from '../../src/services/displays/shared.js';
 import { openWifi } from '../../src/services/network/manager.js';
+import { startStorage } from '../../src/services/storage/start.js';
 import { openShortcutsConfig } from '../../src/services/system/shortcuts-config.js';
 import {
   discoverDiskWallpapers,
@@ -140,7 +142,16 @@ export default defineProgram({
         void host.registry.open(appIdOf('mail'), [linkToAccount(id)]).catch(report),
       report,
     });
-    const more = [internetPage(accounts.port)];
+    const disks = startStorage(host.fs.places, report);
+    const more = [
+      internetPage(accounts.port),
+      {
+        id: 'Storage',
+        label: 'Storage',
+        icon: 'folder',
+        content: <StorageUses storage={disks.port} />,
+      } as const,
+    ];
     const shortcutsConfig = openShortcutsConfig(process.env, (msg) => report(msg));
     const shortcuts = new ShortcutManager({ store: shortcutsConfig.store });
     const stopShortcutsWatch = shortcutsConfig.watch((raw) => shortcuts.reloadJson(raw));
@@ -229,6 +240,7 @@ export default defineProgram({
         bluetooth.stop();
         displays.stop();
         accounts.stop();
+        disks.stop();
         stopShortcutsWatch();
         shortcuts.dispose();
       },

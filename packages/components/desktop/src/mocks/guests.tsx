@@ -4,6 +4,7 @@ import type * as React from 'react';
 import type { BarMenu, ShellNotification } from '@kgx/shell';
 import type { StorePort } from '../core/ports.js';
 import type { DesktopShell } from '../core/shell.js';
+import type { StoragePort } from '../core/storage.js';
 import type { ShortcutsPort } from '../core/shortcuts.js';
 import type { FileDialogsPort } from '../core/dialogs.js';
 import type { TimeLocale } from '../locale/state.js';
@@ -14,6 +15,7 @@ import type { SettingsPage } from '../programs/settings.js';
 import type { RemindersSession } from '../programs/reminders/index.js';
 import type { TerminalPort } from '../programs/terminal/index.js';
 import type { VfsBytes } from './dialogs.js';
+import { diskGuest } from './guests/disk.js';
 import { mailGuest } from './guests/mail.js';
 import { remindersGuest } from './guests/reminders.js';
 import { shortcutsGuest } from './guests/shortcuts.js';
@@ -36,6 +38,8 @@ export interface GuestHome {
   readonly shell: () => DesktopShell | null;
   /** Runs lines of the shell of the page. */
   readonly command?: TerminalPort['run'];
+  /** The disks of the page. */
+  readonly storage?: StoragePort;
 }
 
 /** A program that brings all of itself: its window, its menus and what it does without a window. */
@@ -65,12 +69,13 @@ export class Guests {
     const { session, ...reminders } = remindersGuest(home);
     this.reminders = session;
     const { page, ...mail } = mailGuest(home);
-    this.pages = [page];
+    const { page: uses, ...disk } = diskGuest(home);
+    this.pages = [page, uses];
     const { widget, ...stocks } = stocksGuest(home);
     this.widgets = [widget];
     const { port, ...shortcuts } = shortcutsGuest(home);
     this.shortcuts = port;
-    this.all = [mail, reminders, shortcuts, stickiesGuest(home), stocks, voiceGuest(home)];
+    this.all = [disk, mail, reminders, shortcuts, stickiesGuest(home), stocks, voiceGuest(home)];
   }
 
   of(id: string): Guest | undefined {

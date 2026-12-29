@@ -4,7 +4,7 @@ import { createWebAppHost } from '@kgx/app/web';
 import { splitWishesConfig, WISHES } from '@kgx/desktop';
 import { SAMPLE_MEDIA_SPECS, sampleMediaBytes } from '@kgx/desktop/programs';
 import { GLIDE_PACK_MANIFEST } from '@kgx/ui';
-import type { FakeVolume } from '@kgx/yuzu-files';
+import type { DiskSeed, FakeVolume } from '@kgx/yuzu-files';
 import type { AppInfo } from '@kgx/yuzu-host';
 import { createPageSystem, type DiskImage, type LocalSystem } from '@kgx/yuzu-host/web';
 
@@ -100,24 +100,41 @@ export const IMAGE: DiskImage = {
 };
 
 /** The disks that a visitor of the page finds, beside that of the system. */
-export const VOLUMES: readonly FakeVolume[] = [
+export const DISKS: readonly DiskSeed[] = [
   {
     id: 'camera',
-    name: 'Camera',
-    kind: 'removable',
-    size: 32_000_000_000,
-    ejectable: true,
-    folder: '/media/Camera',
+    name: 'SD Card',
+    bus: 'card',
+    bytes: 32_000_000_000,
+    scheme: 'dos',
+    volumes: [
+      {
+        id: 'camera',
+        name: 'Camera',
+        format: 'exfat',
+        bytes: 32_000_000_000,
+        folder: '/media/Camera',
+      },
+    ],
   },
   {
     id: 'backup',
-    name: 'Backup',
-    kind: 'removable',
-    size: 64_000_000_000,
-    ejectable: true,
-    folder: '/media/Backup',
-    password: 'yuzu',
+    name: 'Portable SSD',
+    bus: 'usb',
+    bytes: 128_000_000_000,
+    volumes: [
+      {
+        id: 'backup',
+        name: 'Backup',
+        format: 'btrfs',
+        bytes: 64_000_000_000,
+        folder: '/media/Backup',
+        password: 'yuzu',
+      },
+    ],
   },
+];
+export const SERVERS: readonly FakeVolume[] = [
   {
     id: 'smb://studio/share',
     name: 'Studio Share',

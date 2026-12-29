@@ -60,7 +60,7 @@ import { bytesOf } from './bytes.js';
 import { createMockFiles, createMockMediaBridge } from './disk.js';
 import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
-import { createPageClipboard, createPageStore, libraryHost, savedLocale } from './page.js';
+import { createPageClipboard, createPageStoreIfAny, libraryHost, savedLocale } from './page.js';
 import { joinShortcuts } from '../programs/shortcuts/index.js';
 import { createPageTerminal } from './shell/index.js';
 import { createGuardedPrograms } from './guarded.js';
@@ -255,13 +255,7 @@ export function MockDesktop({
       ),
   );
   const [pictures] = React.useState(
-    () =>
-      new ViewerSession(
-        unifiedMedia,
-        typeof localStorage === 'undefined'
-          ? undefined
-          : createPageStore('yuzu.viewer.signatures.v1'),
-      ),
+    () => new ViewerSession(unifiedMedia, createPageStoreIfAny('yuzu.viewer.signatures.v1')),
   );
   const [photos] = React.useState(
     () =>
@@ -316,6 +310,7 @@ export function MockDesktop({
       locale: () => shell.current?.state().wishes.timeLocale ?? savedLocale(store),
       shell: () => shell.current,
       ...(shells.port.run ? { command: shells.port.run } : {}),
+      ...(baseFiles.storage ? { storage: baseFiles.storage } : {}),
     });
     for (const widget of made.widgets) widgets.register(widget);
     return made;

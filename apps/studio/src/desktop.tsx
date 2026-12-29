@@ -30,7 +30,7 @@ import { Button, KgxUiProvider, Picker, Section } from '@kgx/ui';
 import {
   APPLICATIONS,
   createFakeRecents,
-  createFakeVolumes,
+  createPageDisks,
   editorDiskOf,
   mediaBridgeOf,
   openFiles,
@@ -48,7 +48,7 @@ import {
 import { openRates } from '@kgx/yuzu-search';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
 import { pageSearch } from './search.js';
-import { openSystem, VOLUMES } from './system.js';
+import { DISKS, openSystem, SERVERS } from './system.js';
 import { startWasm } from './wasm.js';
 
 /** `?screens=2` puts two screens side by side, `?dark` begins in the dark where no settings are saved. */
@@ -236,7 +236,13 @@ const { fs, associations, registry } = openSystem(
   },
 ).host('files');
 const session = new FilesSession(createPageStore('kgx.desktop.files.v1'));
-const volumes = createFakeVolumes(fs, VOLUMES);
+const { volumes, storage } = await createPageDisks(fs, {
+  name: 'YuzuOS',
+  disks: DISKS,
+  servers: SERVERS,
+  store: createPageStore('kgx.desktop.disks.v1'),
+  estimate: () => navigator.storage.estimate(),
+});
 const recents = createFakeRecents();
 const opening = remembered(
   {
@@ -261,6 +267,7 @@ const FILES: ProgramFiles = {
   media: mediaBridgeOf(fs),
   first: APPLICATIONS,
   volumes,
+  storage,
   session,
   onCopy: (text) => page.copy(text),
   takers: async (paths) => {

@@ -4,6 +4,7 @@ import * as React from 'react';
 import type { BarMenu } from '@kgx/shell';
 import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
 import type { VolumesPort } from '../core/ports.js';
+import type { StoragePort } from '../core/storage.js';
 import { settingsOf } from '../core/settings.js';
 import type { Value } from '../core/value.js';
 import { CalculatorApp, type CalculatorSession } from '../programs/calculator/index.js';
@@ -224,6 +225,8 @@ export interface ProgramFiles {
   /** The place it opens at. */
   readonly first?: string;
   readonly volumes?: VolumesPort;
+  /** All that is known of the disks, and what can be done to them. */
+  readonly storage?: StoragePort;
   /** What its windows share, its settings among it. */
   readonly session?: FilesSession;
   readonly onCopy?: (text: string) => void;

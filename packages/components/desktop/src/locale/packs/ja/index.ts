@@ -30,6 +30,7 @@ import { voice } from './apps/voice.js';
 import { actions } from './apps/actions.js';
 import { shortcuts } from './apps/shortcuts.js';
 import { stickies } from './apps/stickies.js';
+import { disk } from './apps/disk.js';
 import { stocks } from './apps/stocks.js';
 
 export const words: Readonly<Record<string, string>> = {
@@ -63,5 +64,6 @@ export const words: Readonly<Record<string, string>> = {
   ...actions,
   ...shortcuts,
   ...stickies,
+  ...disk,
   ...stocks,
 };

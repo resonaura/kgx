@@ -8,6 +8,7 @@ const KINDS: Readonly<Record<string, readonly string[]>> = {
   'application/toml': ['toml'],
   'application/vnd.oasis.opendocument.text': ['odt'],
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
+  'application/x-raw-disk-image': ['img', 'iso'],
   'application/xml': ['xml'],
   'application/yaml': ['yaml', 'yml'],
   'application/zip': ['zip'],

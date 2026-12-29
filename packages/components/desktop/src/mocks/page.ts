@@ -357,6 +357,10 @@ export const createPageStore = (key: string): StorePort => ({
   save: (text) => localStorage.setItem(key, text),
 });
 
+/** As above, and nothing where the page may keep nothing. */
+export const createPageStoreIfAny = (key: string): StorePort | undefined =>
+  typeof localStorage === 'undefined' ? undefined : createPageStore(key);
+
 /** The language and the formats that were chosen, for what begins before the desktop does. */
 export const savedLocale = (store: StorePort | undefined): TimeLocale =>
   readWishes(readSavedShell(store?.load() ?? null)?.wishes).timeLocale;
