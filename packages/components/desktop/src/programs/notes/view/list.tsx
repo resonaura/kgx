@@ -49,6 +49,7 @@ function Row({
   readonly onHere: () => void;
 }) {
   const localize = useLocalize();
+  const t = useTranslation();
   const system = useSystemTimeLocale();
   const library = session.store.state();
   const { sort } = library.preferences;
@@ -132,7 +133,7 @@ function Row({
                 },
               }}
             >
-              {excerptOf(note, library)}
+              {excerptOf(note, library, t)}
             </Text>
           </Box>
         </Box>

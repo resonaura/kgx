@@ -163,11 +163,12 @@ export function TerminalApp({
     const view = { console: () => console.current, show, close: () => close.current() };
     own.view = view;
     session.front = own;
+    session.tell = t;
     return () => {
       if (own.view === view) own.view = null;
       if (session.front === own) session.front = null;
     };
-  }, [own, session]);
+  }, [own, session, t]);
   // The keyboard comes back to the shell from what was over it.
   const over = shown === 'settings' || ending !== null;
   const was = React.useRef(false);

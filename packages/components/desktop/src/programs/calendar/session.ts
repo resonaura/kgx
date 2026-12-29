@@ -281,7 +281,9 @@ export class CalendarSession {
     );
     const [first] = events;
     const problems = read.flatMap((file) =>
-      file.problems.map((problem) => (files.length > 1 ? `${file.name}: ${problem}` : problem)),
+      file.problems.map((problem) =>
+        files.length > 1 ? { ...problem, about: file.name } : problem,
+      ),
     );
     this.set({
       notice: [phrase('Events added: {count}', { count: events.length }), ...problems],

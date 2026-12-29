@@ -82,7 +82,11 @@ function Smart({ session, close }: PartProps<'smart'>) {
   const [name, setName] = React.useState('');
   const [rule, setRule] = React.useState<string>('recent');
   const options = [
-    ...RULES.map((id) => ({ value: id as string, label: RULE_NAMES[id], rule: id as Rule })),
+    ...RULES.map((id) => ({
+      value: id as string,
+      label: localize(RULE_NAMES[id]),
+      rule: id as Rule,
+    })),
     ...allTags(session.store.state()).map((tag) => ({
       value: `tag:${tag}`,
       label: t('With #{tag}', { tag }),
@@ -108,7 +112,7 @@ function Smart({ session, close }: PartProps<'smart'>) {
           autoFocus
           fullWidth
           aria-label={t('Name')}
-          placeholder={localize(picked?.label) ?? t('Name')}
+          placeholder={picked?.label ?? t('Name')}
           value={name}
           onChange={setName}
           onSubmit={done}
@@ -259,13 +263,14 @@ function Settings({ session, close }: PartProps<'settings'>) {
 
 function Sure({ session, dialog, close }: PartProps<'remove-folder' | 'delete' | 'empty'>) {
   const localize = useLocalize();
+  const t = useTranslation();
   const library = session.store.state();
   const [title, description, confirm, act] = ((): readonly [string, string, string, () => void] => {
     switch (dialog.kind) {
       case 'remove-folder': {
         const { folder } = dialog;
         return [
-          `Delete “${placeName(library, folder)}”?`,
+          t('Delete “{name}”?', { name: placeName(library, folder, localize) }),
           'Its notes go to Recently Deleted for 30 days.',
           'Delete',
           () => session.removeFolder(folder),
@@ -274,7 +279,7 @@ function Sure({ session, dialog, close }: PartProps<'remove-folder' | 'delete' |
       case 'delete': {
         const note = session.note(dialog.note);
         return [
-          `Delete “${note ? titleOf(note).slice(0, 60) : ''}” for good?`,
+          t('Delete “{name}” for good?', { name: note ? titleOf(note).slice(0, 60) : '' }),
           'It cannot come back.',
           'Delete',
           () => session.remove(dialog.note, true),
@@ -282,7 +287,7 @@ function Sure({ session, dialog, close }: PartProps<'remove-folder' | 'delete' |
       }
       default:
         return [
-          'Delete all notes in Recently Deleted?',
+          t('Delete all notes in Recently Deleted?'),
           'They cannot come back.',
           'Delete All',
           () => session.emptyTrash(),
@@ -292,7 +297,7 @@ function Sure({ session, dialog, close }: PartProps<'remove-folder' | 'delete' |
   return (
     <Ask
       destructive
-      title={localize(title)}
+      title={title}
       description={localize(description)}
       confirm={confirm}
       onConfirm={() => {

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it } from 'vitest';
+import { inEnglish, phraseWords } from '../../src/locale/phrase.js';
 import { readCalendarFile } from '../../src/programs/calendar/ics/read.js';
 import { writeCalendarFile } from '../../src/programs/calendar/ics/write.js';
 import {
@@ -295,7 +296,9 @@ describe('calendar files', () => {
     expect(first?.text).toBe(
       'One line\nand a long one that goes on and on until it does not fit any more',
     );
-    expect(problems.join('\n')).toMatch(/Broken[^]*1 tasks[^]*Nowhere\/Else[^]*Odd/);
+    expect(problems.map((problem) => phraseWords(problem, inEnglish)).join('\n')).toMatch(
+      /Broken[^]*left out: 1[^]*Nowhere\/Else[^]*Odd/,
+    );
   });
 
   it('come back the same, with the lines that nobody knew', () => {
@@ -313,7 +316,7 @@ describe('calendar files', () => {
   it('cannot say more than they are', () => {
     expect(readCalendarFile('hello')).toEqual({
       events: [],
-      problems: ['This is not a calendar file.'],
+      problems: [{ text: 'This is not a calendar file.' }],
     });
     const [, , day] = readCalendarFile(FILE).events;
     if (!day) throw new Error('no');

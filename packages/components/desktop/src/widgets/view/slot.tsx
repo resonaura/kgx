@@ -5,6 +5,7 @@ import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
 import { px } from '@kgx/ir';
 import type { Rect } from '@kgx/spaces';
 import { Box } from '@kgx/ui';
+import { useTranslation } from '../../locale/i18n.js';
 import { WindowVisibleContext } from '../../view/occlusion.js';
 import type { DesktopWidgetInstance, WidgetsPort } from '../core/store.js';
 import type { WidgetFamily, WidgetProvider, WidgetRenderingMode } from '../sdk/types.js';
@@ -74,6 +75,7 @@ export const DesktopWidgetSlot = React.memo(function DesktopWidgetSlot({
   onRemove,
   onMoveSurface,
 }: DesktopWidgetSlotProps): React.ReactElement {
+  const t = useTranslation();
   const { instanceId } = inst;
   const handleDown = React.useCallback(
     (e: HostSurfacePointerEvent) => onDown(inst, rect, e),
@@ -146,7 +148,7 @@ export const DesktopWidgetSlot = React.memo(function DesktopWidgetSlot({
             onResize={handleResize}
             onRemove={handleRemove}
             onMoveSurface={handleMoveSurface}
-            surfaceMoveLabel="Move to Notification Center"
+            surfaceMoveLabel={t('Move to Notification Center')}
           />
         </WindowVisibleContext.Provider>
       </Box>

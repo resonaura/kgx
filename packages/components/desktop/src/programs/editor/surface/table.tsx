@@ -110,7 +110,10 @@ export function EditableTable({
 
   const addColumn = (): void => {
     onRows(
-      rows.map((row, idx) => [...row, idx === 0 && block.headerRow ? `Column ${width + 1}` : '']),
+      rows.map((row, idx) => [
+        ...row,
+        idx === 0 && block.headerRow ? t('Column {number}', { number: width + 1 }) : '',
+      ]),
       false,
     );
   };

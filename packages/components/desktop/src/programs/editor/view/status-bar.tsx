@@ -244,8 +244,8 @@ export function StatusBar({ session }: { readonly session: EditorSession }) {
   const pos = cursorPosition(draft);
   const stats = documentStats(draft.blocks);
   const indentLabel = tab.indent.useTabs
-    ? `Tabs: ${tab.indent.width}`
-    : `Spaces: ${tab.indent.width}`;
+    ? t('Tabs: {count}', { count: tab.indent.width })
+    : t('Spaces: {count}', { count: tab.indent.width });
 
   return (
     <Box

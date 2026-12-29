@@ -28,6 +28,7 @@ import { Lists } from './view/sidebar.js';
 import { useCalendar, useLook } from './view/parts.js';
 import { useTranslation } from '../../locale/i18n.js';
 import { useSystemTimeLocale } from '../../locale/system.js';
+import { phraseWords } from '../../locale/phrase.js';
 
 const WEEK_STARTS = { 1: 'mon', 6: 'sat', 7: 'sun' } as const;
 const SIDEBAR = 176;
@@ -199,7 +200,7 @@ export function CalendarApp({
           {trouble !== null && (
             <Box role="alert" style={{ layout: { padding: insets(4, 16) } }}>
               <Text size={12} tone="critical">
-                {trouble}
+                {phraseWords(trouble, t)}
               </Text>
             </Box>
           )}

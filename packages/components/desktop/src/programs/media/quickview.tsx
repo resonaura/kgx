@@ -391,7 +391,7 @@ export function QuickView({
             <QuickViewBody
               entry={entry}
               loaded={loaded}
-              meta={trouble || meta || 'There is no preview of this file.'}
+              meta={trouble || meta || t('There is no preview of this file.')}
               room={room}
               pdfPage={pdfPage}
               onPdfPage={setPdfPage}

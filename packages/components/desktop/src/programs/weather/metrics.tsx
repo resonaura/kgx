@@ -386,7 +386,7 @@ export function VisibilityCard({
           weight={500}
           style={{ typography: { color: INK_PRIMARY, lineHeight: 1.05, tabularNums: true } }}
         >
-          {formatDistance(snapshot.current.visibilityMeters, windUnit)}
+          {formatDistance(snapshot.current.visibilityMeters, windUnit, localize)}
         </Text>
         <Text size={12.5} style={{ typography: { color: INK_SECONDARY } }}>
           {localize(describeVisibility(snapshot.current.visibilityMeters))}

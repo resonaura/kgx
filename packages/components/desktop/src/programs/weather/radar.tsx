@@ -35,7 +35,7 @@ import {
 import { isCardSeen } from './scene.js';
 import { createRadarTimelineChannel, subscribeMapTiles } from './tiles.js';
 import type { MapLayerKind, TempUnit, WeatherSnapshot } from './types.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 interface SurfaceCanvas extends HTMLCanvasElement {
   present?: () => void;
@@ -61,6 +61,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   readonly onLayerChange: (layer: MapLayerKind) => void;
 }): React.ReactElement {
   const t = useTranslation();
+  const localize = useLocalize();
   const systemUnits = useSystemTimeLocale();
   const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
 
@@ -416,7 +417,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
       <Row justify="between" align="center" gapPx={8} style={{ layout: { width: pct(100) } }}>
         <Text size={11} style={{ typography: { color: INK_MUTED } }}>
           {layer === 'wind'
-            ? t('Vector streamlines · {unit} field', { unit: speedUnitLabel(windUnit) })
+            ? t('Vector streamlines · {unit} field', { unit: localize(speedUnitLabel(windUnit)) })
             : layer === 'temperature'
               ? t('Regional 5×5 surface isotherm blend')
               : t('Live 5×5 Open-Meteo precipitation mesh')}

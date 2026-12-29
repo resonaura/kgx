@@ -7,6 +7,7 @@ import type { Token, Tokens } from './model/expression.js';
 import { isAfter, isBetween, isFunction } from './model/functions.js';
 import { PLACES } from './model/numbers.js';
 import { KINDS, pairOf, unitsOf, type Exchange } from './model/units.js';
+import type { Said } from '../../locale/phrase.js';
 
 export const MODES = ['basic', 'scientific', 'programmer', 'formulas'] as const;
 export type Mode = (typeof MODES)[number];
@@ -188,5 +189,5 @@ export const openKept = (port: StorePort): Kept<CalculatorKept> =>
 export const noKept = (): Kept<CalculatorKept> => ({
   ...createValue(FIRST_KEPT),
   flush: () => undefined,
-  problem: createValue<string | null>(null),
+  problem: createValue<Said | null>(null),
 });

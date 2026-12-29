@@ -23,6 +23,7 @@ import { Graph, type Drawn } from './graph.js';
 import { Header } from './header.js';
 import { SolidGraph } from './solid.js';
 import { useTranslation } from '../../../locale/i18n.js';
+import { phraseWords, type Tell } from '../../../locale/phrase.js';
 
 const LIST = 300;
 const HUES: readonly ColorValue[] = [
@@ -46,21 +47,21 @@ const EXAMPLES = [
 const LETTERS = ['x', 'y', 'z', '²', '^', '√', 'π', '(', ')', '='];
 
 /** What stands behind a line. */
-export function sayAnswer(answer: Answer, style: NumberStyle): string {
+export function sayAnswer(answer: Answer, style: NumberStyle, t: Tell): string {
   switch (answer.kind) {
     case 'number':
       return `${showNumber(answer.value, style)}${answer.sign === undefined ? '' : ` ${answer.sign}`}`;
     case 'roots': {
       const { name, roots } = answer;
-      if (roots.length === 0) return 'no solution';
+      if (roots.length === 0) return t('no solution');
       const shown = roots.length > 4 ? roots.filter((root) => root >= 0).slice(0, 3) : roots;
       const all = shown.map((root) => showNumber(root, style)).join(', ');
       return `${name} = ${all}${shown.length < roots.length ? ', …' : ''}`;
     }
     case 'truth':
-      return answer.yes ? 'true' : 'false';
+      return t(answer.yes ? 'true' : 'false');
     case 'problem':
-      return answer.text;
+      return phraseWords(answer.said, t);
     default:
       return '';
   }
@@ -89,7 +90,7 @@ function Line({
   const t = useTranslation();
   const { formulas } = session;
   const { id, text, hidden } = line;
-  const said = sayAnswer(answer, session.state);
+  const said = sayAnswer(answer, session.state, t);
   const problem = answer.kind === 'problem';
   const input = React.useRef<unknown>(null);
   // The keyboard follows the line that is chosen: a new one, or the one above a line that is gone.
@@ -192,13 +193,15 @@ function Line({
           </Pressable>
         )}
       </Box>
-      {problem && text !== '' && !(chosen && answer.text.startsWith('Something is missing')) && (
-        <Box style={{ layout: { padding: insets(0, 0, 8, 20) } }}>
-          <Text size={11.5} tone="secondary">
-            {said}
-          </Text>
-        </Box>
-      )}
+      {problem &&
+        text !== '' &&
+        !(chosen && answer.said.text.startsWith('Something is missing')) && (
+          <Box style={{ layout: { padding: insets(0, 0, 8, 20) } }}>
+            <Text size={11.5} tone="secondary">
+              {said}
+            </Text>
+          </Box>
+        )}
       {free.map((name) => {
         const value = session.state.sliders[name] ?? 1;
         return (

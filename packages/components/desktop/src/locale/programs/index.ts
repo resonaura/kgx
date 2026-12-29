@@ -12,6 +12,7 @@ import { explorer } from './explorer.js';
 import { parts } from './parts.js';
 import { camera } from './camera.js';
 import { counts } from './counts.js';
+import { details } from './details.js';
 import { notices } from './notices.js';
 
 const words = {
@@ -27,6 +28,7 @@ const words = {
   ...parts,
   ...camera,
   ...counts,
+  ...details,
   ...notices,
 };
 

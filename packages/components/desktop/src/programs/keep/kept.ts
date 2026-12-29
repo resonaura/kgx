@@ -2,6 +2,8 @@
 
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
+import type { Message } from '../../locale/messages.js';
+import { phrase, type Said } from '../../locale/phrase.js';
 
 /** What a program keeps, whole in memory and saved a moment after each change. */
 export interface Kept<State> extends Value<State> {
@@ -10,7 +12,7 @@ export interface Kept<State> extends Value<State> {
   /** Saves what waits, and lets go of where it is kept. */
   readonly close?: () => Promise<void>;
   /** Why it is not kept; null while all is well. */
-  readonly problem: Value<string | null>;
+  readonly problem: Value<Said | null>;
 }
 
 /** Where a program keeps what it has. It gets only what is another since the last time. */
@@ -36,7 +38,7 @@ export interface KeepTextOptions<State> {
   /** What there is where the text cannot be read. */
   readonly empty: State;
   /** Said when the text cannot be read. */
-  readonly unread: string;
+  readonly unread: Message;
   readonly begin?: (state: State) => State;
 }
 
@@ -49,7 +51,7 @@ export function keepText<State>(
   const known = saved === null ? null : read(saved);
   // What this version cannot read stays as it is: writing would lose it.
   const locked = saved !== null && known === null;
-  const problem = createValue<string | null>(locked ? unread : null);
+  const problem = createValue<Said | null>(locked ? unread : null);
   const value = createValue(begin(known ?? (locked ? empty : first())));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const flush = (): void => {
@@ -61,7 +63,9 @@ export function keepText<State>(
       port.save(write(value.state()));
       problem.set(() => null);
     } catch (error) {
-      problem.set(() => `The last changes are not saved: ${reasonOf(error)}`);
+      problem.set(() =>
+        phrase('The last changes are not saved: {reason}', { reason: reasonOf(error) }),
+      );
     }
   };
   value.subscribe(() => {
@@ -85,7 +89,7 @@ export async function keepIn<State, Change>(
   { between, nothing, first, begin = (state) => state }: KeepOptions<State, Change>,
 ): Promise<Kept<State>> {
   const { readOnly } = repository;
-  const problem = createValue<string | null>(readOnly ?? null);
+  const problem = createValue<Said | null>(readOnly ?? null);
   const loaded = await repository.load();
   let saved = loaded ?? nothing;
   const value = createValue(begin(loaded ?? first()));
@@ -101,7 +105,9 @@ export async function keepIn<State, Change>(
       problem.set(() => null);
     } catch (error) {
       // It waits for the next change, or for the end, and is tried again with it.
-      problem.set(() => `The last changes are not saved: ${reasonOf(error)}`);
+      problem.set(() =>
+        phrase('The last changes are not saved: {reason}', { reason: reasonOf(error) }),
+      );
     }
   };
   const flush = (): Promise<void> => {

@@ -5,6 +5,7 @@ import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
 import { COLOURS, paletteOf, type Colours } from './colours.js';
 import type { Pty, PtyEnd, TerminalPort } from './port.js';
+import { inEnglish, type Tell } from '../../locale/phrase.js';
 
 export const GROUNDS = ['vibrancy', 'glass', 'solid'] as const;
 export type Ground = (typeof GROUNDS)[number];
@@ -98,6 +99,7 @@ export class Tab {
     wishes: TerminalWishes,
     private readonly start: { readonly folder?: string; readonly command?: readonly string[] },
     private readonly onEnd: (tab: Tab, end: PtyEnd) => void,
+    private readonly tell: Tell,
   ) {
     this.screen = new Screen({
       palette: paletteOf(wishes.colours, true),
@@ -169,10 +171,13 @@ export class Tab {
 
   private ended(end: PtyEnd): void {
     this.set({ end });
-    const how = end.signal === undefined ? `with code ${end.code}` : `by ${end.signal}`;
+    const words =
+      end.signal === undefined
+        ? this.tell('Ended with code {code}. Press Return to start again.', { code: end.code })
+        : this.tell('Ended by {signal}. Press Return to start again.', { signal: end.signal });
     // Programs that end badly leave the screen as it was: its modes are given back first.
     const back = '\x1b[?1049l\x1b[?1000;1002;1003;1004;1006;2004l\x1b[?25h\x1b[0m';
-    void this.screen.write(`${back}\r\n\x1b[2m[Ended ${how}. Press Return to start again.]\x1b[0m`);
+    void this.screen.write(`${back}\r\n\x1b[2m[${words}]\x1b[0m`);
     this.onEnd(this, end);
   }
 }
@@ -204,9 +209,16 @@ export class TerminalWindow {
 
   add(start: { readonly folder?: string; readonly command?: readonly string[] } = {}): Tab {
     const { port, wishes } = this.session;
-    const tab = new Tab(this.session.nextId(), port, wishes.state(), start, (ended, { code }) => {
-      if (code === 0 && wishes.state().closeAtEnd) this.remove(ended.id);
-    });
+    const tab = new Tab(
+      this.session.nextId(),
+      port,
+      wishes.state(),
+      start,
+      (ended, { code }) => {
+        if (code === 0 && wishes.state().closeAtEnd) this.remove(ended.id);
+      },
+      (text, values) => this.session.tell(text, values),
+    );
     this.state.set(({ tabs, active }) => {
       const at = tabs.findIndex(({ id }) => id === active) + 1;
       return { tabs: tabs.toSpliced(at || tabs.length, 0, tab), active: tab.id };
@@ -278,6 +290,8 @@ export class TerminalSession {
   readonly used: Value<TerminalWindow | null> = createValue<TerminalWindow | null>(null);
   /** Where the next window begins, when it was asked for from a folder. */
   folder: string | undefined;
+  /** The language of the person, which the window tells. */
+  tell: Tell = inEnglish;
   private last = 0;
 
   constructor(

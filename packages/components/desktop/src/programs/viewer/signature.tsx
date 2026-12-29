@@ -29,7 +29,7 @@ export function SignaturePadDialog({
 }): React.ReactElement {
   const t = useTranslation();
   const [strokes, setStrokes] = React.useState<readonly (readonly MarkupPoint[])[]>([]);
-  const [label, setLabel] = React.useState('My Signature');
+  const [label, setLabel] = React.useState<string>(t('My Signature'));
   const drawing = React.useRef<MarkupPoint[] | null>(null);
   const canvasRef = React.useRef<unknown>(null);
 
@@ -89,7 +89,7 @@ export function SignaturePadDialog({
   const close = (): void => session.set({ signaturePadOpen: false });
   const save = (): void => {
     if (strokes.length === 0) return;
-    session.addSignature(strokes, label.trim() || 'Signature');
+    session.addSignature(strokes, label.trim() || t('Signature'));
   };
 
   return (

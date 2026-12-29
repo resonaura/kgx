@@ -3,6 +3,7 @@
 import { convertUnits, CURRENCY, KINDS, unitsOf, type CalculatorRates } from '../model/units.js';
 import { FormulaError, namesIn, parse, type Node } from './parse.js';
 import { compile, solve, type Formula, type Names } from './work.js';
+import type { Phrase } from '../../../locale/phrase.js';
 
 export type Curve =
   /** `y` for each `x`. */
@@ -23,7 +24,7 @@ export type Answer =
   | { readonly kind: 'curve'; readonly curve: Curve }
   | { readonly kind: 'roots'; readonly name: string; readonly roots: readonly number[] }
   | { readonly kind: 'truth'; readonly yes: boolean }
-  | { readonly kind: 'problem'; readonly text: string };
+  | { readonly kind: 'problem'; readonly said: Phrase };
 
 export interface Answered {
   readonly answer: Answer;
@@ -240,7 +241,7 @@ export function answer(
       return one(line);
     } catch (error) {
       if (!(error instanceof FormulaError)) throw error;
-      return { answer: { kind: 'problem', text: error.message }, free: [] };
+      return { answer: { kind: 'problem', said: error.said }, free: [] };
     }
   });
 }

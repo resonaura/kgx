@@ -82,9 +82,12 @@ describe('a line with a formula', () => {
   it('says in words what is wrong', () => {
     expect(answers('rent * 2')[0]).toEqual({
       kind: 'problem',
-      text: '“rent” is not known yet',
+      said: { text: '“{name}” is not known yet', values: { name: 'rent' } },
     });
-    expect(answers('2 +')[0]).toEqual({ kind: 'problem', text: 'Something is missing at the end' });
+    expect(answers('2 +')[0]).toEqual({
+      kind: 'problem',
+      said: { text: 'Something is missing at the end' },
+    });
     expect(answers('sin(1, 2)')[0]?.kind).toBe('problem');
     expect(answers('('.repeat(500))[0]?.kind).toBe('problem');
     expect(answers('', '# a note')).toEqual([{ kind: 'none' }, { kind: 'none' }]);

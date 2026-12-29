@@ -20,7 +20,7 @@ import { nameOf, type CalendarSession } from '../../programs/calendar/session.js
 import { DAY, wallAt } from '../../programs/calendar/time/zone.js';
 import type { WidgetConfig, WidgetProvider, WidgetRenderContext } from '../sdk/types.js';
 import { WidgetLink } from '../view/controls.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 import { SAMPLE_EVENTS } from './samples.js';
 
 export interface CalendarWidgetConfig extends WidgetConfig {
@@ -104,7 +104,7 @@ function buildCalendarData(
       : `${formatWallTime(occ.start)} – ${formatWallTime(occ.end)}`;
     return {
       key: `${occ.event.id}:${occ.at}`,
-      title: occ.what.title || 'Untitled Event',
+      title: occ.what.title,
       timeLabel,
       color: cal?.color ?? 'hueBlue',
       deepLink: linkTo('event', `${occ.start}\n${nameOf(occ)}`),
@@ -127,11 +127,13 @@ function EventPill({
   readonly compact?: boolean;
 }): React.ReactElement {
   const t = useTranslation();
+  const localize = useLocalize();
+  const title = event.title || t('Untitled Event');
   return (
     <WidgetLink
       context={context}
       uri={event.deepLink || undefined}
-      label={t('Open event {name}', { name: event.title })}
+      label={t('Open event {name}', { name: title })}
       style={{
         layout: {
           width: pct(100),
@@ -161,14 +163,14 @@ function EventPill({
           tone="primary"
           style={{ typography: { truncate: true, lineHeight: 1.2 } }}
         >
-          {event.title}
+          {title}
         </Text>
         <Text
           size={10}
           tone="secondary"
           style={{ typography: { tabularNums: true, truncate: true, lineHeight: 1.2 } }}
         >
-          {event.timeLabel}
+          {localize(event.timeLabel)}
         </Text>
       </Stack>
     </WidgetLink>

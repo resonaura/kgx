@@ -174,7 +174,7 @@ export const WeatherBento = React.memo(function WeatherBento({
             typography: { color: INK_SECONDARY, shadows: HERO_TEXT_SHADOW, align: 'center' },
           }}
         >
-          {`${t('Feels like {temperature}', { temperature: formatTemp(snapshot.current.apparentTemperature, unit) })} · ${t('Wind {speed} {direction}', { speed: formatSpeed(snapshot.current.windSpeed, windUnit), direction: compassPoint(systemUnits, snapshot.current.windDirection) })} · ${snapshot.source === 'live' ? 'Open-Meteo' : t('Example, not a forecast')}`}
+          {`${t('Feels like {temperature}', { temperature: formatTemp(snapshot.current.apparentTemperature, unit) })} · ${t('Wind {speed} {direction}', { speed: formatSpeed(snapshot.current.windSpeed, windUnit, localize), direction: compassPoint(systemUnits, snapshot.current.windDirection) })} · ${snapshot.source === 'live' ? 'Open-Meteo' : t('Example, not a forecast')}`}
         </Text>
       </Stack>
 

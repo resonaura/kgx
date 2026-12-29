@@ -63,6 +63,7 @@ function Side({
   readonly side: 'from' | 'to';
   readonly width: number;
 }) {
+  const localize = useLocalize();
   const nameOf = useUnitName(session.state.exchange.kind);
   const t = useTranslation();
   const [open, setOpen] = React.useState(false);
@@ -74,7 +75,7 @@ function Side({
   const typed = side === 'from';
   const { converted } = session;
   const number = typed
-    ? session.text.large
+    ? localize(session.text.large)
     : converted === null
       ? '—'
       : showNumber(converted, session.state);

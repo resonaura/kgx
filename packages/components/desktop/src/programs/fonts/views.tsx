@@ -248,8 +248,8 @@ export function FontDetailView({
           {[
             ['Family', font.family],
             ['Category', localize(font.category)],
-            ['Designer / Foundry', font.designer],
-            ['License', font.license],
+            ['Designer / Foundry', localize(font.designer)],
+            ['License', localize(font.license)],
             ['Version', font.version ?? '1.0'],
             [
               'Source',

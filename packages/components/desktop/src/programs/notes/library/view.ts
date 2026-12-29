@@ -12,6 +12,7 @@ import {
   type Rule,
   type Sort,
 } from './types.js';
+import { inEnglish, type Tell } from '../../../locale/phrase.js';
 
 const TAG = /(?<![\p{L}\d#&/])#(\p{L}[\p{L}\d_-]*)/gu;
 
@@ -33,8 +34,12 @@ export function titleOf({ blocks }: Pick<Note, 'blocks'>): string {
 }
 
 /** What a list shows of a note below its title. */
-export function excerptOf(note: Note, library: Pick<Library, 'files'>): string {
-  if (note.sealed) return 'Locked';
+export function excerptOf(
+  note: Note,
+  library: Pick<Library, 'files'>,
+  t: Tell = inEnglish,
+): string {
+  if (note.sealed) return t('Locked');
   let title = true;
   for (const block of note.blocks) {
     const text = blockText(block).trim();
@@ -47,9 +52,11 @@ export function excerptOf(note: Note, library: Pick<Library, 'files'>): string {
     else return text;
   }
   const files = note.blocks.flatMap((block) => (block.type === 'file' ? [block.file] : []));
-  if (files.length > 1) return `${files.length} attachments`;
+  if (files.length > 1) return t('Attachments: {count}', { count: files.length });
   const [file] = files;
-  return file === undefined ? 'No additional text' : (library.files[file]?.name ?? '1 attachment');
+  return file === undefined
+    ? t('No additional text')
+    : (library.files[file]?.name ?? t('Attachments: {count}', { count: 1 }));
 }
 
 const RECENT = 7 * 86_400_000;

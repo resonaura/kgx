@@ -22,6 +22,7 @@ import { explorer } from './explorer.js';
 import { parts } from './parts.js';
 import { camera } from './camera.js';
 import { counts } from './counts.js';
+import { details } from './details.js';
 import { notices } from './notices.js';
 
 export const words: Readonly<Record<string, string>> = {
@@ -47,5 +48,6 @@ export const words: Readonly<Record<string, string>> = {
   ...parts,
   ...camera,
   ...counts,
+  ...details,
   ...notices,
 };

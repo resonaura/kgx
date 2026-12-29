@@ -5,6 +5,7 @@ import { colorToken, corners, px, rgba, SolidMaterial } from '@kgx/ir';
 import { AppIcon, FRAME } from '@kgx/shell';
 import type { ModelWindow, Point, Spread } from '@kgx/spaces';
 import { Box, Text } from '@kgx/ui';
+import { useLocalize } from '../locale/i18n.js';
 import type { AppView } from './context.js';
 import { usePress, type Travel } from './press.js';
 
@@ -79,7 +80,8 @@ export function Shield({
       onDrop(travel && at(travel));
     },
   });
-  const title = window.title || app.name;
+  const localize = useLocalize();
+  const title = window.title ? localize(window.title) : app.name;
   return (
     <Box
       role="button"

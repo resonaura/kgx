@@ -344,7 +344,7 @@ export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElemen
         style={BARE}
         sidebar={{
           width: SIDEBAR_W,
-          ariaLabel: 'Photo Library',
+          ariaLabel: t('Photo Library'),
           children: sidebarBody,
         }}
       >

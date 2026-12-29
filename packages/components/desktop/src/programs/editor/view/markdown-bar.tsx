@@ -90,7 +90,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
             ['#### ', 'Heading 4'],
           ] as const
         ).map(([prefix, label]) => ({
-          label,
+          label: t(label),
           onSelect: () => session.act((d) => toggleMarkdownPrefix(d, prefix)),
         }))}
         trigger={
@@ -196,7 +196,7 @@ export function MarkdownFormatBar({ session }: { readonly session: EditorSession
             ['caution', 'Caution Callout'],
           ] as const
         ).map(([kind, label]) => ({
-          label,
+          label: t(label),
           onSelect: () => insertAlert(kind),
         }))}
         trigger={

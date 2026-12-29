@@ -326,9 +326,12 @@ export function formatDeltaTemp(deltaCelsius: number, unit: TempUnit): string {
   return `${rounded >= 0 ? '+' : ''}${rounded}°`;
 }
 
-export function formatSpeed(kmh: number, unit: TempUnit): string {
-  if (unit === 'f') return `${Math.round(kmh * 0.621371)} mph`;
-  return `${Math.round(kmh)} km/h`;
+export function formatSpeed(
+  kmh: number,
+  unit: TempUnit,
+  localize: (text: string) => string = String,
+): string {
+  return `${formatSpeedNumber(kmh, unit)} ${localize(speedUnitLabel(unit))}`;
 }
 
 export function formatSpeedNumber(kmh: number, unit: TempUnit): number {
@@ -339,13 +342,17 @@ export function speedUnitLabel(unit: TempUnit): string {
   return unit === 'f' ? 'mph' : 'km/h';
 }
 
-export function formatDistance(meters: number, unit: TempUnit): string {
+export function formatDistance(
+  meters: number,
+  unit: TempUnit,
+  localize: (text: string) => string = String,
+): string {
   const km = Math.max(0.2, meters / 1000);
   if (unit === 'f') {
     const mi = km * 0.621371;
-    return `${mi >= 10 ? Math.round(mi) : mi.toFixed(1)} mi`;
+    return `${mi >= 10 ? Math.round(mi) : mi.toFixed(1)} ${localize('mi')}`;
   }
-  return `${km >= 10 ? Math.round(km) : km.toFixed(1)} km`;
+  return `${km >= 10 ? Math.round(km) : km.toFixed(1)} ${localize('km')}`;
 }
 
 export interface ScaleAssessment {

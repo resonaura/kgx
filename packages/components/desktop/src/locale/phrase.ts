@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { isMessage, type Message } from './messages.js';
+import { isMessage, say, type Message } from './messages.js';
 
 type Values = Readonly<Record<string, string | number>>;
 
@@ -8,6 +8,8 @@ type Values = Readonly<Record<string, string | number>>;
 export interface Phrase {
   readonly text: Message;
   readonly values?: Values;
+  /** The file or the like that this is about. It is told first. */
+  readonly about?: string;
 }
 /** A plain text is what somebody else said, as the reason of a failure. */
 export type Said = string | Phrase;
@@ -15,7 +17,14 @@ export type Said = string | Phrase;
 export const phrase = (text: Message, values?: Values): Phrase =>
   values ? { text, values } : { text };
 
-export const phraseWords = (said: Said, t: (key: Message, values?: Values) => string): string => {
-  if (typeof said !== 'string') return t(said.text, said.values);
+/** Says a text of this system in some language. */
+export type Tell = (text: Message, values?: Values) => string;
+export const inEnglish: Tell = (text, values) => say(['en-US'], text, values);
+
+export const phraseWords = (said: Said, t: Tell): string => {
+  if (typeof said !== 'string') {
+    const words = t(said.text, said.values);
+    return said.about === undefined ? words : `${said.about}: ${words}`;
+  }
   return isMessage(said) ? t(said) : said;
 };

@@ -33,7 +33,7 @@ export function compile(node: Node, names: Names): Formula {
       if (name === 'x') return (at) => at.x;
       if (name === 'y') return (at) => at.y;
       if (name === 'z') return (at) => at.z ?? NaN;
-      throw new FormulaError(`“${name}” is not known yet`);
+      throw new FormulaError('“{name}” is not known yet', { name });
     }
     case 'minus': {
       const of = compile(node.of, names);
@@ -53,7 +53,10 @@ export function compile(node: Node, names: Names): Formula {
       const [least, most, work] = FUNCTIONS[node.name] ?? [1, 1, undefined];
       if (!work || given.length < least || given.length > most) {
         throw new FormulaError(
-          `“${node.name}” takes ${least === most ? least : `${least} or more`} ${most === 1 ? 'number' : 'numbers'}`,
+          least === most
+            ? 'Numbers that “{name}” takes: {count}'
+            : 'Numbers that “{name}” takes: {count} or more',
+          { name: node.name, count: least },
         );
       }
       if (first && given.length === 1) return (at) => work([first(at)]);

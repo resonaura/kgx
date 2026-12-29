@@ -47,7 +47,7 @@ export const ScreenLaunchpad = React.memo(function ScreenLaunchpad(size: {
       {...size}
       apps={apps.all}
       pages={pages}
-      folderName={(ids) => folderName(ids.map((id) => apps.of(id).categories ?? []))}
+      folderName={(ids) => t(folderName(ids.map((id) => apps.of(id).categories ?? [])))}
       menuOf={menuOf}
       {...(port.remove ? { onRemove: port.remove } : {})}
       onPagesChange={(launchpad) => shell.wish({ launchpad })}

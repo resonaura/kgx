@@ -193,7 +193,7 @@ export function HourlyConditionsCard({
   const title = isNow || !day ? what : `${what} · ${formatWeekdayShort(day, 1, systemUnits)}`;
   const subtitle =
     mode === 'wind'
-      ? t('Speed ({unit}) · Gusts', { unit: speedUnitLabel(windUnit) })
+      ? t('Speed ({unit}) · Gusts', { unit: localize(speedUnitLabel(windUnit)) })
       : mode === 'precipitation'
         ? t('Hourly Accumulation (mm) · Chance')
         : t('Temperature (°{unit})', { unit: unit.toUpperCase() });
@@ -385,7 +385,7 @@ export function HourlyConditionsCard({
                         {String(formatSpeedNumber(pt.windSpeed, windUnit))}
                       </Text>
                       <Text size={10} style={{ typography: { color: INK_MUTED } }}>
-                        {speedUnitLabel(windUnit)}
+                        {localize(speedUnitLabel(windUnit))}
                       </Text>
                     </Stack>
                     <Text

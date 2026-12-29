@@ -75,8 +75,8 @@ export function TerminalSettings({
             {wishes.ground !== 'solid' && (
               <Slider
                 label={t('Density')}
-                minLabel="Clear"
-                maxLabel="Dense"
+                minLabel={t('Clear')}
+                maxLabel={t('Dense')}
                 min={0}
                 max={1}
                 step={0.01}

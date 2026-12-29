@@ -34,6 +34,7 @@ import { NotePane } from './view/note.js';
 import { column, HEADER, MenuTool, Tool, Tools, useLibrary, useView } from './view/parts.js';
 import { Places } from './view/sidebar.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
+import { phraseWords } from '../../locale/phrase.js';
 
 const SIDEBAR = 200;
 const LIST = 246;
@@ -327,7 +328,7 @@ export function NotesApp({
             {trouble !== null && (
               <Box role="alert" style={{ layout: { padding: insets(4, 28) } }}>
                 <Text size={12} tone="critical">
-                  {trouble}
+                  {phraseWords(trouble, t)}
                 </Text>
               </Box>
             )}

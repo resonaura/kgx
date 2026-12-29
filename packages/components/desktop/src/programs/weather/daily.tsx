@@ -363,7 +363,7 @@ export function TenDayCard({
                           typography: { color: INK_SECONDARY, align: 'right', tabularNums: true },
                         }}
                       >
-                        {`${formatSpeedNumber(minWind, windUnit)} – ${formatSpeedNumber(maxWind, windUnit)} ${speedUnitLabel(windUnit)}`}
+                        {`${formatSpeedNumber(minWind, windUnit)} – ${formatSpeedNumber(maxWind, windUnit)} ${localize(speedUnitLabel(windUnit))}`}
                       </Text>
                     </>
                   )}
@@ -387,7 +387,7 @@ export function TenDayCard({
                       style={{ typography: { color: INK_MUTED, tabularNums: true } }}
                     >
                       {t('Wind {speed} {direction}', {
-                        speed: formatSpeed(day.windSpeedMax, windUnit),
+                        speed: formatSpeed(day.windSpeedMax, windUnit, localize),
                         direction: compassPoint(systemUnits, day.windDirectionDominant),
                       })}
                     </Text>

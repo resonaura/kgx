@@ -19,6 +19,7 @@ import { usePlacement, usePose } from '../gestures/motion.js';
 import { mirrorOf } from './backstage.js';
 import { useClientLook, useLiveWindow, useShell, useShellSelector } from './context.js';
 import { useWindowControls } from './controls.js';
+import { useLocalize } from '../locale/i18n.js';
 import { useWindowMaterial } from './material.js';
 import { WindowVisibleContext } from './occlusion.js';
 
@@ -93,6 +94,7 @@ const FramedWindow = React.memo(function FramedWindow({
   occluded = false,
   mine,
 }: Omit<DesktopWindowProps, 'z'> & { readonly mine: boolean }): React.ReactElement {
+  const localize = useLocalize();
   const shell = useShell();
   const still = useKgxUi().viewport.reducedMotion;
   const { id } = resting;
@@ -257,7 +259,7 @@ const FramedWindow = React.memo(function FramedWindow({
           }}
         >
           <WindowFrame
-            title={window.title}
+            title={localize(window.title)}
             rect={rect}
             mover={mover}
             active={focused}

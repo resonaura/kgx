@@ -142,7 +142,7 @@ export function PhotoLightbox({
               }}
             >
               <Text size={10.5} weight={600} tone="primary">
-                {SOURCE_LABELS[src]}
+                {localize(SOURCE_LABELS[src])}
               </Text>
             </Box>
           ))}

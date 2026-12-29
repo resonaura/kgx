@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { factorial } from '../model/functions.js';
+import { phrase, type Phrase } from '../../../locale/phrase.js';
 
 /** A formula as a tree. */
 export type Node =
@@ -88,7 +89,14 @@ export function power(x: number, to: number): number {
 }
 
 /** Why a formula cannot be read, in words for the person who writes it. */
-export class FormulaError extends Error {}
+/** What is wrong with a formula, in words for the person. */
+export class FormulaError extends Error {
+  readonly said: Phrase;
+  constructor(...[text, values]: Parameters<typeof phrase>) {
+    super(text);
+    this.said = phrase(text, values);
+  }
+}
 
 type Piece =
   | { readonly kind: 'number'; readonly value: number }
@@ -113,7 +121,8 @@ function cut(text: string): readonly Piece[] {
   while (at < end) {
     PIECE.lastIndex = at;
     const [whole, number, name, sign] = PIECE.exec(text) ?? [];
-    if (whole === undefined) throw new FormulaError(`“${text.slice(at).trim()[0]}” is not known`);
+    if (whole === undefined)
+      throw new FormulaError('“{name}” is not known', { name: text.slice(at).trim()[0] ?? '' });
     at += whole.length;
     if (number !== undefined) {
       pieces.push({ kind: 'number', value: Number(number.replaceAll(',', '')) });
@@ -141,7 +150,7 @@ class Parser {
     if (left) {
       const what =
         left.kind === 'number' ? left.value : left.kind === 'name' ? left.name : left.sign;
-      throw new FormulaError(`“${what}” is too much here`);
+      throw new FormulaError('“{name}” is too much here', { name: what });
     }
     return node;
   }
@@ -234,7 +243,7 @@ class Parser {
       }
       case '|': {
         const node = this.sum();
-        if (!this.take('|')) throw new FormulaError('“|” is not closed');
+        if (!this.take('|')) throw new FormulaError('“{name}” is not closed', { name: '|' });
         return { kind: 'call', name: 'abs', given: [node] };
       }
       case '√':
@@ -242,7 +251,7 @@ class Parser {
       case '∛':
         return { kind: 'call', name: 'cbrt', given: [this.raised()] };
       default:
-        throw new FormulaError(`Something is missing before “${next.sign}”`);
+        throw new FormulaError('Something is missing before “{name}”', { name: next.sign });
     }
   }
 

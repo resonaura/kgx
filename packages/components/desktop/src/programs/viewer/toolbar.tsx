@@ -237,13 +237,16 @@ export function ViewerToolbar({
   const historyFits = !isVideo && width >= 660;
   const subtitle =
     isPdf && state.pdf
-      ? `Page ${state.pageIndex + 1} of ${state.pdf.pages.length}`
+      ? t('Page {number} of {count}', {
+          number: state.pageIndex + 1,
+          count: state.pdf.pages.length,
+        })
       : isImage && state.bitmap
-        ? `${(state.bitmap.whole ?? state.bitmap).width}×${(state.bitmap.whole ?? state.bitmap).height}${state.zoom === 0 ? ' · Fit' : ` · ${Math.round(state.zoom * 100)}%`}`
+        ? `${(state.bitmap.whole ?? state.bitmap).width}×${(state.bitmap.whole ?? state.bitmap).height}${state.zoom === 0 ? ` · ${t('Fit')}` : ` · ${Math.round(state.zoom * 100)}%`}`
         : isVideo
           ? state.clip
             ? `${state.clip.width}×${state.clip.height}`
-            : 'Movie'
+            : t('Movie')
           : '';
 
   return (

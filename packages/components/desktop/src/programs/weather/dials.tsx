@@ -28,6 +28,7 @@ export function WindCompassCard({
   readonly unit: TempUnit;
 }): React.ReactElement {
   const t = useTranslation();
+  const localize = useLocalize();
   const systemUnits = useSystemTimeLocale();
   const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
 
@@ -148,7 +149,7 @@ export function WindCompassCard({
               {String(formatSpeedNumber(windSpeed, windUnit))}
             </Text>
             <Text size={11} weight={500} style={{ typography: { color: INK_SECONDARY } }}>
-              {speedUnitLabel(windUnit)}
+              {localize(speedUnitLabel(windUnit))}
             </Text>
           </Box>
           {(
@@ -175,7 +176,7 @@ export function WindCompassCard({
         </Box>
         <Text size={12} weight={500} style={{ typography: { color: INK_PRIMARY } }}>
           {t('Gusts: {speed} {direction}', {
-            speed: formatSpeed(windGusts, windUnit),
+            speed: formatSpeed(windGusts, windUnit, localize),
             direction: compassPoint(systemUnits, windDirection),
           })}
         </Text>

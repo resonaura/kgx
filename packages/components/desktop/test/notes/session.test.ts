@@ -89,7 +89,9 @@ describe('the library of notes', () => {
     const session = start({ ...memory(), save });
     session.pin(session.listed()[0]?.id ?? '');
     session.store.flush();
-    expect(session.store.problem.state()).toContain('The disk is full');
+    expect(session.store.problem.state()).toMatchObject({
+      values: { reason: expect.stringContaining('The disk is full') },
+    });
     save.mockImplementation(() => undefined);
     session.pin(session.listed()[0]?.id ?? '');
     session.store.flush();

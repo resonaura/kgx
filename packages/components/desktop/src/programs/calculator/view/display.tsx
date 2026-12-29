@@ -7,7 +7,7 @@ import type { CalculatorSession } from '../session.js';
 import { Key } from './key.js';
 import { LABELS, NAMES, STACK } from './layout.js';
 import { Written } from './signs.js';
-import { useTranslation } from '../../../locale/i18n.js';
+import { useLocalize, useTranslation } from '../../../locale/i18n.js';
 
 /** As large as fits; what is still too long loses its beginning, for the end is what is typed. */
 export function fit(
@@ -51,10 +51,11 @@ function Stacked({
   readonly session: CalculatorSession;
   readonly width: number;
 }) {
+  const localize = useLocalize();
   const { above, text } = session;
   const room = width - 58;
   const base = session.way === 'code' ? `_{${session.work.state().code.base}}` : '';
-  const shown = [above.at(-3) ?? '', above.at(-2) ?? '', above.at(-1) ?? '', text.large];
+  const shown = [above.at(-3) ?? '', above.at(-2) ?? '', above.at(-1) ?? '', localize(text.large)];
   return (
     <Box
       style={{
@@ -127,10 +128,11 @@ function Number({
   readonly session: CalculatorSession;
   readonly width: number;
 }) {
+  const localize = useLocalize();
   const { text, letter } = session;
   const code = session.way === 'code';
   const base = code ? `_{${session.work.state().code.base}}` : '';
-  const large = fit(text.large, width - 4 - (code ? 24 : 0), 34);
+  const large = fit(localize(text.large), width - 4 - (code ? 24 : 0), 34);
   const small = fit(text.small, width - 4, 14);
   return (
     <Box style={{ layout: { display: 'flex', direction: 'column', padding: insets(0, 2, 8, 2) } }}>
@@ -139,7 +141,7 @@ function Number({
       </Box>
       <Box
         role="status"
-        ariaLabel={text.large}
+        ariaLabel={localize(text.large)}
         style={{ layout: { ...line, height: px(44), alignItems: 'center' } }}
       >
         {code && letter !== '' && (

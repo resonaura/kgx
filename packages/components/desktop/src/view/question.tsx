@@ -21,21 +21,23 @@ export const Question = React.memo(function Question() {
   if (asking === null) return null;
   const close = (): void => shell.set({ asking: null });
   const question = asking in QUESTIONS ? (asking as keyof typeof QUESTIONS) : null;
-  const [title, description, action] = question ? QUESTIONS[question] : [undefined, undefined, ''];
+  const [title, description, action] = question
+    ? QUESTIONS[question]
+    : [undefined, undefined, 'OK' as const];
   return (
     <AlertDialog
       open
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title={title ?? 'YuzuOS'}
-      description={description ?? t('A desktop made with KazumiGX.')}
+      title={title === undefined ? 'YuzuOS' : t(title)}
+      description={t(description ?? 'A desktop made with KazumiGX.')}
       actions={
         <Row justify="end">
           <Button onClick={close}>{question ? t('Cancel') : t('OK')}</Button>
           {question && (
             <Button variant="primary" onClick={() => shell.leaveSession(question, true)}>
-              {action}
+              {t(action)}
             </Button>
           )}
         </Row>

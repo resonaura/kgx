@@ -170,7 +170,9 @@ function InfoTab({
       ? [
           [
             'Dimensions',
-            `${(state.bitmap.whole ?? state.bitmap).width} × ${(state.bitmap.whole ?? state.bitmap).height} px`,
+            t('{size} px', {
+              size: `${(state.bitmap.whole ?? state.bitmap).width} × ${(state.bitmap.whole ?? state.bitmap).height}`,
+            }),
           ] as const,
         ]
       : []),
@@ -178,7 +180,7 @@ function InfoTab({
       ? [
           [
             'Resolution',
-            `${state.clip.width} × ${state.clip.height} · ${state.clip.fps} fps`,
+            `${state.clip.width} × ${state.clip.height} · ${t('{count} fps', { count: state.clip.fps })}`,
           ] as const,
           ['Duration', formatDuration(state.clip.duration)] as const,
         ]
