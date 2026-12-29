@@ -18,6 +18,9 @@ export interface DecodedBitmap {
     readonly height: number;
     readonly source: CanvasImageSource;
   };
+  /** Which picture of the file it is, and the sizes of all of them, where it has several. */
+  readonly part?: number;
+  readonly among?: readonly { readonly width: number; readonly height: number }[];
 }
 
 export interface BakedPhoto {

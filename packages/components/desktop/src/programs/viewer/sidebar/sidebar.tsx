@@ -11,6 +11,7 @@ import { Contents } from './contents.js';
 import { FileStrip } from './files.js';
 import { PageStrip } from './pages.js';
 import type { PartProps } from './parts.js';
+import { FrameStrip } from './frames.js';
 import { Results } from './results.js';
 
 const MODES: readonly (readonly [SidebarMode, icon: string, name: string])[] = [
@@ -107,7 +108,9 @@ export function ViewerSidebar({ session, state }: PartProps): React.ReactElement
         </Box>
       )}
 
-      {state.pdf ? (
+      {(state.bitmap?.among?.length ?? 0) > 1 ? (
+        <FrameStrip session={session} state={state} />
+      ) : state.pdf ? (
         <>
           <Row justify="center" style={{ layout: { padding: insets(8, 0, 2, 0), flexShrink: 0 } }}>
             <ViewerPill>

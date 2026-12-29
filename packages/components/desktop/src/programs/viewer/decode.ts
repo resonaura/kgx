@@ -60,7 +60,12 @@ export async function decodeImageBytes(
   part = 0,
 ): Promise<DecodedBitmap> {
   const frames = await framesOf(source, name);
-  const frame = frames?.[part] ?? frames?.[0];
+  const at = frames?.[part] ? part : 0;
+  const frame = frames?.[at];
+  const place =
+    frames && frames.length > 1
+      ? { part: at, among: frames.map(({ width, height }) => ({ width, height })) }
+      : {};
   const { bytes, mime } = frame ? fileOf(frame) : { bytes: source, mime: mimeOf(name) };
   if (contextOf(1, 1)) {
     const loaded = await loadedFrom(bytes, mime);
@@ -73,13 +78,13 @@ export async function decodeImageBytes(
         context.drawImage(loaded.source, 0, 0, width, height);
         const { data } = context.getImageData(0, 0, width, height);
         const whole = { width: loaded.width, height: loaded.height, source: loaded.source };
-        return { width, height, pixels: new Uint8ClampedArray(data), whole };
+        return { width, height, pixels: new Uint8ClampedArray(data), whole, ...place };
       }
     }
   }
   const plain = await decodePng(bytes);
   if (!plain) throw new Error('This picture cannot be read.');
-  return plain;
+  return { ...plain, ...place };
 }
 
 /** Generates small data-URL preview thumbnails of a bitmap for the filter preset gallery. */

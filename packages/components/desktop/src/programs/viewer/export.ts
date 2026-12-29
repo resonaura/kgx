@@ -93,7 +93,7 @@ export async function pictureToExport(
 ): Promise<ExportPicture | null> {
   const { bitmap, pdf, pageIndex, name } = state;
   if (state.kind === 'image' && bitmap) {
-    const whole = original ? await decodeImageBytes(original, name, LONGEST) : bitmap;
+    const whole = original ? await decodeImageBytes(original, name, LONGEST, bitmap.part) : bitmap;
     const photo = bakePhoto(whole, state.photoEdit, whole.width / bitmap.width);
     return withHoles(photo, state.photoEdit.size.dpi);
   }

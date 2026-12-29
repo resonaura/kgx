@@ -48,7 +48,7 @@ export async function outputOf(
   // Words alone go into the file as it is: a photo that is written anew loses a little each time.
   if (original && wanted && takesKeywords(name) && !isPhotoEdited(rest))
     return { bytes: withKeywords(original, wanted), name, mime, beside: false };
-  const whole = original ? await decodeImageBytes(original, name, LONGEST) : bitmap;
+  const whole = original ? await decodeImageBytes(original, name, LONGEST, bitmap.part) : bitmap;
   const photo = bakePhoto(whole, state.photoEdit, whole.width / bitmap.width);
   const { dpi } = state.photoEdit.size;
   // A JPEG has no holes: what was taken out of the picture would become black.

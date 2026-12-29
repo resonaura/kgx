@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { fileOf, framesOf } from '../../src/programs/media/formats/index.js';
 import { base64ToBytes, mediaKindOf } from '../../src/programs/media/types.js';
 import { decodePng } from '../../src/programs/media/unpng.js';
+import { outputOf } from '../../src/programs/viewer/output.js';
+import { ViewerSession } from '../../src/programs/viewer/session.js';
 import { PICTURES } from '../fixtures/pictures.js';
 
 /** The picture that all the files hold, one of its pixels at a time. */
@@ -75,5 +77,22 @@ describe('pictures that browsers do not read', () => {
   it('opens them all as pictures', () => {
     for (const name of ['A.icns', 'b.ico', 'c.TIFF', 'd.psd', 'e.tga', 'f.qoi', 'g.ppm'])
       expect(mediaKindOf(name)).toBe('image');
+  });
+
+  it('shows any of them in the program, and saves the one that is shown', async () => {
+    const file = base64ToBytes(PICTURES.tiffPages);
+    const session = new ViewerSession({ read: async () => file, list: async () => [] });
+    await session.openById('a.tiff');
+    expect(session.state().bitmap).toMatchObject({ part: 0, width: 16, among: [{}, { width: 4 }] });
+    await session.showPicture(1);
+    expect(session.state().bitmap).toMatchObject({ part: 1, width: 4 });
+    const out = await outputOf(session.state(), file);
+    expect(out && (await decodePng(out.bytes))?.width).toBe(4);
+    // Changes are not lost with another picture: it is asked about them first.
+    session.rotate(90);
+    await session.showPicture(0);
+    expect(session.state()).toMatchObject({ leaving: true, bitmap: { part: 1 } });
+    await session.leave('drop');
+    expect(session.state()).toMatchObject({ leaving: false, bitmap: { part: 0 }, dirty: false });
   });
 });

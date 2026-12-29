@@ -1120,7 +1120,7 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [~] K11.30 Audio & MIDI Setup, shared composite outputs, per-app routing, DSP and acoustic alignment.
 - [~] K11.31 Room Studio, spatial editing and Haus interoperability.
 - [~] K11.32 MIDI Studio, buses, monitor, clock and hardware adapters.
-- [~] K11.33 Viewer as a full program for pictures and documents. Done: Quick View of programs with
+- [+] K11.33 Viewer as a full program for pictures and documents. Done: Quick View of programs with
   their version, and ICNS, ICO, TIFF, BMP, GIF and others everywhere pictures are shown; a strip of
   markup with selections (rectangle, ellipse, lasso, smart lasso, by colour), sketches, bubbles,
   loupes, fills and fonts; a panel for colours, a sheet for the size, and export to PNG, JPEG, WebP
@@ -1130,9 +1130,9 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   was found; pages come from other files. The words of a PDF are chosen, copied, highlighted,
   underlined and struck through, with notes that other programs list too; its forms are filled in and
   saved; signatures are drawn or seen by the camera, and stay for the next time. Checked by
-  `test/viewer`, by another reader of PDF, and in the studio with both renderers. Next: all the
-  pictures of a file that has several.
-- [ ] K11.34 Photos: days, memories, trips, people, duplicates, hidden and deleted ones, albums with
+  `test/viewer`, by another reader of PDF, and in the studio with both renderers. All the pictures of
+  a file that has several (sizes of an icon, pages of a scan) are in the sidebar.
+- [~] K11.34 Photos: days, memories, trips, people, duplicates, hidden and deleted ones, albums with
       rules, and an editor that keeps the original.
 - [ ] K11.35 Mail, Reminders and Voice Memos.
 - [ ] K11.36 Stocks with a widget, Stickies and Shortcuts.

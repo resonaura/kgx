@@ -12,6 +12,8 @@ import {
 } from './export.js';
 import type { StorePort } from '../../core/ports.js';
 import { readSignatures, writeSignatures } from './markup/keep.js';
+import { decodeImageBytes } from './decode.js';
+import type { DecodedBitmap } from './image-ops.js';
 import { pagesFrom } from './pdf/insert.js';
 import { PdfLockedError } from './pdf/paper.js';
 import { DEFAULT_PHOTO_EDIT } from './presets.js';
@@ -203,6 +205,25 @@ export class ViewerSession extends ViewerTabs {
       if (token === this.loadToken)
         this.set({ loading: false, locked: { wrong: password !== undefined } });
     }
+  }
+
+  /** One of the pictures of the file that is open, not larger than `longest`. */
+  async pictureOf(part: number, longest: number): Promise<DecodedBitmap | null> {
+    const { original } = this;
+    return original ? decodeImageBytes(original, this.state().name, longest, part) : null;
+  }
+
+  /** Shows another picture of the same file. */
+  async showPicture(part: number): Promise<void> {
+    const { original, loadToken } = this;
+    const { name, bitmap } = this.state();
+    if (!original || !bitmap || (bitmap.part ?? 0) === part) return;
+    await this.whenKept(async () => {
+      const next = await decodeImageBytes(original, name, undefined, part);
+      if (loadToken !== this.loadToken) return;
+      this.resetHistory();
+      this.set({ bitmap: next, photoEdit: DEFAULT_PHOTO_EDIT, pick: null, selectedMarkupId: null });
+    });
   }
 
   /** Tries a password on the document that asks for one. */
