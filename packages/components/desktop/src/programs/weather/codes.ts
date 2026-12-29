@@ -14,8 +14,8 @@ export interface WmoDescriptor {
 
 const WMO_TABLE: Readonly<Record<number, WmoDescriptor>> = {
   0: {
-    label: 'Clear',
-    short: 'Clear',
+    label: 'skyClear',
+    short: 'skyClear',
     glyphDay: 'sun',
     glyphNight: 'moon',
     sceneDay: 'clear-day',
@@ -24,7 +24,7 @@ const WMO_TABLE: Readonly<Record<number, WmoDescriptor>> = {
   },
   1: {
     label: 'Mostly Clear',
-    short: 'Clear',
+    short: 'skyClear',
     glyphDay: 'sun',
     glyphNight: 'moon',
     sceneDay: 'clear-day',

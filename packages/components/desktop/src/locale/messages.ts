@@ -2,7 +2,7 @@
 
 import { ENGLISHES, englishOf, spelled } from './languages/english.js';
 import { labels } from './labels.js';
-import { wordsOf } from './languages/words.js';
+import { wordsOf, type Words } from './languages/words.js';
 
 import { devices } from './devices.js';
 import { appearance } from './appearance.js';
@@ -73,11 +73,17 @@ export function say(
   params: Readonly<Record<string, string | number>> = {},
 ): string {
   const [english] = messages[key];
+  // One English word may be two in another language: then the pack has it by the key as well.
+  const wordOf = (words: Words): string | undefined =>
+    [key, english].flatMap(
+      (word) => (Object.hasOwn(words, word) ? words[word] : undefined) ?? [],
+    )[0];
   for (const wanted of languages) {
     const whole = spoken(wanted);
     if (whole) return translate(whole, key, params);
     const words = wordsOf(wanted);
-    if (words && Object.hasOwn(words, english)) return filled(words[english] ?? english, params);
+    const word = words && wordOf(words);
+    if (word !== undefined) return filled(word, params);
   }
   return translate('en-US', key, params);
 }

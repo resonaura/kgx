@@ -38,6 +38,7 @@ export const weather = {
   Pressure: ['Pressure', 'Давление'],
   Low: ['Low', 'Низкое'],
   High: ['High', 'Высокое'],
+  skyClear: ['Clear', 'Ясно'],
   'No precipitation expected over the next hour.': [
     'No precipitation expected over the next hour.',
     'В ближайший час осадков не ожидается.',

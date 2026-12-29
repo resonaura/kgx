@@ -164,7 +164,10 @@ export function ClockAppearanceCustomizer({
             />
             <Picker
               label={t('Material')}
-              options={MATERIALS.map((value) => ({ value, label: t(value) }))}
+              options={MATERIALS.map((value) => ({
+                value,
+                label: t(value === 'Clear' ? 'glassClear' : value),
+              }))}
               selection={p.material}
               onSelectionChange={(material) => set({ material })}
             />

@@ -4,7 +4,6 @@ export const appearance = {
   liquid: ['Liquid Glass', 'Жидкое стекло'],
   Materials: ['Materials', 'Материалы'],
   Sidebars: ['Sidebars', 'Боковые меню'],
-  Glass: ['Liquid Glass', 'Жидкое стекло'],
   Vibrancy: ['Vibrancy', 'Полупрозрачный фон'],
   None: ['None', 'Нет'],
   White: ['White', 'Белый'],

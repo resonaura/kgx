@@ -71,7 +71,7 @@ export function GlassPreview({
           step={0.01}
           value={strength}
           onChange={change}
-          minLabel={t('Clear')}
+          minLabel={t('glassClear')}
           maxLabel={t('Tinted')}
         />
       </Stack>

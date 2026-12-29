@@ -59,9 +59,9 @@ function Facts({ facts }: { readonly facts: readonly Fact[] }) {
 }
 
 const LOADS: Readonly<Record<NonNullable<PageStat['load']>, Message>> = {
-  nominal: 'Light',
-  fair: 'Medium',
-  serious: 'High',
+  nominal: 'loadLight',
+  fair: 'loadMedium',
+  serious: 'loadHigh',
   critical: 'Overloaded',
 };
 

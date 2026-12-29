@@ -16,7 +16,7 @@ export const login = {
   Opacity: ['Opacity', 'Непрозрачность'],
   Blur: ['Blur', 'Размытие'],
   Tint: ['Tint', 'Оттенок'],
-  Clear: ['Clear', 'Прозрачное'],
+  glassClear: ['Clear', 'Прозрачное'],
   Tinted: ['Tinted', 'Тонированное'],
   Solid: ['Solid', 'Сплошная заливка'],
   Frosted: ['Frosted', 'Матовое'],
