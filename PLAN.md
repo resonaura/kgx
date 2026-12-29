@@ -1124,10 +1124,11 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   their version, and ICNS, ICO, TIFF, BMP, GIF and others everywhere pictures are shown; a strip of
   markup with selections (rectangle, ellipse, lasso, smart lasso, by colour), sketches, bubbles,
   loupes, fills and fonts; a panel for colours, a sheet for the size, and export to PNG, JPEG, WebP
-  and PDF with a password (AES-256), which Viewer also asks for and keeps when it saves. Checked by
+  and PDF with a password (AES-256), which Viewer also asks for and keeps when it saves. The inspector
+  tells of the file, the camera, its keywords, annotations and protection. Checked by
   `test/viewer`, by another reader of PDF, and in the studio. Next: tabs, contents and highlights in
   the sidebar, choosing the text of a PDF, its forms, moving pages by a drag, pages of other files,
-  signatures by the camera, and an inspector with EXIF, keywords, annotations and protection.
+  and signatures by the camera.
 - [ ] K11.34 Photos: days, memories, trips, people, duplicates, hidden and deleted ones, albums with
       rules, and an editor that keeps the original.
 - [ ] K11.35 Mail, Reminders and Voice Memos.

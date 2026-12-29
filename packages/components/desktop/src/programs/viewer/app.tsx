@@ -5,7 +5,7 @@ import { corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Row, SidebarLayout, Text, WindowControls } from '@kgx/ui';
 import { BARE, useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
-import { ViewerInspector } from './inspector.js';
+import { ViewerInspector } from './inspect/inspector.js';
 import type { ViewerSession } from './session.js';
 import { ContactSheet, ViewerSidebar } from './sidebar.js';
 import { useWindowKeys } from '../keys.js';

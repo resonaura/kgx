@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { parseClip } from '../media/clips.js';
+import { keywordsOf } from '../media/keywords.js';
+import { shotOf, type Shot } from '../media/shot.js';
 import type { MediaEntry } from '../media/types.js';
 import { decodeImageBytes } from './decode.js';
 import type { DecodedBitmap } from './image-ops.js';
@@ -44,6 +46,12 @@ export interface TextPromptState {
   readonly value: string;
 }
 
+export interface AboutPicture {
+  readonly shot: Shot | null;
+  readonly keywords: readonly string[];
+}
+const NOTHING: AboutPicture = { shot: null, keywords: [] };
+
 export interface ViewerState {
   readonly activeId: string | null;
   readonly name: string;
@@ -62,6 +70,8 @@ export interface ViewerState {
   readonly dirty: boolean;
   readonly revision: number;
   readonly bitmap: DecodedBitmap | null;
+  /** What the file of a picture says of it, besides the picture. */
+  readonly about: AboutPicture;
   readonly photoEdit: PhotoEditState;
   readonly histogram: RgbHistogram | null;
   readonly comparing: boolean;
@@ -154,6 +164,7 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   dirty: false,
   revision: 0,
   bitmap: null,
+  about: NOTHING,
   photoEdit: DEFAULT_PHOTO_EDIT,
   histogram: null,
   comparing: false,
@@ -291,6 +302,7 @@ export async function decodeMediaIntoPatch(
     loading: false,
     size: bytes.byteLength,
     bitmap: null,
+    about: NOTHING,
     clip: null,
     videoBytes: null,
     pdf: null,
@@ -302,6 +314,7 @@ export async function decodeMediaIntoPatch(
     return {
       ...base,
       bitmap,
+      about: { shot: shotOf(bytes), keywords: keywordsOf(bytes) },
       photoEdit: DEFAULT_PHOTO_EDIT,
       histogram: null,
       inspectorTab: currentTab === 'info' ? 'info' : 'filters',
@@ -322,7 +335,7 @@ export async function decodeMediaIntoPatch(
   }
   if (entry.kind === 'pdf') {
     const { pdf, password: kept } = await openPdf(bytes, password);
-    return { ...base, pdf, password: kept, pageIndex: 0, inspectorTab: 'markup' };
+    return { ...base, pdf, password: kept, pageIndex: 0, inspectorTab: 'info' };
   }
   return { ...base, textContent: new TextDecoder().decode(bytes), inspectorTab: 'info' };
 }

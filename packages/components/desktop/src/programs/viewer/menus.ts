@@ -105,9 +105,9 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
         },
         {
           label: 'Inspector',
-          checked: s.inspector,
+          checked: s.inspector && s.inspectorTab === 'info',
           shortcut: '⌘I',
-          onSelect: () => session.set({ inspector: !s.inspector }),
+          onSelect: () => session.toggleInspector('info'),
         },
         RULE,
         { label: 'Zoom In', shortcut: '⌘+', onSelect: () => session.stepZoom(1) },

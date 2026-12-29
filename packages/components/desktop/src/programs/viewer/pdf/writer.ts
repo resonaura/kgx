@@ -383,6 +383,7 @@ export function writePdf(doc: PdfDocumentModel): Uint8Array {
       Title: encodePdfText(doc.title),
       Author: encodePdfText(doc.author),
       Subject: encodePdfText(doc.subject),
+      ...(doc.keywords === undefined ? {} : { Keywords: encodePdfText(doc.keywords) }),
       Producer: 'YuzuOS Viewer',
     }),
   );

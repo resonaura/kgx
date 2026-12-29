@@ -28,7 +28,7 @@ export function handleViewerKeys(
     return true;
   }
   if (mod && key === 'i') {
-    session.set({ inspector: !state.inspector, inspectorTab: 'info' });
+    session.toggleInspector('info');
     return true;
   }
   if (mod && (key === '=' || key === '+')) {

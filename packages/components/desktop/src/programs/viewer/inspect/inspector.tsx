@@ -5,22 +5,20 @@ import { colorToken, insets, pct, px, SolidMaterial, transparentColor } from '@k
 import {
   Box,
   Button,
-  Input,
+  KgxIcon,
   Row,
   ScrollView,
   SegmentedControl,
   Slider,
   Stack,
   Text,
-  formatFileSize,
-  useUiLanguage,
 } from '@kgx/ui';
-import { fileKindLabel, formatDuration } from '../media/types.js';
-import { FiltersAndGrainTab, HistogramView } from './inspector-film.js';
-import { MarkupInspector } from './inspector-markup.js';
-import type { ViewerSession, ViewerState } from './session.js';
-import type { ColorAdjustments, InspectorTab } from './types.js';
-import { useTranslation, useLocalize } from '../../locale/i18n.js';
+import { FiltersAndGrainTab, HistogramView } from './film.js';
+import { InfoTab } from './info.js';
+import { NotesTab } from './notes.js';
+import type { ViewerSession, ViewerState } from '../session.js';
+import type { ColorAdjustments, InspectorTab } from '../types.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 const SLIDER_GROUPS: readonly {
   readonly title: string;
@@ -152,109 +150,7 @@ function AdjustTab({
   );
 }
 
-function InfoTab({
-  session,
-  state,
-}: {
-  readonly session: ViewerSession;
-  readonly state: ViewerState;
-}) {
-  const localize = useLocalize();
-  const t = useTranslation();
-  const language = useUiLanguage();
-  const rows: (readonly [string, string])[] = [
-    ['Name', state.name],
-    ['Kind', localize(fileKindLabel(state.name))],
-    ['Size', formatFileSize(state.size, language)],
-    ...(state.bitmap
-      ? [
-          [
-            'Dimensions',
-            t('{size} px', {
-              size: `${(state.bitmap.whole ?? state.bitmap).width} × ${(state.bitmap.whole ?? state.bitmap).height}`,
-            }),
-          ] as const,
-        ]
-      : []),
-    ...(state.clip
-      ? [
-          [
-            'Resolution',
-            `${state.clip.width} × ${state.clip.height} · ${t('{count} fps', { count: state.clip.fps })}`,
-          ] as const,
-          ['Duration', formatDuration(state.clip.duration)] as const,
-        ]
-      : state.kind === 'video' && state.duration > 0
-        ? [['Duration', formatDuration(state.duration)] as const]
-        : []),
-    ...(state.pdf ? [['Pages', `${state.pdf.pages.length}`] as const] : []),
-    ...(state.activeId ? [['Location', state.activeId] as const] : []),
-  ];
-
-  return (
-    <Stack gapPx={14}>
-      <Stack gapPx={2}>
-        <Text size={10} weight={700} tone="muted">
-          {t('DOCUMENT DETAILS')}
-        </Text>
-        {rows.map(([label, value]) => (
-          <Row
-            key={label}
-            justify="between"
-            style={{
-              layout: { minHeight: px(26), padding: insets(2, 0) },
-              border: {
-                width: 0,
-                style: 'solid',
-                color: transparentColor,
-                sides: { bottom: { width: 0.5, color: colorToken('separator') } },
-              },
-            }}
-          >
-            <Text size={11} tone="secondary">
-              {localize(label)}
-            </Text>
-            <Text
-              size={11}
-              weight={500}
-              style={{ layout: { maxWidth: px(160) }, typography: { truncate: true } }}
-            >
-              {value}
-            </Text>
-          </Row>
-        ))}
-      </Stack>
-
-      {state.pdf && (
-        <Stack gapPx={8}>
-          <Text size={10} weight={700} tone="muted">
-            {t('PDF METADATA (EDITABLE)')}
-          </Text>
-          <Input
-            aria-label={t('PDF Title')}
-            placeholder={t('Document Title')}
-            value={state.pdf.title}
-            onChange={(title) => session.updatePdfInfo({ title })}
-          />
-          <Input
-            aria-label={t('PDF Author')}
-            placeholder={t('Author')}
-            value={state.pdf.author}
-            onChange={(author) => session.updatePdfInfo({ author })}
-          />
-          <Input
-            aria-label={t('PDF Subject')}
-            placeholder={t('Subject')}
-            value={state.pdf.subject}
-            onChange={(subject) => session.updatePdfInfo({ subject })}
-          />
-        </Stack>
-      )}
-    </Stack>
-  );
-}
-
-/** Animated right-hand Studio Inspector panel for Filters, Film Grain, Color Adjust, Markup & Info. */
+/** The panel at the right: filters and colours of a picture, its annotations, and what is known of it. */
 export function ViewerInspector({
   session,
   state,
@@ -263,25 +159,33 @@ export function ViewerInspector({
   readonly state: ViewerState;
 }): React.ReactElement {
   const t = useTranslation();
-  const isPdf = state.kind === 'pdf';
+  const isPdf = state.pdf !== null;
   const isMedia = state.kind === 'image' || state.kind === 'video';
-  const tabs: readonly { readonly value: InspectorTab; readonly label: string }[] = isPdf
-    ? [
-        { value: 'markup', label: t('Markup') },
-        { value: 'info', label: t('Info') },
-      ]
-    : isMedia
-      ? [
-          { value: 'filters', label: t('Film') },
-          { value: 'adjust', label: t('Adjust') },
-          ...(state.kind === 'image' ? [{ value: 'markup' as const, label: t('Markup') }] : []),
-          { value: 'info', label: t('Info') },
-        ]
-      : [{ value: 'info', label: t('Info') }];
-
-  const activeTab: InspectorTab = tabs.some((t) => t.value === state.inspectorTab)
-    ? state.inspectorTab
-    : (tabs[0]?.value ?? 'info');
+  const names: Readonly<Record<InspectorTab, readonly [icon: string, name: string]>> = {
+    filters: ['sparkles', t('Film')],
+    adjust: ['sliders', t('Adjust')],
+    notes: ['pencil', t('Annotations')],
+    info: ['info', t('Info')],
+  };
+  const open: readonly InspectorTab[] = isPdf
+    ? ['info', 'notes']
+    : state.kind === 'image'
+      ? ['filters', 'adjust', 'notes', 'info']
+      : isMedia
+        ? ['filters', 'adjust', 'info']
+        : ['info'];
+  const activeTab = open.includes(state.inspectorTab) ? state.inspectorTab : (open[0] ?? 'info');
+  const tabs = open.map((value) => {
+    const [icon, name] = names[value];
+    return {
+      value,
+      label: (
+        <Box role="img" ariaLabel={name} style={{ layout: { display: 'flex' } }}>
+          <KgxIcon name={icon} size={14} />
+        </Box>
+      ),
+    };
+  });
 
   return (
     <Box
@@ -336,9 +240,12 @@ export function ViewerInspector({
         shadowSizePx={0}
       >
         <Box style={{ layout: { padding: insets(12, 14, 24, 14) } }}>
+          <Text size={13} weight={700} style={{ layout: { padding: insets(0, 0, 10, 0) } }}>
+            {names[activeTab][1]}
+          </Text>
           {activeTab === 'filters' && <FiltersAndGrainTab session={session} state={state} />}
           {activeTab === 'adjust' && <AdjustTab session={session} state={state} />}
-          {activeTab === 'markup' && <MarkupInspector session={session} state={state} />}
+          {activeTab === 'notes' && <NotesTab session={session} state={state} />}
           {activeTab === 'info' && <InfoTab session={session} state={state} />}
         </Box>
       </ScrollView>

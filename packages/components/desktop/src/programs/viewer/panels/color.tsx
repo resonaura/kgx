@@ -6,7 +6,7 @@ import { colorToken, corners, insets, px, rgba, SolidMaterial, transparentColor 
 import { createGlassSurfaceMaterial } from '@kgx/theme-mizu';
 import { Box, Button, KgxIcon, Pressable, Row, Slider, Stack, Text, useKgxUi } from '@kgx/ui';
 import { useLocalize, useTranslation } from '../../../locale/i18n.js';
-import { HistogramView } from '../inspector-film.js';
+import { HistogramView } from '../inspect/film.js';
 import type { ViewerSession, ViewerState } from '../session.js';
 import type { ColorAdjustments } from '../types.js';
 

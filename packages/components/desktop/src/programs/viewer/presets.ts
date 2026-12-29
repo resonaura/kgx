@@ -237,7 +237,7 @@ export const isGraded = ({
 
 export function isPhotoEdited(edit: PhotoEditState): boolean {
   if (isGraded(edit)) return true;
-  if (edit.markup.length > 0) return true;
+  if (edit.markup.length > 0 || edit.keywords !== undefined) return true;
   const { transform, size } = edit;
   return (
     size.x !== 1 ||

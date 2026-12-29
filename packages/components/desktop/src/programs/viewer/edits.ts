@@ -344,11 +344,23 @@ export class ViewerEdits {
     this.notify(phrase('Page removed'));
   }
 
-  updatePdfInfo(patch: Partial<Pick<PdfDocumentModel, 'title' | 'author' | 'subject'>>): void {
+  updatePdfInfo(
+    patch: Partial<Pick<PdfDocumentModel, 'title' | 'author' | 'subject' | 'keywords'>>,
+  ): void {
     const pdf = this.state().pdf;
     if (!pdf) return;
     this.pushHistory('info');
     this.set({ pdf: { ...pdf, ...patch }, dirty: true });
+  }
+
+  setKeywords(keywords: readonly string[]): void {
+    if (this.state().pdf) return this.updatePdfInfo({ keywords: keywords.join(', ') });
+    this.updatePhotoEdit((edit) => ({ ...edit, keywords }));
+  }
+
+  /** From the next time it is saved the document opens for everybody. */
+  dropPassword(): void {
+    if (this.state().password !== null) this.set({ password: null, dirty: true });
   }
 
   async setPdfSearch(query: string): Promise<void> {

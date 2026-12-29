@@ -287,8 +287,8 @@ export function ViewerToolbar({
         <ViewerTool
           label={t('Toggle Inspector')}
           icon="info"
-          on={state.inspector}
-          onPress={() => session.set({ inspector: !state.inspector })}
+          on={state.inspector && state.inspectorTab === 'info'}
+          onPress={() => session.toggleInspector('info')}
         />
       </ViewerPill>
     </Row>

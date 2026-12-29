@@ -2,6 +2,7 @@
 
 import { withDensity } from '../media/density.js';
 import { withExif } from '../media/exif.js';
+import { withKeywords } from '../media/keywords.js';
 import { encodePng } from '../media/png.js';
 import { base64ToBytes, mimeOf } from '../media/types.js';
 import { decodeImageBytes } from './decode.js';
@@ -144,7 +145,9 @@ export async function exported(
   const from = original && mimeOf(state.name) === 'image/jpeg' ? original : null;
   if (format !== 'pdf') {
     if (!picture) throw new Error('This page cannot be drawn here.');
-    return { bytes: encoded(picture, mime, quality, from), name, mime };
+    const words = state.photoEdit.keywords ?? state.about.keywords;
+    const bytes = encoded(picture, mime, quality, from);
+    return { bytes: state.pdf ? bytes : withKeywords(bytes, words), name, mime };
   }
   let bytes: Uint8Array;
   if (state.kind === 'pdf' && state.pdf) bytes = writePdf(state.pdf);

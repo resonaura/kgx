@@ -149,6 +149,8 @@ export interface PhotoEditState {
   readonly size: ResultSize;
   readonly transform: ImageTransform;
   readonly markup: readonly MarkupItem[];
+  /** Those that the file is to have. Left out while they are the ones it came with. */
+  readonly keywords?: readonly string[];
 }
 
 export interface RgbHistogram {
@@ -167,7 +169,7 @@ export interface SavedSignature {
   readonly aspect?: number;
 }
 
-export type InspectorTab = 'filters' | 'adjust' | 'markup' | 'info';
+export type InspectorTab = 'filters' | 'adjust' | 'notes' | 'info';
 
 export interface MarkupStyle {
   readonly tool: MarkupTool;

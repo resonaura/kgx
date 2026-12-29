@@ -14,14 +14,14 @@ import {
   Text,
   Toggle,
 } from '@kgx/ui';
-import { encodePng } from '../media/png.js';
-import { asCanvasLike, bytesToDataUrl, presentCanvas } from '../media/types.js';
-import { makeTinyBitmap } from './decode.js';
-import { gradeImagePixels } from './image-ops.js';
-import { DEFAULT_PHOTO_EDIT, FILTER_PRESETS } from './presets.js';
-import type { ViewerSession, ViewerState } from './session.js';
-import type { RgbHistogram } from './types.js';
-import { useTranslation, useLocalize } from '../../locale/i18n.js';
+import { encodePng } from '../../media/png.js';
+import { asCanvasLike, bytesToDataUrl, presentCanvas } from '../../media/types.js';
+import { makeTinyBitmap } from '../decode.js';
+import { gradeImagePixels } from '../image-ops.js';
+import { DEFAULT_PHOTO_EDIT, FILTER_PRESETS } from '../presets.js';
+import type { ViewerSession, ViewerState } from '../session.js';
+import type { RgbHistogram } from '../types.js';
+import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
 const HIST_W = 240;
 const HIST_H = 74;

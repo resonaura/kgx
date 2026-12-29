@@ -175,5 +175,12 @@ export async function parsePdf(bytes: Uint8Array): Promise<PdfDocumentModel> {
   };
   // The pages of a protected file may be in a part that only its own cipher opens.
   if (pages.length === 0 && !encrypted) throw new Error('This PDF has no pages, or it is damaged.');
-  return { title: text('Title'), author: text('Author'), subject: text('Subject'), pages, file };
+  return {
+    title: text('Title'),
+    author: text('Author'),
+    subject: text('Subject'),
+    keywords: text('Keywords'),
+    pages,
+    file,
+  };
 }

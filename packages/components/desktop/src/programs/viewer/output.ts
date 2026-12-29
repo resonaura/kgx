@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { encodePng } from '../media/png.js';
+import { takesKeywords, withKeywords } from '../media/keywords.js';
 import { mimeOf } from '../media/types.js';
 import { decodeImageBytes } from './decode.js';
 import { withDensity } from '../media/density.js';
@@ -10,6 +11,7 @@ import { LONGEST } from './panels/units.js';
 import { bakePhoto, type BakedPhoto } from './image-ops.js';
 import { lockPdf } from './pdf/lock.js';
 import { writePdf } from './pdf/writer.js';
+import { isPhotoEdited } from './presets.js';
 import type { ViewerState } from './session-state.js';
 
 export interface Output {
@@ -41,6 +43,11 @@ export async function outputOf(
     return { bytes: password ? await lockPdf(bytes, password) : bytes, name, mime, beside: false };
   }
   if (state.kind !== 'image' || !bitmap) return null;
+  const { keywords: wanted, ...rest } = state.photoEdit;
+  const words = wanted ?? state.about.keywords;
+  // Words alone go into the file as it is: a photo that is written anew loses a little each time.
+  if (original && wanted && takesKeywords(name) && !isPhotoEdited(rest))
+    return { bytes: withKeywords(original, wanted), name, mime, beside: false };
   const whole = original ? await decodeImageBytes(original, name, LONGEST) : bitmap;
   const photo = bakePhoto(whole, state.photoEdit, whole.width / bitmap.width);
   const { dpi } = state.photoEdit.size;
@@ -49,10 +56,11 @@ export async function outputOf(
   if (own) {
     const dense = withDensity(own, mime, dpi);
     const bytes = mime === 'image/jpeg' && original ? withExif(dense, original) : dense;
-    return { bytes, name, mime, beside: false };
+    return { bytes: withKeywords(bytes, words), name, mime, beside: false };
   }
+  const png = withDensity(encodePng(photo.pixels, photo.width, photo.height), 'image/png', dpi);
   return {
-    bytes: withDensity(encodePng(photo.pixels, photo.width, photo.height), 'image/png', dpi),
+    bytes: withKeywords(png, words),
     name: mime === 'image/png' ? name : `${name.replace(/\.[^.]+$/, '')}.png`,
     mime: 'image/png',
     beside: mime !== 'image/png',

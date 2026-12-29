@@ -151,6 +151,8 @@ export interface PdfDocumentModel {
   readonly title: string;
   readonly author: string;
   readonly subject: string;
+  /** Words between commas. */
+  readonly keywords?: string;
   readonly pages: readonly PdfPageModel[];
   /** The file it was read from. */
   readonly file?: PdfFile;
