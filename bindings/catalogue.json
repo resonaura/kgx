@@ -94064,6 +94064,13 @@
             "kind": "number"
           },
           "optional": true
+        },
+        {
+          "name": "perimeter",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
         }
       ]
     },
