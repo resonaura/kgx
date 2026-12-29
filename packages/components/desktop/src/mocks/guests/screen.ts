@@ -99,10 +99,14 @@ export function pageScreen(): ScreenPort {
   window.addEventListener('pointermove', follow, { capture: true, passive: true });
   window.addEventListener('pointerdown', follow, { capture: true, passive: true });
 
-  const copy = (area: PixelArea): ScreenPicture | null => {
+  const copy = (
+    area: PixelArea,
+    { width, height }: { readonly width: number; readonly height: number } = area,
+  ): ScreenPicture | null => {
     const seen = source();
     if (!ctx || !seen || seen.width === 0) return null;
-    const { x, y, width, height } = area;
+    const { x, y } = area;
+    const [sx, sy] = [width / area.width, height / area.height];
     if (reader.width !== width || reader.height !== height) {
       reader.width = width;
       reader.height = height;
@@ -111,11 +115,12 @@ export function pageScreen(): ScreenPort {
     // Only what lies on the screen: a browser may stretch what does not.
     const left = Math.max(0, x);
     const top = Math.max(0, y);
-    const right = Math.min(seen.width, x + width);
-    const bottom = Math.min(seen.height, y + height);
+    const right = Math.min(seen.width, x + area.width);
+    const bottom = Math.min(seen.height, y + area.height);
     if (right > left && bottom > top) {
       const [w, h] = [right - left, bottom - top];
-      ctx.drawImage(seen.picture, left, top, w, h, left - x, top - y, w, h);
+      const [to, at] = [(left - x) * sx, (top - y) * sy];
+      ctx.drawImage(seen.picture, left, top, w, h, to, at, w * sx, h * sy);
     }
     return { width, height, pixels: ctx.getImageData(0, 0, width, height).data };
   };
@@ -123,14 +128,14 @@ export function pageScreen(): ScreenPort {
   return {
     state: value.state,
     subscribe: value.subscribe,
-    read: async (area) => {
+    read: async (area, size) => {
       tell(value.state().trouble);
       const canvas = video ? null : engineCanvas();
       if (canvas && !frames) frames = framesOf(canvas);
       const started = frames;
       await started?.ready();
       // It may have been released meanwhile.
-      return started === frames ? copy(area) : null;
+      return started === frames ? copy(area, size) : null;
     },
     pointer: () => {
       if (!at) return null;
@@ -175,5 +180,33 @@ export function pageScreen(): ScreenPort {
       : {}),
     release: over,
     ...(pick ? { pick } : {}),
+  };
+}
+
+/** The same screen for several programs: it is let go when none of them looks any more. */
+export function sharedScreen(port: ScreenPort): () => ScreenPort {
+  const looking = new Set<object>();
+  return () => {
+    const me = {};
+    const { allow } = port;
+    return {
+      ...port,
+      read: (...what) => {
+        looking.add(me);
+        return port.read(...what);
+      },
+      ...(allow
+        ? {
+            allow: () => {
+              looking.add(me);
+              return allow();
+            },
+          }
+        : {}),
+      release: () => {
+        looking.delete(me);
+        if (looking.size === 0) port.release();
+      },
+    };
   };
 }

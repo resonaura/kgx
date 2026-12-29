@@ -1169,6 +1169,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       filters (also in Viewer's export and the print sheet) and the calculator.
       Digital Color Meter: live pixels of a page through `ScreenPort`, its menus and locks; on Linux by `grim` and the
       portal's `PickColor` (untested on hardware; the place is moved by keys, no program knows the pointer there).
+      Magnifier: cameras, desk view and the screen through `core/optics`, filters, snapshots that are compared and
+      marked up, and a Reader with recognition of printed Latin and Cyrillic text of our own (`core/reading`, 97 % on
+      clean lines of eight faces) that speaks through `SpeechPort`; on Linux by ffmpeg and Speech Dispatcher
+      (untested on hardware). Seen with DOM and WASM and a camera made of a canvas.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

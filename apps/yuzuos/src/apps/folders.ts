@@ -61,6 +61,10 @@ export const filtersFile = (env: Env): string =>
 export const meterFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/meter.json');
 
+/** What Magnifier looked through and took. */
+export const magnifierFile = (env: Env): string =>
+  join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/magnifier.json');
+
 /** The signatures that the person signs documents with. */
 export const signaturesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);

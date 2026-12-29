@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { execFile } from 'node:child_process';
-import { createValue, type PixelArea, type ScreenPort, type ScreenState } from '@kgx/desktop';
+import { createValue, cutPicture, type ScreenPort, type ScreenState } from '@kgx/desktop';
 import { pickPortalColor } from '@kgx/platform-desktop';
 import { cutPpm, readPpm, type Ppm } from './ppm.js';
 
@@ -55,7 +55,7 @@ export function openScreen({ shot, pick, report }: ScreenHome): ScreenPort {
       report(error);
     }
   };
-  const read = async (area: PixelArea) => {
+  const read: ScreenPort['read'] = async (area, size) => {
     const { width, height, scale } = value.state();
     const floor = (one: number, most: number): number =>
       Math.floor(Math.min(most, Math.max(0, one)) / scale);
@@ -69,7 +69,8 @@ export function openScreen({ shot, pick, report }: ScreenHome): ScreenPort {
       right > left && bottom > top
         ? readPpm(await shot(`${left},${top} ${right - left}x${bottom - top}`))
         : none;
-    return cutPpm(seen, Math.round(left * scale), Math.round(top * scale), area);
+    const picture = cutPpm(seen, Math.round(left * scale), Math.round(top * scale), area);
+    return size ? cutPicture(picture, { ...area, x: 0, y: 0 }, size.width, size.height) : picture;
   };
   void look();
   return { state: value.state, subscribe: value.subscribe, read, release: () => undefined, pick };

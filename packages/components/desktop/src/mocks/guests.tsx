@@ -23,7 +23,9 @@ import { consoleGuest } from './guests/console.js';
 import { meterGuest } from './guests/meter.js';
 import { printGuest } from './guests/print.js';
 import { remindersGuest } from './guests/reminders.js';
-import { pageScreen } from './guests/screen.js';
+import { pageScreen, sharedScreen } from './guests/screen.js';
+import { magnifierGuest } from './guests/magnifier.js';
+import { pageSpeech } from './guests/aloud.js';
 import { shortcutsGuest } from './guests/shortcuts.js';
 import { stickiesGuest } from './guests/stickies.js';
 import { stocksGuest } from './guests/stocks.js';
@@ -99,10 +101,12 @@ export class Guests {
     this.shortcuts = port;
     const { over, ...print } = printGuest(home);
     this.over = over;
-    const screen = pageScreen();
+    const screen = sharedScreen(pageScreen());
+    const speech = pageSpeech();
     this.all = [
       colorsyncGuest(home),
-      meterGuest(home, screen),
+      meterGuest(home, screen()),
+      magnifierGuest(home, screen(), speech),
       told,
       disk,
       mail,

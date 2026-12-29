@@ -24,7 +24,10 @@ import { SYSTEM } from '../apps/folders.js';
 import type { SharedName } from './shared.js';
 
 /** Those with native parts, which only a program that names them has to pay for. */
-const HEAVY = { '@kgx/icons/node': () => import('@kgx/icons/node') } as const;
+const HEAVY = {
+  '@kgx/icons/node': () => import('@kgx/icons/node'),
+  '@napi-rs/canvas': () => import('@napi-rs/canvas'),
+} as const;
 
 const MODULES: Readonly<Record<Exclude<SharedName, keyof typeof HEAVY>, unknown>> = {
   react: React,

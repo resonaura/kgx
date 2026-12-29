@@ -34,7 +34,8 @@ function bytesToDataUrl(bytes: Uint8Array, mime: string): string {
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
-function folderFor(dialogs: FileDialogsPort, fallbackName: string): string {
+/** The folder of the disk that has this name, or the home folder. */
+export function folderFor(dialogs: FileDialogsPort, fallbackName: string): string {
   const known = dialogs.places?.flatMap(({ items }) => items) ?? [];
   const lower = fallbackName.toLowerCase();
   const hit = known.find(

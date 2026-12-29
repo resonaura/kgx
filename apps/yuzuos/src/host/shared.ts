@@ -5,6 +5,7 @@
  * bundle. These have to be one copy in a process: React keeps its state in one, and the engine too.
  */
 export const SHARED = [
+  '@napi-rs/canvas',
   'react',
   'react/jsx-runtime',
   '@kgx/host',

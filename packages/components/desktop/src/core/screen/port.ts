@@ -36,8 +36,11 @@ export interface ScreenState {
 
 /** The pixels of the screen, as Digital Colour Meter and Magnifier look at them. */
 export interface ScreenPort extends Port<ScreenState> {
-  /** Null where there is no picture yet. */
-  readonly read: (area: PixelArea) => Promise<ScreenPicture | null>;
+  /** In its own pixels, or in another size. Null where there is no picture yet. */
+  readonly read: (
+    area: PixelArea,
+    size?: { readonly width: number; readonly height: number },
+  ) => Promise<ScreenPicture | null>;
   /** Where the pointer is, in pixels. Left out where only the system knows. */
   readonly pointer?: () => ScreenPoint | null;
   /** Asks the person, once they have pressed something. */
