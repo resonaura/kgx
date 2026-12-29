@@ -9,8 +9,8 @@ use std::time::Duration;
 use anyhow::Context as _;
 use kgx::{App, AppContext, Context, Entity, Keystroke, KeystrokeEvent, Subscription, Task, Window};
 use kgx_compositor::{
-    AppMenuKind, AppMenuTarget, Compositor, CompositorOptions, DecorationPolicy, Gpu, WindowId,
-    WindowInfo, WindowKind,
+    AppMenuKind, AppMenuTarget, Compositor, CompositorOptions, DecorationPolicy, Gpu, ScreenPlace,
+    WindowId, WindowInfo, WindowKind,
 };
 use serde::Serialize;
 
@@ -357,6 +357,15 @@ pub(super) fn act(command: Command, cx: &mut App) {
             Command::Maximize { window, on } => compositor.maximize(id(window), on),
             Command::Minimize { window } => compositor.minimize(id(window)),
             Command::Close { window } => compositor.close(id(window)),
+            Command::Screens { screens } => {
+                let places = screens.into_iter().map(|screen| ScreenPlace {
+                    name: screen.name,
+                    position: (screen.x, screen.y),
+                    size: (screen.width, screen.height),
+                });
+                compositor.place_screens(&places.collect::<Vec<_>>());
+                true
+            }
             Command::Decorations { policy } => {
                 let parsed = match policy.as_str() {
                     "force-server" => DecorationPolicy::ForceServer,

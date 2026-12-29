@@ -25,15 +25,44 @@ pub(crate) enum Command {
     Close { window: u64 },
     /// The keys that belong to the shell also while a client has the keyboard, such as `alt-tab`.
     Shortcuts { keys: Vec<String> },
+    /// Where the screens lie in the shell's window, the main one first. Without any, the window is
+    /// one screen.
+    Screens { screens: Vec<Screen> },
     /// Sets how client-side vs server-side decoration requests are handled (`prefer-server`,
     /// `force-server`, or `follow-client`).
     Decorations { policy: String },
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Screen {
+    pub(crate) name: String,
+    pub(crate) x: i32,
+    pub(crate) y: i32,
+    pub(crate) width: i32,
+    pub(crate) height: i32,
+}
+
+impl Screen {
+    fn is_sane(&self) -> bool {
+        let places = -FARTHEST..=FARTHEST;
+        let sizes = 1..=FARTHEST;
+        (1..=LONGEST_NAME).contains(&self.name.len())
+            && places.contains(&self.x)
+            && places.contains(&self.y)
+            && sizes.contains(&self.width)
+            && sizes.contains(&self.height)
+    }
 }
 
 /// Larger than any screen, and far from where the sums of the compositor overflow.
 const FARTHEST: i32 = 1 << 16;
 
 const MOST_SHORTCUTS: usize = 256;
+
+const MOST_SCREENS: usize = 16;
+
+const LONGEST_NAME: usize = 128;
 
 pub(crate) fn parse(json: &str) -> Result<Command, String> {
     let command: Command =
@@ -47,6 +76,9 @@ pub(crate) fn parse(json: &str) -> Result<Command, String> {
             (1..=FARTHEST).contains(&width) && (1..=FARTHEST).contains(&height)
         }
         Command::Shortcuts { ref keys } => keys.len() <= MOST_SHORTCUTS,
+        Command::Screens { ref screens } => {
+            screens.len() <= MOST_SCREENS && screens.iter().all(Screen::is_sane)
+        }
         Command::Decorations { ref policy } => {
             matches!(
                 policy.as_str(),
@@ -72,6 +104,11 @@ mod tests {
         assert_eq!(place, Ok(Command::Place { window: 7, x: -20, y: 34 }));
         let maximize = parse(r#"{"type":"maximize","window":7,"on":false}"#);
         assert_eq!(maximize, Ok(Command::Maximize { window: 7, on: false }));
+        let screens = parse(
+            r#"{"type":"screens","screens":[{"name":"DP-1","x":0,"y":-9,"width":80,"height":60}]}"#,
+        );
+        let screen = Screen { name: "DP-1".into(), x: 0, y: -9, width: 80, height: 60 };
+        assert_eq!(screens, Ok(Command::Screens { screens: vec![screen] }));
         let decorations = parse(r#"{"type":"decorations","policy":"force-server"}"#);
         assert_eq!(
             decorations,
@@ -93,6 +130,9 @@ mod tests {
             r#"{"type":"place","window":7,"x":2000000000,"y":0}"#,
             r#"{"type":"place","window":7,"x":-2147483648,"y":0}"#,
             r#"{"type":"decorations","policy":"unknown"}"#,
+            r#"{"type":"screens"}"#,
+            r#"{"type":"screens","screens":[{"name":"","x":0,"y":0,"width":80,"height":60}]}"#,
+            r#"{"type":"screens","screens":[{"name":"A","x":0,"y":0,"width":0,"height":60}]}"#,
         ] {
             assert!(parse(json).is_err(), "{json}");
         }

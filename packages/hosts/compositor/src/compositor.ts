@@ -80,6 +80,17 @@ export function createCompositor(
     maximize: (window, on) => send({ type: 'maximize', window, on }),
     minimize: (window) => send({ type: 'minimize', window }),
     close: (window) => send({ type: 'close', window }),
+    placeScreens: (screens) =>
+      send({
+        type: 'screens',
+        screens: screens.map(({ id, frame }) => ({
+          name: id,
+          x: whole(frame.x),
+          y: whole(frame.y),
+          width: Math.max(1, whole(frame.width)),
+          height: Math.max(1, whole(frame.height)),
+        })),
+      }),
     setDecorationPolicy: (policy) => send({ type: 'decorations', policy }),
     gestures: (listener) => {
       gestures.add(listener);

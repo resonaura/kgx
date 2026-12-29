@@ -17,12 +17,13 @@ use smithay::reexports::wayland_server::{Display, ListeningSocket};
 use crate::dmabuf::DmabufImporter;
 use crate::gpu::{Gpu, open_gpu};
 use crate::input::Input;
+use crate::screens::ScreenPlace;
 use crate::seat::Cursor;
 use crate::state::{ClientState, State};
 use crate::windows::{Aim, DecorationPolicy, Fill, WindowId, WindowInfo};
 
 pub struct CompositorOptions {
-    /// Of the screen, in its own pixels.
+    /// Of the picture, in its own pixels.
     pub size: (u32, u32),
     /// How many of them, along a line, make one pixel of the clients. Places and sizes of windows
     /// count in those of the clients.
@@ -184,7 +185,15 @@ impl Compositor {
         self.send();
     }
 
-    /// Tells the clients another size and scale of the screen.
+    /// Tells the clients which screens lie in the picture, the main one first. They all have the
+    /// scale of the picture. Without any, there is one as large as the picture.
+    pub fn place_screens(&mut self, screens: &[ScreenPlace]) {
+        self.state.place_screens(screens);
+        self.send();
+    }
+
+    /// Tells the clients another size and scale of the picture. Screens that were placed stay
+    /// where they are.
     pub fn resize_screen(&mut self, size: (u32, u32), scale: f64) {
         self.size = size;
         self.state.resize_screen(size, scale);

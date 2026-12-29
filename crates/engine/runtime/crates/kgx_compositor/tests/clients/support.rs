@@ -230,6 +230,23 @@ impl Client {
         self.registry.bind(name, version, &self.handle(), ())
     }
 
+    /// All that the compositor offers of a kind.
+    pub fn bind_each<I, Data>(&self, version: u32, data: impl Fn() -> Data) -> Vec<I>
+    where
+        I: wayland_client::Proxy + 'static,
+        Data: Send + std::marker::Sync + 'static,
+        Events: Dispatch<I, Data>,
+    {
+        let globals = self.events.globals.iter();
+        globals
+            .filter(|global| global.1 == I::interface().name)
+            .map(|global| {
+                self.registry
+                    .bind(global.0, version, &self.handle(), data())
+            })
+            .collect()
+    }
+
     /// Offers of dma-buf layouts, when the compositor has any.
     pub fn dmabuf(&mut self, turn: &mut dyn Turn) -> Option<zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1> {
         let name = self
@@ -320,13 +337,16 @@ impl Dispatch<wl_registry::WlRegistry, ()> for Events {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wl_registry::Event::Global {
-            name,
-            interface,
-            version,
-        } = event
-        {
-            events.globals.push((name, interface, version));
+        match event {
+            wl_registry::Event::Global {
+                name,
+                interface,
+                version,
+            } => events.globals.push((name, interface, version)),
+            wl_registry::Event::GlobalRemove { name } => {
+                events.globals.retain(|global| global.0 != name);
+            }
+            _ => {}
         }
     }
 }

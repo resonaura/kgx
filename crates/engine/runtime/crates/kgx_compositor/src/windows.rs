@@ -86,13 +86,13 @@ pub(crate) struct Window {
     /// It has shown something since it was made or last taken off the picture.
     mapped: bool,
     /// Its place and size before it filled the screen.
-    restore: Option<(Point<i32, Logical>, Option<Size<i32, Logical>>)>,
-    resize: Option<Resize>,
+    pub(crate) restore: Option<(Point<i32, Logical>, Option<Size<i32, Logical>>)>,
+    pub(crate) resize: Option<Resize>,
 }
 
 /// The user drags an edge of a window.
 #[derive(Clone, Copy)]
-struct Resize {
+pub(crate) struct Resize {
     edges: Edges,
     /// The window when the drag began. The edges that are not dragged stay where they were.
     from: Rectangle<i32, Logical>,
@@ -144,7 +144,7 @@ impl Window {
         self.mapped && !self.minimized
     }
 
-    fn fills_screen(&self) -> bool {
+    pub(crate) fn fills_screen(&self) -> bool {
         self.toplevel.is_told(Fill::Maximized) || self.toplevel.is_told(Fill::Fullscreen)
     }
 
@@ -334,56 +334,11 @@ impl State {
         true
     }
 
-    /// Lets a window fill the screen, or gives it back its place.
-    pub(crate) fn fill_screen(&mut self, id: WindowId, fill: Fill, on: bool) -> bool {
-        let screen = self.screen();
-        let Some(window) = self.window(id) else {
-            return false;
-        };
-        let size = self.window_size(window);
-        let before = (window.position, size);
-        let Some(window) = self.window_mut(id) else {
-            return false;
-        };
-        let filled = window.fills_screen();
-        window.toplevel.set_fill(fill, on);
-        if on && !filled {
-            window.restore = Some(before);
-        }
-        let place = if window.fills_screen() {
-            Some((screen.loc, Some(screen.size)))
-        } else {
-            window.restore.take()
-        };
-        if let Some((position, size)) = place {
-            window.move_to(position);
-            window.resize = None;
-            window.toplevel.set_size(size);
-        }
-        // The protocol wants an answer even when nothing changes.
-        if window.toplevel.has_started() {
-            window.toplevel.tell_again();
-        }
-        true
-    }
-
     /// The one window the pointer can be on.
     pub(crate) fn aimed_window(&self) -> Option<WindowId> {
         match self.aim {
             Aim::Window(id) => Some(id),
             Aim::Everywhere | Aim::Nowhere => None,
-        }
-    }
-
-    /// The screen has another size.
-    pub(crate) fn fit_screen(&mut self) {
-        let screen = self.screen();
-        for window in &mut self.windows {
-            window.toplevel.set_bounds(screen.size);
-            if window.fills_screen() {
-                window.toplevel.set_size(Some(screen.size));
-            }
-            window.toplevel.tell();
         }
     }
 

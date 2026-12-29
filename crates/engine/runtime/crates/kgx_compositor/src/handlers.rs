@@ -188,8 +188,11 @@ impl XdgShellHandler for State {
         self.fill(&surface, Fill::Maximized, false);
     }
 
-    fn fullscreen_request(&mut self, surface: ToplevelSurface, _: Option<WlOutput>) {
-        self.fill(&surface, Fill::Fullscreen, true);
+    fn fullscreen_request(&mut self, surface: ToplevelSurface, output: Option<WlOutput>) {
+        let wanted = output.and_then(|output| self.screen_named_by(&output));
+        if let Some(window) = self.window_of(surface.wl_surface()) {
+            self.fill_area(window.id, Fill::Fullscreen, true, wanted);
+        }
     }
 
     fn unfullscreen_request(&mut self, surface: ToplevelSurface) {

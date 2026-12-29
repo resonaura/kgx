@@ -14,6 +14,7 @@ mod inputs;
 mod popups;
 mod programs;
 mod scales;
+mod screens;
 mod seat;
 mod shell;
 mod support;

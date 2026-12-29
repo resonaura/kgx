@@ -37,8 +37,10 @@ impl State {
         let geometry = match window {
             Some(window) => {
                 // The place of a popup counts from its parent.
-                let mut room = self.screen();
-                room.loc -= window.position + get_popup_toplevel_coords(&kind);
+                let parent = window.position + get_popup_toplevel_coords(&kind);
+                let anchor = parent + positioner.anchor_rect.loc;
+                let mut room = self.screen_at(anchor, window);
+                room.loc -= parent;
                 positioner.get_unconstrained_geometry(room)
             }
             None => positioner.get_geometry(),

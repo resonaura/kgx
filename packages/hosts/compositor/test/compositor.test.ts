@@ -64,16 +64,19 @@ describe('createCompositor', () => {
     compositor.resize(3, 0, 99.5);
     compositor.maximize(3, true);
     compositor.setDecorationPolicy?.('force-server');
+    const frame = { x: 0.4, y: -10, width: 640, height: 0 };
+    compositor.placeScreens?.([{ id: 'DP-1', frame }]);
     expect(sent).toEqual([
       { type: 'place', window: 3, x: 10, y: -3 },
       { type: 'resize', window: 3, width: 1, height: 100 },
       { type: 'maximize', window: 3, on: true },
       { type: 'decorations', policy: 'force-server' },
+      { type: 'screens', screens: [{ name: 'DP-1', x: 0, y: -10, width: 640, height: 1 }] },
     ]);
     compositor.stop();
     compositor.stop();
     compositor.close(3);
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(5);
     expect(renderer.stopCompositor).toHaveBeenCalledTimes(1);
   });
 

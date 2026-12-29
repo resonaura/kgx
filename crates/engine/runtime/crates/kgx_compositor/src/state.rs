@@ -12,14 +12,13 @@ use smithay::input::keyboard::{KeyboardHandle, XkbConfig};
 use smithay::input::pointer::{CursorImageStatus, PointerHandle};
 use smithay::input::touch::{MotionEvent, TouchHandle};
 use smithay::input::{Seat, SeatState};
-use smithay::output::{self, Output, PhysicalProperties, Subpixel};
 use smithay::reexports::calloop::LoopHandle;
 use smithay::reexports::wayland_server::backend::{ClientData, ObjectId};
 use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
 use smithay::reexports::wayland_server::protocol::wl_shm;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{DisplayHandle, Resource as _};
-use smithay::utils::{Logical, Point, Rectangle};
+use smithay::utils::{Logical, Point};
 use smithay::wayland::compositor::{
     BufferAssignment, CompositorClientState, CompositorState, SurfaceAttributes, with_states,
 };
@@ -39,6 +38,7 @@ use crate::dmabuf::DmabufImporter;
 use crate::gpu::Gpu;
 use crate::picture::{Shown, take_viewport};
 use crate::pointer::ElementTouch;
+use crate::screens::Screens;
 use crate::seat::Drag;
 use crate::touches::NoTouches;
 use crate::windows::{Aim, DecorationPolicy, Window, WindowId};
@@ -65,7 +65,7 @@ pub(crate) struct State {
     pub(crate) touch: TouchHandle<State>,
     pub(crate) data_device: DataDeviceState,
     pub(crate) primary_selection: PrimarySelectionState,
-    pub(crate) output: Output,
+    pub(crate) screens: Screens,
     pub(crate) dmabuf: DmabufState,
     pub(crate) buffers: Buffers,
     /// From the back to the front.
@@ -137,16 +137,7 @@ impl State {
             seat.add_touch_with_default_grab(|| Box::new(NoTouches)),
         );
 
-        let output = Output::new(
-            "KGX-1".into(),
-            PhysicalProperties {
-                size: (0, 0).into(),
-                subpixel: Subpixel::Unknown,
-                make: "KGX".into(),
-                model: "Headless".into(),
-            },
-        );
-        output.create_global::<Self>(&display);
+        let screens = Screens::new(&display, size, scale);
         // Nothing has to be asked of these again; they live as long as the display.
         OutputManagerState::new_with_xdg_output::<Self>(&display);
         XdgDecorationState::new::<Self>(&display);
@@ -154,7 +145,6 @@ impl State {
         Self::offer_scales(&display);
         Self::offer_effects(&display);
         Self::offer_appmenu(&display);
-        set_screen(&output, size, scale);
         Ok(Self {
             compositor: CompositorState::new::<Self>(&display),
             shell: XdgShellState::new::<Self>(&display),
@@ -169,7 +159,7 @@ impl State {
             touch,
             data_device: DataDeviceState::new::<Self>(&display),
             primary_selection: PrimarySelectionState::new::<Self>(&display),
-            output,
+            screens,
             dmabuf,
             buffers: Buffers::new(gpu, importer),
             windows: Vec::new(),
@@ -198,35 +188,9 @@ impl State {
         })
     }
 
-    /// Tells the clients another size of the screen, in its own pixels, and how many of them make
-    /// one of theirs. Windows that fill the screen follow it.
-    pub(crate) fn resize_screen(&mut self, size: (u32, u32), scale: f64) {
-        if let Some(client) = self.x11.as_ref().and_then(|x11| x11.client.as_ref()) {
-            self.scale_xwayland(client, scale.max(1.));
-        }
-        set_screen(&self.output, size, scale);
-        self.scale_x11();
-        for id in self.shown.keys() {
-            if let Ok(surface) = WlSurface::from_id(&self.display, id.clone()) {
-                self.prefer_scale(&surface);
-            }
-        }
-        self.fit_screen();
-    }
-
-    pub(crate) fn scale(&self) -> f64 {
-        self.output.current_scale().fractional_scale()
-    }
-
     /// Milliseconds since the start. The protocol lets them wrap around.
     pub(crate) fn now(&self) -> u32 {
         self.started.elapsed().as_millis() as u32
-    }
-
-    pub(crate) fn screen(&self) -> Rectangle<i32, Logical> {
-        let size = self.output.current_mode().map(|mode| mode.size);
-        let size = size.unwrap_or_default().to_f64().to_logical(self.scale());
-        Rectangle::from_size(size.to_i32_round())
     }
 
     /// Forgets what is gone, and finds what is under the pointer now.
@@ -234,7 +198,7 @@ impl State {
         self.prune_closing();
         self.clean_popups();
         self.end_lost_touches();
-        self.output.cleanup();
+        self.screens.tidy();
         self.refresh_pointer();
     }
 
@@ -328,23 +292,4 @@ impl State {
         }
         was_shown
     }
-}
-
-fn set_screen(output: &Output, (width, height): (u32, u32), scale: f64) {
-    let mode = output::Mode {
-        size: (width as i32, height as i32).into(),
-        refresh: 60_000,
-    };
-    if let Some(old) = output.current_mode()
-        && old != mode
-    {
-        output.delete_mode(old);
-    }
-    output.set_preferred(mode);
-    let fractional = scale.max(1.);
-    let scale = output::Scale::Custom {
-        advertised_integer: fractional.ceil() as i32,
-        fractional,
-    };
-    output.change_current_state(Some(mode), None, Some(scale), None);
 }

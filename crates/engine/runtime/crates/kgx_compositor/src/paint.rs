@@ -136,13 +136,57 @@ impl State {
         let Some(window) = self.window(id) else {
             return;
         };
-        let trees = self.window_trees(window).into_iter();
-        for (surface, origin) in trees.chain(self.pointer_trees(id)) {
+        let home = self.screens_of(window);
+        let trees = self
+            .window_trees(window)
+            .into_iter()
+            .map(|(surface, origin)| {
+                let touched = self.screens_under(&surface, origin);
+                // The shell may show a window elsewhere than it is, in an overview say.
+                let touched = if touched.contains(&true) {
+                    touched
+                } else {
+                    home.clone()
+                };
+                (surface, origin, touched)
+            });
+        // The place of the pointer counts from the window here.
+        let pointer = self.pointer_trees(id).into_iter();
+        let pointer = pointer.map(|(surface, origin)| (surface, origin, home.clone()));
+        for (surface, origin, touched) in trees.chain(pointer) {
             self.each_shown(&surface, origin, |surface, states, _, _| {
-                self.output.enter(surface);
+                self.screens.show_on(surface, &touched);
                 self.send_frame(states);
             });
         }
+    }
+
+    /// The screens that a window is on, or the main one when it is on none.
+    fn screens_of(&self, window: &Window) -> Vec<bool> {
+        let size = self.window_size(window).unwrap_or_default();
+        let area = Rectangle::new(window.position, size);
+        let mut touched = self.screens.touched(area.to_f64());
+        if !touched.contains(&true)
+            && let Some(main) = touched.first_mut()
+        {
+            *main = true;
+        }
+        touched
+    }
+
+    /// The screens that a surface, or one of those on it, is on.
+    fn screens_under(&self, surface: &WlSurface, origin: Point<i32, Logical>) -> Vec<bool> {
+        let mut touched = Vec::new();
+        self.each_shown(surface, origin, |_, _, shown, place| {
+            let (width, height) = shown.size();
+            let size = (f64::from(width), f64::from(height)).into();
+            let here = self.screens.touched(Rectangle::new(place.to_f64(), size));
+            touched.resize(here.len(), false);
+            for (all, here) in touched.iter_mut().zip(here) {
+                *all |= here;
+            }
+        });
+        touched
     }
 
     fn send_frame(&self, states: &SurfaceData) {
@@ -168,23 +212,14 @@ impl State {
     /// Tells the clients that are in the picture to draw their next frame, and which of their
     /// surfaces are on the screen.
     pub(crate) fn send_frames(&self) {
-        let screen = self.screen().size.to_f64();
         for (surface, origin) in self.trees() {
-            let mut visible = false;
-            self.each_shown(&surface, origin, |_, _, shown, place| {
-                let (width, height) = shown.size();
-                visible |= f64::from(place.x) < screen.w
-                    && f64::from(place.y) < screen.h
-                    && place.x as f32 + width > 0.
-                    && place.y as f32 + height > 0.;
-            });
+            let touched = self.screens_under(&surface, origin);
+            let visible = touched.contains(&true);
             self.each_shown(&surface, origin, |surface, states, _, _| {
-                if !visible {
-                    self.output.leave(surface);
-                    return;
+                self.screens.show_on(surface, &touched);
+                if visible {
+                    self.send_frame(states);
                 }
-                self.output.enter(surface);
-                self.send_frame(states);
             });
         }
     }

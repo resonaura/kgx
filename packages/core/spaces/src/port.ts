@@ -53,6 +53,12 @@ export interface ClientWindowState {
   readonly appMenu?: ClientAppMenu;
 }
 
+/** A screen in the window of the shell, in its points. */
+export interface ScreenPlace {
+  readonly id: string;
+  readonly frame: Rect;
+}
+
 export interface CompositorState {
   /** For the `WAYLAND_DISPLAY` of programs, once the compositor runs. */
   readonly socket?: string;
@@ -93,6 +99,11 @@ export interface Compositor {
   readonly maximize: (id: number, on: boolean) => void;
   readonly minimize: (id: number) => void;
   readonly close: (id: number) => void;
+  /**
+   * Where the screens lie in the window of the shell, the main one first. Programs then know them,
+   * and fill the one they are on. Without any, the window is one screen.
+   */
+  readonly placeScreens?: (screens: readonly ScreenPlace[]) => void;
   /** Sets how server-side vs client-side window frames are negotiated with clients. */
   readonly setDecorationPolicy?: (policy: DecorationPolicy) => void;
   /** Keeps keys such as `alt-tab` for the shell, also while a program has the keyboard. */

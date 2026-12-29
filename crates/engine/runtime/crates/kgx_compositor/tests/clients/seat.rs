@@ -32,6 +32,8 @@ pub struct Heard {
     /// Of the last press, for requests that need one.
     pub serial: u32,
     pub enter_serial: u32,
+    /// Surfaces, and the screens they are on.
+    pub screens: Vec<(wl_surface::WlSurface, wl_output::WlOutput)>,
     pub keymap: Option<(OwnedFd, u32)>,
     /// The place and the size the compositor gave to a popup.
     pub popup: Option<(i32, i32, i32, i32)>,
@@ -237,11 +239,14 @@ impl Dispatch<wl_surface::WlSurface, ()> for Events {
         _: &QueueHandle<Self>,
     ) {
         match event {
-            wl_surface::Event::Enter { .. } => {
+            wl_surface::Event::Enter { output } => {
+                events.user.screens.push((surface.clone(), output));
                 let line = format!("{} on the screen", name(surface));
                 events.user.log.push(line);
             }
-            wl_surface::Event::Leave { .. } => {
+            wl_surface::Event::Leave { output } => {
+                let screens = &mut events.user.screens;
+                screens.retain(|(on, screen)| on != surface || *screen != output);
                 let line = format!("{} off the screen", name(surface));
                 events.user.log.push(line);
             }
