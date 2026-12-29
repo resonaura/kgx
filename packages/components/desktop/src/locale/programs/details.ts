@@ -179,4 +179,8 @@ export const details = {
   'Move to Notification Center': ['Move to Notification Center', 'Переместить в Центр уведомлений'],
   'Background Sounds': ['Background Sounds', 'Фоновые звуки'],
   'Profile unavailable': ['Profile unavailable', 'Профиль недоступен'],
+  'This was written by a newer version of the program, so it is only read here.': [
+    'This was written by a newer version of the program, so it is only read here.',
+    'Это записала более новая версия программы, поэтому здесь доступно только чтение.',
+  ],
 } as const;

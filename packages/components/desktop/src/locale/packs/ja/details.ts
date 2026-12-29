@@ -128,4 +128,6 @@ export const details = {
   'Move to Notification Center': '通知センターに移動',
   'Background Sounds': 'バックグラウンドサウンド',
   'Profile unavailable': 'プロファイルを利用できません',
+  'This was written by a newer version of the program, so it is only read here.':
+    '新しいバージョンのプログラムで書き込まれたため、ここでは読み取り専用です。',
 };

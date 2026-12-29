@@ -122,7 +122,9 @@ describe.each([
     expect(session.store.state().events).toHaveLength(1);
     host.open.mockResolvedValueOnce([{ name, text }]);
     await session.chooseFiles();
-    expect(session.view.state().notice).toBe('4 events were added.');
+    expect(session.view.state().notice).toEqual([
+      { text: 'Events added: {count}', values: { count: 4 } },
+    ]);
     expect(titles(session)).toContain('28 Dentist');
     await again(session);
   });

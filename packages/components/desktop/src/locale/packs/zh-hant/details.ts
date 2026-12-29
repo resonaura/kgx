@@ -124,4 +124,6 @@ export const details = {
   'Move to Notification Center': '移到通知中心',
   'Background Sounds': '背景聲音',
   'Profile unavailable': '描述檔無法使用',
+  'This was written by a newer version of the program, so it is only read here.':
+    '這是由較新版本的程式寫入的，因此在此只能讀取。',
 };

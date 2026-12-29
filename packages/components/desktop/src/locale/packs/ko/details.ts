@@ -127,4 +127,6 @@ export const details = {
   'Move to Notification Center': '알림 센터로 이동',
   'Background Sounds': '배경 사운드',
   'Profile unavailable': '프로필을 사용할 수 없음',
+  'This was written by a newer version of the program, so it is only read here.':
+    '최신 버전의 프로그램에서 작성되어 여기에서는 읽기만 할 수 있습니다.',
 };

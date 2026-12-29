@@ -128,4 +128,6 @@ export const details = {
   'Move to Notification Center': 'Przenieś do Centrum powiadomień',
   'Background Sounds': 'Dźwięki tła',
   'Profile unavailable': 'Profil niedostępny',
+  'This was written by a newer version of the program, so it is only read here.':
+    'Zapisała to nowsza wersja programu, więc tutaj można to tylko odczytać.',
 };

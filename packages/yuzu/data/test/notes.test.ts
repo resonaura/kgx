@@ -203,7 +203,10 @@ describe('notes in SQLite', () => {
       },
       { first: () => firstNotes(NOW), now },
     );
-    expect(store.problem.state()).toContain('disk full');
+    expect(store.problem.state()).toEqual({
+      text: 'The last changes are not saved: {reason}',
+      values: { reason: 'disk full' },
+    });
     full = false;
     await store.flush();
     expect(store.problem.state()).toBeNull();

@@ -11,8 +11,10 @@ import {
   EmojiPickerItem,
   KgxWallpaperProvider,
   PopoverShield,
+  SearchField,
   SystemDialogHostProvider,
   Text,
+  UiLanguageProvider,
   useResolvedWallpaper,
   VariableBlur,
   VirtualList,
@@ -24,6 +26,8 @@ const nothing = (): void => undefined;
 const SPAN = { startLine: 1, endLine: 1 };
 const DIALOGS = { upsert: nothing, remove: nothing };
 
+/** Every built-in text gets quotes here, so the picture shows that it went through the language. */
+const QUOTED = { say: (text: string): string => `«${text}»` };
 const ROWS = Array.from({ length: 200 }, (_, at) => `Row ${at + 1}`);
 
 /** A picture of colours only, so that no file is loaded. */
@@ -89,6 +93,14 @@ export const system: readonly Specimen[] = [
           <Text>Under a lock screen</Text>
         </PopoverShield>
       </SystemDialogHostProvider>
+    ),
+  },
+  {
+    name: 'UiLanguageProvider',
+    render: () => (
+      <UiLanguageProvider value={QUOTED}>
+        <SearchField />
+      </UiLanguageProvider>
     ),
   },
   {
