@@ -3,9 +3,11 @@
 import { createValue, type BluetoothPort } from '@kgx/desktop';
 import type { BluetoothDevice, BluetoothState, Charge } from '@kgx/shell';
 import { Variant } from '@kgx/platform-desktop';
-import { fields, number, text, type Properties, type Service } from '../bus.js';
+import { fields, number, text, texts, type Properties, type Service } from '../bus.js';
 import { ABILITY, AGENT_PATH, createAgent } from './agent.js';
 import { kernelCharges } from './charge.js';
+import type { HeadsetState } from './headset.js';
+import type { HeadsetDevice, Headsets } from './headsets.js';
 import { kindOf, modelOf } from './models.js';
 
 const ADAPTER = 'org.bluez.Adapter1';
@@ -25,6 +27,7 @@ function deviceOf(
   faces: Properties,
   charges: ReadonlyMap<string, Charge>,
   busy: boolean,
+  headset: HeadsetState | undefined,
 ): BluetoothDevice {
   const device = fields(faces[DEVICE]);
   const address = text(device.Address);
@@ -39,23 +42,42 @@ function deviceOf(
     kind: kind ?? kindOf(text(device.Icon), number(device.Class)),
     ...model,
     ...(address === '' ? {} : { address }),
-    ...(whole ? { charge: { whole } } : {}),
+    // Headphones that speak know more of themselves than Bluetooth does.
+    ...(headset?.charge ? { charge: headset.charge } : whole ? { charge: { whole } } : {}),
+    ...(headset?.version === undefined ? {} : { version: headset.version }),
+    ...(headset && headset.settings.length > 0 ? { settings: headset.settings } : {}),
     ...(busy ? { busy } : {}),
   };
 }
+
+/** The devices that can be spoken with: paired, connected, and with all of their services known. */
+const headsetsIn = (known: ReadonlyMap<string, Properties>): readonly HeadsetDevice[] =>
+  [...known].flatMap(([id, faces]) => {
+    const device = fields(faces[DEVICE]);
+    return device.Paired === true && device.Connected === true && device.ServicesResolved !== false
+      ? {
+          id,
+          address: text(device.Address),
+          modalias: text(device.Modalias),
+          services: texts(device.UUIDs),
+        }
+      : [];
+  });
 
 const byName = (a: BluetoothDevice, b: BluetoothDevice): number => a.name.localeCompare(b.name);
 
 export interface BluetoothOptions {
   /** Where the kernel tells of batteries. */
   readonly power?: string;
+  /** Those that speak a language of their own. This stops them when it stops. */
+  readonly headsets?: Headsets;
 }
 
 /** Bluetooth by BlueZ: the first adapter, the devices that it knows and those that are near. */
 export async function openBluetooth(
   service: Service,
   report: (message: string) => void,
-  { power }: BluetoothOptions = {},
+  { power, headsets }: BluetoothOptions = {},
 ): Promise<{ readonly port: BluetoothPort; readonly stop: () => void }> {
   const state = createValue<BluetoothState>({ available: false, enabled: false, devices: [] });
   const tell = (error: unknown): void => report(`Bluetooth: ${String(error)}`);
@@ -66,6 +88,7 @@ export async function openBluetooth(
   let introduced = false;
   let asking: BluetoothState['asking'];
   let known: ReadonlyMap<string, Properties> = new Map();
+  let charges: ReadonlyMap<string, Charge> = new Map();
   const deviceAt = (id: string): Properties => fields(known.get(id)?.[DEVICE]);
 
   const agent = createAgent({
@@ -89,13 +112,8 @@ export async function openBluetooth(
     await service.call('/org/bluez', `${AGENTS}.RequestDefaultAgent`, 'o', [AGENT_PATH]);
   };
 
-  const read = async (): Promise<void> => {
-    if (!introduced) await introduce().catch(tell);
-    const [[objects], charges] = await Promise.all([
-      service.call('/', `${OBJECTS}.GetManagedObjects`),
-      kernelCharges(power),
-    ]);
-    known = new Map(Object.entries(fields(objects)).map(([id, faces]) => [id, fields(faces)]));
+  /** Tells what is known now, and whether the radio is on. */
+  const publish = (): boolean => {
     const all = [...known];
     const found = all.find(([, faces]) => ADAPTER in faces);
     adapter = found?.[0] ?? '';
@@ -106,7 +124,7 @@ export async function openBluetooth(
     for (const [id, faces] of all) {
       if (!(DEVICE in faces)) continue;
       const device = fields(faces[DEVICE]);
-      const one = deviceOf(id, faces, charges, busy.has(id));
+      const one = deviceOf(id, faces, charges, busy.has(id), headsets?.stateOf(id));
       if (device.Paired === true) paired.push(one);
       else if (searches > 0 && named(device) && 'RSSI' in device) nearby.push(one);
     }
@@ -119,6 +137,18 @@ export async function openBluetooth(
       ...(radio.Discoverable === true ? { visible: text(radio.Alias) || text(radio.Name) } : {}),
       ...(asking ? { asking } : {}),
     }));
+    return enabled;
+  };
+  const read = async (): Promise<void> => {
+    if (!introduced) await introduce().catch(tell);
+    const [[objects], now] = await Promise.all([
+      service.call('/', `${OBJECTS}.GetManagedObjects`),
+      kernelCharges(power),
+    ]);
+    known = new Map(Object.entries(fields(objects)).map(([id, faces]) => [id, fields(faces)]));
+    charges = now;
+    const enabled = publish();
+    headsets?.follow(headsetsIn(known));
     // The radio may come on, or the service start anew, while a person looks for devices.
     if (!enabled) looking = false;
     else if (searches > 0 && !looking) await look();
@@ -157,6 +187,7 @@ export async function openBluetooth(
     }
   };
 
+  const deaf = headsets?.subscribe(() => void publish());
   const leave = await service.follow(read, report, [
     [OBJECTS, 'InterfacesAdded'],
     [OBJECTS, 'InterfacesRemoved'],
@@ -165,6 +196,8 @@ export async function openBluetooth(
     stop: () => {
       agent.clear();
       leave();
+      deaf?.();
+      headsets?.stop();
       rest()
         .then(() => service.call('/org/bluez', `${AGENTS}.UnregisterAgent`, 'o', [AGENT_PATH]))
         .catch(tell)
@@ -205,7 +238,7 @@ export async function openBluetooth(
         },
         rename: (id, name) => service.set(id, DEVICE, 'Alias', new Variant('s', name)),
         answer: agent.answer,
-        change: () => undefined,
+        change: (id, setting, value) => headsets?.change(id, setting, value),
       },
     },
   };

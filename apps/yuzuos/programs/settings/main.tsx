@@ -10,11 +10,14 @@ import {
   ShortcutManager,
 } from '@kgx/desktop';
 import { FIRST_PAGE, SettingsApp, splitLinks, type WallpaperHostPort } from '@kgx/desktop/programs';
+import { DBusConnection } from '@kgx/platform-desktop';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { applyTimeLocale } from './locale.js';
 import { systemFolder } from '../../src/apps/folders.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { Service, systemBus } from '../../src/services/bus.js';
+import type { Headsets } from '../../src/services/bluetooth/headsets.js';
+import { borrowHeadsets, HEADSETS } from '../../src/services/bluetooth/shared.js';
 import { openBluetooth } from '../../src/services/bluetooth/manager.js';
 import { openWifi } from '../../src/services/network/manager.js';
 import { openShortcutsConfig } from '../../src/services/system/shortcuts-config.js';
@@ -59,6 +62,28 @@ function follow<T>(name: string, start: (service: Service) => Promise<Opened<T>>
     },
   };
 }
+/** The shell speaks with headphones. Without it there is only what Bluetooth itself says of them. */
+async function shellHeadsets(): Promise<Headsets | undefined> {
+  try {
+    const bus = await DBusConnection.session({ ...process.env });
+    if (!(await bus.hasOwner(HEADSETS))) {
+      bus.close();
+      return undefined;
+    }
+    const headsets = await borrowHeadsets(new Service(bus, HEADSETS), report);
+    return {
+      ...headsets,
+      stop: () => {
+        headsets.stop();
+        bus.close();
+      },
+    };
+  } catch (error) {
+    report(error);
+    return undefined;
+  }
+}
+
 const useFollowed = <T,>({ subscribe, state }: Value<T>): T =>
   React.useSyncExternalStore(subscribe, state, state);
 
@@ -137,7 +162,10 @@ export default defineProgram({
       },
     };
     const wifi = follow('org.freedesktop.NetworkManager', (service) => openWifi(service, report));
-    const bluetooth = follow('org.bluez', (service) => openBluetooth(service, report));
+    const bluetooth = follow('org.bluez', async (service) => {
+      const headsets = await shellHeadsets();
+      return openBluetooth(service, report, headsets ? { headsets } : {});
+    });
     const notify = (): void => {
       host.notifications
         .notify({ tag: 'try', title: 'Tea is ready', body: 'Four minutes have passed.' })

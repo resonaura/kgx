@@ -246,6 +246,8 @@ jobs:
           KGX_REQUIRE_DMABUF: '1'
           KGX_REQUIRE_PROGRAMS: '1'
           KGX_NO_GPU: '1'
+      - name: The line to Bluetooth devices, built and tested
+        run: make -C apps/yuzuos/radio check all
       - name: Charts, C ABI, and Rust SDK crate tests
         run: |
           node scripts/cargo.ts crates/engine/packages/charts test

@@ -43,7 +43,8 @@ import { plainOf } from './host/settings.js';
 import { appIdOf, FILES } from './programs/names.js';
 import { tellEnvironment } from './services/environment.js';
 import { openAlarms } from './services/alarms.js';
-import { openBluetooth } from './services/bluetooth/manager.js';
+import { absent } from './services/absent.js';
+import { openRadio } from './services/bluetooth/open.js';
 import { Service, systemBus } from './services/bus.js';
 import { openLink as openPage } from './services/links.js';
 import { lookOf } from './services/look.js';
@@ -93,11 +94,6 @@ export interface System {
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
 const nothing = (): void => undefined;
-/** In the place of a service that this computer does not have. The shell hides what is not there. */
-const absent = <State,>(state: State) => {
-  const { state: read, subscribe } = createValue(state);
-  return { state: read, subscribe };
-};
 
 /** The ports of a Linux system. A service that is missing leaves the others alone. */
 export async function openSystem(options: SystemOptions): Promise<System> {
@@ -235,7 +231,6 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   };
 
   const wifi = await onSystem('org.freedesktop.NetworkManager', (nm) => openWifi(nm, report));
-  const bluetooth = await onSystem('org.bluez', (bluez) => openBluetooth(bluez, report));
   const profiles =
     (await attempt('Power profiles', () => has('org.freedesktop.UPower.PowerProfiles'))) ??
     undefined;
@@ -257,6 +252,9 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   if (locker) stops.push(locker.stop);
   const display = await attempt('Backlight', () => openDisplay(login, report));
   const sound = await start('Sound', () => openSound(report));
+  const bluetooth = await onSystem('org.bluez', (bluez) =>
+    openRadio(bluez, { session, sound, report }),
+  );
   // The shell brings the wishes of the person later than the first notice may come.
   let timeLocale = (): TimeLocale => TIME_LOCALE;
   const clock = (): string => formatSystemTime(timeLocale(), new Date());

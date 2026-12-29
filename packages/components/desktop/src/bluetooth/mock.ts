@@ -18,8 +18,6 @@ const EARBUDS: readonly DeviceSetting[] = [
   { id: 'conversation', kind: 'switch', value: true },
   { id: 'personalVolume', kind: 'switch', value: false },
   { id: 'earDetection', kind: 'switch', value: true },
-  { id: 'pressLeft', kind: 'choice', value: 'listening', options: ['listening', 'assistant'] },
-  { id: 'pressRight', kind: 'choice', value: 'listening', options: ['listening', 'assistant'] },
   { id: 'microphone', kind: 'choice', value: 'auto', options: ['auto', 'left', 'right'] },
   { id: 'chimeVolume', kind: 'level', value: 70, min: 0, max: 100 },
 ];

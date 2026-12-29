@@ -20,8 +20,8 @@ import { widgets } from './widgets.js';
 import { menus } from './menus.js';
 import { monitor } from './monitor.js';
 import { sight } from './sight.js';
-import { wireless } from './wireless.js';
-import { bluetoothWords } from './bluetooth.js';
+import { wireless } from './connections/wifi.js';
+import { bluetoothWords } from './connections/bluetooth.js';
 const messages = {
   ...monitor,
   ...sight,

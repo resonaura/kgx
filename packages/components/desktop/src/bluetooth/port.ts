@@ -26,8 +26,6 @@ export const DEVICE_SETTINGS = [
   'oneBud',
   'allowOff',
   'earDetection',
-  'pressLeft',
-  'pressRight',
   'pressSpeed',
   'holdTime',
   'volumeSwipe',
