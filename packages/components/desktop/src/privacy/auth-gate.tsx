@@ -2,9 +2,10 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
-import { Box, Button, Glass, KgxIcon, Row, Stack, Text, TextInput } from '@kgx/ui';
+import { Box, Button, KgxIcon, Row, Stack, Text, TextInput } from '@kgx/ui';
 import type { LockPlatform } from '../lock/ports.js';
 import { useTranslation } from '../locale/i18n.js';
+import { QuestionPanel } from './panel.js';
 
 export interface SensitiveAuthSheetProps {
   readonly open: boolean;
@@ -113,30 +114,7 @@ export function SensitiveAuthSheet({
         pointerEvents: 'auto',
       }}
     >
-      <Glass
-        variant="regular"
-        radiusPx={18}
-        style={{
-          layout: {
-            width: px(340),
-            padding: insets(22, 20, 18, 20),
-            display: 'flex',
-            direction: 'column',
-            alignItems: 'center',
-            gap: px(12),
-          },
-          corners: corners(18, 'superellipse'),
-          shadows: [
-            {
-              offsetX: 0,
-              offsetY: 24,
-              blurRadius: 56,
-              spreadRadius: 0,
-              color: rgba(0, 0, 0, 0.44),
-            },
-          ],
-        }}
-      >
+      <QuestionPanel style={{ layout: { width: px(340), padding: insets(22, 20, 18, 20) } }}>
         <Box
           style={{
             layout: {
@@ -219,7 +197,7 @@ export function SensitiveAuthSheet({
             </Button>
           )}
         </Stack>
-      </Glass>
+      </QuestionPanel>
     </Box>
   );
 }

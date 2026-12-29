@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, insets, pct, px, rgba } from '@kgx/ir';
-import { Box, Button, Glass, Picker, Row, Slider, Stack, Text, TextInput, Toggle } from '@kgx/ui';
+import { insets, pct, px } from '@kgx/ir';
+import { Box, Button, Picker, Row, Slider, Stack, Text, TextInput, Toggle } from '@kgx/ui';
 import type { WidgetsPort } from '../core/store.js';
 import type {
   WidgetConfig,
@@ -12,6 +12,7 @@ import type {
   WidgetSelectOption,
 } from '../sdk/types.js';
 import { useLocalize, useTranslation } from '../../locale/i18n.js';
+import { QuestionPanel } from '../../privacy/panel.js';
 
 function DynamicPickerField({
   port,
@@ -179,14 +180,7 @@ export function WidgetConfigPopover({
         pointerEvents: 'auto',
       }}
     >
-      <Glass
-        paddingPx={14}
-        radiusPx={18}
-        style={{
-          shadows: [{ offsetX: 0, offsetY: 16, blurRadius: 36, color: colorToken('shadow') }],
-          border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.22) },
-        }}
-      >
+      <QuestionPanel style={{ layout: { alignItems: 'stretch', padding: insets(14) } }}>
         <Stack gapPx={12} align="stretch">
           <Row justify="between" align="center">
             <Stack gapPx={1}>
@@ -215,7 +209,7 @@ export function WidgetConfigPopover({
             {fields.map(renderField)}
           </Box>
         </Stack>
-      </Glass>
+      </QuestionPanel>
     </Box>
   );
 }

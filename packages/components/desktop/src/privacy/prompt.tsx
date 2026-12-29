@@ -3,11 +3,12 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial, type ColorValue } from '@kgx/ir';
 import { AppIcon } from '@kgx/shell';
-import { Box, Button, Glass, KgxIcon, Row, Stack, Text } from '@kgx/ui';
+import { Box, Button, KgxIcon, Row, Stack, Text } from '@kgx/ui';
 import { useApps, usePort, useShell } from '../view/context.js';
 import type { PermissionPromptRequest } from './ports.js';
 import { categoryOfService, isElevatedService, permissionPromptCopy } from './types.js';
 import { useTranslation } from '../locale/i18n.js';
+import { QuestionPanel } from './panel.js';
 
 const SCRIM: ColorValue = rgba(0, 0, 0, 0.34);
 
@@ -147,30 +148,9 @@ function ActivePermissionPrompt(): React.ReactElement | null {
         pointerEvents: 'auto',
       }}
     >
-      <Glass
-        variant="regular"
-        radiusPx={18}
+      <QuestionPanel
         dataKind="tcc-permission-dialog"
-        style={{
-          layout: {
-            width: px(312),
-            padding: insets(22, 20, 18, 20),
-            display: 'flex',
-            direction: 'column',
-            alignItems: 'center',
-            gap: px(12),
-          },
-          corners: corners(18, 'superellipse'),
-          shadows: [
-            {
-              offsetX: 0,
-              offsetY: 24,
-              blurRadius: 56,
-              spreadRadius: 0,
-              color: rgba(0, 0, 0, 0.42),
-            },
-          ],
-        }}
+        style={{ layout: { width: px(312), padding: insets(22, 20, 18, 20) } }}
       >
         <PermissionIconBadge
           client={prompt.client}
@@ -219,7 +199,7 @@ function ActivePermissionPrompt(): React.ReactElement | null {
             </Row>
           )}
         </Stack>
-      </Glass>
+      </QuestionPanel>
     </Box>
   );
 }
@@ -258,24 +238,7 @@ export function QuitAndReopenSheet({
         pointerEvents: 'auto',
       }}
     >
-      <Glass
-        variant="regular"
-        radiusPx={18}
-        style={{
-          layout: {
-            width: px(320),
-            padding: insets(20),
-            display: 'flex',
-            direction: 'column',
-            alignItems: 'center',
-            gap: px(12),
-          },
-          corners: corners(18, 'superellipse'),
-          shadows: [
-            { offsetX: 0, offsetY: 22, blurRadius: 50, spreadRadius: 0, color: rgba(0, 0, 0, 0.4) },
-          ],
-        }}
-      >
+      <QuestionPanel style={{ layout: { width: px(320), padding: insets(20) } }}>
         <KgxIcon name="shield-check" size={32} color={colorToken('accent')} />
         <Stack gapPx={6} align="center">
           <Text size={14} weight={700} style={{ typography: { align: 'center' } }}>
@@ -305,7 +268,7 @@ export function QuitAndReopenSheet({
             </Button>
           </Box>
         </Row>
-      </Glass>
+      </QuestionPanel>
     </Box>
   );
 }
