@@ -149,6 +149,8 @@ export interface PanelRowProps {
   readonly checked?: boolean;
   readonly trailing?: React.ReactNode;
   readonly expanded?: boolean;
+  /** Whether the row heads a section, and looks as its title. */
+  readonly heading?: boolean;
   readonly disabled?: boolean;
   readonly onActivate?: () => void;
 }
@@ -161,6 +163,7 @@ export function PanelRow({
   checked,
   trailing,
   expanded,
+  heading = false,
   disabled,
   onActivate,
 }: PanelRowProps): React.ReactElement {
@@ -201,7 +204,12 @@ export function PanelRow({
       )}
       {symbol !== undefined && <Disc on={on === true}>{symbol}</Disc>}
       <Stack gapPx={0} style={{ layout: { flexGrow: 1, minWidth: px(0), alignItems: 'start' } }}>
-        <Text tone="primary" size={13} style={{ typography: { truncate: true } }}>
+        <Text
+          tone={heading ? 'secondary' : 'primary'}
+          size={heading ? 11 : 13}
+          weight={heading ? 600 : undefined}
+          style={{ typography: { truncate: true } }}
+        >
           {label}
         </Text>
         {detail !== undefined && (

@@ -25,10 +25,10 @@ import { useMediaPrivacyStatus } from '../privacy/indicators.js';
 import { NotificationCenterWidgets } from '../widgets/view/nc-stack.js';
 import { TahoeControlCenter } from '../controls/panel.js';
 import { CONTROL_BY_ID } from '../controls/catalog.js';
-import { runControlAction } from '../controls/actions.js';
+import { openSettings, runControlAction } from '../controls/actions.js';
 import { useApps, usePort, useShell, useShellSelector } from './context.js';
 
-function ConnectedBluetoothPanel() {
+function ConnectedBluetoothPanel({ onSettings }: { readonly onSettings?: () => void }) {
   const { bluetooth } = useShell().ports;
   const state = usePort(bluetooth);
   return (
@@ -36,6 +36,7 @@ function ConnectedBluetoothPanel() {
       state={state}
       onToggle={bluetooth.enable}
       onSelect={({ id, connected }) => bluetooth.connect(id, !connected)}
+      onSettings={onSettings}
     />
   );
 }
@@ -117,6 +118,15 @@ export function useStatus(
   return React.useMemo<readonly BarStatus[]>(() => {
     const visible = (id: keyof typeof menu.modules, active: boolean) =>
       menu.modules[id] === 'always' || (menu.modules[id] === 'active' && active) || open === id;
+    /** The last row of a panel. A locked screen has no way to the settings. */
+    const settings = (page: string) =>
+      locked
+        ? undefined
+        : () => {
+            show(null);
+            shell.set({ bar: null });
+            openSettings(shell, page);
+          };
     const pinnedEntries: BarStatus[] = locked
       ? []
       : pinnedControls.flatMap((cid): BarStatus[] => {
@@ -188,7 +198,14 @@ export function useStatus(
           id: 'focus',
           label: t('Focus'),
           symbol: <KgxIcon name="moon" size={16} />,
-          panel: open === 'focus' ? <FocusPanel enabled={quietOn} onToggle={quiet} /> : null,
+          panel:
+            open === 'focus' ? (
+              <FocusPanel
+                enabled={quietOn}
+                onToggle={quiet}
+                onSettings={settings('Notifications')}
+              />
+            ) : null,
         },
       !locked &&
         bluetooth.available &&
@@ -196,7 +213,10 @@ export function useStatus(
           id: 'bluetooth',
           label: t('Bluetooth'),
           symbol: <KgxIcon name="link" size={16} />,
-          panel: open === 'bluetooth' ? <ConnectedBluetoothPanel /> : null,
+          panel:
+            open === 'bluetooth' ? (
+              <ConnectedBluetoothPanel onSettings={settings('Bluetooth')} />
+            ) : null,
         },
       !locked &&
         sound.available &&
@@ -210,6 +230,7 @@ export function useStatus(
                 state={sound}
                 onVolume={(volume) => shell.setVolume(volume)}
                 onOutput={({ id }) => ports.sound.select(id)}
+                onSettings={settings('Sound')}
               />
             ) : null,
         },
@@ -229,6 +250,7 @@ export function useStatus(
                   ports.input.select(id);
                   show(null);
                 }}
+                onSettings={settings('Keyboard')}
               />
             ) : null,
         },
@@ -251,6 +273,7 @@ export function useStatus(
               <BatteryPanel
                 state={{ ...battery, ...batteryDetail(t, battery) }}
                 onLowPower={ports.battery.setLowPower}
+                onSettings={settings('Battery')}
               />
             ) : null,
         },
@@ -273,6 +296,7 @@ export function useStatus(
                 state={wifi}
                 onToggle={ports.wifi.enable}
                 onSelect={({ id }) => ports.wifi.connect(id)}
+                onSettings={settings('Wi-Fi')}
               />
             ) : null,
         },

@@ -78,6 +78,7 @@ export function WifiPanel({ state, onToggle, onSelect, onSettings }: WifiPanelPr
         <>
           {hotspots.length > 0 && <PanelSection>{t('Personal Hotspots')}</PanelSection>}
           {hotspots.map(row)}
+          {hotspots.length > 0 && known.length > 0 && <PanelLine />}
           {known.length > 0 && <PanelSection>{t('Known Networks')}</PanelSection>}
           {known.map(row)}
           {all.length === 0 && (
@@ -85,7 +86,9 @@ export function WifiPanel({ state, onToggle, onSelect, onSettings }: WifiPanelPr
           )}
           {others.length > 0 && (
             <>
+              {hotspots.length + known.length > 0 && <PanelLine />}
               <PanelRow
+                heading
                 label={t('Other Networks')}
                 expanded={more}
                 onActivate={() => setMore(!more)}

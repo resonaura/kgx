@@ -15,7 +15,8 @@ const ACCESSIBILITY_ID_TO_KEY: Readonly<Record<string, keyof AccessibilityContro
   'accessibility-keyboard': 'accessibilityKeyboard',
 };
 
-const page = (shell: DesktopShell, name: string): void => {
+/** Opens the settings at one of their pages. */
+export const openSettings = (shell: DesktopShell, name: string): void => {
   const installed = shell.ports.apps.state().installed;
   const app = installed.find(({ id }) => id === 'settings' || id.endsWith('.settings'))?.id;
   shell.openWith(app ?? 'settings', [linkTo('page', name)]);
@@ -236,7 +237,7 @@ export function runControlAction(
       return;
     case 'print-centre':
       closeBar();
-      page(shell, 'General');
+      openSettings(shell, 'General');
       return;
     case 'fast-user-switching':
     case 'lock-screen':
@@ -286,14 +287,14 @@ export function runControlAction(
     case 'run-shortcut':
     case 'menubar-collection':
       closeBar();
-      page(shell, 'Keyboard');
+      openSettings(shell, 'Keyboard');
       return;
     case 'voice-memo':
       void controls.toggleVoiceMemo();
       return;
     case 'accessibility-shortcuts':
       closeBar();
-      page(shell, 'Accessibility');
+      openSettings(shell, 'Accessibility');
       return;
     case 'reduce-motion': {
       const next = !wishes.lock.reducedMotion;
