@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+export const stickies = {
+  'Export All to Notes…': '全部輸出到「備忘錄」⋯',
+  'Show Fonts': '顯示字體',
+  'Use as Default': '作為預設值',
+  'Location on Screen': '螢幕上的位置',
+  'Arrange By': '排列方式',
+  'Import Text…': '輸入文字⋯',
+  'Show Colors': '顯示顏色',
+  'Export Text…': '輸出文字⋯',
+  'Float on Top': '浮動於上方',
+  'Are you sure you want to discard this Stickies note?': '你確定要移除這張「便條紙」便條嗎？',
+  'Collapse All': '收合全部',
+  'Delete Note': '刪除便條',
+  'Expand All': '展開全部',
+  'Export All': '全部輸出',
+  'Export all Stickies to Notes?': '要將所有便條輸出到「備忘錄」嗎？',
+  'If you don’t save this note, its contents will be lost.': '如果你不儲存此便條，其內容將會遺失。',
+  Stickies: '便條紙',
+  newSticky: '新增備忘錄',
+  'Choose a note first.': '請先選擇一張便條。',
+  Colors: '顏色',
+  Content: '內容',
+  'Copies of all notes go to Notes, into a folder for each color. The notes on the desktop stay.':
+    '所有便條的拷貝會依顏色分檔案夾放入「備忘錄」。桌面上的便條會保留。',
+  'Double-click the title to roll a note up, and again to open it.':
+    '按兩下標題可捲起便條，再按兩下可展開。',
+  'Drop a picture here': '將圖片拖到這裡',
+  'Each has its own color, letters and pictures.': '每張便條都有自己的顏色、字體和圖片。',
+  'Fit to Text': '符合文字',
+  'Keep a note in front of all windows': '讓便條保持在所有視窗前面',
+  'Notes that stay on the desktop': '留在桌面上的便條',
+  'Show All Notes': '顯示所有便條',
+  'That did not work.': '操作未成功。',
+  'The saved notes cannot be read. They are left alone, and new ones are not kept.':
+    '無法讀取已儲存的便條。它們會維持原樣，新便條不會保留。',
+  'To Do': '待辦事項',
+  'Translucent Window': '半透明視窗',
+  'Write the first note': '寫第一張便條',
+};

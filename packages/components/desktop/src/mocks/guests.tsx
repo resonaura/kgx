@@ -6,12 +6,14 @@ import type { StorePort } from '../core/ports.js';
 import type { FileDialogsPort } from '../core/dialogs.js';
 import type { TimeLocale } from '../locale/state.js';
 import type { CalendarSession } from '../programs/calendar/index.js';
+import type { NotesSession } from '../programs/notes/index.js';
 import type { ProgramLink } from '../programs/links.js';
 import type { SettingsPage } from '../programs/settings.js';
 import type { RemindersSession } from '../programs/reminders/index.js';
 import type { VfsBytes } from './dialogs.js';
 import { mailGuest } from './guests/mail.js';
 import { remindersGuest } from './guests/reminders.js';
+import { stickiesGuest } from './guests/stickies.js';
 import { stocksGuest } from './guests/stocks.js';
 import { voiceGuest } from './guests/voice.js';
 import type { WidgetProvider } from '../widgets/sdk/types.js';
@@ -25,12 +27,15 @@ export interface GuestHome {
   readonly dialogs: FileDialogsPort;
   readonly io: VfsBytes;
   readonly calendar: CalendarSession;
+  readonly notes: NotesSession;
   readonly locale: () => TimeLocale;
 }
 
 /** A program that brings all of itself: its window, its menus and what it does without a window. */
 export interface Guest {
   readonly id: string;
+  /** Opens its windows. Left out by a program with the one window that the catalogue tells of. */
+  readonly launch?: () => void;
   readonly draw: (props: Props) => React.ReactNode;
   readonly menus: () => readonly BarMenu[];
   readonly open?: (links: readonly ProgramLink[], files: readonly string[]) => void;
@@ -55,7 +60,7 @@ export class Guests {
     this.pages = [page];
     const { widget, ...stocks } = stocksGuest(home);
     this.widgets = [widget];
-    this.all = [mail, reminders, stocks, voiceGuest(home)];
+    this.all = [mail, reminders, stickiesGuest(home), stocks, voiceGuest(home)];
   }
 
   of(id: string): Guest | undefined {

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { insets, parseColorInput, pct, rgba } from '@kgx/ir';
+import { insets, pct, rgba } from '@kgx/ir';
 import { Row, Stack, Text } from '@kgx/ui';
 import { useTranslation, type Message } from '../../locale/i18n.js';
 import type { Moment } from '../../programs/monitor/model/derive.js';
@@ -58,9 +58,7 @@ function Meter({
   readonly draw: (frame: Frame) => readonly Drawn[];
 }) {
   const t = useTranslation();
-  const plain = context.dark ? rgba(255, 255, 255) : rgba(0, 0, 0);
-  const ink =
-    context.renderingMode === 'monochrome' ? parseColorInput(context.tintColor, plain) : plain;
+  const ink = context.dark ? rgba(255, 255, 255) : rgba(0, 0, 0);
   return (
     <WidgetLink context={context} uri={`${LINK}${tab}`} label={`${t(title)}: ${value}`}>
       <Stack gapPx={4}>

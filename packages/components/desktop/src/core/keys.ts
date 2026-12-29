@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { HostKeyEvent } from '@kgx/host';
-import { detectKeyStyle, type KeyStyle } from '@kgx/ui';
+import { detectKeyStyle, type KeyStyle, type MenuEntry } from '@kgx/ui';
 import type { DesktopShell } from './shell.js';
 import { keyStyle, type Wishes } from './wishes.js';
 
@@ -195,19 +195,66 @@ export const shownKeys = (
   shortcuts: { readonly toLegacyKeyOverrides: () => Readonly<Record<string, readonly string[]>> },
 ): KeyMap => keyMap({ keys: { ...keys, ...shortcuts.toLegacyKeyOverrides() }, keyboard });
 
+/** Signs of a menu, from the Mac: `⌥⌘F` is `alt-super-f`. */
+const SIGNS: Readonly<Record<string, Modifier>> = {
+  '⌃': 'ctrl',
+  '⌥': 'alt',
+  '⇧': 'shift',
+  '⌘': 'super',
+};
+function keysOfMenu(shortcut: string): string | null {
+  const signs = /^[⌃⌥⇧⌘]*/u.exec(shortcut)?.[0] ?? '';
+  const held = [...signs].map((sign) => SIGNS[sign]);
+  return readKeys([...held, shortcut.slice(signs.length)].join('-'));
+}
+
+/** What the menus of the program in front do with these keys. */
+function menuAction(
+  shell: DesktopShell,
+  app: string,
+  keys: string,
+  but?: string,
+): (() => void) | undefined {
+  const window = shell.state().desktop.focused ?? undefined;
+  const find = (items: readonly MenuEntry[]): (() => void) | undefined => {
+    for (const item of items) {
+      if (typeof item !== 'object') continue;
+      if ('submenu' in item && item.submenu) {
+        const inside = find(item.submenu);
+        if (inside) return inside;
+      }
+      if (!('onSelect' in item) || !item.onSelect || !item.shortcut) continue;
+      if (item.disabled || item.label === but) continue;
+      if (keysOfMenu(item.shortcut) === keys) return item.onSelect;
+    }
+    return undefined;
+  };
+  for (const { items } of shell.ports.apps.menus?.(app, window) ?? []) {
+    const action = find(items);
+    if (action) return action;
+  }
+  return undefined;
+}
+
+/** Commands that arrange windows; a program with these keys in its menus has them for itself. */
+const YIELDS = /^(?:tile|float|fill|center|back)$|^(?:focus|move|resize):/;
+
+/** Lets the program in front do what its menus have for the keys. Tells whether it did. */
+export function yieldToMenus(shell: DesktopShell, app: string | undefined, keys: string): boolean {
+  const command = shell.keyMap.command(keys);
+  if (app === undefined || command === undefined || !YIELDS.test(command)) return false;
+  const action = menuAction(shell, app, keys);
+  action?.();
+  return action !== undefined;
+}
+
 /**
  * What the program in front makes when it is asked for something new, as a note or a letter; another
  * window where it makes nothing, or where only a window is wanted.
  */
 export function makeNew(shell: DesktopShell, app: string | undefined, anything: boolean): void {
   if (app === undefined) return;
-  const window = shell.state().desktop.focused ?? undefined;
-  const menus = anything ? shell.ports.apps.menus?.(app, window) : undefined;
-  for (const { items } of menus ?? [])
-    for (const item of items) {
-      if (typeof item !== 'object' || !('onSelect' in item) || !item.onSelect) continue;
-      if (item.shortcut !== '⌘N' || item.label === 'New Window' || item.disabled) continue;
-      return item.onSelect();
-    }
-  shell.launch(app);
+  const make = anything ? menuAction(shell, app, 'super-n', 'New Window') : undefined;
+  if (make) make();
+  else shell.launch(app);
 }

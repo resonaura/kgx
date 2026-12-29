@@ -5,6 +5,7 @@ import { caret, isCaret, rangeOf, stepFrom, textBlocksIn, type Step } from '../t
 import { breakLine, erase, insertText } from '../text/edit.js';
 import { withMark } from '../text/runs.js';
 import {
+  autolink,
   check,
   chosenKind,
   chosenMarks,
@@ -162,7 +163,7 @@ export function pressKey(event: HostKeyEvent, context: KeyContext): boolean {
   if (modified) return command(event, context);
   if (key === 'Enter') {
     if (readOnly) return true;
-    writer.act(breakLine);
+    writer.act((draft) => breakLine(autolink(draft) ?? draft));
     return true;
   }
   if (key === 'Tab') {

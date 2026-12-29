@@ -231,10 +231,10 @@ const FramedWindow = React.memo(function FramedWindow({
     (resize: FrameResize) => shell.resize(id, resize),
     [shell, id],
   );
-  const onTitleDoublePress = React.useCallback(
-    () => shell.act((state) => zoomWindow(state, id)),
-    [shell, id],
-  );
+  const note = client?.note === true;
+  const onTitleDoublePress = React.useCallback(() => {
+    if (!note) shell.act((state) => zoomWindow(state, id));
+  }, [shell, id, note]);
 
   return (
     <Box

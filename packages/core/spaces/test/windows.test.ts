@@ -11,6 +11,8 @@ import {
   endApp,
   focusWindow,
   hideApp,
+  keepAbove,
+  layInRow,
   minimizeWindow,
   openWindow,
   resizeWindow,
@@ -52,6 +54,28 @@ describe('windows and programs', () => {
     const state = open(desk(), ['notes', 'notes', 'mail']);
     expect(activateApp(state, 'notes')).toMatchObject({ order: [3, 1, 2], focused: 2 });
     expect(focusWindow(state, 1)).toMatchObject({ order: [2, 3, 1], focused: 1 });
+  });
+
+  it('keeps a window in front until it is let go, and gives the keyboard to others below it', () => {
+    let state = keepAbove(open(desk(), ['notes', 'mail', 'mail']), 1, true);
+    expect(state.order).toEqual([2, 3, 1]);
+    state = focusWindow(state, 2);
+    expect(state).toMatchObject({ order: [3, 2, 1], focused: 2, apps: ['mail', 'notes'] });
+    expect(open(state, ['files'])).toMatchObject({ order: [3, 2, 4, 1], focused: 4 });
+    expect(activateApp(state, 'mail').order.at(-1)).toBe(1);
+    expect(focusWindow(keepAbove(state, 1, false), 3).order).toEqual([2, 1, 3]);
+  });
+
+  it('lays windows down, then to the right, each at its own size', () => {
+    const state = open(desk(), ['a', 'a', 'a', 'b']);
+    const laid = layInRow(state, [3, 1, 2]);
+    expect([3, 1, 2].map((id) => rectOf(laid, id))).toEqual([
+      { x: 12, y: 42, width: 400, height: 300 },
+      { x: 12, y: 354, width: 400, height: 300 },
+      { x: 424, y: 42, width: 400, height: 300 },
+    ]);
+    expect(rectOf(laid, 4)).toEqual(rectOf(state, 4));
+    expect(layInRow(state, [])).toBe(state);
   });
 
   it('restores a minimised window from the dock, not from the switcher', () => {

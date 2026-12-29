@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, parseColorInput, pct, px, rgba, type ColorValue } from '@kgx/ir';
+import { colorToken, pct, px, rgba, type ColorValue } from '@kgx/ir';
 import { Box, Row, Stack, Text } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
 import { useSystemTimeLocale } from '../../locale/system.js';
@@ -62,8 +62,7 @@ function useInk(context: Context): {
 } {
   const plain = context.dark ? rgba(255, 255, 255) : rgba(0, 0, 0);
   const mono = context.renderingMode === 'monochrome';
-  const ink = mono ? parseColorInput(context.tintColor, plain) : plain;
-  return { plain: ink, way: (change) => (mono ? ink : colorToken(wayOf(change))) };
+  return { plain, way: (change) => (mono ? plain : colorToken(wayOf(change))) };
 }
 
 function One({

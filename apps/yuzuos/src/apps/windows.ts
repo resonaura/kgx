@@ -8,12 +8,15 @@ import { FRAME } from '@kgx/shell';
 import type { ClientWindowState, Compositor } from '@kgx/spaces';
 import type { Program } from '@kgx/yuzu-registry';
 import { DIALOG_APP_ID_SUFFIX } from '../host/dialogs.js';
+import { STICKIES, type Papers } from '../programs/stickies.js';
 
 export interface SystemWindowsPortOptions {
   readonly compositor: Compositor;
   readonly programs: () => readonly Program[];
   readonly owner: (appId: string | undefined) => string;
   readonly ownerOf: (window: ClientWindowState) => string;
+  /** What the notes on the desktop ask of their windows. */
+  readonly papers?: Papers;
 }
 
 const isDialogWindow = (appId: string | undefined): boolean =>
@@ -30,19 +33,27 @@ export function createSystemWindowsPort({
   programs,
   owner,
   ownerOf,
+  papers,
 }: SystemWindowsPortOptions): WindowsPort {
   const ownChrome = (appId: string | undefined): boolean =>
     programs().find(({ id }) => id === owner(appId))?.manifest?.window.title !== undefined;
 
   let cachedRaw: ReturnType<typeof compositor.state> | null = null;
   let cachedAdjusted: ReturnType<typeof compositor.state> | null = null;
+  let cachedHints: ReturnType<Papers['state']> | undefined;
+  const isPaper = (w: ClientWindowState): boolean =>
+    papers !== undefined && !isDialogWindow(w.appId) && owner(w.appId) === STICKIES;
 
   const readWindows = (): ReturnType<typeof compositor.state> => {
     const raw = compositor.state();
-    if (raw === cachedRaw && cachedAdjusted !== null) return cachedAdjusted;
+    const hints = papers?.state();
+    if (raw === cachedRaw && hints === cachedHints && cachedAdjusted !== null)
+      return cachedAdjusted;
     cachedRaw = raw;
+    cachedHints = hints;
+    papers?.keep(raw.windows);
     const needsAdjust = raw.windows.some(
-      (w) => isDialogWindow(w.appId) || (w.wantsFrame && ownChrome(w.appId)),
+      (w) => isDialogWindow(w.appId) || isPaper(w) || (w.wantsFrame && ownChrome(w.appId)),
     );
     cachedAdjusted = needsAdjust
       ? {
@@ -51,6 +62,7 @@ export function createSystemWindowsPort({
             if (isDialogWindow(w.appId)) {
               return { ...w, wantsFrame: false, backdropLook: 'vibrancy' as const };
             }
+            if (papers && isPaper(w)) return papers.of(w);
             return w.wantsFrame && ownChrome(w.appId) ? { ...w, wantsFrame: false } : w;
           }),
         }
@@ -61,6 +73,10 @@ export function createSystemWindowsPort({
   return {
     ...compositor,
     state: readWindows,
+    subscribe: (listener) => {
+      const stops = [compositor.subscribe(listener), papers?.subscribe(listener)];
+      return () => stops.forEach((stop) => stop?.());
+    },
     gripOf: (windowId: number) => {
       const state = readWindows().windows.find(({ id }) => id === windowId);
       if (!state || state.wantsFrame || state.fullscreen || isDialogWindow(state.appId)) return 0;

@@ -45,6 +45,15 @@ export interface ClientWindowState {
   readonly backdrop?: readonly Rect[];
   /** What it asks to have there, where the program and the shell are ours. */
   readonly backdropLook?: 'glass' | 'vibrancy';
+  /** It asks to stay in front of the others. */
+  readonly above?: boolean;
+  /** A piece of paper on the desktop: never a tile, and its title is only its own to press. */
+  readonly note?: boolean;
+  /**
+   * It asks to lie in a row with the others of its program that ask in the same `turn`, at this
+   * place in it.
+   */
+  readonly row?: { readonly turn: number; readonly at: number };
   /** The window it belongs to, for a dialog. */
   readonly parent?: number;
   /** The X11 window id (XID) for XWayland windows, used by `com.canonical.AppMenu.Registrar`. */

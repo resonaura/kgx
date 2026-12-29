@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { caret, isCaret, settled } from './choice.js';
-import { autoformat } from './style.js';
+import { autoformat, autolink } from './style.js';
 import { insertText, takeBack } from './edit.js';
 import type { Block, Choice, Draft } from './types.js';
 
@@ -84,6 +84,8 @@ export class Writer {
       return text === '' ? from : insertText(from, text);
     }, true);
     if (!text.endsWith(' ')) return false;
+    const linked = autolink(this.now.draft);
+    if (linked) this.act(() => linked);
     const formatted = autoformat(this.now.draft);
     if (formatted) this.act(() => formatted);
     return formatted !== null;

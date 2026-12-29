@@ -2,7 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { dataFolders, orNothing, type Env } from '@kgx/yuzu-registry/node';
 
 /** Where the system itself lies. The host of a program says so, whose bundle may be anywhere. */
@@ -88,6 +88,9 @@ export const mailFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);
   return join(data, 'yuzuos/mail/mail.db');
 };
+
+/** The notes on the desktop, with their pictures in them. */
+export const stickiesFile = (env: Env): string => join(dirname(stateFile(env)), 'stickies.json');
 
 export const notesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);

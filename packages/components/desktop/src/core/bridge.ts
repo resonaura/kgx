@@ -6,6 +6,8 @@ import {
   describeWindow,
   enterFull,
   focusWindow,
+  keepAbove,
+  layInRow,
   LIMITS,
   minimizeWindow,
   openWindow,
@@ -52,6 +54,12 @@ function limitsOf(client: ClientWindowState): Limits | undefined {
 /** Keeps the windows of the compositor and those of the model the same. */
 export class WindowBridge {
   private readonly known = new Map<number, Known>();
+  /** The last turn in which windows were laid in a row: how many had asked, and where all lay. */
+  private laid: {
+    readonly turn: number;
+    readonly count: number;
+    readonly before: DesktopState['windows'];
+  } = { turn: 0, count: 0, before: {} };
 
   constructor(
     private readonly windows: WindowsPort,
@@ -83,6 +91,8 @@ export class WindowBridge {
           width: at.width,
           height: at.height,
           limits: limitsOf(client),
+          ...(client.note ? { dialog: true } : {}),
+          ...(client.above ? { above: true } : {}),
           ...(client.parent === undefined ? {} : { parent: client.parent, dialog: true }),
         });
         if (client.fullscreen) next = enterFull(next, client.id);
@@ -94,6 +104,7 @@ export class WindowBridge {
         limits: limitsOf(client),
       });
       const was = known.client;
+      if (client.above !== was.above) next = keepAbove(next, client.id, client.above === true);
       if (client.minimized && !was.minimized) next = minimizeWindow(next, client.id);
       if (client.fullscreen && !was.fullscreen) next = enterFull(next, client.id);
       // The program asks to be in front, such as after a press on a notification of its own.
@@ -108,12 +119,33 @@ export class WindowBridge {
         client.height !== was.height;
       if (moved && late) next = reportRect(next, client.id, framed(client));
     }
+    next = this.lay(next);
     for (const id of this.known.keys()) {
       if (there.has(id)) continue;
       this.known.delete(id);
       next = closeWindow(next, id);
     }
     return next;
+  }
+
+  /** Lays those in a row that ask for it. They ask one after the other, and each time all are laid. */
+  private lay(state: DesktopState): DesktopState {
+    const clients = this.windows.state().windows.filter(({ row }) => row !== undefined);
+    const turn = Math.max(this.laid.turn, ...clients.map(({ row }) => row?.turn ?? 0));
+    const mine = clients.filter(({ row }) => row?.turn === turn);
+    if (turn === this.laid.turn && mine.length <= this.laid.count) return state;
+    const before = turn === this.laid.turn ? this.laid.before : state.windows;
+    this.laid = { turn, count: mine.length, before };
+    const asking = mine.toSorted((one, other) => {
+      const [a, b] = [before[one.id]?.rect, before[other.id]?.rect];
+      // At the same place they keep the order that they lie in: down, and then to the right.
+      const lie = a && b ? Math.round((a.x - b.x) / 80) || a.y - b.y : 0;
+      return (one.row?.at ?? 0) - (other.row?.at ?? 0) || lie;
+    });
+    return layInRow(
+      state,
+      asking.map(({ id }) => id),
+    );
   }
 
   /** Tells the compositor what the model has decided. */

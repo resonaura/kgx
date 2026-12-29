@@ -96,7 +96,7 @@ export function useLiveWindow<Part>(
 
 type ClientLook = Pick<
   ClientWindowState,
-  'wantsFrame' | 'fullscreen' | 'backdrop' | 'backdropLook'
+  'wantsFrame' | 'fullscreen' | 'backdrop' | 'backdropLook' | 'note'
 >;
 
 // A compositor publishes one immutable list to all the frames. Index it once per update.
@@ -116,7 +116,8 @@ function sameLook(a: ClientLook, b: ClientLook): boolean {
   if (
     a.wantsFrame !== b.wantsFrame ||
     a.fullscreen !== b.fullscreen ||
-    a.backdropLook !== b.backdropLook
+    a.backdropLook !== b.backdropLook ||
+    a.note !== b.note
   )
     return false;
   if (a.backdrop === b.backdrop) return true;

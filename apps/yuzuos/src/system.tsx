@@ -41,6 +41,7 @@ import { IconThemes } from './apps/theme.js';
 import { createSystemWindowsPort } from './apps/windows.js';
 import { plainOf } from './host/settings.js';
 import { appIdOf, FILES } from './programs/names.js';
+import { createPapers } from './programs/stickies.js';
 import { tellEnvironment } from './services/environment.js';
 import { openRings } from './services/kept/rings.js';
 import { absent } from './services/absent.js';
@@ -279,6 +280,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     programs: () => registry.state().programs,
     owner,
     ownerOf: apps.ownerOf,
+    papers: createPapers(hub.services('shell').ipc),
   });
   const notices =
     session && (await attempt('Notifications', () => openNotices(session, owner, clock)));

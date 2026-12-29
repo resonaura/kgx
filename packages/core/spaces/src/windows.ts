@@ -42,6 +42,7 @@ export interface OpenedWindow {
   readonly limits?: Limits;
   readonly resizable?: boolean;
   readonly dialog?: boolean;
+  readonly above?: boolean;
   readonly parent?: number;
 }
 
@@ -118,20 +119,65 @@ export function untileWindow(state: DesktopState, id: number): DesktopState {
 const toFront = (list: readonly string[], app: string): readonly string[] =>
   list[0] === app ? list : [app, ...list.filter((other) => other !== app)];
 
+/** Puts those that stay in front there; among themselves both kinds keep their order. */
+function layered(state: DesktopState): DesktopState {
+  const isAbove = (id: number): boolean => state.windows[id]?.above === true;
+  const from = state.order.findIndex(isAbove);
+  if (from < 0 || state.order.slice(from).every(isAbove)) return state;
+  const order = [...state.order.filter((id) => !isAbove(id)), ...state.order.filter(isAbove)];
+  return { ...state, order };
+}
+
+/** Keeps a window in front of the others, or lets it go back among them. */
+export function keepAbove(state: DesktopState, id: number, above: boolean): DesktopState {
+  const window = state.windows[id];
+  if (!window || (window.above === true) === above) return state;
+  return layered(update(state, id, { above }));
+}
+
+const GAP = 12;
+/** Lays windows from the corner of their screen, down and then to the right. */
+export function layInRow(state: DesktopState, ids: readonly number[]): DesktopState {
+  const [first] = ids.flatMap((id) => state.windows[id] ?? []);
+  if (!first) return state;
+  const area = areaOf(screenOf(state, first));
+  let next = state;
+  let x = area.x + GAP;
+  let y = area.y + GAP;
+  let widest = 0;
+  for (const id of ids) {
+    const window = state.windows[id];
+    if (!window || window.minimized || window.zone !== null) continue;
+    const { width, height } = window.rect;
+    if (y + height > bottom(area) && y > area.y + GAP) {
+      x += widest + GAP;
+      y = area.y + GAP;
+      widest = 0;
+    }
+    // With no more room they begin again at the corner, over the first ones.
+    if (x + width > right(area)) x = area.x + GAP;
+    const rect = { x, y, width, height };
+    next = update(next, id, { rect, free: rect });
+    y += height + GAP;
+    widest = Math.max(widest, width);
+  }
+  return next;
+}
+
 /** Gives a window the keyboard that is in view already. */
 function raise(state: DesktopState, id: number): DesktopState {
   const window = state.windows[id];
   if (!window) return state;
   const family = state.order.filter((other) => state.windows[other]?.parent === id);
   const moved = [id, ...family];
-  return {
+  return layered({
     ...state,
     order: [...state.order.filter((other) => !moved.includes(other)), ...moved],
     focused: family.at(-1) ?? id,
     apps: toFront(state.apps, window.app),
     screen: screenOf(state, window).id,
     bare: false,
-  };
+  });
 }
 
 export function openWindow(state: DesktopState, opened: OpenedWindow): DesktopState {
@@ -178,6 +224,7 @@ export function openWindow(state: DesktopState, opened: OpenedWindow): DesktopSt
     resizable: (opened.resizable ?? true) && !fixed,
     floating: saved?.floating ?? (dialog || fixed || owner !== undefined),
     minimized: saved?.minimized ?? false,
+    ...(opened.above ? { above: true } : {}),
     ...(parent === undefined ? {} : { parent }),
   };
   const beside = next.focused;
@@ -188,7 +235,7 @@ export function openWindow(state: DesktopState, opened: OpenedWindow): DesktopSt
     // The session comes back as it was, without a jump from desktop to desktop.
     return inView(next, window)
       ? raise(next, id)
-      : { ...next, apps: [...new Set([...next.apps, app])] };
+      : layered({ ...next, apps: [...new Set([...next.apps, app])] });
   }
   return focusWindow(next, id);
 }

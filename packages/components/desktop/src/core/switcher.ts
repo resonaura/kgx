@@ -2,7 +2,7 @@
 
 import { switchTo } from '@kgx/shell';
 import { frontApp } from '@kgx/spaces';
-import { readKeys } from './keys.js';
+import { readKeys, yieldToMenus } from './keys.js';
 import type { DesktopShell } from './shell.js';
 import { DEFAULT_SHORTCUTS } from '../shortcuts/defaults.js';
 
@@ -99,6 +99,7 @@ export function listenKeys(shell: DesktopShell): () => void {
       return stepApp(shell, key === 'left' || chord.includes('shift-') ? -1 : 1);
     }
     const focusedApp = frontApp(shell.state().desktop);
+    if (yieldToMenus(shell, focusedApp, chord)) return;
     if (shell.shortcuts.dispatch(chord, focusedApp ? { focusedApp } : {})) return;
     if (shell.shortcuts.state().inhibited) return;
     const command = map.command(chord);

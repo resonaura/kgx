@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.stickies"
+name = "Stickies"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["sticky", "note", "post-it", "записки", "стикеры", "заметка", "наліпки", "стікери"]
+categories = ["Office", "Utility"]
+permissions = []
+single = true
+many = true
+
+[window]
+width = 260
+height = 220
+minWidth = 140
+minHeight = 24
+title = 24

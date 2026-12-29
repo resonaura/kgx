@@ -3,6 +3,7 @@
 // What the programs keep, without anything that draws: for the processes that save and search it.
 
 export { say } from '../locale/messages.js';
+export { phraseWords } from '../locale/phrase.js';
 export type { TimeLocale } from '../locale/state.js';
 export type { NewEvent } from './calendar/follow.js';
 export { linkTo, readLink, splitLinks, type LinkKind, type ProgramLink } from './links.js';

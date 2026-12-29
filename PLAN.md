@@ -1148,7 +1148,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       password for programs, or do not let anyone in), more than the newest 1000 letters of a mailbox,
       own drafts on the server, printing. Not tried on real hardware: the microphone, PipeWire.
 - [~] K11.36 Stocks with a widget, Stickies and Shortcuts. Stocks is done: made up prices that say so, or
-  those of Twelve Data with a key of the person (not tried with a real key).
+  those of Twelve Data with a key of the person (not tried with a real key). Stickies is done too: each
+  note is a window that stays in front, rolls up and lies in a row; not tried on a real Linux desktop.
 - [ ] K11.37 Disk Utility over one storage service shared with Settings, Print Center with the sheet of
       the system, Console and System Information.
 - [ ] K11.38 ColorSync Utility, Digital Colour Meter, Magnifier and VoiceOver Utility.

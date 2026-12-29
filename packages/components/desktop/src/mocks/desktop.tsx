@@ -311,6 +311,7 @@ export function MockDesktop({
       dialogs: fileDialogs,
       io: vfsIo,
       calendar: events,
+      notes: session,
       locale: () => shell.current?.state().wishes.timeLocale ?? TIME_LOCALE,
     });
     for (const widget of made.widgets) widgets.register(widget);
@@ -401,6 +402,11 @@ export function MockDesktop({
       cable,
       displays,
       startMs,
+      launch: (app) => {
+        const own = guests.of(app)?.launch;
+        own?.();
+        return own !== undefined;
+      },
       onOpen: (app, what) => {
         openIn(
           { texts, pictures, notes: session, calendar: events, clock: clockSession, machine, page },

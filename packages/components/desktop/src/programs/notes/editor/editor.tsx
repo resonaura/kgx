@@ -56,6 +56,8 @@ export interface EditorProps {
   readonly onLink: (url: string) => void;
   readonly onSave: (file: string) => void;
   readonly onFocusChange?: (focused: boolean) => void;
+  /** The space around the text, for a window that is small. */
+  readonly space?: { readonly side: number; readonly top: number; readonly bottom: number };
 }
 
 const canScroll = (value: unknown): value is { scrollIntoView: (how?: object) => void } =>
@@ -64,6 +66,7 @@ const canScroll = (value: unknown): value is { scrollIntoView: (how?: object) =>
   'scrollIntoView' in value &&
   typeof value.scrollIntoView === 'function';
 
+const SPACE = { side: 28, top: 0, bottom: 60 } as const;
 const NO_HITS: readonly Found[] = [];
 const AGAIN = 420;
 
@@ -108,6 +111,7 @@ export function Editor({
   onLink,
   onSave,
   onFocusChange,
+  space = SPACE,
 }: EditorProps) {
   const t = useTranslation();
   const { theme } = useKgxUi();
@@ -375,7 +379,7 @@ export function Editor({
             direction: 'column',
             width: pct(100),
             minHeight: pct(100),
-            padding: insets(0, 28, 60, 28),
+            padding: insets(space.top, space.side, space.bottom, space.side),
           },
         }}
       >
@@ -401,7 +405,9 @@ export function Editor({
                   colors={colors}
                   caretRef={caretRef}
                   result={results?.get(block.id)}
-                  placeholder={index === 0 && blocks.length === 1 ? (placeholder ?? t('Title')) : undefined}
+                  placeholder={
+                    index === 0 && blocks.length === 1 ? (placeholder ?? t('Title')) : undefined
+                  }
                   readOnly={readOnly}
                   onCheck={onCheck}
                 />

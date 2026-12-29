@@ -79,6 +79,8 @@ export interface ModelWindow {
   /** Stays free on a tiled desktop: dialogs, windows of one size, and what the person says. */
   readonly floating: boolean;
   readonly minimized: boolean;
+  /** Stays in front of the windows that do not. */
+  readonly above?: boolean;
   /** Belongs to another window, and goes where that goes. */
   readonly parent?: number;
   /** The desktop to return to from full screen. */

@@ -202,3 +202,27 @@ export function autoformat(draft: Draft): Draft | null {
     choice: { anchor: spot, head: spot },
   };
 }
+
+const ADDRESS = /(?:^|\s)((?:https?:\/\/|www\.)[^\s<>"]+[^\s<>".,;:!?)\]])([.,;:!?)\]]*)$/i;
+
+/** Makes a link of the address that was just written before the caret; `null` where there is none. */
+export function autolink(draft: Draft): Draft | null {
+  const { block: id, at } = draft.choice.head;
+  const block = draft.blocks[indexOf(draft.blocks, id)];
+  if (!isCaret(draft.choice) || block?.type !== 'text' || block.kind === 'mono') return null;
+  const before = blockText(block).slice(0, at);
+  const written = before.trimEnd();
+  const [, address, after = ''] = ADDRESS.exec(written) ?? [];
+  if (address === undefined) return null;
+  const to = written.length - after.length;
+  const from = to - address.length;
+  if (marksAt(block.runs, from + 1).link !== undefined) return null;
+  const link = /^www\./i.test(address) ? `https://${address}` : address;
+  const runs = markRuns(block.runs, from, to, (marks) => withMark(marks, 'link', link));
+  return {
+    ...draft,
+    blocks: draft.blocks.map((one) => (one === block ? { ...block, runs } : one)),
+    // What is written next is no part of it.
+    next: withMark(marksAt(block.runs, at), 'link', undefined),
+  };
+}

@@ -51,6 +51,8 @@ export interface MockOptions {
   /** The menus of a program between its first one and that of its windows. */
   readonly menus?: (app: string) => readonly BarMenu[] | undefined;
   readonly onEnd?: (how: SessionEnd) => void;
+  /** Opens a program that brings its windows itself; false for one that has none of its own. */
+  readonly launch?: (app: string) => boolean;
   /** Gives files and links to a program that runs. */
   readonly onOpen?: (app: string, what: readonly string[]) => void;
   /** Called when the user triggers an action button on a system notification. */
@@ -123,6 +125,7 @@ export function createMockSystem({
   store = createMemoryStore(),
   menus = () => undefined,
   onEnd = () => undefined,
+  launch = () => false,
   onOpen = () => undefined,
   onNotifyAction,
   search,
@@ -169,6 +172,7 @@ export function createMockSystem({
   let next = 0;
 
   const open = (id: string): void => {
+    if (launch(id)) return;
     const app = ALL.find((other) => other.id === id);
     if (!app) return;
     const many = compositor.state().windows.filter(({ appId }) => appId === id).length;
