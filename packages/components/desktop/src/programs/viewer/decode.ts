@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { fileOf, framesOf } from '../media/formats/index.js';
 import { bytesToDataUrl, mimeOf } from '../media/types.js';
 import { decodePng } from '../media/unpng.js';
 import type { DecodedBitmap } from './image-ops.js';
@@ -52,12 +53,17 @@ function contextOf(width: number, height: number): CanvasRenderingContext2D | nu
 
 /** Reads a picture into pixels that are not larger than `longest`. */
 export async function decodeImageBytes(
-  bytes: Uint8Array,
+  source: Uint8Array,
   name: string,
   longest = EDIT_EDGE,
+  /** Which of the pictures of the file, where it has several. */
+  part = 0,
 ): Promise<DecodedBitmap> {
+  const frames = await framesOf(source, name);
+  const frame = frames?.[part] ?? frames?.[0];
+  const { bytes, mime } = frame ? fileOf(frame) : { bytes: source, mime: mimeOf(name) };
   if (contextOf(1, 1)) {
-    const loaded = await loadedFrom(bytes, mimeOf(name));
+    const loaded = await loadedFrom(bytes, mime);
     if (loaded) {
       const scale = Math.min(1, longest / Math.max(loaded.width, loaded.height));
       const width = Math.max(1, Math.round(loaded.width * scale));

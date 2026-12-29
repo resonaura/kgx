@@ -10,13 +10,21 @@ import type { ViewerSession } from './session.js';
 import { ContactSheet, ViewerSidebar } from './sidebar.js';
 import { useWindowKeys } from '../keys.js';
 import { LeaveDialog } from './leave.js';
-import { SignaturePadDialog, TextAnnotationDialog } from './signature.js';
-import { ViewerStage } from './stage.js';
-import { handleViewerKeys, HEADER, ViewerPill, ViewerTool, ViewerToolbar } from './toolbar.js';
+import { SignaturePadDialog, TextAnnotationDialog } from './markup/signature.js';
+import { ViewerStage } from './stage/stage.js';
+import { MarkupStrip } from './markup/strip.js';
+import { ColorPanel } from './panels/color.js';
+import { ExportSheet } from './panels/export.js';
+import { SizeSheet } from './panels/size.js';
+import { ViewerPill, ViewerTool } from './tool.js';
+import { handleViewerKeys } from './keys.js';
+import { HEADER, ViewerToolbar } from './toolbar.js';
 import { useTranslation } from '../../locale/i18n.js';
 import { phraseWords } from '../../locale/phrase.js';
 
 const SIDEBAR = 192;
+/** A window as narrow as this has no room for a sidebar beside the picture. */
+const NARROW = 640;
 
 /**
  * The viewer of YuzuOS: photos, films, and editable multi-page PDFs
@@ -36,7 +44,8 @@ export function ViewerApp({
     session.view.state,
   );
   const ground = useWindowKeys(window);
-  useBackdrop(window, state.sidebar ? SIDEBAR : 0);
+  const sidebar = state.sidebar && window.width >= NARROW;
+  useBackdrop(window, sidebar ? SIDEBAR : 0);
 
   React.useEffect(() => {
     void session.ensureOpened();
@@ -50,6 +59,8 @@ export function ViewerApp({
       {...(onClose ? { onClose: () => void session.whenKept(onClose) } : {})}
     />
   );
+  const marking =
+    state.markupOpen && !state.contactSheet && (state.kind === 'image' || state.kind === 'pdf');
   const inspector = state.inspector && !state.contactSheet;
 
   return (
@@ -70,7 +81,7 @@ export function ViewerApp({
       <SidebarLayout
         style={BARE}
         height={window.height}
-        {...(state.sidebar
+        {...(sidebar
           ? {
               sidebar: {
                 width: SIDEBAR,
@@ -83,7 +94,7 @@ export function ViewerApp({
                       <ViewerTool
                         label={t('Hide Thumbnails')}
                         icon="panel-left"
-                        on={state.sidebar}
+                        on
                         onPress={() => session.set({ sidebar: false })}
                       />
                       <ViewerTool
@@ -116,8 +127,10 @@ export function ViewerApp({
             session={session}
             state={state}
             buttons={buttons}
-            width={window.width - (state.sidebar ? SIDEBAR : 78)}
+            aside={sidebar}
+            width={window.width - (sidebar ? SIDEBAR : 78)}
           />
+          {marking && <MarkupStrip session={session} state={state} />}
           <Row
             align="stretch"
             gapPx={0}
@@ -168,6 +181,13 @@ export function ViewerApp({
         </Row>
       )}
 
+      {state.colorHud && state.kind === 'image' && (
+        <ColorPanel session={session} state={state} room={window} />
+      )}
+      {state.sizeSheet && <SizeSheet session={session} state={state} />}
+      {state.exportSheet && (
+        <ExportSheet session={session} state={state} first={state.exportSheet} />
+      )}
       {state.leaving && <LeaveDialog session={session} name={state.name} />}
       {state.signaturePadOpen && <SignaturePadDialog session={session} />}
       {state.textPrompt && <TextAnnotationDialog session={session} />}

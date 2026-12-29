@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { createValue } from '../../core/value.js';
-import { croppedFrom, flipped, mapMarkup, turned, turnedRect } from './markup-map.js';
+import { croppedFrom, flipped, mapMarkup, turned, turnedRect } from './markup/map.js';
+import { restyled } from './markup/style.js';
 import { normalizeRotation, type PdfDocumentModel } from './pdf/types.js';
-import { computeAutoEnhance, isPhotoEdited, presetById } from './presets.js';
+import { autoLevelsOf } from './grade/tones.js';
+import { computeAutoEnhance, DEFAULT_PHOTO_EDIT, isPhotoEdited, presetById } from './presets.js';
 import {
   duplicatePageIn,
   findInPdf,
@@ -26,6 +28,7 @@ import type {
   MarkupPoint,
   MarkupStyle,
   PhotoEditState,
+  ResultSize,
   SavedSignature,
 } from './types.js';
 import { phrase, type Phrase } from '../../locale/phrase.js';
@@ -129,6 +132,24 @@ export class ViewerEdits {
   setGrain(patch: Partial<GrainConfig>, last = false): void {
     this.updatePhotoEdit((prev) => ({ ...prev, grain: { ...prev.grain, ...patch } }), 'grain');
     if (last) this.settle();
+  }
+
+  /** The darkest and the lightest of the picture become black and white. */
+  autoLevels(): void {
+    const { bitmap } = this.state();
+    if (!bitmap) return;
+    const levels = autoLevelsOf(bitmap.pixels);
+    this.updatePhotoEdit((prev) => ({ ...prev, levels }));
+  }
+
+  resetColors(): void {
+    const { adjustments, levels, curves, selective } = DEFAULT_PHOTO_EDIT;
+    this.updatePhotoEdit((prev) => ({ ...prev, adjustments, levels, curves, selective }));
+  }
+
+  resizeTo(size: ResultSize): void {
+    this.updatePhotoEdit((prev) => ({ ...prev, size }));
+    this.set({ sizeSheet: false });
   }
 
   autoEnhance(): void {
@@ -236,12 +257,25 @@ export class ViewerEdits {
     if (this.state().selectedMarkupId === id) this.set({ selectedMarkupId: null });
   }
 
-  setMarkupStyle(patch: Partial<MarkupStyle>): void {
-    this.set({ markupStyle: { ...this.state().markupStyle, ...patch } });
+  protected nextId(prefix?: string): string {
+    return nextMarkupId(prefix);
   }
 
-  addSignature(strokes: readonly (readonly MarkupPoint[])[], label = 'Signature'): void {
-    const sig: SavedSignature = { id: nextMarkupId('sig'), label, strokes };
+  /** How the next mark looks, and the one that is held. */
+  setMarkupStyle(patch: Partial<MarkupStyle>): void {
+    const { markupStyle, selectedMarkupId } = this.state();
+    this.set({ markupStyle: { ...markupStyle, ...patch } });
+    const held = this.activeMarkup().find(({ id }) => id === selectedMarkupId);
+    const next = held && restyled(held, patch);
+    if (held && next && next !== held) this.replaceMarkup(held.id, next);
+  }
+
+  addSignature(
+    strokes: readonly (readonly MarkupPoint[])[],
+    label = 'Signature',
+    aspect = 2.4,
+  ): void {
+    const sig: SavedSignature = { id: nextMarkupId('sig'), label, strokes, aspect };
     this.set({
       signatures: [sig, ...this.state().signatures],
       activeSignatureId: sig.id,
@@ -250,6 +284,12 @@ export class ViewerEdits {
       markupStyle: { ...this.state().markupStyle, tool: 'signature' },
     });
     this.notify(phrase('Signature saved — click anywhere on the document to place it'));
+  }
+
+  /** Marks made with it stay where they are. */
+  dropSignature(id: string): void {
+    const signatures = this.state().signatures.filter((one) => one.id !== id);
+    this.set({ signatures, activeSignatureId: signatures[0]?.id ?? '' });
   }
 
   goPage(index: number): void {

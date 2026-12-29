@@ -7,11 +7,13 @@ import { parseMarkdownForPreview } from '../editor/view/preview.js';
 import type { PageItem } from '../editor/view/page.js';
 import { openPdf } from '../viewer/pdf/paper.js';
 import type { PdfDocumentModel } from '../viewer/pdf/types.js';
+import { fileOf, framesOf } from './formats/index.js';
 import { parseClip, type CinemaClip } from './clips.js';
 import { bytesToDataUrl, mediaKindOf, mimeOf } from './types.js';
 
 export type Preview =
   | { readonly kind: 'folder' }
+  | { readonly kind: 'app' }
   | { readonly kind: 'image'; readonly src: string }
   | { readonly kind: 'video'; readonly clip: CinemaClip | null; readonly bytes: Uint8Array }
   | { readonly kind: 'pdf'; readonly doc: PdfDocumentModel }
@@ -45,9 +47,15 @@ const isWritten = (item: PageItem): boolean =>
 
 export async function previewOf(name: string, bytes: Uint8Array): Promise<Preview> {
   const kind = mediaKindOf(name);
+  const frames = kind === 'image' ? await framesOf(bytes, name) : null;
+  const [first] = frames ?? [];
+  if (first) {
+    const file = fileOf(first);
+    return { kind: 'image', src: bytesToDataUrl(file.bytes, file.mime) };
+  }
   if (kind === 'image') return { kind, src: bytesToDataUrl(bytes, mimeOf(name)) };
   if (kind === 'video') return { kind, clip: parseClip(bytes), bytes };
-  if (kind === 'pdf') return { kind, doc: await openPdf(bytes) };
+  if (kind === 'pdf') return { kind, doc: (await openPdf(bytes)).pdf };
   if (DOCUMENT.test(name)) {
     const { blocks } = await openDocumentBytes(name, bytes);
     return { kind: 'page', items: blocks.slice(0, PARTS), cut: blocks.length > PARTS };

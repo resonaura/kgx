@@ -1,19 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { turnedPhoto, type GradedResult } from './image-ops.js';
-import { croppedFrom, mapMarkup } from './markup-map.js';
-import { renderMarkupLayer } from './markup.js';
-import type { Paper } from './pdf/paper.js';
-import { effectivePageSize, type PdfPageModel } from './pdf/types.js';
-import { isGraded } from './presets.js';
-import { nextMarkupId, type ViewerState } from './session.js';
-import type { MarkupItem, MarkupPoint } from './types.js';
+import { turnedPhoto, type GradedResult } from '../image-ops.js';
+import { croppedFrom, mapMarkup } from '../markup/map.js';
+import { renderMarkupLayer } from '../markup/draw.js';
+import type { Paper } from '../pdf/paper.js';
+import { effectivePageSize, type PdfPageModel } from '../pdf/types.js';
+import { isGraded } from '../presets.js';
+import { isPickTool } from '../select/tools.js';
+import { nextMarkupId, type ViewerState } from '../session.js';
+import { drawPick, drawLine } from './marks.js';
+import type { MarkupItem, MarkupPoint, MarkupTool } from '../types.js';
 
 export function stageNaturalSize(state: ViewerState): {
   readonly width: number;
   readonly height: number;
 } {
   if (state.kind === 'image' && state.bitmap) {
+    const { size } = state.photoEdit;
     const rot = state.photoEdit.transform.rotation;
     const swapped = rot === 90 || rot === 270;
     const { width, height } = state.bitmap.whole ?? state.bitmap;
@@ -21,8 +24,8 @@ export function stageNaturalSize(state: ViewerState): {
     const fullH = swapped ? width : height;
     const crop = !state.cropping ? state.photoEdit.transform.crop : null;
     return {
-      width: Math.max(1, Math.round(crop ? fullW * crop.width : fullW)),
-      height: Math.max(1, Math.round(crop ? fullH * crop.height : fullH)),
+      width: Math.max(1, Math.round((crop ? fullW * crop.width : fullW) * size.x)),
+      height: Math.max(1, Math.round((crop ? fullH * crop.height : fullH) * size.y)),
     };
   }
   if (state.kind === 'pdf' && state.pdf) {
@@ -35,18 +38,29 @@ export function stageNaturalSize(state: ViewerState): {
   return { width: 600, height: 420 };
 }
 
+/** Tools that put something down at once, or take hold of what is there. */
+const HELD: readonly MarkupTool[] = ['select', 'text', 'note', 'signature'];
+
 export function createMarkupDraft(state: ViewerState, pt: MarkupPoint): MarkupItem | null {
-  const { tool, color, strokeWidth, opacity, filled } = state.markupStyle;
-  if (tool === 'select' || tool === 'text' || tool === 'note' || tool === 'signature') {
-    return null;
-  }
+  const { tool, color, strokeWidth, opacity, filled, fill } = state.markupStyle;
+  if (isPickTool(tool) || HELD.some((one) => one === tool)) return null;
   const id = nextMarkupId();
+  const inside = fill === null ? {} : { fill };
+  if (tool === 'callout') {
+    const box = { x: pt.x, y: pt.y, width: 0.001, height: 0.001, tailX: pt.x, tailY: pt.y };
+    return { id, kind: tool, ...box, color, strokeWidth, opacity, ...inside };
+  }
+  if (tool === 'loupe') {
+    return { id, kind: tool, x: pt.x, y: pt.y, radius: 0.03, zoom: 2, color, strokeWidth, opacity };
+  }
+  if (tool === 'sketch') return { id, kind: 'pen', points: [pt], color, strokeWidth, opacity };
   if (tool === 'pen' || tool === 'highlighter') {
     return { id, kind: tool, points: [pt], color, strokeWidth, opacity };
   }
   if (tool === 'line' || tool === 'arrow') {
     return { id, kind: tool, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, color, strokeWidth, opacity };
   }
+  if (tool !== 'rect' && tool !== 'ellipse' && tool !== 'redact') return null;
   return {
     id,
     kind: tool,
@@ -58,6 +72,7 @@ export function createMarkupDraft(state: ViewerState, pt: MarkupPoint): MarkupIt
     strokeWidth,
     opacity,
     filled,
+    ...inside,
   };
 }
 
@@ -65,6 +80,8 @@ export function extendMarkupDraft(
   draft: MarkupItem,
   start: MarkupPoint,
   pt: MarkupPoint,
+  /** The width of the picture by its height. */
+  aspect: number,
 ): MarkupItem {
   if (draft.kind === 'pen' || draft.kind === 'highlighter') {
     return { ...draft, points: [...draft.points, pt] };
@@ -74,6 +91,17 @@ export function extendMarkupDraft(
   }
   if (draft.kind === 'rect' || draft.kind === 'ellipse' || draft.kind === 'redact') {
     return { ...draft, width: pt.x - start.x, height: pt.y - start.y };
+  }
+  if (draft.kind === 'callout') {
+    const [width, height] = [pt.x - start.x, pt.y - start.y];
+    const low = Math.max(start.y, pt.y);
+    // The tail hangs below until it is pulled somewhere.
+    const tailX = Math.min(start.x, pt.x) + Math.abs(width) * 0.2;
+    return { ...draft, width, height, tailX, tailY: low + Math.abs(height) * 0.45 };
+  }
+  if (draft.kind === 'loupe') {
+    const away = Math.hypot(pt.x - start.x, (pt.y - start.y) / aspect) / Math.min(1, 1 / aspect);
+    return { ...draft, radius: Math.max(0.03, Math.min(0.5, away)) };
   }
   return draft;
 }
@@ -92,13 +120,14 @@ export function paintStageCanvas(
   ctx: CanvasRenderingContext2D,
   state: ViewerState,
   gradedPhoto: GradedResult | null,
-  liveDraft: MarkupItem | null,
+  live: { readonly draft: MarkupItem | null; readonly line: readonly MarkupPoint[] | null },
   displayW: number,
   displayH: number,
   scale: number,
   paper: Paper | null,
 ): void {
   ctx.clearRect(0, 0, displayW, displayH);
+  const { draft: liveDraft, line } = live;
 
   if (state.kind === 'image' && state.bitmap && gradedPhoto) {
     const { bitmap, photoEdit } = state;
@@ -150,6 +179,9 @@ export function paintStageCanvas(
       : photoEdit.markup;
     const allMarkup = liveDraft ? [...own, liveDraft] : own;
     renderMarkupLayer(ctx, allMarkup, displayW, displayH, { selectedId: state.selectedMarkupId });
+    if (state.pick && !state.cropping)
+      drawPick(ctx, state.pick, bitmap, transform, displayW, displayH);
+    if (line) drawLine(ctx, line, displayW, displayH);
 
     if (state.cropping) {
       const c = state.cropDraft;

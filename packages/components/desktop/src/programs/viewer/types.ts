@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type {
+  MarkupFont,
   MarkupItem,
   MarkupPoint,
   MarkupTool,
@@ -11,6 +12,7 @@ import type {
 } from './pdf/types.js';
 
 export type {
+  MarkupFont,
   MarkupItem,
   MarkupPoint,
   MarkupTool,
@@ -49,6 +51,62 @@ export interface ColorAdjustments {
   readonly fade: number;
   readonly vignette: number;
   readonly halation: number;
+  /** Life in the dark parts without a loss in the bright ones. */
+  readonly brilliance: number;
+  /** 0..100 how far black is pulled up into the dark parts. */
+  readonly blackPoint: number;
+  /** 0..100. */
+  readonly sharpness: number;
+  /** 0..100 how much noise is taken away. */
+  readonly noise: number;
+  /** 0..100. */
+  readonly sepia: number;
+  /** 0..100 from all colours to none. */
+  readonly monochrome: number;
+}
+
+/** What becomes black and white, and a middle of 1 that bends what is between them. */
+export interface ToneLevels {
+  readonly black: number;
+  readonly middle: number;
+  readonly white: number;
+}
+
+export interface CurvePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** From the left to the right, 0..1. `all` comes before those of one colour. */
+export interface ToneCurves {
+  readonly all: readonly CurvePoint[];
+  readonly red: readonly CurvePoint[];
+  readonly green: readonly CurvePoint[];
+  readonly blue: readonly CurvePoint[];
+}
+
+/** A change of one colour and of those around it. */
+export interface SelectiveColor {
+  /** 0..360 on the wheel of colours, and how far from it the change reaches. */
+  readonly hue: number;
+  readonly range: number;
+  readonly turn: number;
+  readonly saturation: number;
+  readonly brightness: number;
+}
+
+/** What is chosen of a picture, 0 to 255 for every pixel of it as it was read. */
+export interface PixelMask {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8Array;
+}
+
+/** The size that a picture gets against its own, and how close its pixels lie on paper. */
+export interface ResultSize {
+  readonly x: number;
+  readonly y: number;
+  readonly dpi: number;
 }
 
 export interface GrainConfig {
@@ -83,6 +141,12 @@ export interface PhotoEditState {
   readonly presetIntensity: number;
   readonly adjustments: ColorAdjustments;
   readonly grain: GrainConfig;
+  readonly levels: ToneLevels;
+  readonly curves: ToneCurves;
+  readonly selective: readonly SelectiveColor[];
+  /** What was taken out of the picture and lets the ground through. */
+  readonly erased: PixelMask | null;
+  readonly size: ResultSize;
   readonly transform: ImageTransform;
   readonly markup: readonly MarkupItem[];
 }
@@ -99,6 +163,8 @@ export interface SavedSignature {
   readonly id: string;
   readonly label: string;
   readonly strokes: readonly (readonly MarkupPoint[])[];
+  /** Its width by its height. */
+  readonly aspect?: number;
 }
 
 export type InspectorTab = 'filters' | 'adjust' | 'markup' | 'info';
@@ -110,6 +176,12 @@ export interface MarkupStyle {
   readonly opacity: number;
   readonly filled: boolean;
   readonly fontSize: number;
+  /** The colour inside of shapes. */
+  readonly fill: string | null;
+  readonly font: MarkupFont;
+  readonly bold: boolean;
+  readonly italic: boolean;
+  readonly align: 'left' | 'center' | 'right';
 }
 
 export const MARKUP_COLORS = [
@@ -130,4 +202,9 @@ export const DEFAULT_MARKUP_STYLE: MarkupStyle = {
   opacity: 1,
   filled: false,
   fontSize: 18,
+  fill: null,
+  font: 'sans',
+  bold: true,
+  italic: false,
+  align: 'left',
 };

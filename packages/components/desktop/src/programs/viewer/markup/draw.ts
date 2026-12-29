@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { MarkupItem, MarkupPoint } from './types.js';
+import { handlesOf } from './handles.js';
+import { drawCallout, drawLoupe, fontOf } from './shapes.js';
+import type { MarkupItem, MarkupPoint } from '../types.js';
 
 export interface MarkupRenderOptions {
   readonly selectedId?: string | null;
@@ -40,6 +42,7 @@ export function markupBoundsOf(item: MarkupItem): MarkupBounds {
     case 'rect':
     case 'ellipse':
     case 'redact':
+    case 'callout':
     case 'signature': {
       const x = Math.min(item.x, item.x + item.width);
       const y = Math.min(item.y, item.y + item.height);
@@ -66,6 +69,13 @@ export function markupBoundsOf(item: MarkupItem): MarkupBounds {
         height: Math.max(0.045, lines.length * 0.038),
       };
     }
+    case 'loupe':
+      return {
+        x: item.x - item.radius,
+        y: item.y - item.radius,
+        width: item.radius * 2,
+        height: item.radius * 2,
+      };
     case 'note':
       return { x: item.x - 0.01, y: item.y - 0.01, width: 0.055, height: 0.055 };
   }
@@ -108,8 +118,17 @@ export function moveMarkupItem(item: MarkupItem, dx: number, dy: number): Markup
         x2: clamp01(item.x2 + dx),
         y2: clamp01(item.y2 + dy),
       };
+    case 'callout':
+      return {
+        ...item,
+        x: clamp01(item.x + dx),
+        y: clamp01(item.y + dy),
+        tailX: item.tailX + dx,
+        tailY: item.tailY + dy,
+      };
     case 'text':
     case 'note':
+    case 'loupe':
       return { ...item, x: clamp01(item.x + dx), y: clamp01(item.y + dy) };
   }
 }
@@ -180,7 +199,10 @@ export function renderMarkupLayer(
       const rw = Math.abs(item.width) * width;
       const rh = Math.abs(item.height) * height;
       ctx.lineWidth = strokePx(item.strokeWidth);
-      if (item.filled) {
+      if (item.fill) {
+        ctx.fillStyle = item.fill;
+        ctx.fillRect(rx, ry, rw, rh);
+      } else if (item.filled) {
         ctx.save();
         ctx.globalAlpha = item.opacity * 0.25;
         ctx.fillRect(rx, ry, rw, rh);
@@ -209,7 +231,10 @@ export function renderMarkupLayer(
       ctx.lineWidth = strokePx(item.strokeWidth);
       ctx.beginPath();
       ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      if (item.filled) {
+      if (item.fill) {
+        ctx.fillStyle = item.fill;
+        ctx.fill();
+      } else if (item.filled) {
         ctx.save();
         ctx.globalAlpha = item.opacity * 0.25;
         ctx.fill();
@@ -236,11 +261,17 @@ export function renderMarkupLayer(
         ctx.closePath();
         ctx.fill();
       }
+    } else if (item.kind === 'callout') {
+      ctx.lineWidth = strokePx(item.strokeWidth);
+      drawCallout(ctx, item, width, height);
+    } else if (item.kind === 'loupe') {
+      ctx.lineWidth = strokePx(item.strokeWidth);
+      drawLoupe(ctx, item, width, height);
     } else if (item.kind === 'text') {
       const tx = item.x * width;
       const ty = item.y * height;
       const fontSize = Math.max(1, item.fontSize * unit);
-      ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+      ctx.font = fontOf(item, fontSize);
       const lines = item.text.split('\n');
       const maxW = Math.max(...lines.map((l) => ctx.measureText(l).width));
       const lineH = fontSize * 1.28;
@@ -259,7 +290,10 @@ export function renderMarkupLayer(
         ctx.restore();
       }
       ctx.fillStyle = item.color;
-      lines.forEach((line, idx) => ctx.fillText(line, tx, ty + idx * lineH));
+      const align = item.align ?? 'left';
+      const part = align === 'left' ? 0 : align === 'center' ? 0.5 : 1;
+      ctx.textAlign = align;
+      lines.forEach((line, idx) => ctx.fillText(line, tx + maxW * part, ty + idx * lineH));
     } else if (item.kind === 'note') {
       const box = 24;
       ctx.save();
@@ -311,7 +345,19 @@ export function renderMarkupLayer(
       ctx.strokeStyle = '#0a84ff';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
-      ctx.strokeRect(b.x * width, b.y * height, b.width * width, b.height * height);
+      const handles = handlesOf(item, width / height);
+      if (item.kind !== 'line' && item.kind !== 'arrow')
+        ctx.strokeRect(b.x * width, b.y * height, b.width * width, b.height * height);
+      ctx.setLineDash([]);
+      for (const { id, x, y } of handles) {
+        ctx.beginPath();
+        ctx.arc(x * width, y * height, 4.5, 0, Math.PI * 2);
+        // The tail and the strength of a loupe are not the size of a mark.
+        ctx.fillStyle = id === 'tail' || id === 'zoom' ? '#30d158' : '#0a84ff';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.restore();

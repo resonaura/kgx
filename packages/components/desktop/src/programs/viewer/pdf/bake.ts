@@ -1,7 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { calloutPoints, fontOf, type TextFace } from '../markup/shapes.js';
 import { pdfString, winAnsi } from './text.js';
-import { effectivePageSize, type MarkupItem, type PdfPageModel } from './types.js';
+import {
+  effectivePageSize,
+  type MarkupFont,
+  type MarkupItem,
+  type MarkupPoint,
+  type PdfPageModel,
+} from './types.js';
 
 /** A line of text as a picture: its letters are not in the fonts that every reader has. */
 export interface PdfInk {
@@ -18,18 +25,38 @@ export const f = (n: number): string => (Number.isFinite(n) ? String(Number(n.to
 
 const INK_DENSITY = 4;
 
+/** Names of the writer for the fonts every reader has: plain, bold, italic, both. */
+const FACES: Readonly<Record<MarkupFont, readonly [string, string, string, string]>> = {
+  sans: ['YVF1', 'YVF2', 'YVF5', 'YVF6'],
+  serif: ['YVF4', 'YVF10', 'YVF11', 'YVF12'],
+  mono: ['YVF3', 'YVF7', 'YVF8', 'YVF9'],
+};
+const PLAIN: TextFace = { bold: false };
+
+const faceOf = ({ font, bold, italic }: TextFace): string =>
+  FACES[font ?? 'sans'][(bold === false ? 0 : 1) + (italic ? 2 : 0)] ?? 'YVF1';
+
+/** How wide a line is: only lines that are not at the left need to know. */
+function widthOf(line: string, size: number, face: TextFace): number {
+  const pen =
+    typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!pen) return line.length * size * (face.font === 'mono' ? 0.6 : 0.5);
+  pen.font = fontOf(face, size);
+  return pen.measureText(line).width;
+}
+
 function inkOf(
   text: string,
   size: number,
   color: string,
-  bold: boolean,
+  face: TextFace,
   name: string,
 ): PdfInk | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) return null;
-  const font = `${bold ? 700 : 400} ${size * INK_DENSITY}px "Inter", system-ui, sans-serif`;
+  const font = fontOf(face, size * INK_DENSITY);
   context.font = font;
   canvas.width = Math.max(1, Math.ceil(context.measureText(text).width) + 2 * INK_DENSITY);
   canvas.height = Math.ceil(size * 1.4 * INK_DENSITY);
@@ -50,11 +77,11 @@ function writeLine(
   y: number,
   size: number,
   color: string,
-  bold: boolean,
+  face: TextFace,
   inks: PdfInk[],
 ): readonly string[] {
   const plain = winAnsi(line);
-  const ink = plain === null ? inkOf(line, size, color, bold, `YVI${inks.length}`) : null;
+  const ink = plain === null ? inkOf(line, size, color, face, `YVI${inks.length}`) : null;
   if (ink) {
     inks.push(ink);
     const width = ink.width / INK_DENSITY;
@@ -64,9 +91,7 @@ function writeLine(
     ];
   }
   const text = plain ?? [...line].map((char) => winAnsi(char) ?? '?').join('');
-  return [
-    `BT /${bold ? 'YVF2' : 'YVF1'} ${f(size)} Tf ${f(x)} ${f(y)} Td ${pdfString(text)} Tj ET`,
-  ];
+  return [`BT /${faceOf(face)} ${f(size)} Tf ${f(x)} ${f(y)} Td ${pdfString(text)} Tj ET`];
 }
 
 function parseHexColor(color: string): readonly [number, number, number] {
@@ -92,6 +117,32 @@ function gsNameFor(opacity: number): string {
   const step = Math.max(10, Math.min(100, Math.round(opacity * 10) * 10));
   return `/YVG${step}`;
 }
+
+/** The colour inside a shape. One that is only marked as filled has a tint of its line. */
+function fillOf(item: { readonly fill?: string; readonly filled?: boolean }, alpha: number) {
+  if (item.fill) {
+    const [r, g, b] = parseHexColor(item.fill);
+    return { before: `${f(r)} ${f(g)} ${f(b)} rg`, tint: false };
+  }
+  return item.filled ? { before: `${gsNameFor(alpha * 0.25)} gs`, tint: true } : null;
+}
+
+/** A closed outline, filled first when it has something inside, and then its line. */
+function shapeOps(
+  item: { readonly strokeWidth: number; readonly fill?: string; readonly filled?: boolean },
+  path: string,
+  alpha: number,
+): readonly string[] {
+  const width = `${f(item.strokeWidth)} w`;
+  const inside = fillOf(item, alpha);
+  if (!inside) return [width, path, 'S'];
+  return inside.tint
+    ? [width, 'q', inside.before, path, 'f', 'Q', path, 'S']
+    : [width, inside.before, path, 'B'];
+}
+
+const outline = (points: readonly MarkupPoint[]): string =>
+  `${points.map(({ x, y }, at) => `${f(x)} ${f(y)} ${at === 0 ? 'm' : 'l'}`).join(' ')} h`;
 
 /** Converts normalized Viewer markup items into standards-compliant PDF drawing operators. */
 function compileMarkup(
@@ -136,24 +187,25 @@ function compileMarkup(
       const rw = Math.abs(item.width) * pageW;
       const rh = Math.abs(item.height) * pageH;
       const ry = pageH - Math.max(item.y, item.y + item.height) * pageH;
-      ops.push(
-        `${f(item.strokeWidth)} w ${f(rx)} ${f(ry)} ${f(rw)} ${f(rh)} re ${item.filled ? 'B' : 'S'}`,
-      );
+      ops.push(...shapeOps(item, `${f(rx)} ${f(ry)} ${f(rw)} ${f(rh)} re`, alpha));
+    } else if (item.kind === 'callout') {
+      const corners = calloutPoints(item).map(({ x, y }) => ({ x: px(x), y: py(y) }));
+      ops.push(...shapeOps(item, outline(corners), alpha));
     } else if (item.kind === 'ellipse') {
       const cx = px(item.x + item.width / 2);
       const cy = py(item.y + item.height / 2);
       const rx = (Math.abs(item.width) * pageW) / 2;
       const ry = (Math.abs(item.height) * pageH) / 2;
       const k = 0.5522847498;
-      ops.push(
-        `${f(item.strokeWidth)} w`,
+      const ring = [
         `${f(cx + rx)} ${f(cy)} m`,
         `${f(cx + rx)} ${f(cy + ry * k)} ${f(cx + rx * k)} ${f(cy + ry)} ${f(cx)} ${f(cy + ry)} c`,
         `${f(cx - rx * k)} ${f(cy + ry)} ${f(cx - rx)} ${f(cy + ry * k)} ${f(cx - rx)} ${f(cy)} c`,
         `${f(cx - rx)} ${f(cy - ry * k)} ${f(cx - rx * k)} ${f(cy - ry)} ${f(cx)} ${f(cy - ry)} c`,
         `${f(cx + rx * k)} ${f(cy - ry)} ${f(cx + rx)} ${f(cy - ry * k)} ${f(cx + rx)} ${f(cy)} c`,
-        item.filled ? 'B' : 'S',
-      );
+        'h',
+      ].join(' ');
+      ops.push(...shapeOps(item, ring, alpha));
     } else if (item.kind === 'line' || item.kind === 'arrow') {
       const x1 = px(item.x1);
       const y1 = py(item.y1);
@@ -183,8 +235,12 @@ function compileMarkup(
         );
         ops.push(`${f(r)} ${f(g)} ${f(b)} rg`);
       }
+      const part = item.align === 'center' ? 0.5 : item.align === 'right' ? 1 : 0;
+      const widths = part ? lines.map((line) => widthOf(line, size, item)) : [];
+      const widest = Math.max(0, ...widths);
       lines.forEach((line, row) => {
-        ops.push(...writeLine(line, tx, ty - row * size * 1.3, size, item.color, true, inks));
+        const left = tx + (widest - (widths[row] ?? widest)) * part;
+        ops.push(...writeLine(line, left, ty - row * size * 1.3, size, item.color, item, inks));
       });
     } else if (item.kind === 'note') {
       const nx = px(item.x);
@@ -199,7 +255,7 @@ function compileMarkup(
           ny - 13,
           9,
           '#332a0a',
-          false,
+          PLAIN,
           inks,
         ),
       );

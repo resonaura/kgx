@@ -6,7 +6,7 @@ import type { MediaBridge, MediaEntry } from '../../src/programs/media/types.js'
 import { decodePng } from '../../src/programs/media/unpng.js';
 import { grabCrop, pullCrop } from '../../src/programs/viewer/crop.js';
 import { withExif } from '../../src/programs/media/exif.js';
-import { croppedFrom, mapMarkup, turned } from '../../src/programs/viewer/markup-map.js';
+import { croppedFrom, mapMarkup, turned } from '../../src/programs/viewer/markup/map.js';
 import { ViewerSession } from '../../src/programs/viewer/session.js';
 import type { MarkupItem } from '../../src/programs/viewer/types.js';
 

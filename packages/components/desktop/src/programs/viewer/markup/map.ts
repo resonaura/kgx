@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { CropRect, MarkupItem, MarkupPoint } from './types.js';
+import type { CropRect, MarkupItem, MarkupPoint } from '../types.js';
 
 /** Where a point of the page goes when the page is turned, mirrored or cut. */
 export type PointMap = (point: MarkupPoint) => MarkupPoint;
@@ -55,6 +55,13 @@ function mapItem(item: MarkupItem, map: PointMap): MarkupItem {
     case 'text':
     case 'note':
       return { ...item, ...map(item) };
+    case 'loupe':
+      return { ...item, ...map(item) };
+    case 'callout': {
+      const tail = map({ x: item.tailX, y: item.tailY });
+      const box = boxOf(map, item.x, item.y, item.width, item.height);
+      return { ...item, ...box, tailX: tail.x, tailY: tail.y };
+    }
     case 'rect':
     case 'ellipse':
     case 'redact':

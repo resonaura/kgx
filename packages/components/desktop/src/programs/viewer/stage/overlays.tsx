@@ -3,9 +3,9 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
 import { Box, Button, Input, KgxIcon, Pressable, Row, Slider, Text } from '@kgx/ui';
-import { formatDuration } from '../media/types.js';
-import type { ViewerSession, ViewerState } from './session.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { formatDuration } from '../../media/types.js';
+import type { ViewerSession, ViewerState } from '../session.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 /** Floating PDF search bar, PDF page stepper pill, and the controls of a film. */
 export function StageOverlays({

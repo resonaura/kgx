@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { areTonesPlain, PLAIN_CURVES, PLAIN_LEVELS } from './grade/tones.js';
+import { shiftsOf } from './grade/hues.js';
 import type {
   ColorAdjustments,
   FilterPresetId,
@@ -23,6 +25,12 @@ export const DEFAULT_ADJUSTMENTS: ColorAdjustments = {
   fade: 0,
   vignette: 0,
   halation: 0,
+  brilliance: 0,
+  blackPoint: 0,
+  sharpness: 0,
+  noise: 0,
+  sepia: 0,
+  monochrome: 0,
 };
 
 export const DEFAULT_GRAIN: GrainConfig = {
@@ -45,6 +53,11 @@ export const DEFAULT_PHOTO_EDIT: PhotoEditState = {
   presetIntensity: 1,
   adjustments: DEFAULT_ADJUSTMENTS,
   grain: DEFAULT_GRAIN,
+  levels: PLAIN_LEVELS,
+  curves: PLAIN_CURVES,
+  selective: [],
+  erased: null,
+  size: { x: 1, y: 1, dpi: 72 },
   transform: DEFAULT_TRANSFORM,
   markup: [],
 };
@@ -213,16 +226,23 @@ export const isGraded = ({
   presetIntensity,
   grain,
   adjustments,
+  ...edit
 }: PhotoEditState): boolean =>
   (preset !== 'original' && presetIntensity > 0) ||
   grain.amount > 0 ||
+  edit.erased !== null ||
+  shiftsOf(edit.selective) !== null ||
+  !areTonesPlain({ preset, presetIntensity, grain, adjustments, ...edit }) ||
   Object.values(adjustments).some((value) => Math.abs(value) > 0.01);
 
 export function isPhotoEdited(edit: PhotoEditState): boolean {
   if (isGraded(edit)) return true;
   if (edit.markup.length > 0) return true;
-  const { transform } = edit;
+  const { transform, size } = edit;
   return (
+    size.x !== 1 ||
+    size.y !== 1 ||
+    size.dpi !== 72 ||
     transform.rotation !== 0 ||
     transform.flipH ||
     transform.flipV ||

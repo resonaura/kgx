@@ -2,10 +2,18 @@
 
 import { invalidateThumbnails } from '../media/thumb-cache.js';
 import { mediaKindOf, mimeOf, type MediaBridge, type MediaEntry } from '../media/types.js';
-import { ViewerEdits } from './edits.js';
 import { outputOf, type Output } from './output.js';
+import {
+  exported,
+  pictureToExport,
+  type ExportChoice,
+  type ExportFormat,
+  type ExportPicture,
+} from './export.js';
+import { PdfLockedError } from './pdf/paper.js';
 import { DEFAULT_PHOTO_EDIT } from './presets.js';
 import { decodeMediaIntoPatch, ZOOMS, type ViewerState } from './session-state.js';
+import { ViewerPicks } from './select/picks.js';
 import type { InspectorTab } from './types.js';
 import { phrase } from '../../locale/phrase.js';
 
@@ -19,7 +27,7 @@ export {
 const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Opens, shows and saves the documents of Viewer. */
-export class ViewerSession extends ViewerEdits {
+export class ViewerSession extends ViewerPicks {
   private loadToken = 0;
   private readonly importedBytes = new Map<string, Uint8Array>();
   /** The document as it was read. A photo is saved from it, and not from what the screen shows. */
@@ -118,24 +126,53 @@ export class ViewerSession extends ViewerEdits {
       cropping: false,
       contactSheet: false,
       selectedMarkupId: null,
+      pick: null,
       textPrompt: null,
       pdfSearchOpen: false,
       pdfSearchQuery: '',
       pdfMatches: [],
       bitmap: null,
       pdf: null,
+      locked: null,
+      password: null,
+      exportSheet: null,
       zoom: 0,
     });
     try {
       const bytes = this.importedBytes.get(entry.id) ?? (await this.bridge.read(entry.id));
       if (token !== this.loadToken) return;
       this.original = bytes;
-      const patch = await decodeMediaIntoPatch(entry, bytes, this.state().inspectorTab);
-      if (token !== this.loadToken) return;
-      this.set(patch);
+      await this.show(entry, bytes, token);
     } catch (error) {
       if (token !== this.loadToken) return;
       this.set({ loading: false, error: words(error) });
+    }
+  }
+
+  private async show(
+    entry: MediaEntry,
+    bytes: Uint8Array,
+    token: number,
+    password?: string,
+  ): Promise<void> {
+    try {
+      const patch = await decodeMediaIntoPatch(entry, bytes, this.state().inspectorTab, password);
+      if (token === this.loadToken) this.set({ ...patch, locked: null });
+    } catch (error) {
+      if (!(error instanceof PdfLockedError)) throw error;
+      if (token === this.loadToken)
+        this.set({ loading: false, locked: { wrong: password !== undefined } });
+    }
+  }
+
+  /** Tries a password on the document that asks for one. */
+  async unlock(password: string): Promise<void> {
+    const { activeId, name, kind } = this.state();
+    if (!activeId || !this.original) return;
+    try {
+      await this.show({ id: activeId, name, kind }, this.original, this.loadToken, password);
+    } catch (error) {
+      this.set({ locked: null, error: words(error) });
     }
   }
 
@@ -295,9 +332,50 @@ export class ViewerSession extends ViewerEdits {
     if (before.activeId) invalidateThumbnails(before.activeId);
   }
 
-  async exportDocument(): Promise<void> {
-    const { activeId, dirty, name } = this.state();
+  private picture: {
+    readonly of: ViewerState['photoEdit'] | ViewerState['pdf'];
+    readonly key: string;
+    readonly made: Promise<ExportPicture | null>;
+  } | null = null;
+
+  /** Drawn once for all the formats and qualities that are tried. */
+  private pictureFor({ format, dpi }: ExportChoice): Promise<ExportPicture | null> {
+    const s = this.state();
+    if (s.kind === 'pdf' && format === 'pdf') return Promise.resolve(null);
+    const of = s.kind === 'pdf' ? s.pdf : s.photoEdit;
+    const key = `${s.activeId}:${s.revision}:${s.kind === 'pdf' ? `${s.pageIndex}@${dpi}` : ''}`;
+    if (this.picture?.of !== of || this.picture.key !== key)
+      this.picture = { of, key, made: pictureToExport(s, this.original, dpi) };
+    return this.picture.made;
+  }
+
+  /** How many bytes the file would have. */
+  async measureExport(choice: ExportChoice): Promise<number> {
+    const picture = await this.pictureFor(choice);
+    return (await exported(this.state(), this.original, picture, choice)).bytes.byteLength;
+  }
+
+  async exportAs(choice: ExportChoice): Promise<void> {
+    try {
+      const picture = await this.pictureFor(choice);
+      const { bytes, name, mime } = await exported(this.state(), this.original, picture, choice);
+      await this.bridge.exportLocal?.(name, bytes, mime);
+      this.picture = null;
+      this.set({ exportSheet: null });
+      this.notify(phrase('Exported {name}', { name }));
+    } catch (error) {
+      this.notify(phrase('Not exported: {reason}', { reason: words(error) }));
+    }
+  }
+
+  /** Asks for the format of a photo or a page; anything else is copied as it is. */
+  async exportDocument(format?: ExportFormat): Promise<void> {
+    const { activeId, dirty, name, kind, bitmap, pdf } = this.state();
     if (!activeId) return;
+    if (bitmap || pdf) {
+      const own = mimeOf(name) === 'image/jpeg' ? 'jpeg' : 'png';
+      return this.set({ exportSheet: format ?? (kind === 'pdf' ? 'pdf' : own) });
+    }
     try {
       const built = dirty ? await this.output() : null;
       const bytes = built?.bytes ?? this.original ?? (await this.bridge.read(activeId));

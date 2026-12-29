@@ -9,16 +9,27 @@ export interface MarkupPoint {
 
 export type MarkupTool =
   | 'select'
+  | 'choose-rect'
+  | 'choose-oval'
+  | 'lasso'
+  | 'smart-lasso'
+  | 'alpha'
+  | 'sketch'
   | 'pen'
   | 'highlighter'
   | 'rect'
   | 'ellipse'
   | 'line'
   | 'arrow'
+  | 'callout'
+  | 'loupe'
   | 'text'
   | 'redact'
   | 'note'
   | 'signature';
+
+/** Families of letters that every page and every printer has. */
+export type MarkupFont = 'sans' | 'serif' | 'mono';
 
 interface MarkupBase {
   readonly id: string;
@@ -40,6 +51,28 @@ export type MarkupItem =
       readonly width: number;
       readonly height: number;
       readonly filled?: boolean;
+      /** The colour inside, where it is not that of the line. */
+      readonly fill?: string;
+    })
+  | (MarkupBase & {
+      /** A bubble with a tail that points at something. */
+      readonly kind: 'callout';
+      readonly x: number;
+      readonly y: number;
+      readonly width: number;
+      readonly height: number;
+      readonly tailX: number;
+      readonly tailY: number;
+      readonly fill?: string;
+    })
+  | (MarkupBase & {
+      /** Shows what is around its middle larger. */
+      readonly kind: 'loupe';
+      readonly x: number;
+      readonly y: number;
+      /** Against the shorter side of the picture. */
+      readonly radius: number;
+      readonly zoom: number;
     })
   | (MarkupBase & {
       readonly kind: 'line' | 'arrow';
@@ -55,6 +88,10 @@ export type MarkupItem =
       readonly text: string;
       readonly fontSize: number;
       readonly background?: string;
+      readonly font?: MarkupFont;
+      readonly bold?: boolean;
+      readonly italic?: boolean;
+      readonly align?: 'left' | 'center' | 'right';
     })
   | (MarkupBase & {
       readonly kind: 'note';

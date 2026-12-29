@@ -85,6 +85,7 @@ export interface Programs {
 }
 export interface ProgramLook {
   readonly name: string;
+  readonly version?: string;
   /** It is made for another system. */
   readonly elsewhere?: boolean;
   readonly icon?: FileEntry['icon'];
@@ -156,7 +157,10 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         can: ['move', 'copy', 'duplicate', 'compress', 'trash', 'delete', 'setTags', 'undo'],
         ...(size === undefined || kind === 'folder' ? {} : { size }),
         ...(icon === undefined ? {} : { icon }),
-        ...(program.elsewhere === true ? { info: FOREIGN } : {}),
+        info: {
+          ...(program.version === undefined ? {} : { Version: program.version }),
+          ...(program.elsewhere === true ? FOREIGN : {}),
+        },
       };
     }
     if (kind === 'folder') {

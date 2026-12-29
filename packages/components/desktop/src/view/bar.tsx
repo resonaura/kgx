@@ -89,6 +89,8 @@ interface MenuSlice {
   }[];
   readonly keys: unknown;
   readonly keyboard: unknown;
+  /** Programs say anew what can be chosen each time a menu is opened. */
+  readonly bar: unknown;
 }
 
 const sameMenuSlice = (a: MenuSlice, b: MenuSlice): boolean =>
@@ -101,7 +103,7 @@ function useMenus(screen: Screen): readonly BarMenu[] {
   const localize = useLocalize();
   const shell = useShell();
   const apps = usePort(shell.ports.apps);
-  const slice = useShellSelector<MenuSlice>(({ desktop, wishes }) => {
+  const slice = useShellSelector<MenuSlice>(({ bar, desktop, wishes }) => {
     const front = frontApp(desktop);
     const space = spaceOn(desktop, screen.id);
     const window = desktop.focused === null ? undefined : desktop.windows[desktop.focused];
@@ -130,6 +132,7 @@ function useMenus(screen: Screen): readonly BarMenu[] {
       mine,
       keys: wishes.keys,
       keyboard: wishes.keyboard,
+      bar,
     };
   }, sameMenuSlice);
 

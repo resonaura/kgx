@@ -107,6 +107,20 @@ describe('a dialog that saves', () => {
     expect(done).toHaveBeenCalledWith({ directoryId: 'root', entries: [], name: 'new.txt' });
   });
 
+  it('puts files into a folder that cannot be renamed, as Documents cannot', async () => {
+    const disk = createMemoryFileSystem(tree);
+    const fileSystem: typeof disk = {
+      ...disk,
+      list: async (id, options) => {
+        const { path, entries } = await disk.list(id, options);
+        return { path: path.map((part) => ({ ...part, readOnly: true })), entries };
+      },
+    };
+    const { done } = await mount({ purpose: 'save', defaultName: 'new.txt', fileSystem });
+    await press('Save');
+    expect(done.mock.lastCall?.[0]).toMatchObject({ directoryId: 'root', name: 'new.txt' });
+  });
+
   it('asks before it writes over a file', async () => {
     const { done } = await mount({ purpose: 'save', defaultName: 'a.txt' });
     await press('Save');

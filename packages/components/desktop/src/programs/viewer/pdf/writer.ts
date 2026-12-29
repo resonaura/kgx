@@ -12,7 +12,8 @@ import {
   type PdfRef,
   type PdfValue,
 } from './objects.js';
-import { encodePdfText, pdfString } from './text.js';
+import { ascii, sayValue } from './say.js';
+import { encodePdfText } from './text.js';
 import type { PdfDocumentModel, PdfFile, PdfPageModel } from './types.js';
 
 const FONTS = [
@@ -21,15 +22,18 @@ const FONTS = [
   ['F3', 'Courier'],
   ['F4', 'Times-Roman'],
   ['F5', 'Helvetica-Oblique'],
+  ['F6', 'Helvetica-BoldOblique'],
+  ['F7', 'Courier-Bold'],
+  ['F8', 'Courier-Oblique'],
+  ['F9', 'Courier-BoldOblique'],
+  ['F10', 'Times-Bold'],
+  ['F11', 'Times-Italic'],
+  ['F12', 'Times-BoldItalic'],
 ] as const;
 const ALPHAS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
 
 const name = (value: string): PdfName => ({ kind: 'name', name: value });
 const dict = (entries: Readonly<Record<string, PdfValue>>): PdfDict => ({ kind: 'dict', entries });
-/** The letters stand for bytes, as in every string that came from a file. */
-const ascii = (text: string): Uint8Array =>
-  Uint8Array.from(text, (char) => char.charCodeAt(0) & 0xff);
-
 /** Creates an empty letter-size page ready for notes, sketching, or insertion into a PDF. */
 export function createBlankPdfPage(id: string, width = 612, height = 792): PdfPageModel {
   return { id, width, height, rotation: 0, stream: '', markup: [] };
@@ -100,24 +104,7 @@ class Output {
   }
 
   private text(value: PdfValue | undefined, file: PdfFile | null): string {
-    if (value === null || value === undefined) return 'null';
-    if (typeof value === 'boolean') return String(value);
-    if (typeof value === 'number')
-      return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(6)));
-    if (typeof value === 'string') return pdfString(value);
-    if (isName(value)) return `/${value.name}`;
-    if (isRef(value)) {
-      const to = file ? this.numberOf(file, value.ref) : value.ref;
-      return to > 0 ? `${to} 0 R` : 'null';
-    }
-    if (isDict(value)) {
-      const parts = Object.entries(value.entries).map(
-        ([key, one]) => `/${key} ${this.text(one, file)}`,
-      );
-      return `<< ${parts.join(' ')} >>`;
-    }
-    if (isStream(value)) return 'null';
-    return `[${value.map((one) => this.text(one, file)).join(' ')}]`;
+    return sayValue(value, (ref) => (file ? this.numberOf(file, ref) : ref));
   }
 
   /** References inside the value are to `file`, or to objects of this output without one. */

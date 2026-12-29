@@ -190,6 +190,7 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
             program && {
               name: program.name,
               icon: (size: number) => icon(program, size),
+              ...(program.version === undefined ? {} : { version: program.version }),
               ...(program.elsewhere === true ? { elsewhere: true } : {}),
             }
           );

@@ -185,7 +185,8 @@ export function deflateZlib(input: Uint8Array): Uint8Array {
   return out;
 }
 
-function pngChunk(type: string, data: Uint8Array): Uint8Array {
+/** A part of a PNG, with its length and the sum that proves it. */
+export function chunkOf(type: string, data: Uint8Array): Uint8Array {
   const chunk = new Uint8Array(12 + data.length);
   const view = new DataView(chunk.buffer);
   view.setUint32(0, data.length, false);
@@ -222,9 +223,9 @@ export function encodePng(rgba: Uint8Array, width: number, height: number): Uint
 
   const idat = deflateZlib(raw);
   const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-  const c1 = pngChunk('IHDR', ihdr);
-  const c2 = pngChunk('IDAT', idat);
-  const c3 = pngChunk('IEND', new Uint8Array(0));
+  const c1 = chunkOf('IHDR', ihdr);
+  const c2 = chunkOf('IDAT', idat);
+  const c3 = chunkOf('IEND', new Uint8Array(0));
   const out = new Uint8Array(sig.length + c1.length + c2.length + c3.length);
   let at = 0;
   for (const part of [sig, c1, c2, c3]) {

@@ -4,11 +4,13 @@ import { parseClip } from '../media/clips.js';
 import type { MediaEntry } from '../media/types.js';
 import { decodeImageBytes } from './decode.js';
 import type { DecodedBitmap } from './image-ops.js';
-import { mapMarkup, turned } from './markup-map.js';
+import type { MaskOutline } from './select/outline.js';
+import { mapMarkup, turned } from './markup/map.js';
 import { openPdf, textOf } from './pdf/paper.js';
 import { normalizeRotation, type PdfDocumentModel, type PdfTextSpan } from './pdf/types.js';
 import { createBlankPdfPage } from './pdf/writer.js';
 import { DEFAULT_PHOTO_EDIT, isPhotoEdited } from './presets.js';
+import type { ExportFormat } from './export.js';
 import type { CinemaClip } from '../media/clips.js';
 import type { MediaKind } from '../media/types.js';
 import {
@@ -17,6 +19,7 @@ import {
   type InspectorTab,
   type MarkupStyle,
   type PhotoEditState,
+  type PixelMask,
   type RgbHistogram,
   type SavedSignature,
 } from './types.js';
@@ -25,6 +28,13 @@ import type { Phrase } from '../../locale/phrase.js';
 export interface PdfSearchMatch {
   readonly pageIndex: number;
   readonly span: PdfTextSpan;
+}
+
+/** A chosen part of a photo. While it is `loose` it is still pulled at, and has no outline. */
+export interface PickState {
+  readonly mask: PixelMask;
+  readonly outline: MaskOutline;
+  readonly loose: boolean;
 }
 
 export interface TextPromptState {
@@ -44,6 +54,10 @@ export interface ViewerState {
   readonly siblings: readonly MediaEntry[];
   readonly loading: boolean;
   readonly error: string | null;
+  /** It wants a password, and one that was given may have been wrong. */
+  readonly locked: { readonly wrong: boolean } | null;
+  /** What the document was opened with, and is saved with again. */
+  readonly password: string | null;
   readonly notice: Phrase | null;
   readonly dirty: boolean;
   readonly revision: number;
@@ -77,10 +91,16 @@ export interface ViewerState {
   readonly markupOpen: boolean;
   readonly markupStyle: MarkupStyle;
   readonly selectedMarkupId: string | null;
+  readonly pick: PickState | null;
   readonly signatures: readonly SavedSignature[];
   readonly activeSignatureId: string;
   readonly signaturePadOpen: boolean;
   readonly textPrompt: TextPromptState | null;
+  /** The panel with the colours of the picture. */
+  readonly colorHud: boolean;
+  readonly sizeSheet: boolean;
+  /** The format that the export begins with, while it is asked about. */
+  readonly exportSheet: ExportFormat | null;
   /** `0` means Fit to Window; otherwise explicit zoom multiplier (0.25..4). */
   readonly zoom: number;
   /** Asks what becomes of the changes before something else is opened. */
@@ -128,6 +148,8 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   siblings: [],
   loading: false,
   error: null,
+  locked: null,
+  password: null,
   notice: null,
   dirty: false,
   revision: 0,
@@ -161,10 +183,14 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   markupOpen: false,
   markupStyle: DEFAULT_MARKUP_STYLE,
   selectedMarkupId: null,
+  pick: null,
   signatures: [DEFAULT_SIGNATURE],
   activeSignatureId: DEFAULT_SIGNATURE.id,
   signaturePadOpen: false,
   textPrompt: null,
+  colorHud: false,
+  sizeSheet: false,
+  exportSheet: null,
   zoom: 0,
   leaving: false,
   canUndo: false,
@@ -259,6 +285,7 @@ export async function decodeMediaIntoPatch(
   entry: MediaEntry,
   bytes: Uint8Array,
   currentTab: InspectorTab,
+  password?: string,
 ): Promise<Partial<ViewerState>> {
   const base = {
     loading: false,
@@ -294,8 +321,8 @@ export async function decodeMediaIntoPatch(
     };
   }
   if (entry.kind === 'pdf') {
-    const pdf = await openPdf(bytes);
-    return { ...base, pdf, pageIndex: 0, inspectorTab: 'markup' };
+    const { pdf, password: kept } = await openPdf(bytes, password);
+    return { ...base, pdf, password: kept, pageIndex: 0, inspectorTab: 'markup' };
   }
   return { ...base, textContent: new TextDecoder().decode(bytes), inspectorTab: 'info' };
 }
@@ -317,6 +344,7 @@ export function restoreSnapshotPatch(
       photoEdit: target.photoEdit,
       dirty: isPhotoEdited(target.photoEdit),
       selectedMarkupId: null,
+      pick: null,
     };
   }
   if (target.kind === 'pdf' && state.kind === 'pdf' && state.pdf) {

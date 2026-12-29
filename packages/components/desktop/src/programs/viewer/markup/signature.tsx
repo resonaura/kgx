@@ -13,10 +13,10 @@ import {
 } from '@kgx/ir';
 import type { HostSurfacePointerEvent } from '@kgx/host';
 import { AlertDialog, Box, Button, CanvasSurface, Input, Row, Stack, Text } from '@kgx/ui';
-import { asCanvasLike, presentCanvas } from '../media/types.js';
-import type { ViewerSession } from './session.js';
-import type { MarkupPoint } from './types.js';
-import { useTranslation } from '../../locale/i18n.js';
+import { asCanvasLike, presentCanvas } from '../../media/types.js';
+import type { ViewerSession } from '../session.js';
+import type { MarkupPoint } from '../types.js';
+import { useTranslation } from '../../../locale/i18n.js';
 
 const PAD_W = 360;
 const PAD_H = 150;

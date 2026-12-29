@@ -15,6 +15,7 @@ import {
 } from '@kgx/ui';
 import { PageItems } from '../editor/view/page.js';
 import type { Preview } from './preview.js';
+import { QuickApp } from './quickview-app.js';
 import { QuickPdfCanvas, QuickVideoPlayer } from './quickview-media.js';
 import { useTranslation } from '../../locale/i18n.js';
 
@@ -46,6 +47,8 @@ export function QuickViewBody({
   readonly onSize: (size: { width: number; height: number }) => void;
 }): React.ReactElement {
   switch (loaded.kind) {
+    case 'app':
+      return <QuickApp entry={entry} narrow={room.width < 480} />;
     case 'image':
       return (
         <Image

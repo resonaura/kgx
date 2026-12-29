@@ -3,6 +3,7 @@
 import * as React from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { extractPdfPageText, renderPdfPageContent } from './content.js';
+import { unlockPdf } from './lock.js';
 import { parsePdf } from './parser.js';
 import {
   effectivePageSize,
@@ -63,7 +64,7 @@ class Canvases {
 }
 
 const documents = new WeakMap<PdfFile, Promise<PDFDocumentProxy>>();
-const opened = (bytes: Uint8Array): Promise<PDFDocumentProxy> =>
+const opened = (bytes: Uint8Array, password?: string): Promise<PDFDocumentProxy> =>
   readerOf().then(
     ({ getDocument }) =>
       getDocument({
@@ -71,13 +72,14 @@ const opened = (bytes: Uint8Array): Promise<PDFDocumentProxy> =>
         data: new Uint8Array(bytes),
         CanvasFactory: Canvases,
         useSystemFonts: true,
+        ...(password === undefined ? {} : { password }),
         verbosity: 0,
       }).promise,
   );
-function documentOf(file: PdfFile): Promise<PDFDocumentProxy> {
+function documentOf(file: PdfFile, password?: string): Promise<PDFDocumentProxy> {
   const known = documents.get(file);
   if (known) return known;
-  const next = opened(file.paper());
+  const next = opened(file.paper(), password);
   documents.set(file, next);
   return next;
 }
@@ -85,17 +87,39 @@ function documentOf(file: PdfFile): Promise<PDFDocumentProxy> {
 const canDraw = (): boolean =>
   typeof document !== 'undefined' && document.createElement('canvas').getContext('2d') !== null;
 
-/** Opens a document. One that is protected without a password can be read, but not changed. */
-export async function openPdf(bytes: Uint8Array): Promise<PdfDocumentModel> {
+/** The document wants a password, or another one than it was given. */
+export class PdfLockedError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('This PDF is locked with a password.', options);
+    this.name = 'PdfLockedError';
+  }
+}
+
+export interface OpenedPdf {
+  readonly pdf: PdfDocumentModel;
+  /** The password that the file is to be saved with again. */
+  readonly password: string | null;
+}
+
+/**
+ * Opens a document. With the password of its owner it can be changed as any other; one that is
+ * protected without a password, or in an older way, can only be read.
+ */
+export async function openPdf(bytes: Uint8Array, password?: string): Promise<OpenedPdf> {
   const model = await parsePdf(bytes);
   const file = model.pages[0]?.source?.file ?? model.file;
-  if (!file?.encrypted || !canDraw()) return model;
+  if (!file?.encrypted) return { pdf: model, password: null };
+  if (password !== undefined) {
+    const plain = await unlockPdf(bytes, password);
+    if (plain) return { pdf: await parsePdf(plain), password };
+  }
+  if (!canDraw()) return { pdf: model, password: null };
   let proxy: PDFDocumentProxy;
   try {
-    proxy = await documentOf(file);
+    proxy = await documentOf(file, password);
   } catch (error) {
     if (error instanceof Error && error.name === 'PasswordException')
-      throw new Error('This PDF is locked with a password.', { cause: error });
+      throw new PdfLockedError({ cause: error });
     throw error;
   }
   const pages: PdfPageModel[] = [];
@@ -112,7 +136,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfDocumentModel> {
       markup: [],
     });
   }
-  return { ...model, pages };
+  return { pdf: { ...model, pages }, password: null };
 }
 
 const drawn = new Map<string, Promise<Paper | null>>();

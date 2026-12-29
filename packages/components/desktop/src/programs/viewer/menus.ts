@@ -9,6 +9,7 @@ const RULE = 'separator' as const;
 export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
   const s = session.state();
   const isImage = s.kind === 'image';
+  const picked = s.pick !== null && !s.pick.loose;
   const isPdf = s.kind === 'pdf';
   return [
     {
@@ -29,6 +30,11 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
         },
         { label: 'Export…', onSelect: () => void session.exportDocument() },
         {
+          label: 'Export as PDF…',
+          disabled: !isImage && !isPdf,
+          onSelect: () => void session.exportDocument('pdf'),
+        },
+        {
           label: 'Revert to Original',
           disabled: !s.dirty,
           onSelect: () => session.revertOriginal(),
@@ -48,6 +54,24 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
           disabled: !isPdf,
           onSelect: () => session.set({ pdfSearchOpen: true }),
         },
+        ...(isImage
+          ? [
+              RULE,
+              {
+                label: 'Copy',
+                shortcut: '⌘C',
+                disabled: !picked,
+                onSelect: () => void session.copyPick(),
+              },
+              { label: 'Delete', disabled: !picked, onSelect: () => session.erasePick() },
+              { label: 'Select All', shortcut: '⌘A', onSelect: () => session.pickAll() },
+              {
+                label: 'Invert Selection',
+                disabled: !picked,
+                onSelect: () => session.invertPick(),
+              },
+            ]
+          : []),
         ...(isPdf
           ? [
               RULE,
@@ -130,12 +154,16 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
               },
               {
                 label: 'Adjust Color',
-                onSelect: () => session.set({ inspector: true, inspectorTab: 'adjust' }),
+                shortcut: '⌥⌘C',
+                checked: s.colorHud,
+                onSelect: () => session.set({ colorHud: !s.colorHud }),
               },
+              { label: 'Adjust Size…', onSelect: () => session.set({ sizeSheet: true }) },
               {
                 label: 'Crop',
+                shortcut: '⌘K',
                 checked: s.cropping,
-                onSelect: () => session.crop(!s.cropping),
+                onSelect: () => (s.pick ? session.cropToPick() : session.crop(!s.cropping)),
               },
             ]
           : []),
@@ -147,7 +175,7 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
           onSelect: () =>
             session.set({
               markupOpen: !s.markupOpen,
-              ...(!s.markupOpen ? { inspector: true, inspectorTab: 'markup' } : {}),
+              pick: null,
             }),
         },
         {

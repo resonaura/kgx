@@ -1,0 +1,165 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import type { HostSurfacePointerEvent } from '@kgx/host';
+import { grabCrop, pullCrop, type CropGrab } from '../crop.js';
+import { hitTestMarkup, moveMarkupItem } from '../markup/draw.js';
+import { handleAt, pullHandle, settled } from '../markup/handles.js';
+import { shapeOf } from '../markup/sketch.js';
+import { isPickTool, lineOf, type PickTool } from '../select/tools.js';
+import { type ViewerSession, type ViewerState } from '../session.js';
+import type { CropRect, MarkupItem, MarkupPoint } from '../types.js';
+import { createMarkupDraft, extendMarkupDraft } from './draw.js';
+
+interface Pull {
+  readonly start: MarkupPoint;
+  readonly move: (at: MarkupPoint) => void;
+  readonly end?: () => void;
+}
+
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+
+function normPoint(event: HostSurfacePointerEvent): MarkupPoint {
+  return {
+    x: clamp01((event.clientX - event.rect.left) / Math.max(1, event.rect.width)),
+    y: clamp01((event.clientY - event.rect.top) / Math.max(1, event.rect.height)),
+  };
+}
+
+/** What the pointer does on the picture: choose, draw, move, compare or cut. */
+export function useStagePointer(
+  session: ViewerSession,
+  state: ViewerState,
+  displayW: number,
+  displayH: number,
+) {
+  const pull = React.useRef<Pull | null>(null);
+  const [draft, setDraft] = React.useState<MarkupItem | null>(null);
+  /** The line of a choice while it is drawn. */
+  const [line, setLine] = React.useState<readonly MarkupPoint[] | null>(null);
+  const reach = { x: 9 / displayW, y: 9 / displayH };
+  const aspect = displayW / displayH;
+
+  const cut = (start: MarkupPoint, from: CropRect): Pull => {
+    const wide = { x: 14 / displayW, y: 14 / displayH };
+    const grab: CropGrab = grabCrop(from, start, wide);
+    return { start, move: (at) => session.set({ cropDraft: pullCrop(from, grab, start, at) }) };
+  };
+
+  const pick = (tool: PickTool, start: MarkupPoint, more: boolean): Pull => {
+    if (tool === 'alpha') {
+      session.pickAlike(start, 0.04, more);
+      return {
+        start,
+        // The further it is pulled, the more is alike.
+        move: (at) =>
+          session.pickAlike(
+            start,
+            Math.min(1, 0.04 + Math.hypot(at.x - start.x, (at.y - start.y) / aspect) * 1.4),
+            more,
+          ),
+        end: () => session.settlePick(),
+      };
+    }
+    let way: readonly MarkupPoint[] = [start];
+    return {
+      start,
+      move: (at) => {
+        way = lineOf(tool, start, way, at);
+        setLine(way);
+      },
+      end: () => {
+        if (way.length > 2) session.pickLine(way, more, tool === 'smart-lasso');
+        else session.setPick(null);
+      },
+    };
+  };
+
+  const hold = (start: MarkupPoint): Pull | null => {
+    const chosen = session.activeMarkup().find(({ id }) => id === state.selectedMarkupId);
+    const handle = chosen ? handleAt(chosen, start, reach, aspect) : null;
+    if (chosen && handle)
+      return {
+        start,
+        move: (at) => session.replaceMarkup(chosen.id, pullHandle(chosen, handle, at, aspect)),
+        end: () => session.settle(),
+      };
+    const hit = hitTestMarkup(session.activeMarkup(), start.x, start.y);
+    session.set({ selectedMarkupId: hit?.id ?? null });
+    if (!hit) return null;
+    return {
+      start,
+      move: (at) =>
+        session.replaceMarkup(hit.id, moveMarkupItem(hit, at.x - start.x, at.y - start.y)),
+      end: () => session.settle(),
+    };
+  };
+
+  const down = (event: HostSurfacePointerEvent): void => {
+    const at = normPoint(event);
+    event.setPointerCapture();
+    const isImage = state.kind === 'image';
+    if (state.comparing && isImage) {
+      session.set({ splitPos: at.x });
+      pull.current = { start: at, move: (to) => session.set({ splitPos: to.x }) };
+      return;
+    }
+    if (state.cropping && isImage) {
+      pull.current = cut(at, state.cropDraft);
+      return;
+    }
+    if (!state.markupOpen || (!isImage && state.kind !== 'pdf')) return;
+    const { tool } = state.markupStyle;
+    if (isPickTool(tool)) {
+      if (isImage) pull.current = pick(tool, at, event.shiftKey === true);
+      return;
+    }
+    if (tool === 'select') {
+      pull.current = hold(at);
+      return;
+    }
+    if (tool === 'text' || tool === 'note') {
+      session.set({ textPrompt: { kind: tool, x: at.x, y: at.y, value: '' } });
+      return;
+    }
+    if (tool === 'signature') {
+      session.stampSignature(at, aspect);
+      return;
+    }
+    const first = createMarkupDraft(state, at);
+    if (!first) return;
+    let now = first;
+    setDraft(first);
+    pull.current = {
+      start: at,
+      move: (to) => {
+        now = extendMarkupDraft(now, at, to, aspect);
+        setDraft(now);
+      },
+      end: () => {
+        session.addMarkup(
+          tool === 'sketch' && now.kind === 'pen' ? shapeOf(now, aspect) : settled(now),
+        );
+        // What was drawn is held next, to put it right. A pen goes on writing.
+        if (now.kind !== 'pen' && now.kind !== 'highlighter')
+          session.setMarkupStyle({ tool: 'select' });
+      },
+    };
+  };
+
+  const up = (): void => {
+    const { current } = pull;
+    pull.current = null;
+    current?.end?.();
+    setDraft(null);
+    setLine(null);
+  };
+
+  return {
+    draft,
+    line,
+    down,
+    move: (event: HostSurfacePointerEvent) => pull.current?.move(normPoint(event)),
+    up,
+  };
+}

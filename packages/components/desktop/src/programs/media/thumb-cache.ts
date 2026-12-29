@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import { parseClip, renderClipPosterDataUrl } from './clips.js';
+import { fileOf, framesOf } from './formats/index.js';
 import { bytesToDataUrl, formatDuration, mediaKindOf, mimeOf, type MediaBridge } from './types.js';
-import { renderMarkupLayer } from '../viewer/markup.js';
+import { renderMarkupLayer } from '../viewer/markup/draw.js';
 import { openPdf, paperOf } from '../viewer/pdf/paper.js';
 import { isDocument, linesOf } from './preview.js';
 import { effectivePageSize } from '../viewer/pdf/types.js';
@@ -103,7 +104,7 @@ async function decodeVideoPoster(bytes: Uint8Array, name: string): Promise<Thumb
 }
 
 async function decodePdfPoster(bytes: Uint8Array): Promise<ThumbRecord> {
-  const doc = await openPdf(bytes);
+  const { pdf: doc } = await openPdf(bytes);
   const first = doc.pages[0];
   if (!first) return { pageCount: doc.pages.length };
   if (typeof document !== 'undefined') {
@@ -133,8 +134,11 @@ async function decodePdfPoster(bytes: Uint8Array): Promise<ThumbRecord> {
 }
 
 /** A small copy: a list of photos would hold hundreds of megabytes otherwise. */
-async function decodePhoto(bytes: Uint8Array, name: string): Promise<ThumbRecord> {
-  const mime = mimeOf(name);
+async function decodePhoto(source: Uint8Array, name: string): Promise<ThumbRecord> {
+  const frames = await framesOf(source, name);
+  // Of the sizes of an icon, the one that is just large enough.
+  const frame = frames?.findLast(({ width }) => width >= SIDE) ?? frames?.[0];
+  const { bytes, mime } = frame ? fileOf(frame) : { bytes: source, mime: mimeOf(name) };
   const plain = { src: bytesToDataUrl(bytes, mime) };
   // Small ones, drawings and what moves are shown as they are.
   if (bytes.length < SMALL || !/^image\/(png|jpeg|webp|avif|bmp)$/.test(mime)) return plain;

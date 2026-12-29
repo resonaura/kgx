@@ -22,7 +22,7 @@ import {
 } from './types.js';
 import { isDocument } from './preview.js';
 import { invalidateThumbnails, useThumbnail } from './thumb-cache.js';
-import { renderMarkupLayer } from '../viewer/markup.js';
+import { renderMarkupLayer } from '../viewer/markup/draw.js';
 import { usePaper } from '../viewer/pdf/paper.js';
 import { effectivePageSize, type PdfPageModel } from '../viewer/pdf/types.js';
 import { useTranslation } from '../../locale/i18n.js';

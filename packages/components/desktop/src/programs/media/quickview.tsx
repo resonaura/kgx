@@ -31,7 +31,9 @@ import {
   useUiLanguage,
 } from '@kgx/ui';
 import { previewOf, type Preview } from './preview.js';
+import { APP_PANEL, isApp } from './quickview-app.js';
 import { QuickViewBody } from './quickview-body.js';
+import { ShareButton } from './share.js';
 import { FileThumbnail } from './thumbnails.js';
 import { fileKindLabel, type MediaBridge } from './types.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
@@ -70,9 +72,11 @@ export function QuickView({
   const [trouble, setTrouble] = React.useState('');
   const [outer, setOuter] = React.useState({ width: 760, height: 520 });
   // Around the picture are the edges of the panel and its bar.
+  const app = isApp(entry);
+  const most = app && !indexSheet ? APP_PANEL : { width: 920, height: 720 };
   const panel = {
-    width: Math.round(Math.min(920, outer.width - 40)),
-    height: Math.round(Math.min(720, outer.height - 40)),
+    width: Math.round(Math.min(most.width, outer.width - 40)),
+    height: Math.round(Math.min(most.height, outer.height - 40)),
   };
   const room = { width: panel.width - 24, height: panel.height - BAR - 24 };
   const rootRef = React.useRef<unknown>(null);
@@ -90,6 +94,10 @@ export function QuickView({
     setTrouble('');
     if (entry.type === 'directory') {
       setLoaded({ kind: 'folder' });
+      return undefined;
+    }
+    if (isApp(entry)) {
+      setLoaded({ kind: 'app' });
       return undefined;
     }
     let alive = true;
@@ -110,7 +118,7 @@ export function QuickView({
     return () => {
       alive = false;
     };
-  }, [entry.id, entry.name, entry.type, media]);
+  }, [entry.id, entry.name, entry.type, entry.kind, media]);
 
   const currentIdx = Math.max(
     0,
@@ -126,6 +134,7 @@ export function QuickView({
   React.useEffect(() => {
     let alive = true;
     setOpener(undefined);
+    if (isApp(entry)) return undefined;
     disk?.openers?.(entry).then(
       ([first]) => {
         if (alive && first?.other !== true) setOpener(first?.name);
@@ -317,18 +326,25 @@ export function QuickView({
           )}
 
           <Stack gapPx={0} align="center" style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
-            <Text size={13} weight={600} style={{ typography: { truncate: true } }}>
-              {entry.name}
-            </Text>
-            {meta && (
+            {!app && (
+              <Text size={13} weight={600} style={{ typography: { truncate: true } }}>
+                {entry.name}
+              </Text>
+            )}
+            {meta && !app && (
               <Text size={10} tone="secondary" style={{ typography: { truncate: true } }}>
                 {meta}
               </Text>
             )}
           </Stack>
 
+          <ShareButton entry={entry} media={media} />
           <Button size="sm" variant="primary" onClick={() => onOpen(entry)}>
-            {opener === undefined ? t('Open') : t('Open with {name}', { name: opener })}
+            {app
+              ? t('Open {name}', { name: entry.name })
+              : opener === undefined
+                ? t('Open')
+                : t('Open with {name}', { name: opener })}
           </Button>
         </Row>
 
@@ -372,7 +388,9 @@ export function QuickView({
                       ),
                     }}
                   >
-                    {item.type === 'directory' ? (
+                    {typeof item.icon === 'function' ? (
+                      item.icon(74)
+                    ) : item.type === 'directory' ? (
                       <FolderIcon size={56} filled />
                     ) : (
                       <FileThumbnail id={item.id} name={item.name} bridge={media} size={74} />

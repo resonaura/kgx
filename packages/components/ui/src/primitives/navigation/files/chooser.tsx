@@ -107,12 +107,14 @@ export function FileChooser({
       : item;
   const root = only(directory);
 
-  /** Nothing can be put into a list of programs or into what the search has found. */
+  /**
+   * Nothing can be put into a list of programs or into what the search has found. A folder that is
+   * `readOnly` keeps its own name and place, as Documents does, and still takes files.
+   */
   const writable =
     current !== undefined &&
     !current.virtual &&
     !current.fixed &&
-    !current.readOnly &&
     !current.inTrash &&
     current.id !== source.trashId &&
     query === '';

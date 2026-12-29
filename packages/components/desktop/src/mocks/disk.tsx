@@ -78,6 +78,7 @@ export function createMockFiles(onOpen?: {
         id: `app/${id}`,
         name,
         kind: 'Application',
+        info: { Version: '1.0' },
         size: (index + 3) * 2_400_000,
         modified: WHEN - index * 86_400_000,
         icon: (size: number) => <ProgramIcon id={id} size={size} />,

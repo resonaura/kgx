@@ -2,7 +2,8 @@
 
 export type MediaKind = 'image' | 'video' | 'pdf' | 'text' | 'other';
 
-const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i;
+const IMAGE_EXT =
+  /\.(png|jpe?g|jfif|webp|gif|svg|bmp|avif|heic|heif|icns|ico|cur|tiff?|psd|psb|tga|qoi|p[bgpna]m)$/i;
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)$/i;
 const PDF_EXT = /\.pdf$/i;
 const TEXT_EXT =
@@ -19,7 +20,17 @@ export function mediaKindOf(name: string): MediaKind {
 export function mimeOf(name: string): string {
   const lower = name.toLowerCase();
   if (lower.endsWith('.png')) return 'image/png';
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (/\.(jpe?g|jfif)$/.test(lower)) return 'image/jpeg';
+  if (lower.endsWith('.bmp')) return 'image/bmp';
+  if (lower.endsWith('.avif')) return 'image/avif';
+  if (/\.hei[cf]$/.test(lower)) return 'image/heic';
+  if (/\.tiff?$/.test(lower)) return 'image/tiff';
+  if (/\.(ico|cur)$/.test(lower)) return 'image/x-icon';
+  if (lower.endsWith('.icns')) return 'image/icns';
+  if (/\.ps[db]$/.test(lower)) return 'image/vnd.adobe.photoshop';
+  if (lower.endsWith('.tga')) return 'image/x-tga';
+  if (lower.endsWith('.qoi')) return 'image/qoi';
+  if (/\.p[bgpna]m$/.test(lower)) return 'image/x-portable-anymap';
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.gif')) return 'image/gif';
   if (lower.endsWith('.svg')) return 'image/svg+xml';
@@ -36,7 +47,16 @@ export function mimeOf(name: string): string {
 export function fileKindLabel(name: string): string {
   const lower = name.toLowerCase();
   if (lower.endsWith('.png')) return 'PNG image';
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'JPEG image';
+  if (/\.(jpe?g|jfif)$/.test(lower)) return 'JPEG image';
+  if (lower.endsWith('.bmp')) return 'BMP image';
+  if (lower.endsWith('.avif')) return 'AVIF image';
+  if (/\.tiff?$/.test(lower)) return 'TIFF image';
+  if (/\.(ico|icns)$/.test(lower)) return 'Icon in several sizes';
+  if (lower.endsWith('.cur')) return 'Pointer';
+  if (/\.ps[db]$/.test(lower)) return 'Photoshop document';
+  if (lower.endsWith('.tga')) return 'Targa image';
+  if (lower.endsWith('.qoi')) return 'QOI image';
+  if (/\.p[bgpna]m$/.test(lower)) return 'Portable pixmap';
   if (lower.endsWith('.webp')) return 'WebP image';
   if (lower.endsWith('.svg')) return 'SVG vector image';
   if (lower.endsWith('.gif')) return 'GIF image';

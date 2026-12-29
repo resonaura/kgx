@@ -2,90 +2,20 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, transparentColor } from '@kgx/ir';
-import type { HostKeyEvent } from '@kgx/host';
-import { createGlassSurfaceMaterial } from '@kgx/theme-mizu';
 import {
   ActionMenu,
   Box,
-  KgxIcon,
   Pressable,
   Row,
   Text,
-  ToolbarGroup,
-  useKgxUi,
-  type KgxIconProps,
   type MenuEntry,
   WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import type { ViewerSession, ViewerState } from './session.js';
+import { ViewerPill, ViewerTool } from './tool.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 export const HEADER = 52;
-
-export function ViewerTool({
-  label,
-  icon,
-  on,
-  disabled,
-  onPress,
-}: {
-  readonly label: string;
-  readonly icon: KgxIconProps['icon'];
-  readonly on?: boolean;
-  readonly disabled?: boolean;
-  readonly onPress?: () => void;
-}): React.ReactElement {
-  const localize = useLocalize();
-  return (
-    <Pressable
-      ariaLabel={localize(label)}
-      title={localize(label)}
-      ariaPressed={on}
-      disabled={disabled || !onPress}
-      onActivate={onPress}
-      style={{
-        layout: {
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: px(30),
-          height: px(28),
-          padding: insets(0),
-          flexShrink: 0,
-        },
-        corners: corners(14, 'round'),
-        material: new SolidMaterial(on ? colorToken('selectionHighlight') : transparentColor),
-        opacity: disabled || !onPress ? 0.35 : 1,
-        states: { hover: { material: new SolidMaterial(colorToken('selectionHighlight')) } },
-      }}
-    >
-      <KgxIcon icon={icon} size={16} strokeWidth={1.85} />
-    </Pressable>
-  );
-}
-
-export function ViewerPill({
-  children,
-}: {
-  readonly children: React.ReactNode;
-}): React.ReactElement {
-  const { theme, viewport } = useKgxUi();
-  const material = React.useMemo(
-    () =>
-      viewport.reducedTransparency
-        ? new SolidMaterial(colorToken('surfaceElevated'))
-        : createGlassSurfaceMaterial(theme, { variant: 'field', refractionStrength: 6 }),
-    [theme, viewport.reducedTransparency],
-  );
-  return (
-    <ToolbarGroup
-      heightPx={34}
-      style={{ material, layout: { padding: insets(0, 3), gap: px(1), flexShrink: 0 } }}
-    >
-      {children}
-    </ToolbarGroup>
-  );
-}
 
 function ExportMenu({
   session,
@@ -135,96 +65,18 @@ function ExportMenu({
   );
 }
 
-export function handleViewerKeys(
-  session: ViewerSession,
-  state: ViewerState,
-  event: HostKeyEvent,
-): boolean {
-  const mod = event.metaKey || event.ctrlKey;
-  const key = event.key.toLowerCase();
-  if (mod && key === 'z') {
-    if (event.shiftKey) session.redo();
-    else session.undo();
-    return true;
-  }
-  if (mod && key === 's') {
-    void session.save();
-    return true;
-  }
-  if (mod && key === 'o') {
-    void session.importLocalFiles();
-    return true;
-  }
-  if (mod && key === 'f' && state.kind === 'pdf') {
-    session.set({ pdfSearchOpen: !state.pdfSearchOpen });
-    return true;
-  }
-  if (mod && key === 'i') {
-    session.set({ inspector: !state.inspector, inspectorTab: 'info' });
-    return true;
-  }
-  if (mod && (key === '=' || key === '+')) {
-    session.stepZoom(1);
-    return true;
-  }
-  if (mod && key === '-') {
-    session.stepZoom(-1);
-    return true;
-  }
-  if (mod && key === '0') {
-    session.stepZoom(0);
-    return true;
-  }
-  if (mod && key === '9') {
-    session.stepZoom('fit');
-    return true;
-  }
-  if (mod && key === 'l') {
-    session.rotate(-90);
-    return true;
-  }
-  if (mod && key === 'r') {
-    session.rotate(90);
-    return true;
-  }
-  if ((event.key === 'Backspace' || event.key === 'Delete') && state.selectedMarkupId) {
-    session.deleteMarkup(state.selectedMarkupId);
-    return true;
-  }
-  if (event.key === ' ' && state.kind === 'video') {
-    session.set({ playing: !state.playing });
-    return true;
-  }
-  if (event.key === 'ArrowLeft' && !mod) {
-    if (state.kind === 'pdf') session.goPage(state.pageIndex - 1);
-    else session.stepSibling(-1);
-    return true;
-  }
-  if (event.key === 'ArrowRight' && !mod) {
-    if (state.kind === 'pdf') session.goPage(state.pageIndex + 1);
-    else session.stepSibling(1);
-    return true;
-  }
-  if (event.key === 'Escape') {
-    if (state.pdfSearchOpen)
-      session.set({ pdfSearchOpen: false, pdfSearchQuery: '', pdfMatches: [] });
-    else if (state.cropping) session.set({ cropping: false });
-    else if (state.selectedMarkupId) session.set({ selectedMarkupId: null });
-    else return false;
-    return true;
-  }
-  return false;
-}
-
 export function ViewerToolbar({
   session,
   state,
   buttons,
+  aside,
   width,
 }: {
   readonly session: ViewerSession;
   readonly state: ViewerState;
   readonly buttons: React.ReactNode;
+  /** The sidebar is there, with the buttons of the window in it. */
+  readonly aside: boolean;
   /** The room it has. What does not fit is in the menus. */
   readonly width: number;
 }): React.ReactElement {
@@ -258,7 +110,7 @@ export function ViewerToolbar({
       style={{
         layout: {
           height: px(HEADER),
-          padding: insets(0, 12, 0, state.sidebar ? 12 : WINDOW_LIGHTS_INSET),
+          padding: insets(0, 12, 0, aside ? 12 : WINDOW_LIGHTS_INSET),
           flexShrink: 0,
         },
         border: {
@@ -269,8 +121,8 @@ export function ViewerToolbar({
         },
       }}
     >
-      {!state.sidebar && buttons}
-      {!state.sidebar && (
+      {!aside && buttons}
+      {!aside && (
         <ViewerPill>
           <ViewerTool
             label={t('Show Thumbnails')}
@@ -389,7 +241,7 @@ export function ViewerToolbar({
                 markupOpen: !state.markupOpen,
                 comparing: false,
                 cropping: false,
-                ...(!state.markupOpen ? { inspector: true, inspectorTab: 'markup' } : {}),
+                pick: null,
               })
             }
           />
