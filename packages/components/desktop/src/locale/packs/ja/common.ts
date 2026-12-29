@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-export const words: Readonly<Record<string, string>> = {
+export const common = {
   Settings: '設定',
   'System Settings': 'システム設定',
   Search: '検索',
