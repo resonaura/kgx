@@ -49,6 +49,10 @@ export const programsFile = (env: Env): string =>
 export const widgetsFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/widgets.json');
 
+/** How the person prints: their presets for the sheet. All programs have the same. */
+export const presetsFile = (env: Env): string =>
+  join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/printing.json');
+
 /** The signatures that the person signs documents with. */
 export const signaturesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);

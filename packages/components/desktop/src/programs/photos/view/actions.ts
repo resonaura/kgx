@@ -4,6 +4,8 @@ import type { MenuEntry } from '@kgx/ui';
 import type { useTranslation } from '../../../locale/i18n.js';
 import { phrase } from '../../../locale/phrase.js';
 import { mimeOf } from '../../media/types.js';
+import { dataBytes } from '../../notes/host.js';
+import { picturesSource, readPicture } from '../../print/source.js';
 import { DEFAULT_PHOTO_EDIT, isPhotoEdited } from '../../viewer/presets.js';
 import { quarterTurned } from '../../viewer/markup/turns.js';
 import type { Album, LibraryPhoto } from '../library/types.js';
@@ -175,10 +177,26 @@ export async function sharePhotos(
       continue;
     }
     const url = await bakedUrl(session, photo, photo.edit, Number.POSITIVE_INFINITY);
-    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (one) =>
-      one.charCodeAt(0),
-    );
+    const bytes = dataBytes(url);
     const name = photo.filename.replace(/\.[^.]*$/, '');
     await session.media?.exportLocal?.(`${name}.png`, bytes, 'image/png');
   }
+}
+
+/** The photos with their changes, each on a page of its own. */
+export function printPhotos(session: PhotosSession, photos: readonly LibraryPhoto[]): void {
+  const pictures = photos.filter(({ mediaType }) => mediaType === 'image');
+  const [first] = pictures;
+  if (!first) return;
+  session.media?.print?.(
+    picturesSource(
+      pictures.map((photo) => async () => {
+        const { filename, edit } = photo;
+        if (!edit) return readPicture(await session.bytesOf(photo), filename);
+        const url = await bakedUrl(session, photo, edit, Number.POSITIVE_INFINITY);
+        return readPicture(dataBytes(url), 'photo.png');
+      }),
+      first.filename,
+    ),
+  );
 }

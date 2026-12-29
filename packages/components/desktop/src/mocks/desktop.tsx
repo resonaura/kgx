@@ -19,8 +19,7 @@ import { FIRST } from './first.js';
 import { followBattery, NO_BATTERY } from './battery.js';
 import { createPageMonitor, monitorIn } from './monitor.js';
 import { editorMenus, EditorSession, type EditorDisk } from '../programs/editor/index.js';
-import { filesMenus, FilesSession } from '../programs/explorer/index.js';
-import { mediaKindOf } from '../programs/media/types.js';
+import { filesMenus } from '../programs/explorer/index.js';
 import { firstNotes, NotesSession, notesMenus, openNotes } from '../programs/notes/index.js';
 import { photosMenus, PhotosSession } from '../programs/photos/index.js';
 import { viewerMenus, ViewerSession } from '../programs/viewer/index.js';
@@ -57,7 +56,8 @@ import {
   createVfsWallpaperHost,
 } from './dialogs.js';
 import { bytesOf } from './bytes.js';
-import { createMockFiles, createMockMediaBridge } from './disk.js';
+import { createMockMediaBridge } from './disk.js';
+import { createOwnFiles } from './files.js';
 import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
 import { createPageClipboard, createPageStoreIfAny, libraryHost, savedLocale } from './page.js';
@@ -65,6 +65,7 @@ import { joinShortcuts } from '../programs/shortcuts/index.js';
 import { createPageTerminal } from './shell/index.js';
 import { createGuardedPrograms } from './guarded.js';
 import { Guests } from './guests.js';
+import { createPagePrinting } from './guests/print.js';
 import { openIn } from './opening.js';
 import { withNewWindowMenu, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
@@ -162,19 +163,7 @@ export function MockDesktop({
 }: MockDesktopProps): React.ReactElement {
   const opened = React.useRef<(app: string, path?: string) => void>(() => undefined);
   const [baseFiles] = React.useState<ProgramFiles>(
-    () =>
-      given ?? {
-        disk: createMockFiles({
-          app: (app) => opened.current(app),
-          file: (path) =>
-            opened.current(
-              /^(image|video|pdf)$/.test(mediaKindOf(path)) ? 'viewer' : 'editor',
-              path,
-            ),
-        }),
-        media: createMockMediaBridge(),
-        session: new FilesSession(),
-      },
+    () => given ?? createOwnFiles((app, path) => opened.current(app, path)),
   );
   const shell = React.useRef<DesktopShell>(null);
   const [trashBridge] = React.useState(() =>
@@ -200,12 +189,23 @@ export function MockDesktop({
       importToDirectory: createBrowserHostImporter(vfsIo),
     });
   });
+  const shows = React.useRef<ViewerSession>(null);
+  const [printing] = React.useState(() =>
+    createPagePrinting({
+      keep,
+      dialogs: fileDialogs,
+      io: vfsIo,
+      region: () => (shell.current?.state().wishes.timeLocale ?? savedLocale(store)).region,
+      shell: () => shell.current,
+      show: async (name, bytes) => shows.current?.openImported([{ name, bytes }]),
+    }),
+  );
   const unifiedMedia = React.useMemo(
     () => ({
       ...(baseFiles.media ?? createMockMediaBridge()),
-      ...createVfsMediaIO(fileDialogs, vfsIo),
+      ...createVfsMediaIO(fileDialogs, vfsIo, printing),
     }),
-    [baseFiles.media, fileDialogs, vfsIo],
+    [baseFiles.media, fileDialogs, vfsIo, printing],
   );
   const files = React.useMemo<ProgramFiles>(
     () => ({ ...baseFiles, disk: trashBridge.disk, media: unifiedMedia }),
@@ -215,7 +215,7 @@ export function MockDesktop({
   const [session] = React.useState(
     () =>
       new NotesSession(openNotes(notes ?? createMemoryStore(), firstNotes), {
-        ...createVfsNotesHost(fileDialogs, vfsIo),
+        ...createVfsNotesHost(fileDialogs, vfsIo, printing),
         ...(editorDisk ? { disk: editorDisk } : {}),
         openInEditor: (path) => opened.current('editor', path),
       }),
@@ -230,7 +230,7 @@ export function MockDesktop({
   const [texts] = React.useState(
     () =>
       new EditorSession(
-        createVfsEditorHost(fileDialogs, vfsIo, editorDisk),
+        createVfsEditorHost(fileDialogs, vfsIo, editorDisk, printing),
         editor ?? createMemoryStore(),
       ),
   );
@@ -257,6 +257,7 @@ export function MockDesktop({
   const [pictures] = React.useState(
     () => new ViewerSession(unifiedMedia, createPageStoreIfAny('yuzu.viewer.signatures.v1')),
   );
+  shows.current = pictures;
   const [photos] = React.useState(
     () =>
       new PhotosSession({
@@ -307,6 +308,7 @@ export function MockDesktop({
       io: vfsIo,
       calendar: events,
       notes: session,
+      printing,
       locale: () => shell.current?.state().wishes.timeLocale ?? savedLocale(store),
       shell: () => shell.current,
       ...(shells.port.run ? { command: shells.port.run } : {}),
@@ -354,7 +356,7 @@ export function MockDesktop({
           wallpapers: wallpaperHost,
         },
         [...(pages ?? []), ...guests.pages],
-        files,
+        { ...files, over: guests.over },
         shells,
       ),
       menus: (app) => {

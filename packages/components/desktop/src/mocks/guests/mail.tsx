@@ -89,7 +89,7 @@ function filesOf({ dialogs, io }: GuestHome): Pick<MailHost, 'pick' | 'save'> {
 
 export function mailGuest(home: GuestHome): Guest & { readonly page: SettingsPage } {
   const { keep, locale } = home;
-  const { copy, openLink, print } = createPageHost();
+  const { copy, openLink } = createPageHost();
   const bodies = bodiesOnPage();
   let system: MockSystem | undefined;
   /** The windows with a letter in them. */
@@ -120,7 +120,7 @@ export function mailGuest(home: GuestHome): Guest & { readonly page: SettingsPag
     picture: pictureOnPage,
     shrink: shrinkPicture,
     sound: soundOnPage,
-    ...(print ? { print } : {}),
+    print: home.printing.askHtml,
   };
   const session = new MailSession(openMail(keep('mail'), firstMail), host, locale);
   /** The messages that the notes on the screen are of. */

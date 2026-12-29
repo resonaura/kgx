@@ -465,7 +465,8 @@ export class NotesSession {
 
   print(): void {
     const html = this.textAs('html');
-    if (html !== null) this.host.print?.(html);
+    const note = this.note();
+    if (html !== null && note) this.host.print?.(html, titleOf(note));
   }
 
   copyText(): void {

@@ -18,6 +18,7 @@ import {
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { shortcutsFile } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
+import { printingOf } from '../../src/programs/printing.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { openersOf, openLink } from '../../src/services/links.js';
 import { ShellTalk } from '../../src/services/shortcuts/program.js';
@@ -68,6 +69,7 @@ export default defineProgram({
       void shell.lists().then((now) => (lists = now), report);
       windows.open({ render: (space) => <ShortcutsApp window={space} session={session} /> });
     };
+    const { desk } = printingOf(host, desktop, report);
     /** The dialogs for files belong to a window. */
     const dialogs = () => {
       if (windows.all().length === 0) show();
@@ -112,6 +114,7 @@ export default defineProgram({
         ...(node === null ? {} : { javascript: scriptsWith(node) }),
         command: commandsIn(home, env),
         openLink: (url) => openLink(url, report, openersOf(host)),
+        print: ({ name, bytes }) => desk.printFile(name, bytes),
         quote: stockQuote(stocksKey().read),
         key: keyNamed('shortcuts/haus'),
         apps: () => apps,

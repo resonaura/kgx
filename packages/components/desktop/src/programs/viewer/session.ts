@@ -1,8 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { invalidateThumbnails } from '../media/thumb-cache.js';
-import { mediaKindOf, mimeOf, type MediaBridge, type MediaEntry } from '../media/types.js';
-import { outputOf, type Output } from './output.js';
+import {
+  mediaKindOf,
+  mimeOf,
+  type ImportedFile,
+  type MediaBridge,
+  type MediaEntry,
+} from '../media/types.js';
+import { outputOf, printable, type Output } from './output.js';
 import {
   exported,
   pictureToExport,
@@ -243,8 +249,10 @@ export class ViewerSession extends ViewerTabs {
   }
 
   async importLocalFiles(): Promise<void> {
-    const picked = await this.bridge.importLocal?.();
-    if (!picked || picked.length === 0) return;
+    await this.openImported((await this.bridge.importLocal?.()) ?? []);
+  }
+  /** Shows files that lie in no folder. */
+  async openImported(picked: readonly ImportedFile[]): Promise<void> {
     const added: MediaEntry[] = picked.map((file) => {
       const id = `local/${Date.now().toString(36)}-${file.name}`;
       this.importedBytes.set(id, file.bytes);
@@ -453,6 +461,23 @@ export class ViewerSession extends ViewerTabs {
   }
 
   /** Asks for the format of a photo or a page; anything else is copied as it is. */
+  get canPrint(): boolean {
+    const { activeId, kind, locked } = this.state();
+    return Boolean(this.bridge.print && activeId) && kind !== 'video' && !locked;
+  }
+  /** Shows the sheet for printing, with the document as it is now. */
+  async printDocument(): Promise<void> {
+    const { activeId, dirty } = this.state();
+    if (!activeId || !this.canPrint) return;
+    try {
+      const built = dirty ? await this.output() : null;
+      const bytes = built?.bytes ?? this.original ?? (await this.bridge.read(activeId));
+      this.bridge.print?.(printable(this.state(), bytes, built?.name));
+    } catch (error) {
+      this.notify(phrase('Not printed: {reason}', { reason: words(error) }));
+    }
+  }
+
   async exportDocument(format?: ExportFormat): Promise<void> {
     const { activeId, dirty, name, kind, bitmap, pdf } = this.state();
     if (!activeId) return;

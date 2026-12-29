@@ -37,6 +37,7 @@ export function pressStickyKey(session: StickiesSession, event: HostKeyEvent): b
   else if (typed === '+' || typed === '=') session.act(grow(1));
   else if (shift) return false;
   else if (typed === 'n') session.create();
+  else if (typed === 'p') session.print();
   else if (typed === 't') session.host.panel('fonts');
   else if (typed === '-') session.act(grow(-1));
   else {

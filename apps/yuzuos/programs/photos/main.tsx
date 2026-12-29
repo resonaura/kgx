@@ -6,15 +6,17 @@ import { photosFile, systemFolder } from '../../src/apps/folders.js';
 import { mediaOf } from '../../src/host/media.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { isOwnPassword } from '../../src/lock/password.js';
+import { printingOf } from '../../src/programs/printing.js';
 import { openStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Photos: ${String(error)}`);
 
 export default defineProgram({
-  start: ({ host }) => {
+  start: ({ host, desktop }) => {
+    const { desk, over } = printingOf(host, desktop, report);
     const helper = systemFolder(process.env, 'dist/lock/pam');
     const session = new PhotosSession({
-      media: mediaOf(host),
+      media: { ...mediaOf(host), print: desk.ask },
       store: openStore(photosFile(process.env), report),
       ...(helper ? { verify: (password: string) => isOwnPassword(helper, password) } : {}),
       onOpenInViewer: (path) => {
@@ -28,7 +30,7 @@ export default defineProgram({
       report,
     );
     return {
-      render: (window) => <PhotosApp window={window} session={session} />,
+      render: (window) => over(window, <PhotosApp window={window} session={session} />),
       end: () => {
         stop();
         session.keep();

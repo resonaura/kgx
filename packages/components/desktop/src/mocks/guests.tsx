@@ -10,6 +10,7 @@ import type { FileDialogsPort } from '../core/dialogs.js';
 import type { TimeLocale } from '../locale/state.js';
 import type { CalendarSession } from '../programs/calendar/index.js';
 import type { NotesSession } from '../programs/notes/index.js';
+import type { PrintDesk } from '../programs/print/index.js';
 import type { ProgramLink } from '../programs/links.js';
 import type { SettingsPage } from '../programs/settings.js';
 import type { RemindersSession } from '../programs/reminders/index.js';
@@ -17,6 +18,7 @@ import type { TerminalPort } from '../programs/terminal/index.js';
 import type { VfsBytes } from './dialogs.js';
 import { diskGuest } from './guests/disk.js';
 import { mailGuest } from './guests/mail.js';
+import { printGuest } from './guests/print.js';
 import { remindersGuest } from './guests/reminders.js';
 import { shortcutsGuest } from './guests/shortcuts.js';
 import { stickiesGuest } from './guests/stickies.js';
@@ -38,6 +40,8 @@ export interface GuestHome {
   readonly shell: () => DesktopShell | null;
   /** Runs lines of the shell of the page. */
   readonly command?: TerminalPort['run'];
+  /** Where programs bring what is to be printed. */
+  readonly printing: PrintDesk;
   /** The disks of the page. */
   readonly storage?: StoragePort;
 }
@@ -57,6 +61,13 @@ export interface Guest {
   readonly end: () => void;
 }
 
+/** Files are held over a place or let go there; tells whether a program takes them. */
+export type FilesOver = (
+  paths: readonly string[],
+  at: { readonly x: number; readonly y: number } | null,
+  dropped: boolean,
+) => boolean;
+
 export class Guests {
   private readonly all: readonly Guest[];
   readonly reminders: RemindersSession;
@@ -64,8 +75,12 @@ export class Guests {
   readonly pages: readonly SettingsPage[];
   readonly widgets: readonly WidgetProvider[];
   readonly shortcuts: ShortcutsPort;
+  readonly printing: PrintDesk;
+  /** Files that are pulled over the window of another program. */
+  readonly over: FilesOver;
 
   constructor(home: GuestHome) {
+    this.printing = home.printing;
     const { session, ...reminders } = remindersGuest(home);
     this.reminders = session;
     const { page, ...mail } = mailGuest(home);
@@ -75,7 +90,18 @@ export class Guests {
     this.widgets = [widget];
     const { port, ...shortcuts } = shortcutsGuest(home);
     this.shortcuts = port;
-    this.all = [disk, mail, reminders, shortcuts, stickiesGuest(home), stocks, voiceGuest(home)];
+    const { over, ...print } = printGuest(home);
+    this.over = over;
+    this.all = [
+      disk,
+      mail,
+      print,
+      reminders,
+      shortcuts,
+      stickiesGuest(home),
+      stocks,
+      voiceGuest(home),
+    ];
   }
 
   of(id: string): Guest | undefined {

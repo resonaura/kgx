@@ -5,14 +5,16 @@ import { defineProgram } from '@kgx/yuzu-host/program';
 import { signaturesFile } from '../../src/apps/folders.js';
 import { mediaOf } from '../../src/host/media.js';
 import { shareMenus } from '../../src/host/menus.js';
+import { printingOf } from '../../src/programs/printing.js';
 import { openStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Viewer: ${String(error)}`);
 
 export default defineProgram({
-  start: ({ host, files }) => {
+  start: ({ host, desktop, files }) => {
+    const { desk, over } = printingOf(host, desktop, report);
     const session = new ViewerSession(
-      mediaOf(host),
+      { ...mediaOf(host), print: desk.ask },
       openStore(signaturesFile(process.env), report),
     );
     const take = (given: readonly string[]): void => {
@@ -26,7 +28,7 @@ export default defineProgram({
       report,
     );
     return {
-      render: (window) => <ViewerApp window={window} session={session} />,
+      render: (window) => over(window, <ViewerApp window={window} session={session} />),
       open: take,
       end: async () => {
         stop();

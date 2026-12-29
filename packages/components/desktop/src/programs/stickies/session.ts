@@ -8,6 +8,7 @@ import { dataText, textData } from '../notes/host.js';
 import type { Attachment, Library } from '../notes/library/types.js';
 import { EMPTY } from '../notes/library/types.js';
 import { readMarkdown, readPlain, writeMarkdown, writePlain } from '../notes/text/markdown.js';
+import { writeHtml } from '../notes/text/html.js';
 import { insertObject } from '../notes/text/style.js';
 import { newId, type Block, type Draft } from '../notes/text/types.js';
 import { Writer } from '../notes/text/writer.js';
@@ -38,6 +39,8 @@ export interface StickiesHost {
   readonly copy: (text: string) => void;
   readonly paste?: () => string | null | Promise<string | null>;
   readonly openLink: (url: string) => void;
+  /** Shows the sheet for printing. */
+  readonly print?: (html: string, title: string) => void;
   /** Makes a picture small enough to be kept: a data URL. */
   readonly shrink: (bytes: Uint8Array, name: string) => Promise<string>;
   /** Brings the notes into the program Notes. */
@@ -270,6 +273,21 @@ export class StickiesSession {
           `${name}.md`,
           textData('text/markdown', writeMarkdown(sticky.blocks, nameOf)),
         );
+  }
+  print(id?: string): void {
+    const sticky = this.sticky(id);
+    if (!sticky) return;
+    const title = titlesOf(this.library, this.t('Untitled')).get(sticky.id) ?? '';
+    const { files } = this.library;
+    this.host.print?.(
+      writeHtml(
+        title,
+        sticky.blocks,
+        (file) => files[file]?.name ?? '',
+        (file) => files[file]?.data,
+      ),
+      title,
+    );
   }
   exportText(): Promise<void> {
     return this.try(async () => void (await this.export('text')));

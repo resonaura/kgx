@@ -10,19 +10,20 @@ import { editorDiskOf } from '@kgx/yuzu-files';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { notesFile } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
+import { printingOf } from '../../src/programs/printing.js';
 import { createNotesHost, openFile, openNotesOf } from '../../src/programs/notes.js';
 
 const report = (error: unknown): void => console.error(`Notes: ${String(error)}`);
 
 export default defineProgram({
-  start: async ({ host, files }) => {
+  start: async ({ host, desktop, files }) => {
+    const { desk, over } = printingOf(host, desktop, report);
     const store = await openNotesOf(dirname(dirname(notesFile(process.env))), report);
     const folder = join(process.env.HOME ?? homedir(), 'Downloads');
     const notesFolder = join(host.fs.places.home, 'Notes');
     await mkdir(notesFolder, { recursive: true }).catch(() => undefined);
-    const session = new NotesSession(
-      store,
-      createNotesHost({
+    const session = new NotesSession(store, {
+      ...createNotesHost({
         host,
         folder,
         report,
@@ -32,7 +33,8 @@ export default defineProgram({
           void host.registry.open('com.kazumigx.yuzuos.editor', [path]).catch(report);
         },
       }),
-    );
+      print: desk.askHtml,
+    });
     const take = (given: readonly string[]): void => {
       const { links, files: texts } = splitLinks(given);
       followNotes(session, links);
@@ -80,7 +82,7 @@ export default defineProgram({
       void widgets.reloadTimelines('com.kazumigx.yuzuos.notes.checklist').catch(() => undefined);
     });
     return {
-      render: (window) => <NotesApp window={window} session={session} />,
+      render: (window) => over(window, <NotesApp window={window} session={session} />),
       open: take,
       end: async () => {
         stopWidgetPush();

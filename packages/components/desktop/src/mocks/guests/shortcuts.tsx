@@ -40,6 +40,7 @@ export function shortcutsGuest({
   locale,
   shell,
   command,
+  printing,
 }: GuestHome): Guest & { readonly port: ShortcutsPort } {
   const page = createPageHost();
   const clipboard = createPageClipboard();
@@ -80,6 +81,7 @@ export function shortcutsGuest({
     javascript: scriptOnPage,
     ...(command ? { command } : {}),
     openLink: page.openLink,
+    print: ({ name, bytes }) => printing.printFile(name, bytes),
     quote: stockQuote(async () => stocks.load() || null),
     key: {
       read: async () => secret.load() || null,

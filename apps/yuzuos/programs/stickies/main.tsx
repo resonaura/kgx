@@ -23,6 +23,7 @@ import { shareMenus } from '../../src/host/menus.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { appIdOf } from '../../src/programs/names.js';
 import { openFile, openNotesOf } from '../../src/programs/notes.js';
+import { printingOf } from '../../src/programs/printing.js';
 import { NoteWindows } from '../../src/programs/stickies.js';
 import { openersOf, openLink } from '../../src/services/links.js';
 import { openStore } from '../../src/services/store.js';
@@ -35,6 +36,7 @@ const report = (error: unknown): void => console.error(`Stickies: ${String(error
 
 export default defineProgram({
   start: ({ host, windows, desktop }) => {
+    const { desk, over } = printingOf(host, desktop, report);
     const settings = settingsFrom(desktop, report);
     const languages = (): readonly string[] =>
       settings.state().wishes.timeLocale.preferredLanguages;
@@ -64,6 +66,7 @@ export default defineProgram({
         copy: (text) => void host.clipboard.writeText(text).catch(report),
         paste: () => host.clipboard.readText(),
         openLink: (url) => openLink(url, report, openersOf(host)),
+        print: desk.askHtml,
         shrink: (bytes, name) => smallPicture(bytes, name, PICTURE),
         toNotes: async (library) => {
           const store = await openNotesOf(dirname(dirname(notesFile(process.env))), report);
@@ -101,7 +104,7 @@ export default defineProgram({
           width,
           height: rolled ? STRIP : height,
           frame: 'client',
-          render: (space) => <StickyApp window={space} session={session} id={id} />,
+          render: (space) => over(space, <StickyApp window={space} session={session} id={id} />),
         }),
     });
     const stopWindows = shown.start();

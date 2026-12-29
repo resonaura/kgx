@@ -66,6 +66,7 @@ export * from './mail/index.js';
 export * from './stickies/index.js';
 export * from './shortcuts/index.js';
 export * from './disk/index.js';
+export * from './print/index.js';
 export * from './stocks/index.js';
 export {
   photosMenus,

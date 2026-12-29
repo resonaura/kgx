@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { PrintSource } from '../../core/printing.js';
+
 export type MediaKind = 'image' | 'video' | 'pdf' | 'text' | 'other';
 
 const IMAGE_EXT =
@@ -188,5 +190,7 @@ export interface MediaBridge {
   readonly remove?: (id: string) => Promise<void>;
   readonly folders?: () => readonly MediaFolder[];
   readonly importLocal?: () => Promise<readonly ImportedFile[]>;
+  /** Shows the sheet for printing. */
+  readonly print?: (source: PrintSource) => void;
   readonly exportLocal?: (name: string, bytes: Uint8Array, mime: string) => Promise<void>;
 }

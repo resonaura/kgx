@@ -163,7 +163,7 @@ class NoteWindows {
 }
 
 export function stickiesGuest(home: GuestHome): Guest {
-  const { keep, dialogs, io, locale, notes } = home;
+  const { keep, dialogs, io, locale, notes, printing } = home;
   const files = createVfsNotesHost(dialogs, io);
   const { copy, openLink } = createPageHost();
   const languages = (): readonly string[] => locale().preferredLanguages;
@@ -183,6 +183,7 @@ export function stickiesGuest(home: GuestHome): Guest {
       copy,
       paste: async () => (await createPageClipboard().paste?.()) ?? null,
       openLink,
+      print: printing.askHtml,
       shrink: (bytes, name) => smallPicture(bytes, name, 1000),
       toNotes: async (library) => {
         notes.store.set((known) => intoNotes(known, library, session.t));

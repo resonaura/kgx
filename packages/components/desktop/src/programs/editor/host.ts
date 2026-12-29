@@ -47,7 +47,7 @@ export interface EditorHost {
   readonly copy: (text: string) => void;
   readonly paste?: () => string | null | Promise<string | null>;
   readonly openLink: (url: string) => void;
-  readonly print?: (html: string) => void;
+  readonly print?: (html: string, title: string) => void;
   readonly disk?: EditorDisk;
   /** `open` and `save` ask with a dialog of the system, so the editor shows none of its own. */
   readonly systemDialogs?: boolean;

@@ -21,7 +21,7 @@ export interface NotesHost {
   readonly paste?: () => string | null | Promise<string | null>;
   readonly openLink: (url: string) => void;
   /** Left out where nothing prints. */
-  readonly print?: (html: string) => void;
+  readonly print?: (html: string, title: string) => void;
   /** Optional shared disk where notes are mirrored as `.md` files in `/Notes`. */
   readonly disk?: EditorDisk;
   /** Explicit folder path for shared `.md` notes (defaults to `<home>/Notes`). */

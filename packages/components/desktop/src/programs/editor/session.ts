@@ -397,6 +397,7 @@ export class EditorSession extends EditorTabs {
     const markdown = mode !== 'rich' && language === 'markdown';
     this.host.print?.(
       writeHtmlDocument(name, markdown ? readMarkdownBlocks(blocksToSource(blocks, 'lf')) : blocks),
+      name,
     );
   }
 

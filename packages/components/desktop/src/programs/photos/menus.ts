@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { BarMenu } from '@kgx/shell';
-import { rotate, sharePhotos, duplicate } from './view/actions.js';
+import { rotate, printPhotos, sharePhotos, duplicate } from './view/actions.js';
 import type { PhotosSession } from './session.js';
 
 const RULE = 'separator' as const;
@@ -36,6 +36,12 @@ export function photosMenus(session: PhotosSession): readonly BarMenu[] {
           onSelect: () => void session.importFiles(),
         },
         { label: 'Export…', disabled: none, onSelect: () => void sharePhotos(session, picked) },
+        {
+          label: 'Print…',
+          shortcut: '⌘P',
+          disabled: none || !pictures || !session.media?.print,
+          onSelect: () => printPhotos(session, picked),
+        },
         RULE,
         { label: 'Accounts', onSelect: () => session.set({ accountsOpen: true }) },
         { label: 'Sync', disabled: s.syncing, onSelect: () => void session.refreshAll() },

@@ -6,14 +6,16 @@ import { defineProgram } from '@kgx/yuzu-host/program';
 import { stateFile } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { createEditorHost } from '../../src/programs/editor.js';
+import { printingOf } from '../../src/programs/printing.js';
 import { openStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Editor: ${String(error)}`);
 
 export default defineProgram({
-  start: ({ host, files }) => {
+  start: ({ host, desktop, files }) => {
+    const { desk, over } = printingOf(host, desktop, report);
     const session = new EditorSession(
-      createEditorHost({ host, report }),
+      { ...createEditorHost({ host, report }), print: desk.askHtml },
       openStore(join(dirname(stateFile(process.env)), 'editor.json'), report),
     );
     const take = (given: readonly string[]): void => {
@@ -33,7 +35,7 @@ export default defineProgram({
       report,
     );
     return {
-      render: (window) => <EditorApp window={window} session={session} />,
+      render: (window) => over(window, <EditorApp window={window} session={session} />),
       open: take,
       end: async () => {
         stop();

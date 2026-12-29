@@ -26,6 +26,7 @@ import { WeatherApp, type WeatherSession } from '../programs/weather/index.js';
 import { useShell } from '../view/context.js';
 import { pageMeter } from '../programs/monitor/page/meter.js';
 import { MonitorView, type PageMonitor } from './monitor.js';
+import type { FilesOver } from './guests.js';
 import { useProgramWindow, type Props } from './window.js';
 import { Extra } from './extras.js';
 import { createPageHost } from './page.js';
@@ -40,10 +41,14 @@ const Files = React.memo(function Files({
   const { apps } = props.system.ports;
   const { tiles, ports } = useShell();
   const { shortcuts } = ports;
-  const { takers, openWith, ...rest } = files;
+  const { takers, openWith, over, ...rest } = files;
   /** Who takes what is in the hand. It is asked once for each drag. */
   const able = React.useRef<{ readonly key: string; apps: readonly string[] }>(undefined);
   const onDragOut: DragOut = (paths, at, dropped) => {
+    if (over?.(paths, at, dropped)) {
+      tiles.over(null, () => false);
+      return true;
+    }
     const canTrash = props.system.ports.trash?.drop !== undefined;
     if (!openWith && !canTrash) return false;
     if (at === null) {
@@ -233,6 +238,8 @@ export interface ProgramFiles {
   /** The programs that take all of these files, for their icons in the dock. */
   readonly takers?: (paths: readonly string[]) => Promise<readonly string[]>;
   readonly openWith?: (app: string, paths: readonly string[]) => void;
+  /** Files that are pulled over the window of another program. */
+  readonly over?: FilesOver;
 }
 
 /** Ensures an app menu bar exposes File -> New Window when not already present. */

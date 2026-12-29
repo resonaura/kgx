@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.print"
+name = "Print Center"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["print", "printer", "queue", "ink", "toner", "печать", "принтер", "очередь", "чернила", "друк", "черга", "чорнило"]
+categories = ["System", "Utility"]
+permissions = []
+single = true
+
+[window]
+width = 900
+height = 560
+minWidth = 440
+minHeight = 380
+title = 52

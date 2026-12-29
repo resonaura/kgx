@@ -22,6 +22,7 @@ import { defineProgram, type ShownWindow } from '@kgx/yuzu-host/program';
 import { mailFile } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { settingsFrom } from '../../src/host/settings.js';
+import { printingOf } from '../../src/programs/printing.js';
 import { freePath } from '../../src/programs/notes.js';
 import { openLink } from '../../src/services/links.js';
 import { bodiesIn } from '../../src/services/mail/here/bodies.js';
@@ -94,6 +95,7 @@ const dialogsOf = (host: YuzuHost): Pick<MailHost, 'pick' | 'save'> => ({
 export default defineProgram({
   start: async ({ host, windows, desktop }) => {
     const folder = dirname(mailFile(process.env));
+    const { desk, over } = printingOf(host, desktop, report);
     const settings = settingsFrom(desktop, report);
     const locale = (): TimeLocale => settings.state().wishes.timeLocale;
     const line = await openLine(mailFile(process.env));
@@ -138,6 +140,7 @@ export default defineProgram({
         copy: (text) => void host.clipboard.writeText(text).catch(report),
         paste: () => host.clipboard.readText(),
         picture: (url) => pictureHere(url),
+        print: desk.askHtml,
         shrink: shrinkPicture,
         sound: (what) => chime(what, SELF),
       },
@@ -148,7 +151,7 @@ export default defineProgram({
     const show = (): void => {
       if (main) return main.focus();
       main = windows.open({
-        render: (space) => <MailApp window={space} session={session} />,
+        render: (space) => over(space, <MailApp window={space} session={session} />),
       });
       main.onClose(() => (main = null));
       if (session.library.accounts.length === 0) session.set({ settings: 'accounts' });

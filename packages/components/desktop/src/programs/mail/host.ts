@@ -89,7 +89,7 @@ export interface MailHost {
   readonly pick: (what: 'files' | 'pictures') => Promise<readonly PickedFile[]>;
   /** False when the person changed their mind. */
   readonly save: (files: readonly PickedFile[]) => Promise<boolean>;
-  readonly print?: (html: string) => void;
+  readonly print?: (html: string, title: string) => void;
   readonly openLink: (url: string) => void;
   readonly copy: (text: string) => void;
   readonly paste: () => Promise<string | null>;

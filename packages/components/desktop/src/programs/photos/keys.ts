@@ -2,7 +2,7 @@
 
 import type { HostKeyEvent } from '@kgx/host';
 import { beside, type GridRow } from './library/rows.js';
-import { rotate } from './view/actions.js';
+import { printPhotos, rotate } from './view/actions.js';
 import type { PhotosSession } from './session.js';
 
 /** The keys of Photos. Tells whether one meant something. */
@@ -48,6 +48,13 @@ export function handlePhotosKeys(
   }
   if (mod && key === 'a' && openId === null) {
     session.set({ chosen: new Set(session.shown().map(({ id }) => id)) });
+    return true;
+  }
+  if (mod && key === 'p' && ids.length > 0 && session.media?.print) {
+    printPhotos(
+      session,
+      state.photos.filter(({ id }) => ids.includes(id)),
+    );
     return true;
   }
   if (mod && key === 'r' && ids.length > 0) {

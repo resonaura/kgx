@@ -57,6 +57,13 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
           disabled: !s.dirty,
           onSelect: () => session.revertOriginal(),
         },
+        RULE,
+        {
+          label: 'Print…',
+          shortcut: '⌘P',
+          disabled: !session.canPrint,
+          onSelect: () => void session.printDocument(),
+        },
       ],
     },
     {

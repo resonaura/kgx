@@ -42,6 +42,10 @@ export function handleViewerKeys(
     void session.save();
     return true;
   }
+  if (mod && key === 'p' && session.canPrint) {
+    void session.printDocument();
+    return true;
+  }
   if (mod && key === 'o') {
     void session.importLocalFiles();
     return true;

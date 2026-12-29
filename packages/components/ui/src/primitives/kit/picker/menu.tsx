@@ -144,6 +144,8 @@ export function PickerPopover({
 
   return (
     <KgxPopover
+      // The glass of a dialog would hold a list that is placed by the viewport.
+      viewportLayer
       id={`${baseId}-popover`}
       open={shown}
       closing={!open && shown}

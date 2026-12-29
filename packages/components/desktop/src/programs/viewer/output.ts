@@ -3,6 +3,8 @@
 import { encodePng } from '../media/png.js';
 import { takesKeywords, withKeywords } from '../media/keywords.js';
 import { mimeOf } from '../media/types.js';
+import type { PrintSource } from '../../core/printing.js';
+import { fileSource, pdfSource } from '../print/source.js';
 import { decodeImageBytes } from './decode.js';
 import { withDensity } from '../media/density.js';
 import { withExif } from '../media/exif.js';
@@ -65,4 +67,13 @@ export async function outputOf(
     mime: 'image/png',
     beside: mime !== 'image/png',
   };
+}
+
+/** The document as it is to be printed; `bytes` are those of a file that is called `as`. */
+export function printable({ pdf, name }: ViewerState, bytes: Uint8Array, as = name): PrintSource {
+  // One with a password is open here: its pages are written without it.
+  if (pdf) return pdfSource(writePdf(pdf), name);
+  const source = fileSource(as, bytes);
+  if (!source) throw new Error('This document cannot be printed.');
+  return { ...source, title: name };
 }

@@ -7,6 +7,7 @@ import type { FontsHost } from '../programs/fonts/index.js';
 import type { WallpaperHostPort } from '../programs/host.js';
 import { mimeOf, type MediaBridge } from '../programs/media/types.js';
 import { dataBytes, type NotesHost, type OpenedFile } from '../programs/notes/index.js';
+import type { PrintDesk } from '../programs/print/index.js';
 import { createPageHost, decodeWallpaperBytes } from './page.js';
 
 /** Raw byte read/write access over the simulator's VFS (or in-memory mock disk). */
@@ -46,10 +47,15 @@ function folderFor(dialogs: FileDialogsPort, fallbackName: string): string {
 }
 
 /** Notes host backed by the unified YuzuOS macOS File Picker and VFS. */
-export function createVfsNotesHost(dialogs: FileDialogsPort, io: VfsBytes): NotesHost {
+export function createVfsNotesHost(
+  dialogs: FileDialogsPort,
+  io: VfsBytes,
+  desk?: PrintDesk,
+): NotesHost {
   const base = createPageHost();
   return {
     ...base,
+    ...(desk ? { print: desk.askHtml } : {}),
     open: async (what) => {
       const filters: readonly FileDialogFilter[] =
         what === 'text'
@@ -97,6 +103,7 @@ export function createVfsEditorHost(
   dialogs: FileDialogsPort,
   io: VfsBytes,
   disk?: EditorDisk,
+  desk?: PrintDesk,
 ): EditorHost {
   const base = createPageHost();
   return {
@@ -132,7 +139,7 @@ export function createVfsEditorHost(
     },
     copy: base.copy,
     openLink: base.openLink,
-    ...(base.print ? { print: base.print } : {}),
+    print: desk?.askHtml ?? base.print,
     ...(disk ? { disk } : {}),
     systemDialogs: true,
   };
@@ -175,8 +182,10 @@ export function createVfsCalendarHost(dialogs: FileDialogsPort, io: VfsBytes): C
 export function createVfsMediaIO(
   dialogs: FileDialogsPort,
   io: VfsBytes,
-): Pick<MediaBridge, 'importLocal' | 'exportLocal'> {
+  desk?: PrintDesk,
+): Pick<MediaBridge, 'importLocal' | 'exportLocal' | 'print'> {
   return {
+    ...(desk ? { print: desk.ask } : {}),
     importLocal: async () => {
       const paths = await dialogs.openPaths({
         multiple: true,

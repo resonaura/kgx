@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { createValue } from '../../core/value.js';
+import { say } from '../../locale/messages.js';
 import { phrase, type Said } from '../../locale/phrase.js';
 import { TIME_LOCALE, type TimeLocale } from '../../locale/state.js';
 import { bytesToDataUrl } from '../media/types.js';
@@ -444,7 +445,10 @@ export class MailSession {
     const body = this.reader.of(message.id)?.body;
     const inside =
       body?.html ?? `<pre style="white-space:pre-wrap">${safe(body?.text ?? '')}</pre>`;
-    this.host.print?.(`${forwardHead(message, this.locale())}${bodyOf(inside)}`);
+    this.host.print?.(
+      `${forwardHead(message, this.locale())}${bodyOf(inside)}`,
+      message.subject || say(this.locale().preferredLanguages, 'No Subject'),
+    );
   }
   plain(id: string): string {
     const body = this.reader.of(id)?.body;

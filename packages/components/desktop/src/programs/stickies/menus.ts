@@ -184,6 +184,17 @@ export function stickiesMenus(session: StickiesSession): readonly BarMenu[] {
           disabled: !sticky,
           onSelect: () => void session.exportText(),
         },
+        ...(session.host.print
+          ? [
+              RULE,
+              {
+                label: 'Print…',
+                shortcut: '⌘P',
+                disabled: !sticky,
+                onSelect: () => session.print(),
+              },
+            ]
+          : []),
         ...(session.host.toNotes
           ? [
               {
