@@ -37,6 +37,7 @@ import {
   DesktopDialogOutlet,
   DesktopSystemDialogProvider,
 } from './system-dialogs.js';
+import { ShortcutsService } from '../programs/shortcuts/shell/status.js';
 import { RESTING, Slides } from './slides.js';
 import { Themed } from './themed.js';
 import { DesktopWindow } from './window.js';
@@ -375,6 +376,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
         ))}
         <SystemFileDialog />
         <ActiveSystemPrompts />
+        <ShortcutsService />
         <DesktopDialogOutlet />
         <DesktopPrivacyOverlays />
         <Box style={{ layout: { position: 'absolute', zIndex: 8000 } }}>

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { smallPicture } from '../../programs/media/thumb.js';
 import {
   firstStickies,
+  followStickies,
   intoNotes,
   openStickies,
   PANEL_SIZE,
@@ -194,6 +195,7 @@ export function stickiesGuest(home: GuestHome): Guest {
   return {
     id: APP,
     launch: () => session.show(),
+    open: (links) => followStickies(session, links),
     draw: (props) => {
       const panel = windows?.panels.get(props.id);
       if (panel) return <Side {...props} session={session} which={panel} />;

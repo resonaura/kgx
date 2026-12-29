@@ -281,7 +281,8 @@ export function installBrowserCapture(options: BrowserCaptureOptions = {}): Brow
     win.addEventListener('gesturestart', onGesture, { passive: false, capture: true });
     win.addEventListener('gesturechange', onGesture, { passive: false, capture: true });
     win.addEventListener('gestureend', onGesture, { passive: false, capture: true });
-    win.addEventListener('contextmenu', onContextMenu, true);
+    // After the page itself: it takes a click that is prevented already for one that was answered.
+    win.addEventListener('contextmenu', onContextMenu);
     win.addEventListener('mousedown', onPointerDown, true);
     win.addEventListener('auxclick', onAuxClick, true);
     win.addEventListener('beforeunload', onBeforeUnload);
@@ -318,7 +319,7 @@ export function installBrowserCapture(options: BrowserCaptureOptions = {}): Brow
       win.removeEventListener('gesturestart', onGesture, true);
       win.removeEventListener('gesturechange', onGesture, true);
       win.removeEventListener('gestureend', onGesture, true);
-      win.removeEventListener('contextmenu', onContextMenu, true);
+      win.removeEventListener('contextmenu', onContextMenu);
       win.removeEventListener('mousedown', onPointerDown, true);
       win.removeEventListener('auxclick', onAuxClick, true);
       win.removeEventListener('beforeunload', onBeforeUnload);

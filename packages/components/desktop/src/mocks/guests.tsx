@@ -3,6 +3,8 @@
 import type * as React from 'react';
 import type { BarMenu, ShellNotification } from '@kgx/shell';
 import type { StorePort } from '../core/ports.js';
+import type { DesktopShell } from '../core/shell.js';
+import type { ShortcutsPort } from '../core/shortcuts.js';
 import type { FileDialogsPort } from '../core/dialogs.js';
 import type { TimeLocale } from '../locale/state.js';
 import type { CalendarSession } from '../programs/calendar/index.js';
@@ -10,9 +12,11 @@ import type { NotesSession } from '../programs/notes/index.js';
 import type { ProgramLink } from '../programs/links.js';
 import type { SettingsPage } from '../programs/settings.js';
 import type { RemindersSession } from '../programs/reminders/index.js';
+import type { TerminalPort } from '../programs/terminal/index.js';
 import type { VfsBytes } from './dialogs.js';
 import { mailGuest } from './guests/mail.js';
 import { remindersGuest } from './guests/reminders.js';
+import { shortcutsGuest } from './guests/shortcuts.js';
 import { stickiesGuest } from './guests/stickies.js';
 import { stocksGuest } from './guests/stocks.js';
 import { voiceGuest } from './guests/voice.js';
@@ -29,6 +33,9 @@ export interface GuestHome {
   readonly calendar: CalendarSession;
   readonly notes: NotesSession;
   readonly locale: () => TimeLocale;
+  readonly shell: () => DesktopShell | null;
+  /** Runs lines of the shell of the page. */
+  readonly command?: TerminalPort['run'];
 }
 
 /** A program that brings all of itself: its window, its menus and what it does without a window. */
@@ -52,6 +59,7 @@ export class Guests {
   /** Pages that programs bring to the settings. */
   readonly pages: readonly SettingsPage[];
   readonly widgets: readonly WidgetProvider[];
+  readonly shortcuts: ShortcutsPort;
 
   constructor(home: GuestHome) {
     const { session, ...reminders } = remindersGuest(home);
@@ -60,7 +68,9 @@ export class Guests {
     this.pages = [page];
     const { widget, ...stocks } = stocksGuest(home);
     this.widgets = [widget];
-    this.all = [mail, reminders, stickiesGuest(home), stocks, voiceGuest(home)];
+    const { port, ...shortcuts } = shortcutsGuest(home);
+    this.shortcuts = port;
+    this.all = [mail, reminders, shortcuts, stickiesGuest(home), stocks, voiceGuest(home)];
   }
 
   of(id: string): Guest | undefined {

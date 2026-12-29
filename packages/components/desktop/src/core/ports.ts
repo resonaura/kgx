@@ -264,6 +264,8 @@ export interface DesktopPorts {
   readonly captureStore?: StorePort;
   /** Optional persistence store for Tahoe Control Center layout and pinned Menu Bar items. */
   readonly controlsStore?: StorePort;
+  /** Optional shortcuts of the person, for the menu bar, the dock, their keys and what runs by itself. */
+  readonly shortcuts?: import('./shortcuts.js').ShortcutsPort;
   /** What answers the search; where it is left out, programs and windows are found by name. */
   readonly search?: (shell: DesktopShell) => SearchPort;
 }

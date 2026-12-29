@@ -13,9 +13,9 @@ import {
   type DesktopShell,
   type SettingsPort,
   type TimeLocale,
-  type TrashState,
 } from '@kgx/desktop';
 import { createAppIcons } from '@kgx/icons/node';
+import { withShortcuts } from '@kgx/desktop/programs';
 import { decodeWithCanvas } from '@kgx/icons/canvas';
 import { DBusConnection } from '@kgx/platform-desktop';
 import type { Compositor } from '@kgx/spaces';
@@ -45,6 +45,7 @@ import { createPapers } from './programs/stickies.js';
 import { tellEnvironment } from './services/environment.js';
 import { openRings } from './services/kept/rings.js';
 import { absent } from './services/absent.js';
+import { openShortcutsPort } from './services/shortcuts/shell.js';
 import { openRadio } from './services/bluetooth/open.js';
 import { Service, systemBus } from './services/bus.js';
 import { openLink as openPage } from './services/links.js';
@@ -62,6 +63,7 @@ import { followSettings, isChange } from './services/settings.js';
 import { openSound } from './services/sound.js';
 import { openStore } from './services/store.js';
 import { openTahoePorts } from './services/system/shortcuts-config.js';
+import { openTrash } from './services/trash.js';
 import { openTexts } from './services/texts.js';
 import { syncBundledLinuxFonts, writeLinuxFontconfig } from './services/fonts.js';
 import { openAppMenu } from './services/appmenu/index.js';
@@ -286,6 +288,19 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     session && (await attempt('Notifications', () => openNotices(session, owner, clock)));
   if (notices) stops.push(notices.stop);
   const notifications = notices?.port;
+  const shortcuts = openShortcutsPort({
+    ipc: hub.services('shell').ipc,
+    env,
+    apps,
+    dialogs: systemDialogs,
+    clipboard: {
+      // The compositor does not tell yet what was copied.
+      read: () => null,
+      write: options.copy,
+    },
+    report,
+  });
+  stops.push(shortcuts.stop);
 
   const kept = (name: string) => openStore(searchFile(env, name), report);
   const opening = openAssociations({
@@ -340,25 +355,14 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   });
   stops.push(() => void search.stop().catch((error: unknown) => report(String(error))));
 
-  const trashState = createValue<TrashState>({ count: 0 });
-  const refreshTrash = async (): Promise<void> => {
-    try {
-      const items = await files.trashed();
-      if (trashState.state().count !== items.length) {
-        trashState.set(() => ({ count: items.length }));
-      }
-    } catch {
-      // Trash directory may not exist yet on a fresh Linux profile.
-    }
-  };
-  void refreshTrash();
-  const trashTimer = setInterval(() => void refreshTrash(), 3000);
-  stops.push(() => clearInterval(trashTimer));
+  const trash = openTrash(files, () => apps.open(FILES, ['Trash']));
+  stops.push(trash.stop);
 
   return {
     begin: (shell) => {
       stops.push(tahoe.watchShortcuts((raw) => shell.shortcuts.reloadJson(raw)));
       search.begin(shell);
+      shortcuts.begin(shell);
       const port = settingsOf(shell);
       settings.set(() => port);
       if (locker) stops.push(locker.follow(port, shell.ports.battery));
@@ -428,7 +432,8 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       for (const stop of stops.toReversed()) stop();
     },
     ports: {
-      apps,
+      apps: withShortcuts(apps, shortcuts.port),
+      shortcuts: shortcuts.port,
       search: search.port,
       systemDialogs,
       windows: windowsPort,
@@ -481,19 +486,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
             cameraFx: privacyStack.cameraFx,
           }
         : {}),
-      trash: {
-        state: trashState.state,
-        subscribe: trashState.subscribe,
-        open: () => apps.open(FILES, ['Trash']),
-        empty: async () => {
-          await files.emptyTrash();
-          await refreshTrash();
-        },
-        drop: async (paths) => {
-          for (const path of paths) await files.trash(path);
-          await refreshTrash();
-        },
-      },
+      trash: trash.port,
     },
   };
 }

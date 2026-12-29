@@ -286,9 +286,11 @@ export async function runBundle<Window extends HostWindow>(
   const { desktop } = link;
   const windows = new Windows(options, settingsFrom(desktop, report));
   const ended = Promise.withResolvers<void>();
-  windows.onClosed(() => {
-    if (!manifest.stays && windows.all().length === 0) ended.resolve();
-  });
+  let busy: RunningProgram['busy'];
+  const rest = (): void => {
+    if (!manifest.stays && windows.all().length === 0 && busy?.state() !== true) ended.resolve();
+  };
+  windows.onClosed(rest);
   const end = (): void => {
     windows.close();
     ended.resolve();
@@ -307,6 +309,8 @@ export async function runBundle<Window extends HostWindow>(
       files: manifest.many ? [] : files,
     });
     const { render, search } = running;
+    busy = running.busy;
+    if (busy) stops.push(busy.subscribe(rest));
     if (search)
       stops.push(link.onSearch(async (query) => JSON.parse(JSON.stringify(await search(query)))));
     if (main) {
@@ -319,7 +323,7 @@ export async function runBundle<Window extends HostWindow>(
     } else {
       open = (more) => running.open?.(more);
       if (options.waits !== true && leave?.aborted !== true) open(files);
-      if (windows.all().length === 0 && !manifest.stays) ended.resolve();
+      rest();
     }
     for (const more of asked.splice(0)) open(more);
     await ended.promise;

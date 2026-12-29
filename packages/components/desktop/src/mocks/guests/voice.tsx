@@ -5,6 +5,7 @@ import type { MediaPrivacyPort } from '../../privacy/ports.js';
 import {
   firstSound,
   firstVoice,
+  followVoice,
   openVoice,
   VoiceApp,
   voiceMenus,
@@ -65,6 +66,7 @@ export function voiceGuest({ keep, dialogs, io }: GuestHome): Guest {
   const session = new VoiceSession(openVoice(keep('voice'), firstVoice), host);
   return {
     id: 'voice',
+    open: (links) => followVoice(session, links),
     draw: (props) => <Voice {...props} session={session} />,
     menus: () => voiceMenus(session),
     start: (system) => {

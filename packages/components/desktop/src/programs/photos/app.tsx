@@ -119,6 +119,7 @@ export function PhotosApp({
         <EditRoom session={session} photo={open} window={window} buttons={buttons} />
       ) : (
         <SidebarLayout
+          collapses={false}
           style={BARE}
           height={window.height}
           {...(aside

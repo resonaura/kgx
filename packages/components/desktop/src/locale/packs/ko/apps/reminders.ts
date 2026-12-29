@@ -104,4 +104,5 @@ export const reminders = {
   'As Columns': '열로',
   Complete: '완료',
   'Remind Me in 1 Hour': '1시간 후 알림',
+  All: '모두',
 };

@@ -158,7 +158,10 @@ export function mailGuest(home: GuestHome): Guest & { readonly page: SettingsPag
         session.set({ settings: 'accounts', account: id });
       },
     }),
-    open: (links) => followMail(session, links),
+    open: (links, given) => {
+      followMail(session, links);
+      for (const one of given) if (/^mailto:/i.test(one)) void session.desk.mail(one);
+    },
     draw: (props) => {
       const draft = letters.get(props.id);
       return draft === undefined ? (

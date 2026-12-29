@@ -5,10 +5,12 @@ import { phraseWords, say } from '@kgx/desktop/data';
 import {
   dataBytes,
   firstStickies,
+  followStickies,
   intoNotes,
   openStickies,
   PANEL_SIZE,
   smallPicture,
+  splitLinks,
   stickiesMenus,
   StickiesSession,
   StickyApp,
@@ -110,8 +112,9 @@ export default defineProgram({
       report,
     );
     return {
-      open: () => {
+      open: (given) => {
         session.show();
+        followStickies(session, splitLinks(given).links);
         shown.focus();
       },
       end: async () => {

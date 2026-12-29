@@ -17,6 +17,7 @@ import type { TimeLocale } from '../../../locale/state.js';
 import { useCss, type Drawing } from '../../photos/edit/graph.js';
 import type { MarketLook } from '../live.js';
 import type { Pill, StocksLibrary } from '../library/types.js';
+import { isPair } from '../market/rates.js';
 import type { Chart, Quote } from '../market/types.js';
 import type { StocksLook, StocksSession } from '../session.js';
 
@@ -30,20 +31,31 @@ export const useMarket = ({ live }: StocksSession): MarketLook =>
 export const NONE = '—';
 export const wayOf = (change: number): SemanticColorToken => (change < 0 ? 'hueRed' : 'hueGreen');
 
-/** Prices of less than a unit are told to the fourth place. */
-export const priceWords = (system: TimeLocale, price: number): string => {
-  const digits = Math.abs(price) < 1 ? 4 : 2;
+/** Prices of less than a unit, and those of currencies, which move by little, have four digits. */
+const digitsOf = (symbol: string, price: number): number =>
+  Math.abs(price) < (isPair(symbol) ? 20 : 1) ? 4 : 2;
+
+export const priceWords = (system: TimeLocale, price: number, symbol = ''): string => {
+  const digits = digitsOf(symbol, price);
   return formatSystemNumber(system, price, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 };
-export const signedWords = (system: TimeLocale, change: number): string =>
-  formatSystemNumber(system, change, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+/** A change, with as many digits as the price that changed. */
+export const signedWords = (
+  system: TimeLocale,
+  change: number,
+  price = Infinity,
+  symbol = '',
+): string => {
+  const digits = digitsOf(symbol, price);
+  return formatSystemNumber(system, change, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
     signDisplay: 'exceptZero',
   });
+};
 export const percentWords = (system: TimeLocale, part: number, signed = true): string =>
   formatSystemNumber(system, part, {
     style: 'percent',
@@ -57,7 +69,7 @@ export const shortWords = (system: TimeLocale, value: number): string =>
 export function pillWords(system: TimeLocale, quote: Quote, pill: Pill): string {
   if (pill === 'cap') return quote.marketCap === null ? NONE : shortWords(system, quote.marketCap);
   return pill === 'price'
-    ? signedWords(system, quote.price - quote.before)
+    ? signedWords(system, quote.price - quote.before, quote.price, quote.symbol)
     : percentWords(system, quote.price / quote.before - 1);
 }
 

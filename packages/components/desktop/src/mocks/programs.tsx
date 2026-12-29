@@ -18,6 +18,7 @@ import { FontsApp, type FontsSession } from '../programs/fonts/index.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
 import { NotesApp, NotesSession } from '../programs/notes/index.js';
 import { PhotosApp, type PhotosSession } from '../programs/photos/index.js';
+import { actionsForFiles } from '../programs/shortcuts/files.js';
 import { ClockApp, type ClockSession } from '../programs/clock/index.js';
 import { ViewerApp, type ViewerSession } from '../programs/viewer/index.js';
 import { WeatherApp, type WeatherSession } from '../programs/weather/index.js';
@@ -36,7 +37,8 @@ const Files = React.memo(function Files({
   ...props
 }: Props & { readonly files: ProgramFiles; readonly terminal: TerminalSession }) {
   const { apps } = props.system.ports;
-  const { tiles } = useShell();
+  const { tiles, ports } = useShell();
+  const { shortcuts } = ports;
   const { takers, openWith, ...rest } = files;
   /** Who takes what is in the hand. It is asked once for each drag. */
   const able = React.useRef<{ readonly key: string; apps: readonly string[] }>(undefined);
@@ -73,6 +75,14 @@ const Files = React.memo(function Files({
     <FilesApp
       window={useProgramWindow(props)}
       {...rest}
+      {...(shortcuts
+        ? {
+            quick: {
+              list: () => actionsForFiles(shortcuts.state().library),
+              run: (id, paths) => shortcuts.run(id, { files: paths }),
+            },
+          }
+        : {})}
       onDragOut={onDragOut}
       onNewWindow={() => apps.launch('files')}
       onTerminal={(folder) => {

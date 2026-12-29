@@ -1,13 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { homedir } from 'node:os';
-import { FilesApp, filesMenus, splitLinks } from '@kgx/desktop/programs';
+import {
+  actionsForFiles,
+  FilesApp,
+  filesMenus,
+  linkToRun,
+  readShortcuts,
+  splitLinks,
+} from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { defineProgram, type ProgramWindows } from '@kgx/yuzu-host/program';
+import { shortcutsFile } from '../../src/apps/folders.js';
 import { patternsOf } from '../../src/apps/mime.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { PROGRAMS } from '../../src/host/names.js';
 import { settingsFrom } from '../../src/host/settings.js';
+import { appIdOf } from '../../src/programs/names.js';
 import { Chooser } from '../../src/programs/chooser.js';
 import { openComputer, type Computer } from '../../src/programs/computer.js';
 import { systemBus } from '../../src/services/bus.js';
@@ -16,6 +25,7 @@ import {
   type ChooserRequest,
   type ChosenPaths,
 } from '../../src/services/portal.js';
+import { openStore } from '../../src/services/store.js';
 import { byFolder, openReveal } from '../../src/services/reveal.js';
 
 const report = (error: unknown): void => console.error(`Files: ${String(error)}`);
@@ -86,12 +96,21 @@ export default defineProgram({
       openChooserPortal({ bus: session, ask: choose(computer, windows), report }).catch(
         (error: unknown) => report(`The dialogs for other programs: ${String(error)}`),
       );
+    const kept = openStore(shortcutsFile(env), report);
+    const quick = {
+      list: () => actionsForFiles(readShortcuts(kept.load() ?? '')),
+      run: (id: string, paths: readonly string[]) =>
+        void host.registry
+          .open(appIdOf('shortcuts'), [linkToRun(id, { files: paths })])
+          .catch(report),
+    };
     const show = (at?: string, chosen?: readonly string[]): void => {
       windows.open({
         render: (space) => (
           <FilesApp
             window={space}
             {...computer}
+            quick={quick}
             onNewWindow={() => show()}
             {...(at === undefined ? {} : { at })}
             {...(chosen === undefined ? {} : { chosen })}

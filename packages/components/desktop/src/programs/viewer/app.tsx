@@ -81,6 +81,7 @@ export function ViewerApp({
       }}
     >
       <SidebarLayout
+        collapses={false}
         style={BARE}
         height={window.height}
         {...(sidebar

@@ -64,6 +64,7 @@ export { createOpenMeteoClient } from './weather/api.js';
 export type { Guests } from './calendar/guests.js';
 export * from './mail/index.js';
 export * from './stickies/index.js';
+export * from './shortcuts/index.js';
 export * from './stocks/index.js';
 export {
   photosMenus,
@@ -172,6 +173,7 @@ export {
 export { ViewerApp, viewerMenus, ViewerSession } from './viewer/index.js';
 export {
   VoiceApp,
+  followVoice,
   voiceMenus,
   VoiceSession,
   type Going,

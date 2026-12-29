@@ -105,4 +105,5 @@ export const reminders = {
   'As Columns': 'Come colonne',
   Complete: 'Completa',
   'Remind Me in 1 Hour': 'Ricordamelo tra 1 ora',
+  All: 'Tutti',
 };

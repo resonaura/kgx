@@ -138,6 +138,7 @@ export function VoiceApp({
       }}
     >
       <SidebarLayout
+        collapses={false}
         style={BARE}
         height={window.height}
         {...(sidebar

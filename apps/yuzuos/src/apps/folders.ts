@@ -92,6 +92,9 @@ export const mailFile = (env: Env): string => {
 /** The notes on the desktop, with their pictures in them. */
 export const stickiesFile = (env: Env): string => join(dirname(stateFile(env)), 'stickies.json');
 
+/** The shortcuts: their program writes them, and the shell and Files read them. */
+export const shortcutsFile = (env: Env): string => join(dirname(stateFile(env)), 'shortcuts.json');
+
 export const notesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);
   return join(data, 'yuzuos/notes/notes.db');

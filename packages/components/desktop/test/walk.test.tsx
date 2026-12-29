@@ -241,7 +241,8 @@ describe('a walk through the desktop', () => {
     start('settings');
     const back = () => page.all('[data-kgx-kind="window-backdrop"]')[0];
     const filter = (): string => back()?.style.getPropertyValue('backdrop-filter') ?? '';
-    expect(back()?.style.width).toBe('210px');
+    // The sidebar, and two pixels under what lies beside it.
+    expect(back()?.style.width).toBe('212px');
     expect(filter()).toContain('blur');
     act(() => shell.wish({ material: 'solid' }));
     expect(filter()).not.toContain('blur');

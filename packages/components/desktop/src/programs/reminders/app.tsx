@@ -249,6 +249,7 @@ export function RemindersApp({
         }}
       >
         <SidebarLayout
+          collapses={false}
           style={BARE}
           height={window.height}
           {...(sidebar

@@ -144,6 +144,7 @@ export function CalendarApp({
       style={{ layout: { width: pct(100), height: pct(100) } }}
     >
       <SidebarLayout
+        collapses={false}
         style={BARE}
         {...(sidebar
           ? {

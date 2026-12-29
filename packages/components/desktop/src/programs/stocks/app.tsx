@@ -119,6 +119,7 @@ export function StocksApp({
       }}
     >
       <SidebarLayout
+        collapses={false}
         style={BARE}
         height={window.height}
         {...(sidebar

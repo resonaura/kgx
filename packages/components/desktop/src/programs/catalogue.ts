@@ -166,6 +166,17 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 460, minHeight: 380 },
   },
   {
+    id: 'shortcuts',
+    categories: ['Office', 'Utility'],
+    name: 'Shortcuts',
+    title: 'Shortcuts',
+    keywords: ['automation', 'workflow', 'script', 'команды', 'автоматизация', 'автоматизація'],
+    width: 1080,
+    height: 720,
+    ownTitle: 52,
+    limits: { minWidth: 420, minHeight: 420 },
+  },
+  {
     id: 'stickies',
     categories: ['Office', 'Utility'],
     name: 'Stickies',

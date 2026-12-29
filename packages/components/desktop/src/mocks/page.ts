@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { readSavedShell } from '../core/calm.js';
+import { readWishes } from '../core/wishes.js';
+import type { TimeLocale } from '../locale/state.js';
 import type { StorePort } from '../core/ports.js';
 import type { LockScreenController } from '../lock/controller.js';
 import type { CustomWallpaperRecord } from '../core/wallpapers.js';
@@ -353,6 +356,10 @@ export const createPageStore = (key: string): StorePort => ({
   load: () => localStorage.getItem(key),
   save: (text) => localStorage.setItem(key, text),
 });
+
+/** The language and the formats that were chosen, for what begins before the desktop does. */
+export const savedLocale = (store: StorePort | undefined): TimeLocale =>
+  readWishes(readSavedShell(store?.load() ?? null)?.wishes).timeLocale;
 
 /** Where Photos keeps its book in a page, and who says whether a password is the right one. */
 export function libraryHost(

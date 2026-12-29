@@ -86,10 +86,12 @@ export function PriceChart({
     () => marksOf(chart, ...markWords(system, range, zone), Math.floor((width - RIGHT) / 74)),
     [chart, system, range, zone, width],
   );
+  // All of them in one way: there is no room for eight digits.
+  const long = frame.high >= 10_000;
   const prices = stepsOf(frame.low, frame.high, Math.max(2, Math.floor(height / 62))).map(
     (price) => ({
       price,
-      words: price >= 100_000 ? shortWords(system, price) : priceWords(system, price),
+      words: long ? shortWords(system, price) : priceWords(system, price, chart.symbol),
     }),
   );
   const at = held === null ? null : Math.min(held, candles.length - 1);
@@ -97,7 +99,7 @@ export function PriceChart({
   const last = one ?? candles.at(-1);
   const change = last ? last.close - base : 0;
   const words = last
-    ? `${momentWords(system, last.at, range, zone)}, ${priceWords(system, last.close)}, ${percentWords(system, change / base)}`
+    ? `${momentWords(system, last.at, range, zone)}, ${priceWords(system, last.close, chart.symbol)}, ${percentWords(system, change / base)}`
     : '';
   const go = (by: number): void =>
     setHeld(Math.max(0, Math.min(candles.length - 1, (at ?? candles.length - 1) + by)));
@@ -121,10 +123,10 @@ export function PriceChart({
           <>
             {facts(momentWords(system, one.at, range, zone))}
             <Text size={13} weight={700} style={{ typography: { tabularNums: true } }}>
-              {priceWords(system, one.close)}
+              {priceWords(system, one.close, chart.symbol)}
             </Text>
             {facts(
-              `${signedWords(system, change)} (${percentWords(system, change / base)})`,
+              `${signedWords(system, change, last?.close, chart.symbol)} (${percentWords(system, change / base)})`,
               wayOf(change) === 'hueRed' ? 'hueRed' : 'hueGreen',
             )}
             {volume && one.volume > 0 && facts(`${t('Vol')} ${shortWords(system, one.volume)}`)}
@@ -133,7 +135,7 @@ export function PriceChart({
           range !== '1D' &&
           quote &&
           facts(
-            `${signedWords(system, quote.price - base)} (${percentWords(system, quote.price / base - 1)})`,
+            `${signedWords(system, quote.price - base, quote.price, chart.symbol)} (${percentWords(system, quote.price / base - 1)})`,
             wayOf(quote.price - base) === 'hueRed' ? 'hueRed' : 'hueGreen',
           )
         )}

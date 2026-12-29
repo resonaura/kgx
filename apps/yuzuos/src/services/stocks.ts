@@ -18,9 +18,12 @@ import { openStore } from './store.js';
 
 export const stocksFile = (env: Env): string => join(dirname(stateFile(env)), 'stocks.json');
 
-/** The key to real prices, in the keyring of the system and nowhere else. */
-export function stocksKey(open: KeyringEntryFactory = createKeyringEntry): StocksHost['key'] {
-  const entry = () => open('com.kazumigx.yuzuos', 'stocks/twelve');
+/** A key that a program has been given, in the keyring of the system and nowhere else. */
+export function keyNamed(
+  name: string,
+  open: KeyringEntryFactory = createKeyringEntry,
+): StocksHost['key'] {
+  const entry = () => open('com.kazumigx.yuzuos', name);
   return {
     read: async () => (await entry()).getPassword(),
     keep: async (key) => {
@@ -30,6 +33,10 @@ export function stocksKey(open: KeyringEntryFactory = createKeyringEntry): Stock
     },
   };
 }
+
+/** The key to real prices. */
+export const stocksKey = (open?: KeyringEntryFactory): StocksHost['key'] =>
+  keyNamed('stocks/twelve', open);
 
 /** What the widget shows: the lists as the program left them, and prices of its own. */
 export function stocksSource(

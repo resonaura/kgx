@@ -303,6 +303,7 @@ export function MailApp({
         }}
       >
         <SidebarLayout
+          collapses={false}
           style={BARE}
           height={height}
           {...(sidebar

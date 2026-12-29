@@ -36,6 +36,8 @@ export interface TerminalPort {
   /** The text on the clipboard. Null where only the keyboard brings it. */
   readonly paste?: () => string | null | Promise<string | null>;
   readonly link: (url: string) => void;
+  /** Runs lines without a terminal, with a text as their input, and gives what they write. */
+  readonly run?: (lines: string, input: string, signal: AbortSignal) => Promise<string>;
   /** Written as `~` in titles. */
   readonly home?: string;
 }

@@ -104,4 +104,5 @@ export const reminders = {
   'As Columns': 'Стовпці',
   Complete: 'Завершити',
   'Remind Me in 1 Hour': 'Нагадати через 1 год',
+  All: 'Усі',
 };

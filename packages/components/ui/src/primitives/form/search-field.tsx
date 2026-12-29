@@ -161,6 +161,7 @@ function SearchFieldRoot(props: CompoundSearchFieldProps): React.ReactElement {
         readOnly={effReadOnly}
         required={effRequired}
         size={size}
+        fullWidth={fullWidth}
         className={className}
         style={composeStyles(fullWidth ? { layout: { width: pct(100) } } : undefined, style)}
         onChange={emit}

@@ -22,6 +22,8 @@ export interface SystemPromptOptions {
   readonly title: string;
   readonly description?: string;
   readonly fields?: readonly SystemPromptField[];
+  /** A list to choose one of. The answer has the `id` of it as the action. */
+  readonly choices?: readonly { readonly id: string; readonly label: string }[];
   readonly actions?: readonly SystemPromptAction[];
   readonly dismissible?: boolean;
 }

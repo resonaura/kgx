@@ -104,4 +104,5 @@ export const reminders = {
   'As Columns': '分栏显示',
   Complete: '完成',
   'Remind Me in 1 Hour': '1小时后提醒我',
+  All: '全部',
 };

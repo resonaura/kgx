@@ -60,7 +60,8 @@ import { bytesOf } from './bytes.js';
 import { createMockFiles, createMockMediaBridge } from './disk.js';
 import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
-import { createPageClipboard, createPageStore, libraryHost } from './page.js';
+import { createPageClipboard, createPageStore, libraryHost, savedLocale } from './page.js';
+import { joinShortcuts } from '../programs/shortcuts/index.js';
 import { createPageTerminal } from './shell/index.js';
 import { createGuardedPrograms } from './guarded.js';
 import { Guests } from './guests.js';
@@ -312,7 +313,9 @@ export function MockDesktop({
       io: vfsIo,
       calendar: events,
       notes: session,
-      locale: () => shell.current?.state().wishes.timeLocale ?? TIME_LOCALE,
+      locale: () => shell.current?.state().wishes.timeLocale ?? savedLocale(store),
+      shell: () => shell.current,
+      ...(shells.port.run ? { command: shells.port.run } : {}),
     });
     for (const widget of made.widgets) widgets.register(widget);
     return made;
@@ -429,7 +432,7 @@ export function MockDesktop({
       ...(onEnd ? { onEnd } : {}),
     });
     machine.join(made);
-    return made;
+    return { ...made, ports: joinShortcuts(made.ports, guests.shortcuts) };
   });
   React.useEffect(() => {
     if (typeof window === 'undefined') return undefined;

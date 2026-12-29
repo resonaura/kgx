@@ -26,6 +26,7 @@ import { CONTROL_BY_ID } from '../controls/catalog.js';
 import { NetworkGlyph, NetworkPanel } from '../wireless/panel.js';
 import { openSettings, runControlAction } from '../controls/actions.js';
 import { useApps, usePort, useShell, useShellSelector } from './context.js';
+import { useShortcutsStatus } from '../programs/shortcuts/shell/status.js';
 
 function ConnectedBluetoothPanel({ onSettings }: { readonly onSettings?: () => void }) {
   const { bluetooth } = useShell().ports;
@@ -93,6 +94,7 @@ export function useStatus(
   const quietOn = useShellSelector((state) => state.wishes.quiet);
   const menu = useShellSelector((s) => s.wishes.menu);
   const access = useShellSelector((s) => s.wishes.lock.accessibility);
+  const shortcuts = useShortcutsStatus();
   const bluetooth = usePort(ports.bluetooth);
   const t = useTranslation();
   const locked = surface === 'lockscreen';
@@ -179,6 +181,7 @@ export function useStatus(
     const all: readonly (BarStatus | false)[] = [
       stopRecItem,
       ...pinnedEntries,
+      !locked && shortcuts,
       camera && {
         id: 'camera',
         label: t('cameraActive'),
@@ -342,6 +345,7 @@ export function useStatus(
     captureState.phase,
     captureState.recordingElapsedMs,
     pinnedControls,
+    shortcuts,
   ]);
 }
 

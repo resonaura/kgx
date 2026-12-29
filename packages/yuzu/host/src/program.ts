@@ -111,6 +111,14 @@ export interface RunningProgram {
    * comes to `open` as `yuzu:found/<key>`; without an answer the query comes as `yuzu:search/<query>`.
    */
   readonly search?: (query: string) => Promise<readonly ProgramFound[]>;
+  /**
+   * Works on something that needs no window. The process goes on without one until this is false;
+   * the end of the session does not wait for it.
+   */
+  readonly busy?: {
+    readonly state: () => boolean;
+    readonly subscribe: (listener: () => void) => () => void;
+  };
   /** Saves what is not saved yet. The process ends once this is done. */
   readonly end?: () => Promise<void>;
 }

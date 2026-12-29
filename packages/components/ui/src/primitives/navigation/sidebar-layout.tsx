@@ -44,6 +44,11 @@ export interface SidebarLayoutProps {
   readonly sidebarOpen?: boolean;
   readonly defaultSidebarOpen?: boolean;
   readonly onSidebarOpenChange?: (open: boolean) => void;
+  /**
+   * Whether a narrow layout shows either the sidebar or the content, with its own button between
+   * them. False for a program that decides itself when its sidebar is there.
+   */
+  readonly collapses?: boolean;
   readonly height?: number;
   readonly style?: UiStyleSpec;
   readonly toolbar?: (toggle: React.ReactNode) => React.ReactNode;
@@ -56,6 +61,7 @@ export function SidebarLayout({
   sidebarOpen,
   defaultSidebarOpen = true,
   onSidebarOpenChange,
+  collapses = true,
   toolbar,
   children,
   height,
@@ -72,7 +78,7 @@ export function SidebarLayout({
   const lastSidebarRef = React.useRef<NavigationSidebarProps | undefined>(sidebar);
   if (sidebar) lastSidebarRef.current = sidebar;
 
-  const compact = width < 620;
+  const compact = collapses && width < 620;
   const desiredOpen = Boolean(sidebar) && (compact ? reveal : open);
   const [mounted, setMounted] = React.useState(desiredOpen);
   if (desiredOpen && !mounted) setMounted(true);

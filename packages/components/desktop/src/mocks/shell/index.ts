@@ -3,6 +3,7 @@
 import type { Pty, PtyEnd, PtyOptions, TerminalPort } from '../../programs/terminal/index.js';
 import { COMMANDS, type Running } from './commands.js';
 import { LineEditor } from './line.js';
+import { runLines } from './once.js';
 import { pathOf, wordsOf, type ShellDisk } from './words.js';
 
 export type { ShellDisk } from './words.js';
@@ -248,6 +249,7 @@ export function createPageTerminal(
     open: (options) => new PageShell(options, disk),
     copy: host.copy ?? (() => undefined),
     link: host.link ?? (() => undefined),
+    run: (lines, input, signal) => runLines(lines, input, disk, signal),
     ...(disk ? { home: disk.home } : {}),
   };
 }

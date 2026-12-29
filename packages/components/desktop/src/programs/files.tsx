@@ -27,6 +27,7 @@ import {
   type FilesFront,
   type TabAct,
 } from './explorer/session.js';
+import { quickMenu, type QuickActions } from './explorer/quick.js';
 import type { ProgramWindow } from './host.js';
 import { QuickView } from './media/quickview.js';
 import { withThumbnails } from './media/shown.js';
@@ -116,6 +117,7 @@ export function FilesApp({
   onCopy,
   onDragOut,
   onNewWindow,
+  quick,
 }: {
   readonly window: ProgramWindow;
   readonly disk: FileSystemAdapter;
@@ -138,6 +140,7 @@ export function FilesApp({
   /** Tells where files are dragged to, as `FileManager` does. */
   readonly onDragOut?: DragOut;
   readonly onNewWindow?: () => void;
+  readonly quick?: QuickActions;
 }): React.ReactElement {
   const t = useTranslation();
   const localize = useLocalize();
@@ -285,7 +288,11 @@ export function FilesApp({
       const own = wishes.own.includes(item.id);
       return [
         ...(item.children === undefined
-          ? []
+          ? quickMenu(t('Quick Actions'), quick, pathOf(disk, item), () =>
+              (managers.current.get(active)?.chosen() ?? []).flatMap(
+                (one) => pathOf(disk, one) ?? [],
+              ),
+            )
           : [{ label: t('Open in New Tab'), onSelect: () => add(item.id) }, ...terminal(item.id)]),
         ...(inside === undefined
           ? []

@@ -120,4 +120,5 @@ export const reminders = {
   'As Columns': ['As Columns', 'Столбцы'],
   Complete: ['Complete', 'Завершить'],
   'Remind Me in 1 Hour': ['Remind Me in 1 Hour', 'Напомнить через 1 ч'],
+  All: ['All', 'Все'],
 } as const;

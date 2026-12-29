@@ -12,6 +12,7 @@ import { money } from './providers/money.js';
 import { programs, windows } from './providers/programs.js';
 import { reminders } from './providers/reminders.js';
 import { settings } from './providers/settings.js';
+import { shortcuts } from './providers/shortcuts.js';
 import { web } from './providers/web.js';
 
 /** All that the shell itself can find and do. */
@@ -24,6 +25,7 @@ export const ownProviders = (shell: DesktopShell, host: SearchHost): readonly Se
   notes(host),
   events(host),
   reminders(host),
+  shortcuts(shell),
   settings(shell, host),
   commands(shell, host),
   windows(shell),

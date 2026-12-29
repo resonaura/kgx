@@ -27,6 +27,8 @@ import { notices } from './notices.js';
 import { reminders } from './apps/reminders.js';
 import { mail } from './apps/mail.js';
 import { voice } from './apps/voice.js';
+import { actions } from './apps/actions.js';
+import { shortcuts } from './apps/shortcuts.js';
 import { stickies } from './apps/stickies.js';
 import { stocks } from './apps/stocks.js';
 
@@ -58,6 +60,8 @@ export const words: Readonly<Record<string, string>> = {
   ...reminders,
   ...mail,
   ...voice,
+  ...actions,
+  ...shortcuts,
   ...stickies,
   ...stocks,
 };

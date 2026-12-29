@@ -9,7 +9,14 @@ import {
   openKeptVoice,
   type VoiceStore,
 } from '@kgx/desktop/data';
-import { VoiceApp, voiceMenus, VoiceSession, type VoiceHost } from '@kgx/desktop/programs';
+import {
+  followVoice,
+  splitLinks,
+  VoiceApp,
+  voiceMenus,
+  VoiceSession,
+  type VoiceHost,
+} from '@kgx/desktop/programs';
 import { connectVoice } from '@kgx/yuzu-data/client';
 import type { YuzuHost } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
@@ -68,10 +75,12 @@ async function hostOf({ dialogs, fs }: YuzuHost, file: string): Promise<VoiceHos
 }
 
 export default defineProgram({
-  start: async ({ host }) => {
+  start: async ({ host, files }) => {
     const file = voiceFile(process.env);
     const [store, own] = await Promise.all([openStore(file), hostOf(host, file)]);
     const session = new VoiceSession(store, own);
+    const take = (given: readonly string[]): void => followVoice(session, splitLinks(given).links);
+    take(files);
     const stop = shareMenus(
       host.applicationMenu,
       () => voiceMenus(session),
@@ -80,6 +89,7 @@ export default defineProgram({
     );
     return {
       render: (window) => <VoiceApp window={window} session={session} />,
+      open: take,
       end: async () => {
         stop();
         await session.end();

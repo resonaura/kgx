@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.shortcuts"
+name = "Shortcuts"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["automation", "workflow", "macro", "script", "быстрые команды", "автоматизация", "макрос", "швидкі команди", "автоматизація"]
+categories = ["Utility", "Development"]
+permissions = ["files"]
+single = true
+many = true
+
+[window]
+width = 1080
+height = 720
+minWidth = 420
+minHeight = 420
+title = 52

@@ -41,9 +41,11 @@ async function bundleOf(name: string): Promise<void> {
 describe('the programs of the shell', () => {
   it('are bundles of the system, each once, as the page has them', async () => {
     const manifests = await Promise.all(
-      (await readdir(SOURCES)).map(async (name) =>
-        parseManifest(await readFile(join(SOURCES, name, 'Yuzu.toml'), 'utf8')),
-      ),
+      (await readdir(SOURCES, { withFileTypes: true }))
+        .filter((entry) => entry.isDirectory())
+        .map(async ({ name }) =>
+          parseManifest(await readFile(join(SOURCES, name, 'Yuzu.toml'), 'utf8')),
+        ),
     );
     expect(manifests.map(({ id }) => programOf(id)).toSorted()).toEqual(
       PROGRAMS.map(({ id }) => id).toSorted(),

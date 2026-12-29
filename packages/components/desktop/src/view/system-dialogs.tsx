@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import type { SystemDialogHost, SystemDialogSpec } from '@kgx/host';
-import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import {
   AlertDialog,
   Box,
   Button,
+  ScrollView,
   Stack,
   SystemDialogHostProvider,
   Text,
@@ -244,6 +245,17 @@ function SystemPromptCard({
         </>
       }
     >
+      {prompt.choices && prompt.choices.length > 0 && (
+        <ScrollView style={{ layout: { width: pct(100), maxHeight: px(280) } }}>
+          <Stack gapPx={6}>
+            {prompt.choices.map(({ id, label }) => (
+              <Button key={id} fullWidth variant="secondary" onPress={() => submit(id)}>
+                {label}
+              </Button>
+            ))}
+          </Stack>
+        </ScrollView>
+      )}
       {fields.length > 0 && (
         <Stack gapPx={8}>
           {fields.map((field, index) => (

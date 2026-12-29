@@ -16,6 +16,10 @@ export const LINKS = [
   'finish-reminder',
   'later-reminder',
   'move-reminder',
+  /** Begins a recording. */
+  'record',
+  /** Runs a shortcut by its name or its own id, with a line of JSON under it for what it is given. */
+  'run-shortcut',
   'page',
   'reveal',
   'search',
