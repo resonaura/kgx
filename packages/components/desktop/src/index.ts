@@ -73,6 +73,7 @@ export { StrangeServerError } from './core/ports.js';
 export { openTimers, type Timer, type Timers } from './core/timers.js';
 export * from './core/storage.js';
 export * from './core/icc/port.js';
+export type * from './core/screen/port.js';
 export { Profile } from './core/icc/profile.js';
 export { createValue, type Value } from './core/value.js';
 export {

@@ -57,6 +57,10 @@ export const presetsFile = (env: Env): string =>
 export const filtersFile = (env: Env): string =>
   join(env.XDG_CONFIG_HOME || join(home(env), '.config'), 'yuzuos/filters.json');
 
+/** How Digital Color Meter shows what it reads. */
+export const meterFile = (env: Env): string =>
+  join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/meter.json');
+
 /** The signatures that the person signs documents with. */
 export const signaturesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);

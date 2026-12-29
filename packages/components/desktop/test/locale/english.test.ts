@@ -24,6 +24,12 @@ describe('the Englishes', () => {
     );
   });
 
+  it('know a metre from what measures', () => {
+    expect(spelled('Digital Color Meter: 3 meters', 'en-CA')).toBe(
+      'Digital Colour Meter: 3 metres',
+    );
+  });
+
   it('follow the country, and the choice of the person before it', () => {
     expect(['US', 'CA', 'GB', 'AU', 'IN', 'DE'].map(englishOf)).toEqual([
       'en-US',

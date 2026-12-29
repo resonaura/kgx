@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+export const meter = {
+  'Display Values': 'Afficher les valeurs',
+  'Show Mouse Location': 'Afficher l’emplacement de la souris',
+  'Update Continuously': 'Mise à jour continue',
+  'Lock Position': 'Verrouiller la position',
+  'Lock X': 'Verrouiller X',
+  'Lock Y': 'Verrouiller Y',
+  'Copy Color as Text': 'Copier la couleur en tant que texte',
+  'Copy Color as Image': 'Copier la couleur en tant qu’image',
+  'Display native values': 'Afficher les valeurs natives',
+  'Display in sRGB': 'Afficher en sRGB',
+  'Display in P3': 'Afficher en P3',
+  'Display in Adobe RGB': 'Afficher en Adobe RVB',
+  'Display in Generic RGB': 'Afficher en RVB générique',
+  'Display in BT.2020': 'Afficher en BT.2020',
+  'Display in L*a*b*': 'Afficher en L*a*b*',
+  'as Decimal': 'en tant que décimal',
+  'as Hexadecimal': 'en tant qu’hexadécimal',
+  'as Percentage': 'en tant que pourcentage',
+  'Aperture Size': 'Valeur d’ouverture',
+  'Digital Color Meter': 'Colorimètre numérique',
+  'Color Space': 'Espace colorimétrique',
+  'The browser has to share this tab before its pixels can be read.':
+    'Le navigateur doit partager cet onglet avant que ses pixels puissent être lus.',
+  'The pixels of the screen cannot be read here.':
+    'Les pixels de l’écran ne peuvent pas être lus ici.',
+  'Share the Screen…': 'Partager l’écran…',
+  'The pixels below the pointer': 'Les pixels sous le pointeur',
+  'Locked: {axes}': 'Verrouillé : {axes}',
+  'The screen is not shared.': 'L’écran n’est pas partagé.',
+  'Choose the tab of this desktop.': 'Choisissez l’onglet de ce bureau.',
+  'The picture cannot be made.': 'L’image ne peut pas être créée.',
+};

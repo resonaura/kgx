@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.meter"
+name = "Digital Color Meter"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["color", "colour", "pixel", "eyedropper", "rgb", "цвет", "пипетка", "пиксель", "колір", "піпетка"]
+categories = ["Graphics", "Utility"]
+permissions = []
+single = true
+
+[window]
+width = 400
+height = 252
+minWidth = 400
+minHeight = 252
+maxWidth = 400
+maxHeight = 252
+title = 46

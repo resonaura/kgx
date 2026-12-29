@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { connect } from 'node:net';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DBusConnection,
   NoPortalError,
+  pickPortalColor,
   promptPortalSave,
   promptSaveFilePath,
 } from '../src/index.js';
@@ -72,4 +73,33 @@ it('leaves it to the tools of the desktop where there is no portal', async () =>
   const promptPortal = () => promptPortalSave(options, open);
   const deps = { runCommand, promptPortalSave: promptPortal };
   expect(await promptSaveFilePath(options, 'linux', deps)).toBe('/home/me/b.png');
+});
+
+describe('a color of the screen', () => {
+  const reply = (code: number, color?: readonly unknown[]): void => {
+    bus.daemon = ({ member, body = [] }) => {
+      if (member !== 'PickColor') return { signature: '', body: [] };
+      const token = body[1] instanceof Map ? body[1].get('handle_token') : undefined;
+      const path = `/org/freedesktop/portal/desktop/request/1_7/${String(token?.value)}`;
+      bus.signal({
+        sender: ':1.9',
+        path,
+        interface: 'org.freedesktop.portal.Request',
+        member: 'Response',
+        signature: 'ua{sv}',
+        body: [code, new Map(color ? [['color', new Variant('(ddd)', color)]] : [])],
+      });
+      return { signature: 'o', body: [path] };
+    };
+  };
+  it('comes from the portal', async () => {
+    reply(0, [1, 0.5, 0]);
+    expect(await pickPortalColor(open)).toEqual([1, 0.5, 0]);
+  });
+  it('is none when the person cancels, and an error when it is missing', async () => {
+    reply(1);
+    expect(await pickPortalColor(open)).toBeNull();
+    reply(2);
+    await expect(pickPortalColor(open)).rejects.toThrow('could not be read');
+  });
 });

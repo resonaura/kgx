@@ -20,8 +20,10 @@ import { diskGuest } from './guests/disk.js';
 import { mailGuest } from './guests/mail.js';
 import { colorsyncGuest } from './guests/colorsync.js';
 import { consoleGuest } from './guests/console.js';
+import { meterGuest } from './guests/meter.js';
 import { printGuest } from './guests/print.js';
 import { remindersGuest } from './guests/reminders.js';
+import { pageScreen } from './guests/screen.js';
 import { shortcutsGuest } from './guests/shortcuts.js';
 import { stickiesGuest } from './guests/stickies.js';
 import { stocksGuest } from './guests/stocks.js';
@@ -97,8 +99,10 @@ export class Guests {
     this.shortcuts = port;
     const { over, ...print } = printGuest(home);
     this.over = over;
+    const screen = pageScreen();
     this.all = [
       colorsyncGuest(home),
+      meterGuest(home, screen),
       told,
       disk,
       mail,

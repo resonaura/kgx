@@ -73,7 +73,9 @@ function asWritten(like: string, word: string): string {
 export function spelled(message: string, english: English): string {
   if (english === 'en-US') return message;
   const table = TABLES[english];
-  return message.replace(/\{\w+\}|[A-Za-z]+/g, (word) => {
+  return message.replace(/\{\w+\}|[A-Za-z]+/g, (word, at: number) => {
+    // A metre is a length, and a meter measures something.
+    if (/^meters?$/i.test(word) && /colou?r $/i.test(message.slice(0, at))) return word;
     const other = table.get(word.toLowerCase());
     return other === undefined ? word : asWritten(word, other);
   });

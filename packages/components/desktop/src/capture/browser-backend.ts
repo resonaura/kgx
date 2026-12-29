@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { framesOf } from './frames.js';
 import {
   captureFilename,
   type CaptureArtifact,
@@ -189,21 +190,16 @@ export function createBrowserCaptureBackend(
       let snap: { bytes: Uint8Array; dataUrl: string; width: number; height: number } | null = null;
 
       if (mainCanvas && mainCanvas.width > 0 && mainCanvas.height > 0) {
-        // Wait one animation frame so hidden HUD overlays are flushed out of the framebuffer.
-        await new Promise<void>((resolve) =>
-          typeof requestAnimationFrame === 'function'
-            ? requestAnimationFrame(() => resolve())
-            : setTimeout(resolve, 16),
-        );
+        // The first picture of the stream is one that is drawn after the panels of this are gone.
+        const frames = framesOf(mainCanvas);
         try {
-          snap = await cropCanvasToPng(
-            mainCanvas,
-            mainCanvas.width,
-            mainCanvas.height,
-            request.rect,
-          );
+          await frames.ready();
+          const { videoWidth, videoHeight } = frames.video;
+          snap = await cropCanvasToPng(frames.video, videoWidth, videoHeight, request.rect);
         } catch {
           snap = null;
+        } finally {
+          frames.stop();
         }
       }
 

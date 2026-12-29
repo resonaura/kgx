@@ -1167,6 +1167,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [~] K11.38 ColorSync Utility, Digital Colour Meter, Magnifier and VoiceOver Utility.
       Done of it: ColorSync Utility with own ICC profiles, First Aid, the body of colours, devices of colord,
       filters (also in Viewer's export and the print sheet) and the calculator.
+      Digital Color Meter: live pixels of a page through `ScreenPort`, its menus and locks; on Linux by `grim` and the
+      portal's `PickColor` (untested on hardware; the place is moved by keys, no program knows the pointer there).
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

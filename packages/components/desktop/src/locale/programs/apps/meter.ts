@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+export const meter = {
+  'Display Values': ['Display Values', 'Показывать значения'],
+  'Show Mouse Location': ['Show Mouse Location', 'Показывать позицию мыши'],
+  'Update Continuously': ['Update Continuously', 'Обновлять непрерывно'],
+  'Lock Position': ['Lock Position', 'Зафиксировать расположение'],
+  'Lock X': ['Lock X', 'Зафиксировать X'],
+  'Lock Y': ['Lock Y', 'Зафиксировать Y'],
+  'Copy Color as Text': ['Copy Color as Text', 'Скопировать цвет как текст'],
+  'Copy Color as Image': ['Copy Color as Image', 'Скопировать цвет как изображение'],
+  'Display native values': ['Display Native Values', 'Показывать штатные значения'],
+  'Display in sRGB': ['Display in sRGB', 'Показывать в sRGB'],
+  'Display in P3': ['Display in P3', 'Показывать в P3'],
+  'Display in Adobe RGB': ['Display in Adobe RGB', 'Показывать в Adobe RGB'],
+  'Display in Generic RGB': ['Display in Generic RGB', 'Показывать в Generic RGB'],
+  'Display in BT.2020': ['Display in BT.2020', 'Показывать в BT.2020'],
+  'Display in L*a*b*': ['Display in L*a*b*', 'Показывать в L*a*b*'],
+  'as Decimal': ['as Decimal', 'как десятичные'],
+  'as Hexadecimal': ['as Hexadecimal', 'как шестнадцатеричные'],
+  'as Percentage': ['as Percentage', 'как проценты'],
+  'Aperture Size': ['Aperture Size', 'Размер диафрагмы'],
+  'Digital Color Meter': ['Digital Color Meter', 'Цифровой колориметр'],
+  'Color Space': ['Color Space', 'Цветовое пространство'],
+  'The browser has to share this tab before its pixels can be read.': [
+    'The browser has to share this tab before its pixels can be read.',
+    'Чтобы прочитать пиксели, браузеру нужно открыть доступ к этой вкладке.',
+  ],
+  'The pixels of the screen cannot be read here.': [
+    'The pixels of the screen cannot be read here.',
+    'Здесь нельзя прочитать пиксели экрана.',
+  ],
+  'Share the Screen…': ['Share the Screen…', 'Открыть доступ к экрану…'],
+  'The pixels below the pointer': ['The pixels below the pointer', 'Пиксели под указателем'],
+  'Locked: {axes}': ['Locked: {axes}', 'Зафиксировано: {axes}'],
+  'The screen is not shared.': ['The screen is not shared.', 'Доступ к экрану не открыт.'],
+  'Choose the tab of this desktop.': [
+    'Choose the tab of this desktop.',
+    'Выберите вкладку с этим рабочим столом.',
+  ],
+  'The picture cannot be made.': ['The picture cannot be made.', 'Не удалось создать изображение.'],
+} as const;

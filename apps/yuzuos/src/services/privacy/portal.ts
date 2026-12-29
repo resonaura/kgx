@@ -39,6 +39,10 @@ export interface PrivacyPortalOptions {
     appId: string,
     options: Readonly<Record<string, unknown>>,
   ) => Promise<string | null>;
+  /** Lets the person choose a color of the screen, in sRGB from 0 to 1. Null when they did not. */
+  readonly onPickColor?: (
+    signal: AbortSignal,
+  ) => Promise<readonly [r: number, g: number, b: number] | null>;
   readonly report?: (message: string) => void;
 }
 
@@ -55,6 +59,7 @@ export async function openPrivacyPortal(options: PrivacyPortalOptions): Promise<
     onScreenCastStart,
     onScreenCastStop,
     onScreenshot,
+    onPickColor,
     report = () => undefined,
   } = options;
 
@@ -296,10 +301,12 @@ export async function openPrivacyPortal(options: PrivacyPortalOptions): Promise<
             const req = exportRequest(text(handle));
             try {
               const ok = await ensureAuthorized('screen-recording', text(appId));
-              return [
-                ok ? RESPONSE.ok : RESPONSE.cancelled,
-                ok ? new Map([['color', new Variant('(ddd)', [0, 0, 0])]]) : new Map(),
-              ];
+              if (!ok) return [RESPONSE.cancelled, new Map()];
+              // A color that nobody has read would be worse than none.
+              if (!onPickColor) return [RESPONSE.other, new Map()];
+              const color = await onPickColor(req.signal);
+              if (!color) return [RESPONSE.cancelled, new Map()];
+              return [RESPONSE.ok, new Map([['color', new Variant('(ddd)', [...color])]])];
             } finally {
               req.close();
             }

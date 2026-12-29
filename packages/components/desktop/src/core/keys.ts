@@ -239,11 +239,14 @@ function menuAction(
 
 /** Commands that arrange windows; a program with these keys in its menus has them for itself. */
 const YIELDS = /^(?:tile|float|fill|center|back)$|^(?:focus|move|resize):/;
+/** A second way to lock the screen, which many programs have for something else; the first one stays. */
+const SECOND_LOCK = 'super-l';
 
 /** Lets the program in front do what its menus have for the keys. Tells whether it did. */
 export function yieldToMenus(shell: DesktopShell, app: string | undefined, keys: string): boolean {
   const command = shell.keyMap.command(keys);
-  if (app === undefined || command === undefined || !YIELDS.test(command)) return false;
+  if (app === undefined || command === undefined) return false;
+  if (!YIELDS.test(command) && !(command === 'lock' && keys === SECOND_LOCK)) return false;
   const action = menuAction(shell, app, keys);
   action?.();
   return action !== undefined;

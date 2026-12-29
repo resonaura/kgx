@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+export const meter = {
+  'Display Values': 'Mostra valori',
+  'Show Mouse Location': 'Mostra posizione mouse',
+  'Update Continuously': 'Aggiorna continuamente',
+  'Lock Position': 'Blocca posizione',
+  'Lock X': 'Blocca X',
+  'Lock Y': 'Blocca Y',
+  'Copy Color as Text': 'Copia colore come testo',
+  'Copy Color as Image': 'Copia colore come immagine',
+  'Display native values': 'Mostra valori originali',
+  'Display in sRGB': 'Mostra in sRGB',
+  'Display in P3': 'Mostra in P3',
+  'Display in Adobe RGB': 'Mostra in RGB Adobe',
+  'Display in Generic RGB': 'Mostra in Generic RGB',
+  'Display in BT.2020': 'Mostra in BT.2020',
+  'Display in L*a*b*': 'Mostra in L*a*b*',
+  'as Decimal': 'come Decimale',
+  'as Hexadecimal': 'come Esadecimale',
+  'as Percentage': 'come Percentuale',
+  'Aperture Size': 'Dimensione apertura',
+  'Digital Color Meter': 'Colorimetro Digitale',
+  'Color Space': 'Spazio colore',
+  'The browser has to share this tab before its pixels can be read.':
+    'Il browser deve condividere questo pannello prima di poterne leggere i pixel.',
+  'The pixels of the screen cannot be read here.':
+    'Qui non è possibile leggere i pixel dello schermo.',
+  'Share the Screen…': 'Condividi schermo…',
+  'The pixels below the pointer': 'I pixel sotto il puntatore',
+  'Locked: {axes}': 'Bloccato: {axes}',
+  'The screen is not shared.': 'Lo schermo non è condiviso.',
+  'Choose the tab of this desktop.': 'Scegli il pannello di questa scrivania.',
+  'The picture cannot be made.': 'Impossibile creare l’immagine.',
+};
