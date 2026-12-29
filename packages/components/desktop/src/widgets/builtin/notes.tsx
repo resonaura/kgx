@@ -6,7 +6,11 @@ import * as React from 'react';
 import { linkTo } from '../../programs/links.js';
 import { ALL } from '../../programs/notes/library/types.js';
 import type { NotesSession } from '../../programs/notes/session.js';
-import type { WidgetProvider, WidgetRenderContext } from '../sdk/types.js';
+import {
+  WIDGET_CORNER_RADIUS,
+  type WidgetProvider,
+  type WidgetRenderContext,
+} from '../sdk/types.js';
 import { WidgetLink, WidgetToggle } from '../view/controls.js';
 import {
   buildNotesData,
@@ -21,6 +25,9 @@ import { useLocalize, useTranslation } from '../../locale/i18n.js';
 export type { NotesWidgetConfig } from './notes-data.js';
 
 const NOTES_AMBER = rgba(232, 168, 22);
+
+/** The corners of the card, for what reaches into them: a native window cuts nothing round. */
+const SMOOTH = { shape: 'superellipse', exponent: 1.6 } as const;
 
 function TaskRow({
   task,
@@ -206,6 +213,13 @@ function NotesWidgetView({
             justifyContent: 'between',
             flexShrink: 0,
           },
+          corners: {
+            topLeft: WIDGET_CORNER_RADIUS,
+            topRight: WIDGET_CORNER_RADIUS,
+            bottomLeft: 0,
+            bottomRight: 0,
+            ...SMOOTH,
+          },
           material: headerMaterial,
           border: {
             width: 0,
@@ -246,6 +260,13 @@ function NotesWidgetView({
             display: 'flex',
             direction: 'column',
             overflow: 'hidden',
+          },
+          corners: {
+            topLeft: 0,
+            topRight: 0,
+            bottomLeft: WIDGET_CORNER_RADIUS,
+            bottomRight: WIDGET_CORNER_RADIUS,
+            ...SMOOTH,
           },
           material: mono
             ? undefined

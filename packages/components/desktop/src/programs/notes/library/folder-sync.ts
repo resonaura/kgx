@@ -2,6 +2,7 @@
 
 import type { EditorDisk } from '../../editor/host.js';
 import { readMarkdown, writeMarkdown } from '../text/markdown.js';
+import { blockText } from '../text/runs.js';
 import { textBlock, type Block } from '../text/types.js';
 import * as change from './change.js';
 import type { NotesStore } from './store.js';
@@ -122,6 +123,32 @@ export function parseMarkdownNoteFile(raw: string, fallbackTitle: string): Parse
     ...(externalId ? { externalId } : {}),
     blocks,
   };
+}
+
+const FILE_LINE = /^!\[(.*)\]\(.*\)$/;
+
+/**
+ * Markdown only names the files of a note. Here the ones that the library has become files again,
+ * as large as they were in the note.
+ */
+function withFiles(
+  blocks: readonly Block[],
+  note: Pick<Note, 'blocks'> | undefined,
+  { files }: Pick<Library, 'files'>,
+): readonly Block[] {
+  const own = note?.blocks.flatMap((block) => (block.type === 'file' ? [block] : [])) ?? [];
+  let found = false;
+  const next = blocks.map((block): Block => {
+    const name = FILE_LINE.exec(blockText(block))?.[1];
+    if (name === undefined) return block;
+    const at = own.findIndex(({ file }) => files[file]?.name === name);
+    const [before] = at < 0 ? [] : own.splice(at, 1);
+    const file = before?.file ?? Object.values(files).find((one) => one.name === name)?.id;
+    if (file === undefined) return block;
+    found = true;
+    return before ?? { id: block.id, type: 'file', file, small: false };
+  });
+  return found ? next : blocks;
 }
 
 const isMarkdownPath = (name: string): boolean => /\.(md|markdown)$/i.test(name);
@@ -318,7 +345,20 @@ export class NotesFolderSync {
             if (existing.sealed) return library;
             this.notePaths.set(existing.id, path);
             this.writtenHashes.set(path, raw);
-            return change.write(library, existing.id, parsed.blocks, now);
+            // Markdown says less than a note does, so a file that nobody has changed says nothing new.
+            const mirror = serializeNoteMarkdownFile(
+              existing,
+              folderNameOf(library, existing.folder),
+              library.files,
+            );
+            if (mirror === raw) {
+              const blocks = withFiles(existing.blocks, undefined, library);
+              return blocks === existing.blocks
+                ? library
+                : change.write(library, existing.id, blocks, existing.edited);
+            }
+            const blocks = withFiles(parsed.blocks, existing, library);
+            return change.write(library, existing.id, blocks, now);
           }
           const [withFolder, folderId] = ensureFolder(library, inferredFolder);
           const [withNote, createdId] = change.addNote(withFolder, folderId, now, parsed.blocks);

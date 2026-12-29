@@ -171,6 +171,7 @@ export class KeyMap {
       down: '↓',
       space: 'Space',
       tab: '⇥',
+      escape: '⎋',
     };
     const held = MODIFIERS.filter((modifier) => parts.includes(modifier));
     return held.map((modifier) => signs[modifier]).join('') + (arrows[key] ?? key.toUpperCase());

@@ -339,7 +339,9 @@ export function MenuCardRows({
                 tone={item.destructive ? 'critical' : 'primary'}
                 style={{
                   pointerEvents: 'none',
+                  layout: { flexShrink: 0 },
                   typography: {
+                    whiteSpace: 'nowrap',
                     color:
                       item.destructive && highlighted && retro?.kind === 'classic'
                         ? colorToken('accentForeground')
