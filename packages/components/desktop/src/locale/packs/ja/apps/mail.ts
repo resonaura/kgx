@@ -251,4 +251,6 @@ export const mail = {
   'With Attachments': '添付ファイル付き',
   Receipts: '領収書',
   '1 message': '1件のメッセージ',
+  'Internet Accounts': 'インターネットアカウント',
+  Inactive: '停止中',
 };

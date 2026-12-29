@@ -5,19 +5,23 @@ import { say } from '../../locale/messages.js';
 import {
   ComposeApp,
   firstMail,
+  followMail,
   MailApp,
   mailMenus,
   MailSession,
   openMail,
+  shrinkPicture,
   type MailHost,
   type PickedFile,
 } from '../../programs/mail/index.js';
 import { shownName } from '../../programs/mail/library/people.js';
 import type { Message } from '../../programs/mail/library/types.js';
 import { mimeOf } from '../../programs/media/types.js';
+import type { SettingsPage } from '../../programs/settings.js';
+import { internetPage } from '../../settings/internet.js';
 import type { Guest, GuestHome } from '../guests.js';
 import { bodiesOnPage } from '../mail/bodies.js';
-import { pictureOnPage, shrinkOnPage, soundOnPage } from '../mail/page.js';
+import { pictureOnPage, soundOnPage } from '../mail/page.js';
 import { serverOnPage } from '../mail/server.js';
 import { createPageClipboard, createPageHost } from '../page.js';
 import type { MockSystem } from '../system.js';
@@ -83,7 +87,7 @@ function filesOf({ dialogs, io }: GuestHome): Pick<MailHost, 'pick' | 'save'> {
   };
 }
 
-export function mailGuest(home: GuestHome): Guest {
+export function mailGuest(home: GuestHome): Guest & { readonly page: SettingsPage } {
   const { keep, locale } = home;
   const { copy, openLink, print } = createPageHost();
   const bodies = bodiesOnPage();
@@ -114,7 +118,7 @@ export function mailGuest(home: GuestHome): Guest {
     copy,
     paste: async () => (await createPageClipboard().paste?.()) ?? null,
     picture: pictureOnPage,
-    shrink: shrinkOnPage,
+    shrink: shrinkPicture,
     sound: soundOnPage,
     ...(print ? { print } : {}),
   };
@@ -146,6 +150,15 @@ export function mailGuest(home: GuestHome): Guest {
 
   return {
     id: 'mail',
+    page: internetPage({
+      state: () => session.library.accounts,
+      subscribe: session.store.subscribe,
+      open: (id = 'new') => {
+        system?.ports.apps.launch('mail');
+        session.set({ settings: 'accounts', account: id });
+      },
+    }),
+    open: (links) => followMail(session, links),
     draw: (props) => {
       const draft = letters.get(props.id);
       return draft === undefined ? (

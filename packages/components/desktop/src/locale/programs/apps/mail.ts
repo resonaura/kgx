@@ -358,4 +358,6 @@ export const mail = {
   'With Attachments': ['With Attachments', 'С вложениями'],
   Receipts: ['Receipts', 'Чеки'],
   '1 message': ['1 message', '1 письмо'],
+  'Internet Accounts': ['Internet Accounts', 'Учетные записи интернета'],
+  Inactive: ['Inactive', 'Неактивна'],
 } as const;

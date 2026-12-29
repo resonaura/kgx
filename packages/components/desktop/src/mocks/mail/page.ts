@@ -1,29 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { PickedFile } from '../../programs/mail/host.js';
 import { bytesToDataUrl } from '../../programs/media/types.js';
-
-/** The same picture with sides no longer than this, as the browser draws it. */
-export async function shrinkOnPage(file: PickedFile, side: number): Promise<PickedFile> {
-  const { bytes, name, type } = file;
-  const picture = await createImageBitmap(new Blob([bytes.slice()], { type }));
-  try {
-    const scale = side / Math.max(picture.width, picture.height);
-    if (scale >= 1) return file;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(picture.width * scale));
-    canvas.height = Math.max(1, Math.round(picture.height * scale));
-    const context = canvas.getContext('2d');
-    if (!context) return file;
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const made = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.86));
-    if (!made) return file;
-    return { name, type: made.type, bytes: new Uint8Array(await made.arrayBuffer()) };
-  } finally {
-    picture.close();
-  }
-}
 
 const MOST = 12_000_000;
 /**

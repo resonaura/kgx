@@ -353,7 +353,7 @@ export function MockDesktop({
           secret,
           wallpapers: wallpaperHost,
         },
-        pages,
+        [...(pages ?? []), ...guests.pages],
         files,
         shells,
       ),

@@ -78,6 +78,11 @@ export * from './sync/index.js';
 export { linkTo, readLink, splitLinks, type ProgramLink } from './links.js';
 export { FIRST_PAGE, SettingsApp } from './settings.js';
 export {
+  internetPage,
+  type InternetAccount,
+  type InternetAccountsPort,
+} from '../settings/internet.js';
+export {
   CalculatorApp,
   calculatorMenus,
   CalculatorSession,

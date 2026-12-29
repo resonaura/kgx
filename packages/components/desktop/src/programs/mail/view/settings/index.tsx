@@ -52,7 +52,7 @@ export function MailSettings({
 }): React.ReactElement {
   const t = useTranslation();
   const Shown = SHOWN[page];
-  const close = (): void => session.set({ settings: null });
+  const close = (): void => session.set({ settings: null, account: null });
   return (
     <AlertDialog
       open

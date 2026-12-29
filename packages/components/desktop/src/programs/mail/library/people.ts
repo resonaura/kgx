@@ -89,3 +89,38 @@ export function peopleLike(
     .slice(0, most)
     .map(({ one }) => one);
 }
+
+export interface LetterWish {
+  readonly to: readonly Address[];
+  readonly cc: readonly Address[];
+  readonly bcc: readonly Address[];
+  readonly subject: string;
+  readonly text: string;
+}
+const plainWord = (text: string): string => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+};
+/** Reads `mailto:ann@example.org?subject=Hello`. Only what is safe in a letter is taken. */
+export function readMailto(link: string): LetterWish | null {
+  const found = /^mailto:([^?#]*)(?:\?([^#]*))?/i.exec(link.trim());
+  if (!found) return null;
+  // A plus is a plus here, and no space.
+  const wishes = (found[2] ?? '').split('&').map((one) => {
+    const [name = '', ...rest] = one.split('=');
+    return [plainWord(name).toLowerCase(), plainWord(rest.join('='))] as const;
+  });
+  const all = (name: string): readonly string[] =>
+    wishes.filter(([one]) => one === name).map(([, value]) => value);
+  const people = (texts: readonly string[]): readonly Address[] => texts.flatMap(readAddresses);
+  return {
+    to: people([...(found[1] ?? '').split(',').map(plainWord), ...all('to')]),
+    cc: people(all('cc')),
+    bcc: people(all('bcc')),
+    subject: (all('subject')[0] ?? '').replaceAll(/\s+/g, ' ').trim(),
+    text: all('body').join('\n').replaceAll('\r\n', '\n'),
+  };
+}

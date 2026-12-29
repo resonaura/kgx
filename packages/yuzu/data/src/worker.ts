@@ -4,6 +4,7 @@
 
 import { workerData } from 'node:worker_threads';
 import { openCalendarData } from './calendar/data.js';
+import { openMailData } from './mail/data.js';
 import { openNotesData } from './notes/data.js';
 import { openRemindersData } from './reminders/data.js';
 import { serve } from './line/serve.js';
@@ -23,6 +24,9 @@ if (kind === 'calendar') {
 } else if (kind === 'voice') {
   const { load, save, close, readOnly: reason } = openVoiceData(place);
   serve({ load, save, close }, reason);
+} else if (kind === 'mail') {
+  const { readOnly: reason, ...data } = openMailData(place);
+  serve(data, reason);
 } else if (kind === 'notes') {
   const data = openNotesData({ ...place, ...(typeof before === 'string' ? { before } : {}) });
   const { load, save, search, text, close, readOnly: reason } = data;

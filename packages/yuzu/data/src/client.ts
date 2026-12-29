@@ -5,11 +5,13 @@
 export {
   connect,
   connectCalendar,
+  connectMail,
   connectNotes,
   connectReminders,
   connectVoice,
   type CalendarLine,
   type Line,
+  type MailLine,
   type NotesLine,
   type RemindersLine,
 } from './line/client.js';

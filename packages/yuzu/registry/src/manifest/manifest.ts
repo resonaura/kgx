@@ -65,7 +65,8 @@ export class ManifestError extends Error {
 const ID = /^[A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_-]*)+$/;
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const WORD = /^[\p{Ll}\p{Lo}\p{N}]{2,20}$/u;
-const KIND = /^(?:\*|[a-z]+)\/(?:\*|[a-z0-9][a-z0-9.+-]*)$/;
+/** A kind of file, or `x-scheme-handler/mailto` for links that begin so. */
+const KIND = /^(?:(?:\*|[a-z]+)\/(?:\*|[a-z0-9][a-z0-9.+-]*)|x-scheme-handler\/[a-z][a-z0-9.+-]*)$/;
 /** A manifest of more letters than this was not written by a person. */
 const LONGEST = 64 * 1024;
 const LARGEST = 16_384;

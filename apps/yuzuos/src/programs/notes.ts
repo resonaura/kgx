@@ -13,11 +13,11 @@ import {
   type OpenedFile,
 } from '@kgx/desktop/programs';
 import { connectNotes } from '@kgx/yuzu-data/client';
-import { openLink } from '../services/links.js';
+import { openersOf, openLink, type Openers } from '../services/links.js';
 
 export interface NotesHostOptions {
   /** The dialogs and the clipboard of the window. */
-  readonly host: {
+  readonly host: Partial<Openers> & {
     readonly dialogs: Pick<AppHost['dialogs'], 'openPaths'>;
     readonly clipboard: Pick<AppHost['clipboard'], 'readText' | 'writeText'>;
   };
@@ -99,7 +99,7 @@ export function createNotesHost({
         .catch((error: unknown) => report(`The clipboard: ${String(error)}`));
     },
     paste: () => host.clipboard.readText(),
-    openLink: (url) => openLink(url, report),
+    openLink: (url) => openLink(url, report, openersOf(host)),
     ...(disk ? { disk } : {}),
     ...(notesFolder ? { notesFolder } : {}),
     ...(openInEditor ? { openInEditor } : {}),

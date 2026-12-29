@@ -83,6 +83,12 @@ export const voiceFile = (env: Env): string => {
   return join(data, 'yuzuos/voice/voice.db');
 };
 
+/** The mail of the person. The files that came with it are in `files` beside it. */
+export const mailFile = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/mail/mail.db');
+};
+
 export const notesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);
   return join(data, 'yuzuos/notes/notes.db');

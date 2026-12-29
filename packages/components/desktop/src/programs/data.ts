@@ -79,6 +79,18 @@ export {
   type VoiceRepository,
   type Word,
 } from './voice/library/types.js';
+export { readAccounts, readBody, readMail } from './mail/library/read.js';
+export { firstMail, sampleBody } from './mail/samples/index.js';
+export { openKeptMail, type MailStore } from './mail/library/store.js';
+export {
+  EMPTY_MAIL,
+  type Message as MailMessage,
+  type Body as MailBody,
+  type MailChange,
+  type MailLibrary,
+  type MailRepository,
+} from './mail/library/types.js';
+export { bytesToDataUrl } from './media/types.js';
 export { dataBytes, dataText } from './notes/host.js';
 export { writeMarkdown, writePlain } from './notes/text/markdown.js';
 export { newId, tableBlock, textBlock } from './notes/text/types.js';

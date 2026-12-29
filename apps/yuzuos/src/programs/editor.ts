@@ -3,13 +3,14 @@
 import { mimeOf, type EditorHost } from '@kgx/desktop/programs';
 import { editorDiskOf } from '@kgx/yuzu-files';
 import type { YuzuHost } from '@kgx/yuzu-host';
-import { openLink } from '../services/links.js';
+import { openersOf, openLink, type Openers } from '../services/links.js';
 
 export interface EditorHostOptions {
-  readonly host: Pick<YuzuHost, 'fs'> & {
-    readonly dialogs: Pick<YuzuHost['dialogs'], 'openPaths' | 'savePath'>;
-    readonly clipboard: Pick<YuzuHost['clipboard'], 'readText' | 'writeText'>;
-  };
+  readonly host: Pick<YuzuHost, 'fs'> &
+    Partial<Openers> & {
+      readonly dialogs: Pick<YuzuHost['dialogs'], 'openPaths' | 'savePath'>;
+      readonly clipboard: Pick<YuzuHost['clipboard'], 'readText' | 'writeText'>;
+    };
   readonly report: (message: string) => void;
 }
 
@@ -44,7 +45,7 @@ export function createEditorHost({ host, report }: EditorHostOptions): EditorHos
         .catch((error: unknown) => report(`The clipboard: ${String(error)}`));
     },
     paste: () => clipboard.readText(),
-    openLink: (url) => openLink(url, report),
+    openLink: (url) => openLink(url, report, openersOf(host)),
     disk: editorDiskOf(fs),
     systemDialogs: true,
   };

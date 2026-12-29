@@ -6,6 +6,9 @@ import type {
   CalendarLibrary,
   CalendarRepository,
   Library,
+  MailBody,
+  MailLibrary,
+  MailRepository,
   NotesRepository,
   Reminder,
   RemindersLibrary,
@@ -142,6 +145,30 @@ export async function connectVoice(place: Place, script: URL = OWN): Promise<Voi
     ...(readOnly === undefined ? {} : { readOnly }),
     load: async () => (await ask('load')) as VoiceLibrary | null,
     save: async (change) => void (await ask('save', change)),
+    close,
+  };
+}
+
+export interface MailLine extends MailRepository {
+  readonly accounts: () => Promise<MailLibrary['accounts']>;
+  readonly body: (id: string) => Promise<MailBody | null>;
+  readonly write: (id: string, body: MailBody) => Promise<void>;
+  readonly forget: (ids: readonly string[]) => Promise<void>;
+  readonly search: (words: string, most?: number) => Promise<readonly string[]>;
+}
+
+/** The mail, in the same way. The texts of messages stay in the thread until they are read. */
+export async function connectMail(place: Place, script: URL = OWN): Promise<MailLine> {
+  const { readOnly, ask, close } = await connect({ ...place, kind: 'mail' }, script);
+  return {
+    ...(readOnly === undefined ? {} : { readOnly }),
+    load: async () => (await ask('load')) as MailLibrary | null,
+    save: async (change) => void (await ask('save', change)),
+    accounts: async () => (await ask('accounts')) as MailLibrary['accounts'],
+    body: async (id) => (await ask('body', id)) as MailBody | null,
+    write: async (id, body) => void (await ask('write', id, body)),
+    forget: async (ids) => void (await ask('forget', ids)),
+    search: async (words, most) => (await ask('search', words, most)) as readonly string[],
     close,
   };
 }

@@ -10,11 +10,20 @@ import {
   type WifiPort,
   ShortcutManager,
 } from '@kgx/desktop';
-import { FIRST_PAGE, SettingsApp, splitLinks, type WallpaperHostPort } from '@kgx/desktop/programs';
+import {
+  FIRST_PAGE,
+  internetPage,
+  linkToAccount,
+  SettingsApp,
+  splitLinks,
+  type WallpaperHostPort,
+} from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { applyTimeLocale } from './locale.js';
-import { systemFolder } from '../../src/apps/folders.js';
+import { mailFile, systemFolder } from '../../src/apps/folders.js';
+import { appIdOf } from '../../src/programs/names.js';
+import { followAccounts } from '../../src/services/mail/here/accounts.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { Service, systemBus } from '../../src/services/bus.js';
 import type { Headsets } from '../../src/services/bluetooth/headsets.js';
@@ -125,6 +134,13 @@ export default defineProgram({
       ...settingsFrom(desktop, report),
       applyTimeLocale: process.platform === 'linux' ? applyTimeLocale : undefined,
     };
+    const accounts = followAccounts({
+      file: mailFile(process.env),
+      open: (id) =>
+        void host.registry.open(appIdOf('mail'), [linkToAccount(id)]).catch(report),
+      report,
+    });
+    const more = [internetPage(accounts.port)];
     const shortcutsConfig = openShortcutsConfig(process.env, (msg) => report(msg));
     const shortcuts = new ShortcutManager({ store: shortcutsConfig.store });
     const stopShortcutsWatch = shortcutsConfig.watch((raw) => shortcuts.reloadJson(raw));
@@ -201,6 +217,7 @@ export default defineProgram({
           settings={settings}
           notify={notify}
           page={page}
+          more={more}
           keepKey={desktop.keepKey}
           wallpapers={wallpapers}
           shortcuts={shortcuts}
@@ -211,6 +228,7 @@ export default defineProgram({
         wifi.stop();
         bluetooth.stop();
         displays.stop();
+        accounts.stop();
         stopShortcutsWatch();
         shortcuts.dispose();
       },

@@ -253,4 +253,6 @@ export const mail = {
   'With Attachments': 'Avec pièces jointes',
   Receipts: 'Reçus',
   '1 message': '1 message',
+  'Internet Accounts': 'Comptes Internet',
+  Inactive: 'Inactif',
 };

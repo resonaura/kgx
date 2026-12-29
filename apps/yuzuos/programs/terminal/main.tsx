@@ -21,7 +21,7 @@ export default defineProgram({
         open: (options) => openPty(options, { env, home }),
         copy: (text) => void host.clipboard.writeText(text).catch(report),
         paste: () => host.clipboard.readText(),
-        link: (url) => openLink(url, report),
+        link: (url) => openLink(url, report, host),
         home,
       },
       openStore(join(dirname(stateFile(env)), 'terminal.json'), report),

@@ -50,7 +50,7 @@ async function openStore(): Promise<CalendarStore> {
   }
 }
 
-const hostOf = ({ dialogs }: YuzuHost): CalendarHost => ({
+const hostOf = ({ dialogs, associations, registry }: YuzuHost): CalendarHost => ({
   open: async () => readFiles((await dialogs.openPaths({ multiple: true, prompt: 'Add' })) ?? []),
   save: async (name, text) => {
     const folder = join(process.env.HOME ?? homedir(), 'Downloads');
@@ -62,7 +62,7 @@ const hostOf = ({ dialogs }: YuzuHost): CalendarHost => ({
     });
     if (path !== null) await writeFile(path, text);
   },
-  openLink: (url) => openLink(url, report),
+  openLink: (url) => openLink(url, report, { associations, registry }),
 });
 
 export default defineProgram({

@@ -1141,9 +1141,12 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       with both renderers. Not verified: a trip and a map with photos that carry places, and dragging
       into albums, only in tests or not at all; people are named by hand, nothing recognises faces; the
       programs on a real Linux session.
-- [~] K11.35 Mail, Reminders and Voice Memos. Reminders and Voice Memos work in the browser and as
-      programs of the system. Not tried yet on real hardware: the microphone and the sound over
-      PipeWire. Mail works in the browser; the service with IMAP, SMTP and JMAP is left.
+- [+] K11.35 Mail, Reminders and Voice Memos, in the browser and as programs of the system. Mail speaks
+      IMAP, SMTP and JMAP (`apps/yuzuos/src/services/mail`), keeps letters in SQLite and passwords in
+      the keyring; Settings → Internet Accounts shows its accounts. Checked with servers in the
+      process of the tests, not with a real account. Not there: OAuth (Gmail and Outlook.com need a
+      password for programs, or do not let anyone in), more than the newest 1000 letters of a mailbox,
+      own drafts on the server, printing. Not tried on real hardware: the microphone, PipeWire.
 - [ ] K11.36 Stocks with a widget, Stickies and Shortcuts.
 - [ ] K11.37 Disk Utility over one storage service shared with Settings, Print Center with the sheet of
       the system, Console and System Information.

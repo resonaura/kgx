@@ -2,6 +2,7 @@
 
 export { openCalendarData, type CalendarData, type CalendarDataOptions } from './calendar/data.js';
 export * from './client.js';
+export { openMailData, type MailData, type MailDataOptions } from './mail/data.js';
 export { openNotesData, type NotesHit, type NotesDataOptions } from './notes/data.js';
 export { fromDocument, toDocument } from './notes/form.js';
 export {

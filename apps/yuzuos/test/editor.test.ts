@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LocalFiles } from '@kgx/yuzu-host/node';
 import { createEditorHost } from '../src/programs/editor.js';
+import { openLink } from '../src/services/links.js';
 
 const { spawn } = vi.hoisted(() => ({ spawn: vi.fn(() => ({ once: vi.fn(), unref: vi.fn() })) }));
 vi.mock('node:child_process', () => ({ spawn }));
@@ -65,4 +66,21 @@ it('follows links to pages and letters, and starts nothing else', () => {
   expect(report).toHaveBeenCalledTimes(3);
   host.openLink('https://example.com/');
   expect(spawn).toHaveBeenCalledWith('xdg-open', ['https://example.com/'], expect.anything());
+});
+
+it('gives an address to the program for mail, and to the desktop where there is none', async () => {
+  const appsFor = vi.fn(async () => [
+    { id: 'org.example.mail', name: 'Mail', categories: [], opens: [], system: true },
+  ]);
+  const open = vi.fn(async () => undefined);
+  const openers = { associations: { appsFor }, registry: { open } };
+  openLink('mailto:ann@example.org', report, openers);
+  await vi.waitFor(() =>
+    expect(open).toHaveBeenCalledWith('org.example.mail', ['mailto:ann@example.org']),
+  );
+  expect(appsFor).toHaveBeenCalledWith('x-scheme-handler/mailto');
+  expect(spawn).not.toHaveBeenCalled();
+  appsFor.mockResolvedValueOnce([]);
+  openLink('mailto:ann@example.org', report, openers);
+  await vi.waitFor(() => expect(spawn).toHaveBeenCalledOnce());
 });

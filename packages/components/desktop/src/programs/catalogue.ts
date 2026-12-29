@@ -148,7 +148,7 @@ export const PROGRAMS: readonly Program[] = [
     name: 'Mail',
     title: 'Mail',
     keywords: ['email', 'e-mail', 'letter', 'inbox', 'imap', 'почта', 'письмо', 'пошта', 'лист'],
-    opens: ['message/rfc822', 'x-scheme-handler/mailto'],
+    opens: ['x-scheme-handler/mailto'],
     width: 1140,
     height: 700,
     ownTitle: 52,

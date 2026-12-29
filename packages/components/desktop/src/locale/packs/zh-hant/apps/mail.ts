@@ -245,4 +245,6 @@ export const mail = {
   'With Attachments': '含附件',
   Receipts: '收據',
   '1 message': '1 封郵件',
+  'Internet Accounts': '網路帳號',
+  Inactive: '未啟用',
 };

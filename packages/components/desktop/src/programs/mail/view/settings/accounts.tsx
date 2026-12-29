@@ -8,7 +8,7 @@ import { newId } from '../../../notes/text/types.js';
 import { isAddress } from '../../library/people.js';
 import type { Account, Server } from '../../library/types.js';
 import type { MailSession } from '../../session.js';
-import { Pick, useMail } from '../parts.js';
+import { Pick, useLook, useMail } from '../parts.js';
 
 /** Where the servers of an address most often are. */
 const guess = (address: string, what: string): string => {
@@ -224,15 +224,20 @@ export function AccountsPage({ session }: { readonly session: MailSession }): Re
   const t = useTranslation();
   const localize = useLocalize();
   const { accounts, signatures } = useMail(session);
-  const [edited, setEdited] = React.useState<Account | 'new' | null>(
-    accounts.length === 0 ? 'new' : null,
-  );
-  if (edited !== null)
+  const { account: edited } = useLook(session);
+  const known = accounts.find(({ id }) => id === edited) ?? null;
+  const edit = (id: string | null): void => session.set({ account: id });
+  const [none, setNone] = React.useState(accounts.length === 0);
+  if (known || edited === 'new' || (none && accounts.length === 0))
     return (
       <AccountEditor
+        key={edited}
         session={session}
-        account={edited === 'new' ? null : edited}
-        onDone={() => setEdited(null)}
+        account={known}
+        onDone={() => {
+          setNone(false);
+          edit(null);
+        }}
       />
     );
   return (
@@ -282,14 +287,14 @@ export function AccountsPage({ session }: { readonly session: MailSession }): Re
             >
               {t('Remove…')}
             </Button>
-            <Button size="sm" onClick={() => setEdited(account)}>
+            <Button size="sm" onClick={() => edit(account.id)}>
               {t('Edit…')}
             </Button>
           </Row>
         </Section>
       ))}
       <Row justify="end">
-        <Button onClick={() => setEdited('new')}>{t('Add Account…')}</Button>
+        <Button onClick={() => edit('new')}>{t('Add Account…')}</Button>
       </Row>
     </Stack>
   );

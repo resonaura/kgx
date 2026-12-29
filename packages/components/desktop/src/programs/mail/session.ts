@@ -75,6 +75,8 @@ export interface MailLook {
   readonly folds: Readonly<Record<string, boolean>>;
   readonly dialog: MailDialog | null;
   readonly settings: SettingsPage | null;
+  /** The account that is edited; `new` for one that is added. */
+  readonly account: string | null;
   /** A letter that goes out soon and can still be stopped. */
   readonly leaving: { readonly id: string; readonly until: number } | null;
   readonly activity: readonly (Progress & { readonly id: string })[];
@@ -104,6 +106,7 @@ export class MailSession {
     folds: {},
     dialog: null,
     settings: null,
+    account: null,
     leaving: null,
     activity: [],
     trouble: null,
@@ -247,6 +250,16 @@ export class MailSession {
     } else this.set({ chosen: [id], folds: {} });
     const now = this.view.state().chosen;
     if (now.length === 1 && now[0] !== undefined) this.see(now[0]);
+  }
+  /** Opens a message wherever it lies, as from a notification. */
+  reveal(id: string): void {
+    const find = () => this.rows().find(({ messages }) => messages.some((one) => one.id === id));
+    const message = this.message(id);
+    if (!message) return;
+    if (!find()) this.go(this.role(message) === 'inbox' ? 'inbox' : message.mailbox);
+    if (!find()) this.prefer({ category: 'all' });
+    const row = find();
+    if (row) this.choose(row.id);
   }
   step(by: 1 | -1, more = false): void {
     const all = this.rows().map(({ id }) => id);

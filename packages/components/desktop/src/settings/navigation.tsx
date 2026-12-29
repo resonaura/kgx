@@ -17,6 +17,7 @@ export const groups = [
   ['General', 'Accessibility', 'Appearance', 'Dock', 'Displays', 'Menu Bar', 'Search', 'Wallpaper'],
   ['Notifications', 'Sound', 'Focus'],
   ['Lock Screen', 'Privacy', 'Biometrics', 'Users & Groups'],
+  ['Internet Accounts'],
   ['Keyboard'],
 ] as const;
 export const general = [
@@ -65,6 +66,7 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   Privacy: ['shield-check', 'hueBlue'],
   Biometrics: ['unlock', 'hueRose'],
   'Users & Groups': ['users', 'textMuted'],
+  'Internet Accounts': ['mail', 'hueBlue'],
   Keyboard: ['keyboard', 'textMuted'],
   About: ['laptop', 'textMuted'],
   Storage: ['hard-drive', 'textMuted'],
@@ -88,6 +90,7 @@ const synonyms: Partial<Record<Route, string>> = {
     'temperature celsius fahrenheit region measurement units metric imperial currency calendar date number language locale week язык регион единицы измерения температура цельсий фаренгейт календарь валюта неделя числа',
   'Users & Groups':
     'avatar profile password emoji user picture аватар пароль фото эмодзи имя профиль',
+  'Internet Accounts': 'mail email imap jmap почта аккаунт учётная запись',
   Biometrics: 'fingerprint face unlock отпечаток лицо биометрия камера',
   input: 'keyboard layout раскладка клавиатура',
   clockOptions: 'clock time am pm seconds часы секунды',

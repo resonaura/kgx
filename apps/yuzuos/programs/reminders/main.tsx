@@ -42,10 +42,10 @@ async function openStore(): Promise<RemindersStore> {
   }
 }
 
-function hostOf({ dialogs }: YuzuHost): RemindersHost {
+function hostOf({ dialogs, associations, registry }: YuzuHost): RemindersHost {
   const places = createOpenMeteoClient();
   return {
-    openLink: (url) => openLink(url, report),
+    openLink: (url) => openLink(url, report, { associations, registry }),
     pickImage: async () => {
       const [path] = (await dialogs.openPaths({ prompt: 'Open' })) ?? [];
       return path === undefined ? null : smallPicture(await readFile(path), path);

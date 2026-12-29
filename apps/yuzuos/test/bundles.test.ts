@@ -8,13 +8,16 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createValue, SETTINGS, type SettingsPort } from '@kgx/desktop';
+import { firstMail, sampleBody } from '@kgx/desktop/data';
 import { decodePixels, hasNativeTestRenderer } from '@kgx/react/testing';
 import { createFakeCompositor } from '@kgx/spaces/fake';
+import { openMailData } from '@kgx/yuzu-data';
 import { Hub, openLink } from '@kgx/yuzu-host/node';
 import { appInfoOf, commandOf } from '@kgx/yuzu-registry';
 import { findBundles, readBundle, type Bundle } from '@kgx/yuzu-registry/node';
 import { buildAll } from '../build/bundle.js';
 import { programsAt } from './fixtures/programs.js';
+import { mailFile } from '../src/apps/folders.js';
 import { keysOf } from '../src/apps/menus.js';
 import { createApps } from '../src/apps/port.js';
 import { IconThemes } from '../src/apps/theme.js';
@@ -26,7 +29,7 @@ import { openSystem } from '../src/system.js';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 const run = promisify(execFile);
-const [CALCULATOR, CLOCK, NOTES] = ['calculator', 'clock', 'notes'].map(appIdOf);
+const [CALCULATOR, CLOCK, MAIL, NOTES] = ['calculator', 'clock', 'mail', 'notes'].map(appIdOf);
 const WAITING = { timeout: 60_000, interval: 100 };
 
 let folder: string;
@@ -59,6 +62,7 @@ describe('a built bundle', () => {
       'Editor',
       'Files',
       'Fonts',
+      'Mail',
       'Notes',
       'Photos',
       'Reminders',
@@ -150,6 +154,7 @@ interface Line {
   readonly event: string;
   readonly pid: number;
   readonly app: string;
+  readonly title?: string;
   readonly rss?: number;
   readonly files?: readonly string[];
 }
@@ -234,6 +239,7 @@ describe('the system around the shell', () => {
       'Editor',
       'Files',
       'Fonts',
+      'Mail',
       'Notes',
       'Photos',
       'Reminders',
@@ -371,6 +377,41 @@ describe.runIf(hasNativeTestRenderer)('a program in a process of its own', () =>
     );
     apps.quit(NOTES);
     await vi.waitFor(() => expect(apps.state().running).toEqual([]), WAITING);
+    expect(await lines('report')).toEqual([]);
+  }, 120_000);
+
+  it('has mail that runs on without a window, and writes to who is in a link', async () => {
+    const { apps, hub, lines, shown } = await session('d');
+    apps.launch(MAIL);
+    // The first thing is an account, in a window of its own.
+    expect((await shown(2)).map(({ title }) => title)).toEqual(['Mail', 'Mail Settings']);
+    apps.quit(MAIL);
+    await vi.waitFor(() => expect(apps.state().running).toEqual([]), WAITING);
+    await shots('d', 'mail-new');
+
+    // Nobody is asked for this account: it is only on this computer.
+    const data = openMailData({ file: mailFile({ HOME: join(folder, 'd') }) });
+    const { messages, ...rest } = firstMail();
+    data.save({ messages, rest });
+    for (const { id } of messages) data.write(id, sampleBody(id) ?? { text: '', html: null });
+    data.close();
+    apps.open(MAIL, ['mailto:ann@example.org?subject=Tea&attach=/etc/passwd']);
+    const letter = (await shown(3)).at(-1);
+    apps.launch(MAIL);
+    const all = await shown(4);
+    expect(new Set(all.slice(2).map(({ pid }) => pid)).size).toBe(1);
+    expect(letter?.files).toEqual(['mailto:ann@example.org?subject=Tea&attach=/etc/passwd']);
+    await vi.waitFor(
+      () => expect(JSON.stringify(hub.look(MAIL).menus)).toContain('New Window'),
+      WAITING,
+    );
+    apps.quit(MAIL);
+    await vi.waitFor(async () => expect(await lines('closed')).toHaveLength(2), WAITING);
+    await shots('d', 'mail');
+    const after = openMailData({ file: mailFile({ HOME: join(folder, 'd') }) });
+    const draft = after.load()?.messages.find(({ subject }) => subject === 'Tea');
+    after.close();
+    expect(draft).toMatchObject({ to: [{ address: 'ann@example.org' }], attachments: [] });
     expect(await lines('report')).toEqual([]);
   }, 120_000);
 });

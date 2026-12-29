@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.mail"
+name = "Mail"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["email", "letter", "imap", "inbox", "почта", "письма", "пошта", "листи"]
+categories = ["Office", "Network"]
+opens = ["x-scheme-handler/mailto"]
+permissions = []
+single = true
+many = true
+stays = true
+
+[window]
+width = 1120
+height = 720
+minWidth = 420
+minHeight = 420
+title = 52

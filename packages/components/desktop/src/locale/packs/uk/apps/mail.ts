@@ -250,4 +250,6 @@ export const mail = {
   'With Attachments': 'З вкладеннями',
   Receipts: 'Чеки',
   '1 message': '1 лист',
+  'Internet Accounts': 'Облікові записи інтернету',
+  Inactive: 'Неактивний',
 };

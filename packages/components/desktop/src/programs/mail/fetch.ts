@@ -49,8 +49,8 @@ export class Fetcher {
     return this.session.library.accounts.filter(({ on }) => on);
   }
   private follow(): void {
-    const { watch } = this.session.host.server;
-    if (!watch) return;
+    const { server } = this.session.host;
+    if (!server.watch) return;
     const now = this.accounts();
     for (const [id, end] of this.watches)
       if (!now.some((one) => one.id === id)) {
@@ -61,7 +61,7 @@ export class Fetcher {
       if (!this.watches.has(account.id))
         this.watches.set(
           account.id,
-          watch(account, () => void this.one(account.id)),
+          server.watch(account, () => void this.one(account.id)),
         );
   }
   private wind(): void {
@@ -147,7 +147,10 @@ export class Fetcher {
       if (session.library.preferences.sounds) session.host.sound('new');
       this.onNew(recent);
     }
+    // Nor is it sent on to others by a rule.
+    const news = new Set(recent.map(({ id }) => id));
     for (const { message, to } of forward) {
+      if (!news.has(message)) continue;
       const one = session.message(message);
       if (one) await session.desk.pass(one, to);
     }

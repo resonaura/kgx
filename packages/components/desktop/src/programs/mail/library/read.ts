@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { readBlocks } from '../../notes/library/read.js';
 import {
   ASPECTS,
   CATEGORIES,
@@ -13,6 +14,7 @@ import {
   type Action,
   type Address,
   type Attachment,
+  type Body,
   type Condition,
   type Mailbox,
   type MailLibrary,
@@ -255,4 +257,29 @@ export function readMailText(source: string): MailLibrary | null {
   } catch {
     return null;
   }
+}
+
+export const readAccounts = (value: unknown): readonly Account[] =>
+  list(value).flatMap(readAccount);
+
+/** Takes what is good of a saved text of a message. */
+export function readBody(value: unknown): Body | null {
+  const { text: words, html, draft } = fields(value);
+  if (typeof words !== 'string') return null;
+  if (typeof draft !== 'object' || draft === null) return { text: words, html: orNull(html) };
+  const saved = fields(draft);
+  const of = fields(saved.of);
+  return {
+    text: words,
+    html: orNull(html),
+    draft: {
+      blocks: readBlocks(saved.blocks),
+      quote: orNull(saved.quote),
+      signature: orNull(saved.signature),
+      of:
+        text(of.id) === ''
+          ? null
+          : { id: text(of.id), how: of.how === 'forward' ? 'forward' : 'answer' },
+    },
+  };
 }

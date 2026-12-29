@@ -6,7 +6,7 @@ import { plainFile, type OutgoingFile } from './host.js';
 import { blocksOf } from './html/blocks.js';
 import { accountOf, answerSubject, answerTo, newName, type Way } from './library/answer.js';
 import { bodyOf, safe } from './library/letter.js';
-import { ownAddresses, plainAddress, readAddresses } from './library/people.js';
+import { ownAddresses, plainAddress, readAddresses, readMailto } from './library/people.js';
 import type { Address, DraftText, Message } from './library/types.js';
 import { attribution, forwardHead } from './library/words.js';
 import type { MailSession } from './session.js';
@@ -76,7 +76,12 @@ export class Desk {
     const own = signatures.find((one) => one.id === id);
     return { id: own?.id ?? null, blocks: own ? signed(own.html) : [] };
   }
-  async write(to: readonly Address[] = [], subject = '', text = ''): Promise<void> {
+  async write(
+    to: readonly Address[] = [],
+    subject = '',
+    text = '',
+    { cc = [], bcc = [] }: Partial<Pick<Message, 'cc' | 'bcc'>> = {},
+  ): Promise<void> {
     const empty = this.empty(null);
     if (!empty) return;
     const { id, blocks } = this.signature(empty.account);
@@ -87,7 +92,7 @@ export class Desk {
       signature: id,
       of: null,
     };
-    await this.open({ ...empty, to, subject }, draft);
+    await this.open({ ...empty, to, cc, bcc, subject }, draft);
   }
   async answer(message: Message, way: Way): Promise<void> {
     const empty = this.empty(message);
@@ -154,14 +159,19 @@ export class Desk {
     this.session.host.compose(id);
   }
 
+  /** A letter to where a `mailto:` link leads. Such a link never adds files or sends by itself. */
+  async mail(link: string, subject = ''): Promise<void> {
+    const wish = readMailto(link);
+    if (!wish) return;
+    await this.write(wish.to, wish.subject || subject, wish.text, wish);
+  }
+
   /** Leaves the list that a message came from. */
   async leave(message: Message): Promise<void> {
     const { leave } = message;
     if (leave === null) return;
     if (!leave.startsWith('mailto:')) return this.session.host.openLink(leave);
-    const url = new URL(leave);
-    const subject = url.searchParams.get('subject') ?? 'Unsubscribe';
-    await this.write([{ name: '', address: decodeURIComponent(url.pathname) }], subject);
+    await this.mail(leave, 'Unsubscribe');
   }
 
   /** Sends a message on by itself, as a rule wants. */

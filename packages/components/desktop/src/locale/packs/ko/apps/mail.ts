@@ -251,4 +251,6 @@ export const mail = {
   'With Attachments': '첨부 파일 있음',
   Receipts: '영수증',
   '1 message': '메시지 1개',
+  'Internet Accounts': '인터넷 계정',
+  Inactive: '비활성',
 };

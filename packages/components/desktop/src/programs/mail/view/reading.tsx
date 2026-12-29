@@ -36,7 +36,7 @@ import type { MailSession } from '../session.js';
 import { Attachments } from './files.js';
 import { Page } from './page.js';
 import { Face, longTime, Nothing, shortTime, SignButton, useLook, useMail } from './parts.js';
-import { ask, paperColor } from '../html/open.js';
+import { paperColor } from '../html/open.js';
 
 function Strip({
   icon,
@@ -367,8 +367,7 @@ const MORE: Source = {
 /** Mail addresses open a letter here; everything else is for the browser. */
 export function follow(session: MailSession, url: string): void {
   if (!/^mailto:/i.test(url)) return session.host.openLink(url);
-  const { to, subject, body } = ask(url);
-  void session.desk.write(to, subject, body);
+  void session.desk.mail(url);
 }
 
 /** The conversation that is open. */
