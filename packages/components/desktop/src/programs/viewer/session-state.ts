@@ -105,6 +105,8 @@ export interface ViewerState {
   readonly splitPos: number;
   readonly cropping: boolean;
   readonly cropDraft: CropRect;
+  /** The width of the frame by its height, when it is to stay so. */
+  readonly cropShape: number | null;
   readonly clip: CinemaClip | null;
   readonly videoBytes: Uint8Array | null;
   readonly playing: boolean;
@@ -210,6 +212,7 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   splitPos: 0.5,
   cropping: false,
   cropDraft: FULL_CROP,
+  cropShape: null,
   clip: null,
   videoBytes: null,
   playing: false,

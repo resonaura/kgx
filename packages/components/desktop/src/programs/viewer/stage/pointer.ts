@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import type { HostSurfacePointerEvent } from '@kgx/host';
-import { grabCrop, pullCrop, type CropGrab } from '../crop.js';
+import { grabCrop, pullCrop, pullShaped, type CropGrab } from '../crop.js';
 import { hitTestMarkup, moveMarkupItem } from '../markup/draw.js';
 import { handleAt, pullHandle, settled } from '../markup/handles.js';
 import { shapeOf } from '../markup/sketch.js';
 import { isPickTool, lineOf, type PickTool } from '../select/tools.js';
 import { type ViewerSession, type ViewerState } from '../session.js';
 import type { CropRect, MarkupItem, MarkupPoint } from '../types.js';
+import type { StageBrush } from './brush.js';
 import { createMarkupDraft, extendMarkupDraft } from './draw.js';
 
 interface Pull {
@@ -32,6 +33,7 @@ export function useStagePointer(
   state: ViewerState,
   displayW: number,
   displayH: number,
+  brush?: StageBrush,
 ) {
   const pull = React.useRef<Pull | null>(null);
   const [draft, setDraft] = React.useState<MarkupItem | null>(null);
@@ -43,7 +45,19 @@ export function useStagePointer(
   const cut = (start: MarkupPoint, from: CropRect): Pull => {
     const wide = { x: 14 / displayW, y: 14 / displayH };
     const grab: CropGrab = grabCrop(from, start, wide);
-    return { start, move: (at) => session.set({ cropDraft: pullCrop(from, grab, start, at) }) };
+    const { cropShape } = state;
+    // The picture is wider than it is high, and its parts are counted by themselves.
+    const shape = cropShape === null ? null : cropShape / aspect;
+    return {
+      start,
+      move: (at) =>
+        session.set({
+          cropDraft:
+            shape === null
+              ? pullCrop(from, grab, start, at)
+              : pullShaped(from, grab, start, at, shape),
+        }),
+    };
   };
 
   const pick = (tool: PickTool, start: MarkupPoint, more: boolean): Pull => {
@@ -132,6 +146,19 @@ export function useStagePointer(
     const at = normPoint(event);
     event.setPointerCapture();
     const isImage = state.kind === 'image';
+    if (brush && isImage) {
+      let way: readonly MarkupPoint[] = [at];
+      setLine(way);
+      pull.current = {
+        start: at,
+        move: (to) => {
+          way = brush.size === 0 ? [to] : [...way, to];
+          setLine(way);
+        },
+        end: () => brush.use(way, brush.size / 2 / displayW),
+      };
+      return;
+    }
     if (state.comparing && isImage) {
       session.set({ splitPos: at.x });
       pull.current = { start: at, move: (to) => session.set({ splitPos: to.x }) };
@@ -202,7 +229,14 @@ export function useStagePointer(
     draft,
     line,
     down,
-    move: (event: HostSurfacePointerEvent) => pull.current?.move(normPoint(event)),
+    move: (event: HostSurfacePointerEvent) => {
+      if (pull.current) pull.current.move(normPoint(event));
+      // Shows how much the brush would take.
+      else if (brush && brush.size > 0) setLine([normPoint(event)]);
+    },
+    leave: () => {
+      if (!pull.current) setLine(null);
+    },
     up,
   };
 }

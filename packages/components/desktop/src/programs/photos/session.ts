@@ -315,8 +315,8 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     this.note(
       photos.map(({ id }) => id),
       ({ edit }) => {
-        const { transform, markup, erased, size } = edit ?? DEFAULT_PHOTO_EDIT;
-        const next = { ...copied, transform, markup, erased, size };
+        const { transform, markup, erased, size, retouch } = edit ?? DEFAULT_PHOTO_EDIT;
+        const next = { ...copied, transform, markup, erased, size, retouch };
         return { edit: isPhotoEdited(next) ? next : undefined };
       },
     );
@@ -422,7 +422,7 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     const { openId, editing, collection } = this.state.state();
     if (this.photo(openId)?.mediaType !== 'image' || editing || collection === 'deleted')
       return false;
-    this.desk.set({ zoom: 0, comparing: false, original: false, inspectorTab: 'adjust' });
+    this.desk.set({ zoom: 0, comparing: false, original: false });
     this.set({ editing: true });
     return true;
   }
@@ -440,10 +440,8 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
   /** Ends the work on a photo: its edit is written down, or forgotten. */
   finish(keep: boolean): void {
     const { openId } = this.state.state();
-    const { photoEdit, cropping } = this.desk.state();
-    if (keep && cropping) this.desk.applyCrop();
-    if (keep && openId !== null)
-      this.setEdit([openId], cropping ? this.desk.state().photoEdit : photoEdit);
+    if (keep) this.desk.keepCrop();
+    if (keep && openId !== null) this.setEdit([openId], this.desk.state().photoEdit);
     this.set({ editing: false });
     this.lay();
   }

@@ -29,8 +29,13 @@ export type {
 export type FilterPresetId =
   | 'original'
   | 'vivid'
+  | 'vivid-warm'
+  | 'vivid-cool'
   | 'warm-glow'
   | 'dramatic'
+  | 'dramatic-warm'
+  | 'dramatic-cool'
+  | 'mono'
   | 'noir'
   | 'silver'
   | 'portrait'
@@ -67,6 +72,16 @@ export interface ColorAdjustments {
   readonly sepia: number;
   /** 0..100 from all colours to none. */
   readonly monochrome: number;
+  /** One slider for all of the light, and one for all of the colours. They move several at once. */
+  readonly light: number;
+  readonly color: number;
+  /** Parts strong colours from weak ones, or brings them together. */
+  readonly chroma: number;
+  /** Takes away what all of the picture leans to, or adds to it. */
+  readonly cast: number;
+  /** How light the greys of a picture without colours are, and how far its light and dark part. */
+  readonly neutrals: number;
+  readonly tone: number;
 }
 
 /** What becomes black and white, and a middle of 1 that bends what is between them. */
@@ -97,6 +112,16 @@ export interface SelectiveColor {
   readonly turn: number;
   readonly saturation: number;
   readonly brightness: number;
+}
+
+/** A stroke over something that is not to be there. */
+export interface RetouchStroke {
+  /** On the picture as it was read, 0..1. */
+  readonly points: readonly MarkupPoint[];
+  /** Half of its width, in parts of the width of the picture. */
+  readonly radius: number;
+  /** The step to the place that covers it, in parts of the width and the height. */
+  readonly from: MarkupPoint;
 }
 
 /** What is chosen of a picture, 0 to 255 for every pixel of it as it was read. */
@@ -136,6 +161,9 @@ export interface ImageTransform {
   readonly flipV: boolean;
   /** Fine horizon straighten angle in degrees (-45..45). */
   readonly straighten: number;
+  /** How far the picture leans away from the eye, -45..45: at its top, and at its left side. */
+  readonly vertical: number;
+  readonly horizontal: number;
   readonly crop: CropRect | null;
 }
 
@@ -148,6 +176,7 @@ export interface PhotoEditState {
   readonly levels: ToneLevels;
   readonly curves: ToneCurves;
   readonly selective: readonly SelectiveColor[];
+  readonly retouch: readonly RetouchStroke[];
   /** What was taken out of the picture and lets the ground through. */
   readonly erased: PixelMask | null;
   readonly size: ResultSize;

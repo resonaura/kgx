@@ -27,10 +27,6 @@ export function handlePhotosKeys(
       else desk.undo();
       return true;
     }
-    if (event.key === 'Escape' && desk.state().cropping) {
-      desk.set({ cropping: false });
-      return true;
-    }
     if (event.key === 'Escape' || event.key === 'Enter') {
       session.finish(event.key === 'Enter');
       return true;

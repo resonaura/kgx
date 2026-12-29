@@ -31,6 +31,12 @@ export const DEFAULT_ADJUSTMENTS: ColorAdjustments = {
   noise: 0,
   sepia: 0,
   monochrome: 0,
+  light: 0,
+  color: 0,
+  chroma: 0,
+  cast: 0,
+  neutrals: 0,
+  tone: 0,
 };
 
 export const DEFAULT_GRAIN: GrainConfig = {
@@ -45,6 +51,8 @@ export const DEFAULT_TRANSFORM: ImageTransform = {
   flipH: false,
   flipV: false,
   straighten: 0,
+  vertical: 0,
+  horizontal: 0,
   crop: null,
 };
 
@@ -56,6 +64,7 @@ export const DEFAULT_PHOTO_EDIT: PhotoEditState = {
   levels: PLAIN_LEVELS,
   curves: PLAIN_CURVES,
   selective: [],
+  retouch: [],
   erased: null,
   size: { x: 1, y: 1, dpi: 72 },
   transform: DEFAULT_TRANSFORM,
@@ -97,6 +106,29 @@ export const FILTER_PRESETS: readonly FilterPresetSpec[] = [
     shadows: 10,
   },
   {
+    id: 'vivid-warm',
+    label: 'Vivid Warm',
+    category: 'natural',
+    contrast: 16,
+    saturation: 22,
+    vibrance: 24,
+    highlights: 6,
+    shadows: 10,
+    warmth: 24,
+    tint: 4,
+  },
+  {
+    id: 'vivid-cool',
+    label: 'Vivid Cool',
+    category: 'natural',
+    contrast: 16,
+    saturation: 20,
+    vibrance: 24,
+    highlights: 8,
+    shadows: 8,
+    warmth: -24,
+  },
+  {
     id: 'warm-glow',
     label: 'Warm',
     category: 'natural',
@@ -117,6 +149,30 @@ export const FILTER_PRESETS: readonly FilterPresetSpec[] = [
     saturation: -14,
     vignette: 26,
     shadowTint: [-6, 2, 12],
+  },
+  {
+    id: 'dramatic-warm',
+    label: 'Dramatic Warm',
+    category: 'cinema',
+    contrast: 32,
+    shadows: -22,
+    highlights: -10,
+    saturation: -12,
+    warmth: 22,
+    vignette: 24,
+    highlightTint: [8, 3, -6],
+  },
+  {
+    id: 'dramatic-cool',
+    label: 'Dramatic Cool',
+    category: 'cinema',
+    contrast: 34,
+    shadows: -24,
+    highlights: -8,
+    saturation: -18,
+    warmth: -22,
+    vignette: 26,
+    shadowTint: [-8, 2, 14],
   },
   {
     id: 'portrait',
@@ -184,6 +240,13 @@ export const FILTER_PRESETS: readonly FilterPresetSpec[] = [
     suggestedGrain: 30,
   },
   {
+    id: 'mono',
+    label: 'Mono',
+    category: 'mono',
+    contrast: 6,
+    monochrome: [0.3, 0.59, 0.11],
+  },
+  {
     id: 'noir',
     label: 'Noir',
     category: 'mono',
@@ -231,6 +294,7 @@ export const isGraded = ({
   (preset !== 'original' && presetIntensity > 0) ||
   grain.amount > 0 ||
   edit.erased !== null ||
+  edit.retouch.length > 0 ||
   shiftsOf(edit.selective) !== null ||
   !areTonesPlain({ preset, presetIntensity, grain, adjustments, ...edit }) ||
   Object.values(adjustments).some((value) => Math.abs(value) > 0.01);
@@ -247,6 +311,8 @@ export function isPhotoEdited(edit: PhotoEditState): boolean {
     transform.flipH ||
     transform.flipV ||
     Math.abs(transform.straighten) > 0.05 ||
+    transform.vertical !== 0 ||
+    transform.horizontal !== 0 ||
     transform.crop !== null
   );
 }

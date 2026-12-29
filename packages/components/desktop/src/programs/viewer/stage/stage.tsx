@@ -21,6 +21,7 @@ import { DEFAULT_PHOTO_EDIT } from '../presets.js';
 import { erase, hasHoles } from '../select/mask.js';
 import { LockedStage } from './locked.js';
 import type { ViewerSession, ViewerState } from '../session.js';
+import type { StageBrush } from './brush.js';
 import { paintStageCanvas, stageNaturalSize } from './draw.js';
 import { useFilm } from './film.js';
 import { StageOverlays } from './overlays.js';
@@ -31,9 +32,11 @@ import { useTranslation } from '../../../locale/i18n.js';
 export function ViewerStage({
   session,
   state,
+  brush,
 }: {
   readonly session: ViewerSession;
   readonly state: ViewerState;
+  readonly brush?: StageBrush;
 }): React.ReactElement {
   const t = useTranslation();
   const [stageSize, setStageSize] = React.useState({ width: 640, height: 480 });
@@ -52,7 +55,7 @@ export function ViewerStage({
   const displayH = Math.max(60, Math.round(natural.height * scale));
 
   // A mark that is moved, or a frame that is pulled, does not change the colours.
-  const { preset, presetIntensity, adjustments, grain, levels, curves, selective } =
+  const { preset, presetIntensity, adjustments, grain, levels, curves, selective, retouch } =
     state.photoEdit;
   const colorsOf = React.useMemo(
     () => ({
@@ -64,8 +67,9 @@ export function ViewerStage({
       levels,
       curves,
       selective,
+      retouch,
     }),
-    [preset, presetIntensity, adjustments, grain, levels, curves, selective],
+    [preset, presetIntensity, adjustments, grain, levels, curves, selective, retouch],
   );
   const gradedPhoto = React.useMemo(() => {
     if (state.kind !== 'image' || !state.bitmap) return null;
@@ -90,7 +94,8 @@ export function ViewerStage({
   const paper = usePaper(page, scale * pixelRatio());
 
   const seek = useFilm(session, state, canvasRef, displayW, displayH);
-  const pointer = useStagePointer(session, state, displayW, displayH);
+  const pointer = useStagePointer(session, state, displayW, displayH, brush);
+  const brushSize = brush?.size;
   const { draft, line } = pointer;
 
   const paintStatic = React.useCallback(
@@ -99,10 +104,19 @@ export function ViewerStage({
       if (!canvas || state.kind === 'video') return;
       const ctx = sharpContext(canvas, displayW, displayH);
       if (!ctx) return;
-      paintStageCanvas(ctx, state, gradedPhoto, { draft, line }, displayW, displayH, scale, paper);
+      paintStageCanvas(
+        ctx,
+        state,
+        gradedPhoto,
+        { draft, line, brush: brushSize },
+        displayW,
+        displayH,
+        scale,
+        paper,
+      );
       presentCanvas(canvas);
     },
-    [state, displayW, displayH, scale, gradedPhoto, draft, line, paper],
+    [state, displayW, displayH, scale, gradedPhoto, draft, line, brushSize, paper],
   );
 
   React.useLayoutEffect(() => {
@@ -261,11 +275,13 @@ export function ViewerStage({
               style={{
                 layout: { width: px(displayW), height: px(displayH) },
                 material: new SolidMaterial(transparentColor),
-                cursor: state.comparing
-                  ? 'ew-resize'
-                  : state.pdf && !state.markupOpen && state.letters?.spans.length
-                    ? 'text'
-                    : 'default',
+                cursor: brush
+                  ? 'pointer'
+                  : state.comparing
+                    ? 'ew-resize'
+                    : state.pdf && !state.markupOpen && state.letters?.spans.length
+                      ? 'text'
+                      : 'default',
               }}
               onPointerDownEvent={pointer.down}
               onPointerMoveEvent={pointer.move}

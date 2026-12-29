@@ -56,6 +56,37 @@ export const PHOTO_ICONS = {
   shapes: line(
     '<rect x="3.6" y="4" width="9.4" height="7" rx="1.4"/><rect x="15" y="4" width="5.4" height="7" rx="1.4"/><rect x="3.6" y="13" width="5.4" height="7" rx="1.4"/><rect x="11" y="13" width="9.4" height="7" rx="1.4"/>',
   ),
+  light: line(
+    '<circle cx="12" cy="12" r="4"/><path d="M12 3.4V5M12 19V20.6M3.4 12H5M19 12H20.6M5.9 5.9L7 7M17 17L18.1 18.1M18.1 5.9L17 7M7 17L5.9 18.1"/>',
+  ),
+  color: line(
+    '<circle cx="12" cy="8.8" r="4.8"/><circle cx="8.6" cy="14.6" r="4.8"/><circle cx="15.4" cy="14.6" r="4.8"/>',
+  ),
+  mono: {
+    body: '<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="currentColor" d="M12 3.8A8.2 8.2 0 0 1 12 20.2Z"/>',
+    width: 24,
+    height: 24,
+  },
+  curves: line(
+    '<rect x="4" y="4" width="16" height="16" rx="2.6"/><path d="M4.6 19.4C12 18 12 6 19.4 4.6"/>',
+  ),
+  levels: line(
+    '<path d="M4 17.4L8 9L11.4 13.4L15 5.4L20 17.4ZM6.6 20.4H6.7M12 20.4H12.1M17.4 20.4H17.5"/>',
+  ),
+  definition: line('<path d="M12 4L20 18.6H4ZM12 4V18.6M12 9.6L16.4 18.4M12 14L14 18.4"/>'),
+  selective: line(
+    '<circle cx="12" cy="12" r="8.2"/><path d="M12 12V3.8M12 12L19.1 16.1M12 12L4.9 16.1"/>',
+  ),
+  noise: line(
+    '<rect x="4" y="4" width="16" height="16" rx="2.6"/><path d="M8 8H8.1M12 9.6H12.1M16 8H16.1M9.4 13H9.5M14.4 12.8H14.5M8 16.4H8.1M12.4 16.4H12.5M16.4 16H16.5"/>',
+  ),
+  sharpen: line('<path d="M12 4.4L20 18.8H4Z"/><path d="M12 9.8V14M12 16.2V16.3"/>'),
+  vignette: line(
+    '<rect x="3.6" y="5" width="16.8" height="14" rx="2.6"/><ellipse cx="12" cy="12" rx="5.4" ry="4.2"/>',
+  ),
+  turn: line(
+    '<rect x="7.6" y="9.4" width="11.6" height="11" rx="2.2"/><path d="M4.4 12V9A3.6 3.6 0 0 1 8 5.4H12.6M10.2 3L12.8 5.4L10.2 7.8"/>',
+  ),
   crop: line(
     '<path d="M7 3.6V15.4A1.6 1.6 0 0 0 8.6 17H20.4M3.6 7H15.4A1.6 1.6 0 0 1 17 8.6V20.4"/>',
   ),

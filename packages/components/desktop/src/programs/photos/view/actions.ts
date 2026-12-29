@@ -4,9 +4,8 @@ import type { MenuEntry } from '@kgx/ui';
 import type { useTranslation } from '../../../locale/i18n.js';
 import { phrase } from '../../../locale/phrase.js';
 import { mimeOf } from '../../media/types.js';
-import { mapMarkup, turned, turnedRect } from '../../viewer/markup/map.js';
-import { normalizeRotation } from '../../viewer/pdf/types.js';
 import { DEFAULT_PHOTO_EDIT, isPhotoEdited } from '../../viewer/presets.js';
+import { quarterTurned } from '../../viewer/markup/turns.js';
 import type { Album, LibraryPhoto } from '../library/types.js';
 import type { PhotosSession } from '../session.js';
 import { bakedUrl } from './picture.js';
@@ -18,16 +17,7 @@ export function rotate(session: PhotosSession, ids: Iterable<string>): void {
   session.note(ids, ({ edit, mediaType }) => {
     if (mediaType === 'video') return {};
     const now = edit ?? DEFAULT_PHOTO_EDIT;
-    const { crop, rotation } = now.transform;
-    const next = {
-      ...now,
-      transform: {
-        ...now.transform,
-        rotation: normalizeRotation(rotation - 90),
-        crop: crop && turnedRect(crop, -90),
-      },
-      markup: mapMarkup(now.markup, turned(-90)),
-    };
+    const next = quarterTurned(now, -90);
     return { edit: isPhotoEdited(next) ? next : undefined };
   });
 }

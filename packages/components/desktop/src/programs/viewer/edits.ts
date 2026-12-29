@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { createValue } from '../../core/value.js';
-import { croppedFrom, flipped, mapMarkup, turned, turnedRect } from './markup/map.js';
+import { croppedFrom, mapMarkup, turnedRect } from './markup/map.js';
+import { mirrored, quarterTurned } from './markup/turns.js';
 import { restyled } from './markup/style.js';
-import { normalizeRotation, type PdfDocumentModel, type PdfPageModel } from './pdf/types.js';
+import type { PdfDocumentModel, PdfPageModel } from './pdf/types.js';
 import { fillField, type FormField } from './pdf/forms.js';
 import { autoLevelsOf } from './grade/tones.js';
 import { computeAutoEnhance, DEFAULT_PHOTO_EDIT, isPhotoEdited, presetById } from './presets.js';
@@ -185,43 +186,30 @@ export class ViewerEdits {
       this.rotatePdfPage(s.pageIndex, deltaDegrees);
       return;
     }
-    this.updatePhotoEdit((prev) => ({
-      ...prev,
-      transform: {
-        ...prev.transform,
-        rotation: normalizeRotation(prev.transform.rotation + deltaDegrees),
-        crop: prev.transform.crop && turnedRect(prev.transform.crop, deltaDegrees),
-      },
-      markup: mapMarkup(prev.markup, turned(deltaDegrees)),
-    }));
+    this.updatePhotoEdit((prev) => quarterTurned(prev, deltaDegrees));
+    const { cropping, cropDraft, cropShape } = this.state();
+    if (cropping)
+      this.set({
+        cropDraft: turnedRect(cropDraft, deltaDegrees),
+        cropShape: cropShape && 1 / cropShape,
+      });
   }
 
   flip(axis: 'h' | 'v'): void {
-    this.updatePhotoEdit((prev) => {
-      const { transform } = prev;
-      const { crop, rotation } = transform;
-      // The picture is mirrored before it is turned.
-      const own = rotation === 90 || rotation === 270 ? (axis === 'h' ? 'v' : 'h') : axis;
-      return {
-        ...prev,
-        transform: {
-          ...transform,
-          ...(own === 'h' ? { flipH: !transform.flipH } : { flipV: !transform.flipV }),
-          crop:
-            crop &&
-            (axis === 'h'
-              ? { ...crop, x: 1 - crop.x - crop.width }
-              : { ...crop, y: 1 - crop.y - crop.height }),
-        },
-        markup: mapMarkup(prev.markup, flipped(axis)),
-      };
+    this.updatePhotoEdit((prev) => mirrored(prev, axis));
+    const { cropping, cropDraft } = this.state();
+    if (!cropping) return;
+    const { x, y, width, height } = cropDraft;
+    this.set({
+      cropDraft:
+        axis === 'h' ? { ...cropDraft, x: 1 - x - width } : { ...cropDraft, y: 1 - y - height },
     });
   }
 
   /** Shows the whole photo with a frame on it, or puts the frame away. */
   crop(open: boolean): void {
     const cropDraft = this.state().photoEdit.transform.crop ?? FULL_CROP;
-    this.set({ cropping: open, cropDraft, markupOpen: false, comparing: false });
+    this.set({ cropping: open, cropDraft, cropShape: null, markupOpen: false, comparing: false });
   }
 
   applyCrop(): void {

@@ -18,12 +18,15 @@ export const PLAIN_CURVES: ToneCurves = {
 
 const isPlain = (points: readonly CurvePoint[]): boolean => points.every(({ x, y }) => x === y);
 
+export const areCurvesPlain = ({ all, red, green, blue }: ToneCurves): boolean =>
+  [all, red, green, blue].every(isPlain);
+
 export const areTonesPlain = ({ levels, curves, adjustments }: PhotoEditState): boolean =>
   adjustments.blackPoint === 0 &&
   levels.black === 0 &&
   levels.middle === 1 &&
   levels.white === 255 &&
-  Object.values(curves).every(isPlain);
+  areCurvesPlain(curves);
 
 /** The height of a curve at a place. It never turns back between two of its points. */
 export function curveAt(points: readonly CurvePoint[], at: number): number {

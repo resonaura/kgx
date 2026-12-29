@@ -3,6 +3,7 @@
 import { renderMarkupLayer } from './markup/draw.js';
 import { gradeImagePixels } from './grade/grade.js';
 import { erase } from './select/mask.js';
+import { isUpright, leanInto } from './select/lean.js';
 import { fillOf } from './select/place.js';
 import type { ImageTransform, PhotoEditState } from './types.js';
 
@@ -44,8 +45,9 @@ function newCanvas(width: number, height: number) {
 export function turnedPhoto(
   { width, height }: { readonly width: number; readonly height: number },
   source: Uint8ClampedArray | CanvasImageSource,
-  { rotation, flipH, flipV, straighten }: ImageTransform,
+  transform: ImageTransform,
 ): HTMLCanvasElement | null {
+  const { rotation, flipH, flipV, straighten, vertical, horizontal } = transform;
   let from: CanvasImageSource;
   if (source instanceof Uint8ClampedArray) {
     const plain = newCanvas(width, height);
@@ -58,18 +60,40 @@ export function turnedPhoto(
   const swapped = rotation === 90 || rotation === 270;
   const wide = swapped ? height : width;
   const high = swapped ? width : height;
-  const turned = newCanvas(wide, high);
-  if (!turned) return null;
-  const { canvas, context } = turned;
-  context.translate(wide / 2, high / 2);
-  // Straightened as it is seen, and large enough that no corner is empty.
-  context.rotate((straighten * Math.PI) / 180);
-  const fill = fillOf(wide, high, straighten);
-  context.scale(fill, fill);
-  context.rotate((rotation * Math.PI) / 180);
-  context.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-  context.drawImage(from, -width / 2, -height / 2, width, height);
-  return canvas;
+  const turn = ({ canvas, context }: NonNullable<ReturnType<typeof newCanvas>>, lean: number) => {
+    context.translate(wide / 2, high / 2);
+    // Straightened as it is seen, and large enough that no corner is empty.
+    context.rotate((lean * Math.PI) / 180);
+    const fill = fillOf(wide, high, lean);
+    context.scale(fill, fill);
+    return { canvas, context };
+  };
+  const stand = (to: CanvasRenderingContext2D): void => {
+    to.rotate((rotation * Math.PI) / 180);
+    to.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+    to.drawImage(from, -width / 2, -height / 2, width, height);
+  };
+  const out = newCanvas(wide, high);
+  if (!out) return null;
+  if (isUpright(transform)) {
+    stand(turn(out, straighten).context);
+    return out.canvas;
+  }
+  let flat = newCanvas(wide, high);
+  if (!flat) return null;
+  stand(turn(flat, 0).context);
+  for (const [way, lean] of [
+    ['vertical', vertical],
+    ['horizontal', horizontal],
+  ] as const) {
+    if (lean === 0) continue;
+    const next = newCanvas(wide, high);
+    if (!next) return null;
+    leanInto(next.context, flat.canvas, wide, high, lean, way);
+    flat = next;
+  }
+  turn(out, straighten).context.drawImage(flat.canvas, -wide / 2, -high / 2);
+  return out.canvas;
 }
 
 /** A photo with all that was done to it. `scale` is its size against what was worked on. */

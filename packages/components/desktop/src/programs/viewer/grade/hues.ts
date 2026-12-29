@@ -2,7 +2,8 @@
 
 import type { SelectiveColor } from '../types.js';
 
-const turnOf = (r: number, g: number, b: number): number => {
+/** Where a colour lies on the wheel, 0..360. */
+export const hueOf = (r: number, g: number, b: number): number => {
   const high = Math.max(r, g, b);
   const wide = high - Math.min(r, g, b);
   if (wide <= 0) return 0;
@@ -27,7 +28,7 @@ export function shiftColor(
 ): [number, number, number] {
   const wide = Math.max(r, g, b) - Math.min(r, g, b);
   if (wide < 4) return [r, g, b];
-  const own = turnOf(r, g, b);
+  const own = hueOf(r, g, b);
   // Grey has no colour of its own, so it changes less.
   const strong = Math.min(1, wide / 48);
   let out: [number, number, number] = [r, g, b];

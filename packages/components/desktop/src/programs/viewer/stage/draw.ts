@@ -8,6 +8,7 @@ import { effectivePageSize, type PdfPageModel } from '../pdf/types.js';
 import { isGraded } from '../presets.js';
 import { isPickTool } from '../select/tools.js';
 import { nextMarkupId, type ViewerState } from '../session.js';
+import { drawBrush } from './brush.js';
 import { drawPick, drawLine, drawWords } from './marks.js';
 import type { MarkupItem, MarkupPoint, MarkupTool } from '../types.js';
 
@@ -120,14 +121,19 @@ export function paintStageCanvas(
   ctx: CanvasRenderingContext2D,
   state: ViewerState,
   gradedPhoto: GradedResult | null,
-  live: { readonly draft: MarkupItem | null; readonly line: readonly MarkupPoint[] | null },
+  live: {
+    readonly draft: MarkupItem | null;
+    readonly line: readonly MarkupPoint[] | null;
+    /** How wide the line is painted, when a brush draws it. */
+    readonly brush?: number;
+  },
   displayW: number,
   displayH: number,
   scale: number,
   paper: Paper | null,
 ): void {
   ctx.clearRect(0, 0, displayW, displayH);
-  const { draft: liveDraft, line } = live;
+  const { draft: liveDraft, line, brush } = live;
 
   if (state.kind === 'image' && state.bitmap && gradedPhoto) {
     const { bitmap, photoEdit } = state;
@@ -185,7 +191,9 @@ export function paintStageCanvas(
     renderMarkupLayer(ctx, allMarkup, displayW, displayH, { selectedId: state.selectedMarkupId });
     if (state.pick && !state.cropping)
       drawPick(ctx, state.pick, bitmap, transform, displayW, displayH);
-    if (line) drawLine(ctx, line, displayW, displayH);
+    if (line && brush !== undefined) {
+      if (brush > 0) drawBrush(ctx, line, brush, displayW, displayH);
+    } else if (line) drawLine(ctx, line, displayW, displayH);
 
     if (state.cropping) {
       const c = state.cropDraft;

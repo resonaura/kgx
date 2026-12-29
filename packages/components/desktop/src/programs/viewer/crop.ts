@@ -62,3 +62,61 @@ export function pullCrop(
     height,
   };
 }
+
+/** The largest frame of a shape inside of another one, around the same middle. */
+export function shapedCrop(crop: CropRect, shape: number): CropRect {
+  const width = Math.min(crop.width, crop.height * shape);
+  const height = width / shape;
+  return {
+    x: crop.x + (crop.width - width) / 2,
+    y: crop.y + (crop.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+/**
+ * Pulls a frame that keeps its shape. `shape` is its width by its height as they are counted here,
+ * in parts of the picture. The corner or the side across from the one that is pulled stays.
+ */
+export function pullShaped(
+  crop: CropRect,
+  grab: CropGrab,
+  from: MarkupPoint,
+  to: MarkupPoint,
+  shape: number,
+): CropRect {
+  if (grab.kind === 'whole') return pullCrop(crop, grab, from, to);
+  const free = pullCrop(crop, grab, from, to);
+  const right = grab.kind === 'new' ? to.x >= from.x : grab.x >= 0;
+  const down = grab.kind === 'new' ? to.y >= from.y : grab.y >= 0;
+  const middleX = grab.kind === 'sides' && grab.x === 0;
+  const middleY = grab.kind === 'sides' && grab.y === 0;
+  // The room there is from the place that stays.
+  const base = grab.kind === 'new' ? free : crop;
+  const roomX = middleX
+    ? 2 * Math.min(base.x + base.width / 2, 1 - base.x - base.width / 2)
+    : right
+      ? 1 - base.x
+      : base.x + base.width;
+  const roomY = middleY
+    ? 2 * Math.min(base.y + base.height / 2, 1 - base.y - base.height / 2)
+    : down
+      ? 1 - base.y
+      : base.y + base.height;
+  const wanted = middleX
+    ? free.height * shape
+    : middleY
+      ? free.width
+      : Math.max(free.width, free.height * shape);
+  const width = Math.min(wanted, roomX, roomY * shape);
+  const height = width / shape;
+  const at = (start: number, size: number, own: number, middle: boolean, ahead: boolean): number =>
+    middle ? start + (size - own) / 2 : ahead ? start : start + size - own;
+  return {
+    x: at(base.x, base.width, width, middleX, right),
+    y: at(base.y, base.height, height, middleY, down),
+    width,
+    height,
+  };
+}

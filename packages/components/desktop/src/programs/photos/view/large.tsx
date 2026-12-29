@@ -5,6 +5,7 @@ import type { HostSurfacePointerEvent } from '@kgx/host';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, Row } from '@kgx/ui';
 import { useTranslation } from '../../../locale/i18n.js';
+import type { StageBrush } from '../../viewer/stage/brush.js';
 import { ViewerStage } from '../../viewer/stage/stage.js';
 import type { LibraryPhoto } from '../library/types.js';
 import type { PhotosSession } from '../session.js';
@@ -112,18 +113,20 @@ export function LargePhoto({
   photos,
   photo,
   film,
+  brush,
 }: {
   readonly session: PhotosSession;
   readonly photos: readonly LibraryPhoto[];
   readonly photo: LibraryPhoto;
   readonly film: boolean;
+  readonly brush?: StageBrush;
 }): React.ReactElement {
   const { desk } = session;
   const desked = React.useSyncExternalStore(desk.view.subscribe, desk.view.state, desk.view.state);
   const last = React.useRef({ at: 0, x: 0, y: 0 });
   /** Two presses show every pixel of it, and two more all of it. */
   const press = (event: HostSurfacePointerEvent): void => {
-    if (event.button !== 0 || desked.cropping || desked.markupOpen) return;
+    if (brush || event.button !== 0 || desked.cropping || desked.markupOpen) return;
     const now = performance.now();
     const { at, x, y } = last.current;
     const twice = now - at < 420 && Math.hypot(event.clientX - x, event.clientY - y) < 6;
@@ -156,7 +159,7 @@ export function LargePhoto({
             layout: { display: 'flex', flexGrow: 1, minWidth: px(0), minHeight: px(0) },
           }}
         >
-          <ViewerStage session={desk} state={desked} />
+          <ViewerStage session={desk} state={desked} {...(brush ? { brush } : {})} />
         </Box>
       </Row>
       {film && photos.length > 1 && (

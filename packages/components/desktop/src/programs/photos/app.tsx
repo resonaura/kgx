@@ -62,8 +62,8 @@ export function PhotosApp({
   }, [session]);
 
   const [wanted, setWanted] = React.useState(true);
-  const ground = useWindowKeys(window);
   const { openId, editing, chosen, info } = state;
+  const ground = useWindowKeys(window, `${openId ?? ''} ${String(editing)}`);
   const photos = session.shown();
   const open = session.photo(openId);
   const aside = wanted && !open && window.width >= NARROW;

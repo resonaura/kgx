@@ -3,7 +3,9 @@
 import { presetById } from '../presets.js';
 import type { PhotoEditState, RgbHistogram } from '../types.js';
 import { boxBlur } from './blur.js';
+import { castOf } from './cast.js';
 import { quieted, sharpen } from './detail.js';
+import { withoutSpots } from './heal.js';
 import { shiftColor, shiftsOf } from './hues.js';
 import { tablesOf } from './tones.js';
 
@@ -43,13 +45,15 @@ export function gradeImagePixels(
   const strength = Math.max(0, Math.min(1, edit.presetIntensity));
   const adj = edit.adjustments;
 
-  const exposure = adj.exposure + (preset.exposure ?? 0) * strength;
+  // The two sliders over all move what is under them, and leave its own numbers alone.
+  const { light, color } = adj;
+  const exposure = adj.exposure + light * 0.22 + (preset.exposure ?? 0) * strength;
   const brightness = adj.brightness;
   const contrast = adj.contrast + (preset.contrast ?? 0) * strength;
-  const highlights = adj.highlights + (preset.highlights ?? 0) * strength;
-  const shadows = adj.shadows + (preset.shadows ?? 0) * strength;
-  const saturation = adj.saturation + (preset.saturation ?? 0) * strength;
-  const vibrance = adj.vibrance + (preset.vibrance ?? 0) * strength;
+  const highlights = adj.highlights - light * 0.18 + (preset.highlights ?? 0) * strength;
+  const shadows = adj.shadows + light * 0.3 + (preset.shadows ?? 0) * strength;
+  const saturation = adj.saturation + color * 0.5 + (preset.saturation ?? 0) * strength;
+  const vibrance = adj.vibrance + color * 0.4 + (preset.vibrance ?? 0) * strength;
   const warmth = adj.warmth + (preset.warmth ?? 0) * strength;
   const tint = adj.tint + (preset.tint ?? 0) * strength;
   const fade = Math.max(0, Math.min(100, adj.fade + (preset.fade ?? 0) * strength));
@@ -79,7 +83,9 @@ export function gradeImagePixels(
   const grainColored = edit.grain.colored;
   const grainSeed = (edit.grain.seed + grainSeedOffset) | 0;
 
-  let working = quieted(new Uint8ClampedArray(input), width, height, adj.noise, radius);
+  const whole = withoutSpots(input, width, height, edit.retouch);
+  const lean = adj.cast === 0 ? null : castOf(whole).map((by) => ((by * adj.cast) / 100) * expMul);
+  let working = quieted(new Uint8ClampedArray(whole), width, height, adj.noise, radius);
 
   // Optional clarity (unsharp mask) or Gaussian-like soft blur before tonal grading
   if (adj.blur > 0.5) {
@@ -127,7 +133,10 @@ export function gradeImagePixels(
   const histL = new Uint32Array(64);
   const tones = tablesOf(edit);
   const colors = shiftsOf(edit.selective);
-  const brilliance = (adj.brilliance / 100) * 46;
+  const brilliance = ((adj.brilliance + light * 0.6) / 100) * 46;
+  const apart = adj.chroma / 100;
+  const grey = (adj.neutrals / 100) * 48;
+  const part = 1 + adj.tone / 100;
   const plain = Math.max(0, Math.min(1, adj.monochrome / 100));
   const aged = Math.max(0, Math.min(1, sepiaAmt + adj.sepia / 100));
   const halfW = width * 0.5;
@@ -147,6 +156,11 @@ export function gradeImagePixels(
       let g = (working[idx + 1] ?? 0) * expMul + brightAdd;
       let b = (working[idx + 2] ?? 0) * expMul + brightAdd;
       const a = working[idx + 3] ?? 255;
+      if (lean) {
+        r -= lean[0] ?? 0;
+        g -= lean[1] ?? 0;
+        b -= lean[2] ?? 0;
+      }
 
       // Highlights & Shadows tonal masks
       const lum0 = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
@@ -189,11 +203,12 @@ export function gradeImagePixels(
 
       // Saturation & Vibrance
       const lum1 = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      if (vibAmt !== 0 || saturation !== 0) {
+      if (vibAmt !== 0 || saturation !== 0 || apart !== 0) {
         const hi = Math.max(r, g, b);
         const lo = Math.min(r, g, b);
         const curSat = hi > 1 ? (hi - lo) / hi : 0;
-        const totalSat = Math.max(0, satMul + vibAmt * (1 - curSat));
+        const strong = apart * (Math.min(1, curSat * 1.6) - 0.35) * 0.9;
+        const totalSat = Math.max(0, satMul + vibAmt * (1 - curSat) + strong);
         r = lum1 + (r - lum1) * totalSat;
         g = lum1 + (g - lum1) * totalSat;
         b = lum1 + (b - lum1) * totalSat;
@@ -223,7 +238,9 @@ export function gradeImagePixels(
 
       if (colors) [r, g, b] = shiftColor(r, g, b, colors);
       if (plain > 0) {
-        const gray = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const own = Math.max(0, Math.min(255, 0.2126 * r + 0.7152 * g + 0.0722 * b));
+        const near = own / 255;
+        const gray = (own + grey * 4 * near * (1 - near) - 128) * part + 128;
         r += (gray - r) * plain;
         g += (gray - g) * plain;
         b += (gray - b) * plain;

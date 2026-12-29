@@ -9,6 +9,7 @@ import type {
   MarkupItem,
   PhotoEditState,
   PixelMask,
+  RetouchStroke,
   SelectiveColor,
 } from '../../viewer/types.js';
 
@@ -74,6 +75,13 @@ const isSelective = (value: unknown): value is SelectiveColor =>
   isFields(value) &&
   ['hue', 'range', 'turn', 'saturation', 'brightness'].every((key) => isNumber(value[key]));
 
+const isStroke = (value: unknown): value is RetouchStroke =>
+  isFields(value) &&
+  isPoints(value['points']) &&
+  isNumber(value['radius']) &&
+  value['radius'] > 0 &&
+  isPoint(value['from']);
+
 const BOX = ['x', 'y', 'width', 'height'] as const;
 const NEEDS: Readonly<Record<MarkupItem['kind'], readonly string[]>> = {
   pen: [],
@@ -119,7 +127,7 @@ function transformFrom(value: unknown): ImageTransform {
 export function editFrom(value: unknown): PhotoEditState | null {
   if (!isFields(value)) return null;
   const plain = DEFAULT_PHOTO_EDIT;
-  const { curves, selective, markup, presetIntensity } = value;
+  const { curves, selective, retouch, markup, presetIntensity } = value;
   const curve = (key: keyof PhotoEditState['curves']): readonly CurvePoint[] => {
     const kept = isFields(curves) ? curves[key] : undefined;
     return isPoints(kept) ? kept : plain.curves[key];
@@ -132,6 +140,7 @@ export function editFrom(value: unknown): PhotoEditState | null {
     levels: numbers(plain.levels, value['levels']),
     curves: { all: curve('all'), red: curve('red'), green: curve('green'), blue: curve('blue') },
     selective: Array.isArray(selective) ? selective.filter(isSelective) : [],
+    retouch: Array.isArray(retouch) ? retouch.filter(isStroke) : [],
     erased: maskFrom(value['erased']),
     size: numbers(plain.size, value['size']),
     transform: transformFrom(value['transform']),
