@@ -21,6 +21,7 @@ import { actions } from './apps/actions.js';
 import { shortcuts } from './apps/shortcuts.js';
 import { stickies } from './apps/stickies.js';
 import { disk } from './apps/disk.js';
+import { consoles } from './apps/console.js';
 import { print } from './apps/print.js';
 import { stocks } from './apps/stocks.js';
 
@@ -46,6 +47,7 @@ const words = {
   ...shortcuts,
   ...stickies,
   ...disk,
+  ...consoles,
   ...print,
   ...stocks,
 };

@@ -48,6 +48,10 @@ export interface VirtualListProps<T> {
   readonly paddingBottomPx?: number;
   /** Another value takes the list back to its top, as another query does. */
   readonly resetKey?: string | number;
+  /** The last row stays in sight as more come. */
+  readonly followEnd?: boolean;
+  /** Somebody scrolled away from the end, or came back to it. */
+  readonly onFollowEndChange?: (follows: boolean) => void;
   /** The end comes near: time to add more items. Called once for each length of the list. */
   readonly onEndReached?: () => void;
   readonly ariaLabel?: string;
@@ -71,6 +75,8 @@ export function VirtualList<T>({
   paddingTopPx = 0,
   paddingBottomPx = 0,
   resetKey,
+  followEnd = false,
+  onFollowEndChange,
   onEndReached,
   ariaLabel,
   hideScrollBar,
@@ -99,6 +105,23 @@ export function VirtualList<T>({
     scrolled(0);
   }, [resetKey]);
 
+  const lowest = Math.max(0, paddingTopPx + count * stride - gapPx + paddingBottomPx - viewport);
+  React.useLayoutEffect(() => {
+    if (!followEnd) return;
+    scroller.current?.scrollTo({ top: lowest, behavior: 'instant' });
+    scrolled(lowest);
+  }, [followEnd, lowest]);
+  const place = React.useRef(0);
+  const moved = (): void => {
+    const top = readScrollTop(scroller.current);
+    const up = top < place.current - 1;
+    place.current = top;
+    scrolled(top);
+    // The list may have grown since the last time: only a way up is one away from the end.
+    if (followEnd && up && top < lowest - 2 * stride) onFollowEndChange?.(false);
+    else if (!followEnd && !up && lowest > 0 && top >= lowest - 1) onFollowEndChange?.(true);
+  };
+
   const ends = last === count - 1;
   const end = React.useRef(onEndReached);
   end.current = onEndReached;
@@ -125,7 +148,7 @@ export function VirtualList<T>({
     >
       <ScrollView
         scrollRef={scroller}
-        onScroll={() => scrolled(readScrollTop(scroller.current))}
+        onScroll={moved}
         hideScrollBar={hideScrollBar}
         style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
       >

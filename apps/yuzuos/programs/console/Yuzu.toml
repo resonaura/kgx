@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.console"
+name = "Console"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["log", "logs", "crash", "report", "messages", "errors", "консоль", "журнал", "сбой", "ошибки", "збій", "помилки"]
+categories = ["System", "Utility"]
+permissions = []
+single = true
+
+[window]
+width = 1080
+height = 640
+minWidth = 460
+minHeight = 380
+title = 52

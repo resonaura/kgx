@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { osLog } from '../core/log/bus.js';
 import { createValue } from '../core/value.js';
 import type { Factor, LockPlatform, Verdict } from './ports.js';
 
@@ -178,6 +179,13 @@ export class LockScreenController {
     const finish = (result: Verdict) => {
       if (this.active.get(factor) !== token || this.accepting) return;
       this.active.delete(factor);
+      osLog.write({
+        level: result.ok ? 'default' : 'error',
+        process: 'Lock Screen',
+        subsystem: 'com.kazumigx.yuzuos',
+        category: 'auth',
+        message: `${factor}: ${result.ok ? 'accepted' : result.unavailable ? 'unavailable' : 'refused'}`,
+      });
       if (factor === 'face') this.patch({ camera: false });
       if (result.ok) {
         this.accepting = true;

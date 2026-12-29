@@ -258,6 +258,17 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 440, minHeight: 380 },
   },
   {
+    id: 'console',
+    categories: ['System', 'Utility'],
+    name: 'Console',
+    title: 'Console',
+    keywords: ['log', 'logs', 'crash', 'report', 'messages', 'errors', 'консоль', 'журнал', 'сбой', 'ошибки', 'збій', 'помилки'],
+    width: 1080,
+    height: 640,
+    ownTitle: 52,
+    limits: { minWidth: 460, minHeight: 380 },
+  },
+  {
     id: 'print',
     categories: ['System', 'Utility'],
     name: 'Print Center',
