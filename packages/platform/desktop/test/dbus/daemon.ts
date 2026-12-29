@@ -9,13 +9,15 @@ import { decodeMessage, encodeMessage, type Message } from '../../src/dbus/messa
 // A stand-in message bus on a Unix socket: it takes the EXTERNAL login, answers the daemon's own
 // methods the client uses, and lets a test call the client and send it signals.
 
+type Answer = Pick<Message, 'signature' | 'body'> | { error: string } | undefined;
+
 export interface FakeBus {
   readonly path: string;
   /** The login line the client sent, without its NUL and CRLF. */
   readonly login: () => string;
   readonly received: Message[];
   /** Answers the client's calls besides Hello, to the daemon or any name; undefined stays silent. */
-  daemon: (message: Message) => Pick<Message, 'signature' | 'body'> | { error: string } | undefined;
+  daemon: (message: Message) => Answer | Promise<Answer>;
   /** Calls the client and resolves with its reply. */
   call(message: Omit<Message, 'kind' | 'serial' | 'destination'>): Promise<Message>;
   signal(message: Omit<Message, 'kind' | 'serial'>): void;
@@ -57,12 +59,20 @@ export async function fakeBus(): Promise<FakeBus> {
     if (message.kind !== 'call') return;
     const answer =
       message.member === 'Hello' ? { signature: 's', body: [':1.7'] } : bus.daemon(message);
+    if (answer instanceof Promise)
+      answer.then(
+        (late) => reply(message, late),
+        () => reply(message, { error: 'org.freedesktop.DBus.Error.Failed' }),
+      );
+    else reply(message, answer);
+  };
+  const reply = (message: Message, answer: Answer) => {
     if (!answer) return;
-    const reply = { destination: ':1.7', replySerial: message.serial, serial: ++serial };
+    const head = { destination: ':1.7', replySerial: message.serial, serial: ++serial };
     if ('error' in answer) {
-      send({ ...reply, kind: 'error', errorName: answer.error, signature: 's', body: ['refused'] });
+      send({ ...head, kind: 'error', errorName: answer.error, signature: 's', body: ['refused'] });
     } else {
-      send({ ...reply, kind: 'return', sender: 'org.freedesktop.DBus', ...answer });
+      send({ ...head, kind: 'return', sender: 'org.freedesktop.DBus', ...answer });
     }
   };
   const server: Server = createServer((socket) => {

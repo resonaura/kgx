@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { BluetoothMore } from '../bluetooth/port.js';
 import type { ColorMatrix } from '../system/colors.js';
 import type { WifiMore } from '../wireless/wifi.js';
 import type { ReactNode } from 'react';
@@ -141,6 +142,7 @@ export interface WifiPort extends Port<WifiState> {
 export interface BluetoothPort extends Port<BluetoothState> {
   readonly enable: (on: boolean) => void;
   readonly connect: (id: string, on: boolean) => void;
+  readonly more?: BluetoothMore;
 }
 
 export interface SoundPort extends Port<SoundState> {

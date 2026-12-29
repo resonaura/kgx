@@ -52,6 +52,7 @@ export class Service {
     member: string,
     signature = '',
     body: readonly unknown[] = [],
+    timeoutMs?: number,
   ): Promise<readonly unknown[]> {
     const at = member.lastIndexOf('.');
     const reply = await this.bus.call({
@@ -61,6 +62,7 @@ export class Service {
       member: member.slice(at + 1),
       signature,
       body,
+      ...(timeoutMs === undefined ? {} : { timeoutMs }),
     });
     return reply.map(plain);
   }

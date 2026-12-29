@@ -3,11 +3,12 @@
 import * as React from 'react';
 import { colorToken, corners, px, SolidMaterial } from '@kgx/ir';
 import type { WifiNetwork } from '@kgx/shell';
-import { Box, Button, Picker, Row, Section, Stack, Text, Toggle } from '@kgx/ui';
+import { Box, Button, Picker, Row, Section, Stack, Text } from '@kgx/ui';
 import type { WifiPort } from '../core/ports.js';
 import { useTranslation, type Message } from '../locale/i18n.js';
 import { Ask } from '../programs/ask.js';
 import type { PageProps } from '../programs/settings.js';
+import { PageSwitch } from '../settings/header.js';
 import { usePort } from '../view/context.js';
 import { AdvancedDialog, DetailsDialog, OtherDialog, PasswordDialog } from './dialogs.js';
 import { NetworkRow, NetworkSigns, type MenuEntry } from './rows.js';
@@ -122,12 +123,13 @@ export function WifiPage({
   return (
     <>
       <Section>
-        <Toggle
+        <PageSwitch
+          page="Wi-Fi"
           label={t('wifi')}
-          description={t(available ? 'wifiHint' : 'unavailable')}
+          hint={t(available ? 'wifiHint' : 'unavailable')}
           isOn={enabled}
-          isDisabled={!available}
-          onIsOnChange={port.enable}
+          disabled={!available}
+          onChange={port.enable}
         />
         {connected && (
           <Row dataKind="wifi-connected" gapPx={12} align="center" justify="between">

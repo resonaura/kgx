@@ -1093,9 +1093,11 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Checked by `test/system/wifi`, `apps/yuzuos/test/network` over a fake bus, and in the studio
   (`?cable=1`). Not checked with a real NetworkManager. Left out: an administrator for changes, which
   no host can ask for, and enterprise networks, which need more than a password.
-- [ ] K11.27 The whole Bluetooth page: finding and pairing, charge of each part, AirPods with all of
+- [~] K11.27 The whole Bluetooth page: finding and pairing, charge of each part, AirPods with all of
       their settings, controllers of games, noise control of other makers, and models of devices from
       a table that is signed or built in and never asked for by the address of a device.
+      Done: the page, finding, pairing with its questions, charge by BlueZ and the kernel, and a table
+      that is built in. Checked over a fake bus, not with a real radio. Next: what headphones say.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

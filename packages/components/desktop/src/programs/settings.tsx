@@ -46,6 +46,7 @@ import {
 import { MenuSettings, Sources } from '../settings/menu.js';
 import { DeskGestures, LoginItems } from '../settings/desk.js';
 import { ColorFilters, NightShift } from '../settings/sight.js';
+import { BluetoothPage } from '../bluetooth/page.js';
 import { NetworkPage } from '../wireless/network.js';
 import { WifiPage } from '../wireless/page.js';
 import { DevicePage, Other } from '../settings/devices.js';
@@ -154,6 +155,7 @@ function SettingsWindow({
   ports,
   copy,
   wifi = ports?.wifi,
+  bluetooth = ports?.bluetooth,
   state,
 }: HostProps & { state: SettingsState }) {
   const t = useTranslation();
@@ -222,7 +224,7 @@ function SettingsWindow({
   const update = (patch: Partial<typeof lock>) =>
     settings.change({ wishes: { lock: { ...lock, ...patch } } });
   const preview = state.canLock ? () => settings.change({ previewLock: true }) : undefined;
-  const device = ['Bluetooth', 'Battery', 'Sound', 'Displays'].includes(page);
+  const device = ['Battery', 'Sound', 'Displays'].includes(page);
   return (
     <SidebarLayout
       style={BARE}
@@ -375,6 +377,7 @@ function SettingsWindow({
           {page === 'Search' && <SearchPage {...props} keepKey={keepKey} />}
           {page === 'Privacy' && ports?.privacy && <PrivacySecurityPage ports={ports} go={go} />}
           {device && ports && <DevicePage {...details} ports={ports} />}
+          {page === 'Bluetooth' && bluetooth && <BluetoothPage port={bluetooth} alone={!ports} />}
           {page === 'Network' && wifi && <NetworkPage port={wifi} />}
           {page === 'Wi-Fi' && wifi && (
             <WifiPage {...props} port={wifi} copy={copy} alone={!ports} />

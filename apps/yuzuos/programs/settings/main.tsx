@@ -1,13 +1,21 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { createValue, keepEmojiArtIn, type WifiPort, ShortcutManager } from '@kgx/desktop';
+import {
+  createValue,
+  keepEmojiArtIn,
+  type BluetoothPort,
+  type Value,
+  type WifiPort,
+  ShortcutManager,
+} from '@kgx/desktop';
 import { FIRST_PAGE, SettingsApp, splitLinks, type WallpaperHostPort } from '@kgx/desktop/programs';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { applyTimeLocale } from './locale.js';
 import { systemFolder } from '../../src/apps/folders.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { Service, systemBus } from '../../src/services/bus.js';
+import { openBluetooth } from '../../src/services/bluetooth/manager.js';
 import { openWifi } from '../../src/services/network/manager.js';
 import { openShortcutsConfig } from '../../src/services/system/shortcuts-config.js';
 import {
@@ -21,26 +29,26 @@ const emoji = systemFolder(process.env, 'share/yuzuos/emoji');
 
 if (emoji !== undefined) keepEmojiArtIn(emoji);
 
-const NETWORK = 'org.freedesktop.NetworkManager';
+interface Opened<T> {
+  readonly port: T;
+  readonly stop: () => void;
+}
 
-/** Wi-Fi of the computer. This program is a process of its own and asks the service itself. */
-function followWifi() {
-  const port = createValue<WifiPort | undefined>(undefined);
+/** A service of the computer. This program is a process of its own and asks the service itself. */
+function follow<T>(name: string, start: (service: Service) => Promise<Opened<T>>) {
+  const port = createValue<T | undefined>(undefined);
   let stop: (() => void) | undefined;
   let over = false;
   const open = async (): Promise<void> => {
     const bus = await systemBus();
-    if (over || !(await bus.hasOwner(NETWORK))) {
+    if (over || !(await bus.hasOwner(name))) {
       bus.close();
       return;
     }
-    const wifi = await openWifi(new Service(bus, NETWORK), report);
-    stop = () => {
-      wifi.stop();
-      bus.close();
-    };
+    const service = await start(new Service(bus, name));
+    stop = service.stop;
     if (over) stop();
-    else port.set(() => wifi.port);
+    else port.set(() => service.port);
   };
   if (process.platform === 'linux') open().catch(report);
   return {
@@ -51,15 +59,19 @@ function followWifi() {
     },
   };
 }
+const useFollowed = <T,>({ subscribe, state }: Value<T>): T =>
+  React.useSyncExternalStore(subscribe, state, state);
 
-function Settings({
-  wifi,
-  ...props
-}: Omit<React.ComponentProps<typeof SettingsApp>, 'wifi'> & {
-  readonly wifi: ReturnType<typeof followWifi>['port'];
-}) {
-  const port = React.useSyncExternalStore(wifi.subscribe, wifi.state, wifi.state);
-  return <SettingsApp {...props} wifi={port} />;
+interface SettingsProps extends Omit<
+  React.ComponentProps<typeof SettingsApp>,
+  'wifi' | 'bluetooth'
+> {
+  readonly wifi: Value<WifiPort | undefined>;
+  readonly bluetooth: Value<BluetoothPort | undefined>;
+}
+
+function Settings({ wifi, bluetooth, ...props }: SettingsProps) {
+  return <SettingsApp {...props} wifi={useFollowed(wifi)} bluetooth={useFollowed(bluetooth)} />;
 }
 
 export default defineProgram({
@@ -124,7 +136,8 @@ export default defineProgram({
         }
       },
     };
-    const wifi = followWifi();
+    const wifi = follow('org.freedesktop.NetworkManager', (service) => openWifi(service, report));
+    const bluetooth = follow('org.bluez', (service) => openBluetooth(service, report));
     const notify = (): void => {
       host.notifications
         .notify({ tag: 'try', title: 'Tea is ready', body: 'Four minutes have passed.' })
@@ -134,6 +147,7 @@ export default defineProgram({
       render: (window) => (
         <Settings
           wifi={wifi.port}
+          bluetooth={bluetooth.port}
           copy={(text) => void host.clipboard.writeText(text).catch(report)}
           window={window}
           settings={settings}
@@ -147,6 +161,7 @@ export default defineProgram({
       open,
       stop: () => {
         wifi.stop();
+        bluetooth.stop();
         stopShortcutsWatch();
         shortcuts.dispose();
       },

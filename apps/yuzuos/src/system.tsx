@@ -43,7 +43,7 @@ import { plainOf } from './host/settings.js';
 import { appIdOf, FILES } from './programs/names.js';
 import { tellEnvironment } from './services/environment.js';
 import { openAlarms } from './services/alarms.js';
-import { openBluetooth } from './services/bluetooth.js';
+import { openBluetooth } from './services/bluetooth/manager.js';
 import { Service, systemBus } from './services/bus.js';
 import { openLink as openPage } from './services/links.js';
 import { lookOf } from './services/look.js';

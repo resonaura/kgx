@@ -2,7 +2,7 @@
 
 import type { Rect } from '@kgx/spaces';
 import type { WindowControlsProps } from '@kgx/ui';
-import type { WifiPort } from '../core/ports.js';
+import type { BluetoothPort, WifiPort } from '../core/ports.js';
 import type { SettingsPort } from '../core/settings.js';
 import type { CustomWallpaperRecord } from '../core/wallpapers.js';
 import type { ShortcutManager } from '../shortcuts/manager.js';
@@ -48,6 +48,7 @@ export interface SettingsHost {
   readonly copy?: (text: string) => void;
   /** For a program of its own, which has no shell around it. */
   readonly wifi?: WifiPort;
+  readonly bluetooth?: BluetoothPort;
   readonly settings: SettingsPort;
   /** Sends a notification, to try one. */
   readonly notify: () => void;

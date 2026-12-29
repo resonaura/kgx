@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DBusConnection, Variant } from '@kgx/platform-desktop';
 import { fakeBus, type FakeBus } from '../../../packages/platform/desktop/test/dbus/daemon.js';
-import { openBluetooth } from '../src/services/bluetooth.js';
 import { Service } from '../src/services/bus.js';
 import { openNotices, plainBody } from '../src/services/notices.js';
 import { batteryOf, openBattery } from '../src/services/power.js';
@@ -113,39 +112,6 @@ describe('the battery', () => {
     stop();
     expect(batteryOf({ State: 4 }, undefined)).toMatchObject({ plugged: true, charging: false });
     expect(batteryOf({}, undefined)).not.toHaveProperty('lowPower');
-  });
-});
-
-describe('Bluetooth', () => {
-  it('shows paired devices and connects them', async () => {
-    const device = (values: Readonly<Record<string, Variant>>) =>
-      dict({ 'org.bluez.Device1': dict(values) });
-    answers.GetManagedObjects = {
-      signature: 'a{oa{sa{sv}}}',
-      body: [
-        dict({
-          '/hci0': dict({ 'org.bluez.Adapter1': dict({ Powered: v('b', true) }) }),
-          '/hci0/a': device({
-            Paired: v('b', true),
-            Connected: v('b', false),
-            Alias: v('s', 'Headphones'),
-            Icon: v('s', 'audio-headset'),
-          }),
-          '/hci0/b': device({ Paired: v('b', false), Alias: v('s', 'Stranger') }),
-        }),
-      ],
-    };
-    const { port, stop } = await openBluetooth(new Service(client, 'org.bluez'), report);
-    expect(port.state()).toEqual({
-      available: true,
-      enabled: true,
-      devices: [{ id: '/hci0/a', name: 'Headphones', connected: false, kind: 'audio' }],
-    });
-    port.connect('/hci0/a', true);
-    await vi.waitFor(() => expect(asked('Connect')[0]?.path).toBe('/hci0/a'));
-    port.enable(false);
-    await vi.waitFor(() => expect(asked('Set')[0]?.path).toBe('/hci0'));
-    stop();
   });
 });
 

@@ -50,18 +50,92 @@ export interface SavedWifi {
   readonly autoJoin: boolean;
 }
 
+/** What a device is. `audio` is one that plays sound, and does not say how. */
+export type DeviceKind =
+  | 'audio'
+  | 'headphones'
+  | 'earbuds'
+  | 'speaker'
+  | 'keyboard'
+  | 'mouse'
+  | 'trackpad'
+  | 'gamepad'
+  | 'phone'
+  | 'computer'
+  | 'watch'
+  | 'other';
+
+export interface Charge {
+  /** 0 to 100. */
+  readonly level: number;
+  readonly charging?: boolean;
+}
+
+/** How full a device is, in each of its parts that tells. */
+export interface DeviceCharge {
+  readonly whole?: Charge;
+  readonly left?: Charge;
+  readonly right?: Charge;
+  readonly case?: Charge;
+}
+
+/** One thing that a device lets a person set, as the device itself says that it is now. */
+export type DeviceSetting =
+  | { readonly id: string; readonly kind: 'switch'; readonly value: boolean }
+  | {
+      readonly id: string;
+      readonly kind: 'choice';
+      readonly value: string;
+      readonly options: readonly string[];
+    }
+  | {
+      readonly id: string;
+      readonly kind: 'level';
+      readonly value: number;
+      readonly min: number;
+      readonly max: number;
+    };
+
 export interface BluetoothDevice {
   readonly id: string;
   readonly name: string;
   readonly connected?: boolean;
   readonly detail?: string;
-  readonly kind?: 'audio' | 'keyboard' | 'phone' | 'computer' | 'other';
+  readonly kind?: DeviceKind;
+  readonly charge?: DeviceCharge;
+  readonly maker?: string;
+  readonly model?: string;
+  /** What the maker calls the software in it. */
+  readonly version?: string;
+  readonly address?: string;
+  /** It is being connected or paired now. */
+  readonly busy?: boolean;
+  readonly settings?: readonly DeviceSetting[];
+}
+
+/** What a device wants of the person before it is paired. */
+export interface PairQuestion {
+  readonly device: string;
+  /**
+   * - `allow`: whether it may at all
+   * - `compare`: whether it shows the same code
+   * - `show`: the code is to be typed on the device
+   * - `enter`: the code that the device has is to be typed here
+   */
+  readonly kind: 'allow' | 'compare' | 'show' | 'enter';
+  readonly code?: string;
 }
 
 export interface BluetoothState {
   readonly available: boolean;
   readonly enabled: boolean;
   readonly devices: readonly BluetoothDevice[];
+  /** Devices that are near and not paired. */
+  readonly nearby?: readonly BluetoothDevice[];
+  readonly searching?: boolean;
+  /** The name that others find this computer by, while they can. */
+  readonly visible?: string;
+  readonly asking?: PairQuestion;
 }
 
 export interface SoundOutput {

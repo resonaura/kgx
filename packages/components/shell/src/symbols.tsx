@@ -28,7 +28,7 @@ interface Layer {
 }
 
 /** Layers of one drawing, each of which comes, goes and moves by itself. */
-function Layers({
+export function Layers({
   kind,
   width,
   height,
@@ -242,11 +242,11 @@ export function LockIcon({
   );
 }
 
-const CHEVRON = 'fill="none" stroke="#000" stroke-width="1.9" stroke-linejoin="miter"';
+const CHEVRON = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="miter"';
 const CABLE = [
   `<path d="M6.9 1.2 1.6 6.5 6.9 11.8" ${CHEVRON}/>`,
   `<path d="M17.1 1.2 22.4 6.5 17.1 11.8" ${CHEVRON}/>`,
-  ...[7.6, 12, 16.4].map((x) => `<circle cx="${x}" cy="6.5" r="1.55" fill="#000"/>`),
+  ...[7.6, 12, 16.4].map((x) => `<circle cx="${x}" cy="6.5" r="1.55" fill="currentColor"/>`),
 ].join('');
 
 /** A network by cable: a line of three dots between two arrows. */

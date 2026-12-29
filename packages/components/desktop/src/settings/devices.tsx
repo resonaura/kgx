@@ -47,38 +47,9 @@ function Levels({ value }: { value: number }) {
 }
 export function DevicePage({ ports, page }: Props & { ports: DesktopPorts }) {
   const t = useTranslation();
-  const bt = usePort(ports.bluetooth),
-    battery = usePort(ports.battery),
+  const battery = usePort(ports.battery),
     sound = usePort(ports.sound),
     display = usePort(ports.display);
-  if (page === 'Bluetooth')
-    return (
-      <>
-        <Section>
-          <Toggle
-            label={t('bluetooth')}
-            isOn={bt.enabled}
-            isDisabled={!bt.available}
-            onIsOnChange={ports.bluetooth.enable}
-          />
-        </Section>
-        {bt.enabled &&
-          [true, false].map((on) => (
-            <Section key={String(on)} header={t(on ? 'connected' : 'nearby')}>
-              {bt.devices
-                .filter((d) => Boolean(d.connected) === on)
-                .map((d) => (
-                  <Toggle
-                    key={d.id}
-                    label={d.name}
-                    isOn={on}
-                    onIsOnChange={(v) => ports.bluetooth.connect(d.id, v)}
-                  />
-                ))}
-            </Section>
-          ))}
-      </>
-    );
   if (page === 'Battery')
     return battery.available ? (
       <>

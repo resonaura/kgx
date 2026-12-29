@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import type {
   BarMenu,
   BatteryState,
-  BluetoothState,
   DisplayState,
   InputSource,
   ShellNotification,
@@ -27,6 +26,7 @@ import { APP_ART } from '../programs/art.js';
 import { PROGRAMS } from '../programs/catalogue.js';
 import { LayeredIcons } from '../programs/icons.js';
 import { LIVE, type LivePart } from '../programs/live.js';
+import { createMockBluetooth } from '../bluetooth/mock.js';
 import { createMockWifi } from '../wireless/mock.js';
 import { createValue, type Value } from '../core/value.js';
 import { LAYOUTS } from '../settings/preferences.js';
@@ -75,14 +75,6 @@ export interface MockOptions {
   readonly liveIcons?: Readonly<Record<string, LivePart>>;
 }
 
-const BLUETOOTH: BluetoothState = {
-  available: true,
-  enabled: true,
-  devices: [
-    { id: 'phones', name: 'Headphones', kind: 'audio', connected: true, detail: '80%' },
-    { id: 'keys', name: 'Keyboard', kind: 'keyboard' },
-  ],
-};
 const SOUND: SoundState = {
   available: true,
   volume: 55,
@@ -150,7 +142,6 @@ export function createMockSystem({
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
   const own = new Map<string, () => void>();
-  const bluetooth = createValue(BLUETOOTH);
   const sound = createValue(SOUND);
   const battery = given ?? createValue(BATTERY);
   const display = createValue<DisplayState>({ brightness: 100 });
@@ -288,17 +279,7 @@ export function createMockSystem({
           ],
       },
       wifi: createMockWifi(cable),
-      bluetooth: {
-        ...bluetooth,
-        enable: (enabled) => bluetooth.set((state) => ({ ...state, enabled })),
-        connect: (id, connected) =>
-          bluetooth.set((state) => ({
-            ...state,
-            devices: state.devices.map((device) =>
-              device.id === id ? { ...device, connected } : device,
-            ),
-          })),
-      },
+      bluetooth: createMockBluetooth(),
       sound: {
         ...sound,
         setVolume: (volume) => sound.set((state) => ({ ...state, volume })),

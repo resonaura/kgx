@@ -24,7 +24,7 @@ import { travelOf } from '../gestures/travel.js';
 import { Above } from './above.js';
 import { Backstage, MinimizedBackstage } from './backstage.js';
 import { ShellProvider, usePortSelector, useShell, useShellSelector } from './context.js';
-import { WifiWatch } from '../wireless/watch.js';
+import { Watches } from '../system/watches.js';
 import { dockHome, readDockShape, withInsets, type ScreenLayout } from '../system/edge.js';
 import { Ground, Preview } from './ground.js';
 import { useLeaving, useRestoringFromDock } from './leaving.js';
@@ -477,12 +477,12 @@ export function Desktop({
           {webLock?.platform.env === 'web' ? (
             <WebLockGate controller={webLock}>
               <Surface slides={slides} />
-              <WifiWatch />
+              <Watches />
             </WebLockGate>
           ) : (
             <>
               <Surface slides={slides} />
-              <WifiWatch />
+              <Watches />
             </>
           )}
         </InFront>

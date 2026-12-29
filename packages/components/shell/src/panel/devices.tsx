@@ -4,6 +4,7 @@ import { PanelLanguage } from './language.js';
 import * as React from 'react';
 import { Box, KgxIcon, Text } from '@kgx/ui';
 import { colorToken } from '@kgx/ir';
+import { DeviceIcon } from '../devices.js';
 import { EthernetIcon, LockIcon, VolumeIcon, WifiIcon } from '../symbols.js';
 import {
   Panel,
@@ -17,6 +18,7 @@ import {
 import {
   mergeNetworks,
   type BluetoothDevice,
+  type DeviceCharge,
   type BluetoothState,
   type SoundOutput,
   type SoundState,
@@ -131,12 +133,20 @@ export function Settings({
   );
 }
 
-const DEVICE_ICONS = {
-  audio: 'music',
-  keyboard: 'keyboard',
-  computer: 'laptop',
-  phone: 'radio',
-} as const;
+/** The charge of a device in a few signs: `80%`, or `L 80%  R 75%`. */
+export function chargeText(
+  charge: DeviceCharge | undefined,
+  say: (side: 'L' | 'R') => string,
+): string | undefined {
+  if (!charge) return undefined;
+  const { whole, left, right } = charge;
+  const parts = [
+    whole && `${Math.round(whole.level)}%`,
+    left && `${say('L')} ${Math.round(left.level)}%`,
+    right && `${say('R')} ${Math.round(right.level)}%`,
+  ].filter((part) => part !== undefined);
+  return parts.length > 0 ? parts.join('  ') : undefined;
+}
 
 export interface BluetoothPanelProps {
   readonly state: BluetoothState;
@@ -169,15 +179,9 @@ export function BluetoothPanel({ state, onToggle, onSelect, onSettings }: Blueto
           <PanelRow
             key={device.id}
             label={device.name}
-            detail={device.detail}
+            detail={device.detail ?? chargeText(device.charge, t)}
             on={device.connected === true}
-            symbol={
-              device.kind === undefined || device.kind === 'other' ? (
-                <KgxIcon name="bluetooth" size={16} />
-              ) : (
-                <KgxIcon name={DEVICE_ICONS[device.kind]} size={15} />
-              )
-            }
+            symbol={<DeviceIcon kind={device.kind} size={16} />}
             onActivate={() => onSelect(device)}
           />
         ))}
