@@ -62,7 +62,7 @@ const isPlain = (rule: Rule): boolean =>
 const number = (text: string, most: number): number =>
   Math.max(1, Math.min(most, Math.round(Number(text)) || 1));
 
-function RuleFields({
+export function RuleFields({
   rule,
   start,
   onChange,

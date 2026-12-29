@@ -1141,7 +1141,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       with both renderers. Not verified: a trip and a map with photos that carry places, and dragging
       into albums, only in tests or not at all; people are named by hand, nothing recognises faces; the
       programs on a real Linux session.
-- [ ] K11.35 Mail, Reminders and Voice Memos.
+- [~] K11.35 Mail, Reminders and Voice Memos. Reminders draws and keeps itself in the browser; its
+      side of the real system, Voice Memos and Mail are left.
 - [ ] K11.36 Stocks with a widget, Stickies and Shortcuts.
 - [ ] K11.37 Disk Utility over one storage service shared with Settings, Print Center with the sheet of
       the system, Console and System Information.

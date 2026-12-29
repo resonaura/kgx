@@ -209,6 +209,7 @@ const STORE = createPageStore('kgx.desktop.shell.v1');
 const NOTES = createPageStore('kgx.desktop.notes.v1');
 const CALENDAR = createPageStore('kgx.desktop.calendar.v1');
 const CLOCK = createPageStore('kgx.desktop.clock.v1');
+const keep = (name: string) => createPageStore(`kgx.desktop.${name}.v1`);
 
 let shell: DesktopShell | undefined;
 let parts: MockParts | undefined;
@@ -429,6 +430,7 @@ function Page({
         shortcutsStore={SHORTCUTS}
         captureStore={CAPTURE}
         controlsStore={CONTROLS}
+        keep={keep}
         onRegisterFontBytes={onRegisterFontBytes}
         rates={ratesOf}
         files={FILES}

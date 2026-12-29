@@ -18,7 +18,7 @@ import {
 import { useTranslation } from '../../../locale/i18n.js';
 import { formatMoment, useSystemTimeLocale } from '../../../locale/system.js';
 import { dateOfWall, wallOfDate } from '../../calendar/session.js';
-import { tidyKeywords } from '../../media/keywords.js';
+import { Line, Words } from '../../media/fields.js';
 import { exposureLabel } from '../../media/shot.js';
 import { formatDuration } from '../../media/types.js';
 import { HistogramView } from '../../viewer/inspect/film.js';
@@ -29,98 +29,6 @@ import type { PhotosSession } from '../session.js';
 
 const WIDTH = 272;
 const INNER = WIDTH - 32;
-
-/** Words in a row that can be taken away, and a field for one more. */
-function Words({
-  words,
-  label,
-  onChange,
-}: {
-  readonly words: readonly string[];
-  readonly label: string;
-  readonly onChange: (words: readonly string[]) => void;
-}): React.ReactElement {
-  const t = useTranslation();
-  const [text, setText] = React.useState('');
-  const add = (): void => {
-    const next = tidyKeywords([...words, ...text.split(/[,;]/)]);
-    setText('');
-    if (next.length > words.length) onChange(next);
-  };
-  return (
-    <Stack gapPx={6}>
-      {words.length > 0 && (
-        <Row wrap gapPx={4}>
-          {words.map((word) => (
-            <Row
-              key={word}
-              align="center"
-              gapPx={2}
-              style={{
-                layout: { padding: insets(2, 4, 2, 9), maxWidth: px(INNER) },
-                corners: corners(99, 'round'),
-                material: new SolidMaterial(colorToken('textPrimary', 0.08)),
-              }}
-            >
-              <Text
-                size={11}
-                style={{ layout: { minWidth: px(0) }, typography: { truncate: true } }}
-              >
-                {word}
-              </Text>
-              <Pressable
-                ariaLabel={t('Remove {name}', { name: word })}
-                onActivate={() => onChange(words.filter((other) => other !== word))}
-                style={{
-                  layout: { padding: insets(3) },
-                  corners: corners(99, 'round'),
-                  material: new SolidMaterial(transparentColor),
-                }}
-              >
-                <KgxIcon name="close" size={9} color={colorToken('textSecondary')} />
-              </Pressable>
-            </Row>
-          ))}
-        </Row>
-      )}
-      <Input
-        aria-label={label}
-        placeholder={label}
-        value={text}
-        onChange={setText}
-        onSubmit={add}
-        onBlur={add}
-      />
-    </Stack>
-  );
-}
-
-/** A field that is written down when the person leaves it. */
-function Line({
-  value,
-  label,
-  onKeep,
-}: {
-  readonly value: string;
-  readonly label: string;
-  readonly onKeep: (value: string) => void;
-}): React.ReactElement {
-  const [text, setText] = React.useState(value);
-  React.useEffect(() => setText(value), [value]);
-  const keep = (): void => {
-    if (text.trim() !== value) onKeep(text.trim());
-  };
-  return (
-    <Input
-      aria-label={label}
-      placeholder={label}
-      value={text}
-      onChange={setText}
-      onSubmit={keep}
-      onBlur={keep}
-    />
-  );
-}
 
 /** The wall clock where the person is, for the field of a date. */
 const wallOf = (at: number): number => at - new Date(at).getTimezoneOffset() * 60_000;

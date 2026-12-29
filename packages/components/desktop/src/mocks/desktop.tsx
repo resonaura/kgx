@@ -21,13 +21,7 @@ import { createPageMonitor, monitorIn } from './monitor.js';
 import { editorMenus, EditorSession, type EditorDisk } from '../programs/editor/index.js';
 import { filesMenus, FilesSession } from '../programs/explorer/index.js';
 import { mediaKindOf } from '../programs/media/types.js';
-import {
-  firstNotes,
-  followNotes,
-  NotesSession,
-  notesMenus,
-  openNotes,
-} from '../programs/notes/index.js';
+import { firstNotes, NotesSession, notesMenus, openNotes } from '../programs/notes/index.js';
 import { photosMenus, PhotosSession } from '../programs/photos/index.js';
 import { viewerMenus, ViewerSession } from '../programs/viewer/index.js';
 import {
@@ -49,7 +43,6 @@ import {
   calendarMenus,
   CalendarSession,
   firstCalendar,
-  followCalendar,
   openCalendar,
 } from '../programs/calendar/index.js';
 import { TIME_LOCALE } from '../locale/state.js';
@@ -62,14 +55,16 @@ import {
   createVfsMediaIO,
   createVfsNotesHost,
   createVfsWallpaperHost,
-  type VfsBytes,
 } from './dialogs.js';
+import { bytesOf } from './bytes.js';
 import { createMockFiles, createMockMediaBridge } from './disk.js';
 import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
 import { createPageClipboard, createPageStore, libraryHost } from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import { createGuardedPrograms } from './guarded.js';
+import { Guests } from './guests.js';
+import { openIn } from './opening.js';
 import { withNewWindowMenu, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
 import { WidgetManager, type WidgetsPort } from '../widgets/core/index.js';
@@ -111,6 +106,8 @@ export interface MockDesktopProps {
   readonly shortcutsStore?: StorePort;
   readonly captureStore?: StorePort;
   readonly controlsStore?: StorePort;
+  /** A place of this name for a program that keeps a text; without it they forget. */
+  readonly keep?: (name: string) => StorePort;
   readonly fontsHost?: FontsHost;
   readonly onRegisterFontBytes?: (bytes: Uint8Array) => void;
   readonly rates?: CalculatorHost['rates'];
@@ -147,6 +144,7 @@ export function MockDesktop({
   shortcutsStore,
   captureStore,
   controlsStore,
+  keep,
   fontsHost,
   onRegisterFontBytes,
   rates,
@@ -183,27 +181,9 @@ export function MockDesktop({
       shell.current?.open('files');
     }),
   );
-  const [vfsIo] = React.useState<VfsBytes>(() => {
-    const fallbackMedia = baseFiles.media ?? createMockMediaBridge();
-    return {
-      read: (path) => (editorDisk ? editorDisk.read(path) : fallbackMedia.read(path)),
-      write: async (path, bytes) => {
-        if (editorDisk) {
-          await editorDisk.write(path, bytes);
-          return;
-        }
-        await fallbackMedia.write?.(path, bytes);
-        const slash = path.lastIndexOf('/');
-        if (slash > 0 && trashBridge.disk.execute) {
-          const parentId = path.slice(0, slash);
-          const name = path.slice(slash + 1);
-          await trashBridge.disk
-            .execute({ type: 'createFile', parentId, name }, new AbortController().signal)
-            .catch(() => undefined);
-        }
-      },
-    };
-  });
+  const [vfsIo] = React.useState(() =>
+    bytesOf(editorDisk, baseFiles.media ?? createMockMediaBridge(), trashBridge.disk),
+  );
   const [fileDialogs] = React.useState(() => {
     const home =
       editorDisk?.places.find((p) => p.id === 'home')?.path ??
@@ -347,9 +327,20 @@ export function MockDesktop({
   });
   const [power] = React.useState(() => createValue(NO_BATTERY));
   React.useEffect(() => followBattery(power), [power]);
+  const [guests] = React.useState(
+    () =>
+      new Guests({
+        keep: keep ?? createMemoryStore,
+        dialogs: fileDialogs,
+        io: vfsIo,
+        calendar: events,
+        locale: () => shell.current?.state().wishes.timeLocale ?? TIME_LOCALE,
+      }),
+  );
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
       content: createGuardedPrograms(
+        guests,
         {
           ...parts,
           weather: sky,
@@ -366,6 +357,8 @@ export function MockDesktop({
       ),
       menus: (app) => {
         const launch = (): void => made.ports.apps.launch(app);
+        const guest = guests.of(app);
+        if (guest) return guest.menus();
         const withNewWindow = (list: readonly import('@kgx/shell').BarMenu[]) =>
           withNewWindowMenu(list, launch);
         if (app === 'terminal') return terminalMenus(shells, { newWindow: launch });
@@ -406,24 +399,17 @@ export function MockDesktop({
       displays,
       startMs,
       onOpen: (app, what) => {
+        openIn(
+          { texts, pictures, notes: session, calendar: events, clock: clockSession, machine, page },
+          app,
+          what,
+        );
         const { links, files: paths } = splitLinks(what);
-        if (app === 'editor') for (const path of paths) void texts.openPath(path);
-        if (app === 'viewer') void pictures.openFiles(paths);
-        if (app === 'notes') followNotes(session, links);
-        if (app === 'calendar') followCalendar(events, links);
-        if (app === 'monitor') machine.session.follow(what);
-        if (app === 'clock') {
-          const hit = what.find((u) => u.startsWith('yuzu://clock/'));
-          const tab = hit?.slice('yuzu://clock/'.length);
-          if (tab === 'world' || tab === 'alarms' || tab === 'stopwatch' || tab === 'timers') {
-            clockSession.setTab(tab);
-          }
-        }
-        const asked = links.findLast(({ kind }) => kind === 'page');
-        if (app === 'settings' && asked) page.set(() => asked.name);
+        guests.of(app)?.open?.(links, paths);
       },
       onNotifyAction: (note, action) => {
         if (note.appId === 'clock') clockSession.handleNotificationAction(note.id, action);
+        else guests.of(note.appId)?.act?.(note, action);
       },
       ...(search
         ? {
@@ -440,6 +426,7 @@ export function MockDesktop({
     if (typeof window === 'undefined') return undefined;
     const end = (): void => {
       shell.current?.save();
+      guests.end();
       void session.end();
       void events.end();
       texts.keep();
@@ -449,7 +436,7 @@ export function MockDesktop({
     };
     window.addEventListener('pagehide', end);
     return () => window.removeEventListener('pagehide', end);
-  }, [session, events, texts, clockSession, sums, machine]);
+  }, [session, events, texts, clockSession, sums, machine, guests]);
   React.useEffect(() => {
     clockNotify.current = (spec) =>
       system.notify({
@@ -469,6 +456,7 @@ export function MockDesktop({
       }),
     [system, events],
   );
+  React.useEffect(() => guests.start(system), [guests, system]);
   const [first] = React.useState(() => ({ ...FIRST, ...wishes }));
   const { root, setLook } = useDesktopBindings(system, parts.clock, keyboard, webLock);
   const ready = React.useRef(onReady);

@@ -21,6 +21,7 @@ export {
   writeDay,
   writeWall,
 } from './calendar/time/zone.js';
+export { lengthIn, whenIn, type When } from './calendar/time/when.js';
 export { plainEvent, readCalendar, readEvent } from './calendar/library/read.js';
 export { firstCalendar } from './calendar/library/samples.js';
 export { openKeptCalendar, type CalendarStore } from './calendar/library/store.js';

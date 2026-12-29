@@ -24,6 +24,7 @@ import { camera } from './camera.js';
 import { counts } from './counts.js';
 import { details } from './details.js';
 import { notices } from './notices.js';
+import { reminders } from './apps/reminders.js';
 
 export const words: Readonly<Record<string, string>> = {
   ...common,
@@ -50,4 +51,5 @@ export const words: Readonly<Record<string, string>> = {
   ...counts,
   ...details,
   ...notices,
+  ...reminders,
 };

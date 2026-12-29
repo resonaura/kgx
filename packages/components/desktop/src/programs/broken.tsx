@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, pct } from '@kgx/ir';
+import { colorToken, pct, SolidMaterial } from '@kgx/ir';
 import { Button, KgxIcon, Stack, Text } from '@kgx/ui';
 import { useTranslation } from '../locale/i18n.js';
 
@@ -12,7 +12,10 @@ function Broken({ onAgain }: { readonly onAgain: () => void }): React.ReactEleme
       justify="center"
       align="center"
       gapPx={12}
-      style={{ layout: { width: pct(100), height: pct(100) } }}
+      style={{
+        layout: { width: pct(100), height: pct(100) },
+        material: new SolidMaterial(colorToken('surface')),
+      }}
     >
       <KgxIcon name="warning" size={40} color={colorToken('textSecondary')} />
       <Text size={14} weight={600}>

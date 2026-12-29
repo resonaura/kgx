@@ -143,6 +143,17 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 620, minHeight: 380 },
   },
   {
+    id: 'reminders',
+    categories: ['Office'],
+    name: 'Reminders',
+    title: 'Reminders',
+    keywords: ['tasks', 'to do', 'todo', 'list', 'напоминания', 'задачи', 'дела', 'нагадування'],
+    width: 860,
+    height: 600,
+    ownTitle: 52,
+    limits: { minWidth: 460, minHeight: 380 },
+  },
+  {
     id: 'calculator',
     categories: ['Utility'],
     name: 'Calculator',

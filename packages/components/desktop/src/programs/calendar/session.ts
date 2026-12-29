@@ -4,6 +4,7 @@ import { CalendarDateTime } from '@kgx/ui';
 import { createValue } from '../../core/value.js';
 import { readCalendarFile } from './ics/read.js';
 import { writeCalendarFile } from './ics/write.js';
+import type { GuestEvent, Guests } from './guests.js';
 import * as change from './library/change.js';
 import { allOccurrences, isRepeated, occurrences, type Occurrence } from './library/occur.js';
 import type { CalendarStore } from './library/store.js';
@@ -72,6 +73,10 @@ export class CalendarSession {
     readonly from: number;
     readonly all: readonly Occurrence[];
   } | null = null;
+
+  readonly guests = createValue<readonly GuestEvent[]>([]);
+  /** Who brought them. */
+  source: Guests | null = null;
 
   constructor(
     readonly store: CalendarStore,
@@ -259,6 +264,19 @@ export class CalendarSession {
   removeList(id: string): void {
     this.set({ dialog: null, picked: null });
     this.edit((library) => change.removeList(library, id));
+  }
+
+  /** Shows what another program has beside the events, until it is taken back. */
+  bring(guests: Guests): () => void {
+    const look = (): void => this.guests.set(() => guests.events());
+    this.source = guests;
+    look();
+    const stop = guests.subscribe(look);
+    return () => {
+      stop();
+      this.source = null;
+      this.guests.set(() => []);
+    };
   }
 
   // Files

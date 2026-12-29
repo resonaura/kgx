@@ -16,6 +16,7 @@ import {
 import { BARE, useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
 import { column, HEADER, Tool, Tools } from '../tools.js';
+import { guestId, guestName } from './guests.js';
 import { listOf } from './library/change.js';
 import { VIEWS } from './library/types.js';
 import { startSearch } from './menus.js';
@@ -84,9 +85,14 @@ export function CalendarApp({
   const buttons = controls && <WindowControls {...controls} />;
 
   const around = session.around();
+  const guests = React.useSyncExternalStore(
+    session.guests.subscribe,
+    session.guests.state,
+    session.guests.state,
+  );
   const events = React.useMemo(
-    () =>
-      around.map((one): AgendaEvent => {
+    () => [
+      ...around.map((one): AgendaEvent => {
         const { what } = one;
         const color = listOf(library, one.event.calendar)?.color ?? 'hueBlue';
         return {
@@ -106,7 +112,17 @@ export function CalendarApp({
                 : 'confirmed',
         };
       }),
-    [around, library],
+      ...guests.map((one): AgendaEvent => ({
+        id: guestName(one.id),
+        title: `○ ${one.title}`,
+        start: dateOfWall(one.start),
+        end: dateOfWall(one.allDay ? one.end - 60_000 : one.end),
+        isAllDay: one.allDay,
+        color: colorToken(one.color),
+        status: 'confirmed',
+      })),
+    ],
+    [around, library, guests],
   );
   const chosen = session.named(picked);
   const date = React.useMemo(() => dateOfWall(day), [day]);
@@ -222,7 +238,11 @@ export function CalendarApp({
                 }
                 events={events}
                 selectedEventId={picked}
-                onEventSelect={(name) => session.set({ picked: name })}
+                onEventSelect={(name) => {
+                  const guest = name === null ? null : guestId(name);
+                  if (guest === null) session.set({ picked: name });
+                  else session.source?.open(guest);
+                }}
                 onEventCreate={({ start, end, allDay }) => {
                   const from = wallOfDate(start);
                   const to = wallOfDate(end);
@@ -230,9 +250,11 @@ export function CalendarApp({
                     session.create(dayOf(from), dayOf(Math.max(from, to - 1)) + DAY, true);
                   else session.create(from, to);
                 }}
-                onEventMove={(name, start, end) =>
-                  session.place(name, wallOfDate(start), wallOfDate(end))
-                }
+                onEventMove={(name, start, end) => {
+                  const guest = guests.find(({ id }) => guestName(id) === name);
+                  if (guest) session.source?.move(guest.id, wallOfDate(start), guest.allDay);
+                  else session.place(name, wallOfDate(start), wallOfDate(end));
+                }}
                 onEventResize={(name, start, end) =>
                   session.place(name, wallOfDate(start), wallOfDate(end))
                 }
