@@ -1084,8 +1084,14 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   (Navajo, Cherokee, Inuktitut, Cree, Ojibwe and others) are drafts that no speaker has read, and say so.
   Fonts of 25 more scripts are bundled (`tooling/fonts/catalog.json`), Cherokee, Canadian syllabics and
   Osage among them. Checked by `test/locale` and in the studio. Next: fuller packs, review by speakers.
-- [ ] K11.25 Several displays: the Dock comes to the display where the pointer pushes at its edge, and a
+- [~] K11.25 Several displays: the Dock comes to the display where the pointer pushes at its edge, and a
       Displays page to place them, choose the main one, mirror, scale and turn them.
+      Done: the Dock and Launchpad go to the called display, or to the outer one at a side.
+- [~] K11.26 The whole Wi-Fi page: details of a network, forgetting and joining by itself, passwords,
+      other networks by name, asking to join, private addresses, by NetworkManager.
+- [ ] K11.27 The whole Bluetooth page: finding and pairing, charge of each part, AirPods with all of
+      their settings, controllers of games, noise control of other makers, and models of devices from
+      a table that is signed or built in and never asked for by the address of a device.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

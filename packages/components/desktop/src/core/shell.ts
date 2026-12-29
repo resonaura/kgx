@@ -50,6 +50,8 @@ export interface ShellState {
   /** The window in the hand, and what it will fill. */
   readonly held: { readonly window: number; readonly preview: Rect | null } | null;
   readonly level: 'volume' | 'brightness' | null;
+  /** The screen that the person called the dock to. */
+  readonly dockScreen: string | null;
   /** Programs that have been started and have no window yet. */
   readonly starting: readonly string[];
   /** What the shell asks about before it does it. */

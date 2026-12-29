@@ -18,7 +18,8 @@ import type { View } from '../core/shell.js';
 import { isWallpaper, wallpaperTop } from '../core/wallpapers.js';
 import { ScreenBar } from './bar.js';
 import { useApps, usePort, useShell, useShellSelector } from './context.js';
-import { HotCorners } from '../system/corners.js';
+import { DockCall, HotCorners } from '../system/corners.js';
+import { dockHome } from '../system/edge.js';
 import { ScreenDock } from './dock.js';
 import { useOverviewLayer, useLaunchpadLayer } from '../gestures/motion.js';
 import { ScreenLaunchpad } from './launchpad.js';
@@ -276,6 +277,8 @@ interface AboveSlice {
   readonly galleryOpen: boolean;
   readonly full: boolean;
   readonly main: boolean;
+  /** Whether the dock is here, and the programs that open from it. */
+  readonly docked: boolean;
   readonly active: boolean;
   readonly barMode: 'light' | 'dark';
 }
@@ -287,6 +290,7 @@ const sameAbove = (a: AboveSlice, b: AboveSlice): boolean =>
   a.galleryOpen === b.galleryOpen &&
   a.full === b.full &&
   a.main === b.main &&
+  a.docked === b.docked &&
   a.active === b.active &&
   a.barMode === b.barMode;
 
@@ -304,7 +308,7 @@ export const Above = React.memo(function Above({
   readonly spreads: readonly Spread[];
   readonly onOverview: (change: Partial<OverviewState>) => void;
 }) {
-  const { view, search, emojiPicker, galleryOpen, full, main, active, barMode } =
+  const { view, search, emojiPicker, galleryOpen, full, main, docked, active, barMode } =
     useShellSelector<AboveSlice>(
       ({
         desktop,
@@ -313,6 +317,7 @@ export const Above = React.memo(function Above({
         search: currentSearch,
         emojiPicker: currentEmoji,
         widgetGallery,
+        dockScreen,
       }) => {
         const space = spaceOn(desktop, screen.id);
         const isFull = space?.kind === 'full';
@@ -324,6 +329,7 @@ export const Above = React.memo(function Above({
           galleryOpen: widgetGallery !== null,
           full: isFull,
           main: mainScreen(desktop).id === screen.id,
+          docked: dockHome(desktop.screens, wishes.dock.side, dockScreen)?.id === screen.id,
           active: desktop.screen === screen.id,
           barMode:
             isFull || wishes.bar !== 'none'
@@ -375,7 +381,7 @@ export const Above = React.memo(function Above({
           />
         </Box>
       )}
-      {main && (
+      {docked && (
         <Box
           {...launch}
           style={{
@@ -399,7 +405,7 @@ export const Above = React.memo(function Above({
           </Box>
         </KgxUiThemeScope>
       )}
-      {main && <ScreenDock screen={screen} full={full} />}
+      {docked ? <ScreenDock screen={screen} full={full} /> : <DockCall screen={screen.id} />}
       {active && <ScreenSearch open={search} width={frame.width} height={frame.height} />}
       {active && emojiPicker && <ScreenEmojiPicker />}
       {active && galleryOpen && <WidgetGallery screen={screen} />}

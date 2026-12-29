@@ -24,7 +24,7 @@ import { travelOf } from '../gestures/travel.js';
 import { Above } from './above.js';
 import { Backstage, MinimizedBackstage } from './backstage.js';
 import { ShellProvider, usePortSelector, useShell, useShellSelector } from './context.js';
-import { readDockShape, withInsets, type ScreenLayout } from '../system/edge.js';
+import { dockHome, readDockShape, withInsets, type ScreenLayout } from '../system/edge.js';
 import { Ground, Preview } from './ground.js';
 import { useLeaving, useRestoringFromDock } from './leaving.js';
 import { computeDesktopOcclusion, NO_OCCLUSION } from './occlusion.js';
@@ -171,6 +171,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
     sameDesktopWhileDragging,
   );
   const dockSide = useShellSelector(({ wishes }) => wishes.dock.side);
+  const dockScreen = useShellSelector((state) => state.dockScreen);
   const { viewport, host, contentHost } = useKgxUi();
   React.useSyncExternalStore(slides.subscribe, slides.snapshot, slides.snapshot);
   React.useLayoutEffect(() => {
@@ -194,6 +195,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
   const leaving = useLeaving(desktop.windows, desktop.order);
   const restoring = useRestoringFromDock(desktop.windows);
   const { screens } = desktop;
+  const dockFrame = dockHome(screens, dockSide, dockScreen)?.frame;
   const spread = view === 'overview' || view === 'app-windows';
   const clientWindows = usePortSelector(
     shell.ports.windows,
@@ -343,6 +345,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
               window={window}
               frame={screen.frame}
               dockSide={dockSide}
+              dockFrame={dockFrame}
               z={z}
               layer={
                 window.space === EVERYWHERE || heldId === window.id || closing
@@ -460,7 +463,12 @@ export function Desktop({
       stop();
     };
   }, [shell, slides]);
-  React.useLayoutEffect(() => shell.screens(withInsets(screens, dock)), [shell, screens, dock]);
+  const readCalled = (): string | null => shell.calm().dockScreen;
+  const called = React.useSyncExternalStore(shell.subscribeCalm, readCalled, readCalled);
+  React.useLayoutEffect(
+    () => shell.screens(withInsets(screens, dock, called)),
+    [shell, screens, dock, called],
+  );
   return (
     <KgxWallpaperProvider manager={globalWallpaperManager()}>
       <ShellProvider value={shell}>

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { BAR, DOCK, type DockItem, type DockSide } from '@kgx/shell';
-import type { Screen } from '@kgx/spaces';
+import type { Rect, Screen } from '@kgx/spaces';
 import type { IconLook } from '../core/ports.js';
 import type { DesktopShell } from '../core/shell.js';
 import type { Wishes } from '../core/wishes.js';
@@ -12,14 +12,34 @@ export const DOCK_MARGIN = 6;
 /** A screen as the system knows it. What the bar and the dock take of it is for the shell. */
 export type ScreenLayout = Omit<Screen, 'insets'>;
 
+/**
+ * The screen that has the dock. At a side it stands at the outer edge of all the screens; at the
+ * bottom it is on the one it was called to, and on the main one while that is away.
+ */
+export function dockHome<T extends { readonly id: string; readonly frame: Rect }>(
+  screens: readonly T[],
+  side: DockSide,
+  called: string | null,
+): T | undefined {
+  const [main] = screens;
+  if (side === 'bottom') return screens.find(({ id }) => id === called) ?? main;
+  const reach = ({ frame }: T): number => (side === 'left' ? -frame.x : frame.x + frame.width);
+  return screens.reduce<T | undefined>(
+    (best, screen) => (best === undefined || reach(screen) > reach(best) ? screen : best),
+    main,
+  );
+}
+
 export function withInsets(
   screens: readonly ScreenLayout[],
   dock: Wishes['dock'],
+  called: string | null = null,
 ): readonly Screen[] {
+  const home = dockHome(screens, dock.side, called);
   const tray = Math.round((DOCK.height * dock.tile) / DOCK.tile + DOCK_MARGIN);
-  return screens.map((screen, index) => {
+  return screens.map((screen) => {
     const takes = (side: DockSide): number =>
-      index === 0 && !dock.autoHide && dock.side === side ? tray : 0;
+      screen === home && !dock.autoHide && dock.side === side ? tray : 0;
     return {
       ...screen,
       insets: {

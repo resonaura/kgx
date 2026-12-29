@@ -96,3 +96,47 @@ export const HotCorners = React.memo(function HotCorners({ screen }: { readonly 
     </>
   );
 });
+
+/** The pointer has to stay at the edge: on its way to a corner it only passes by. */
+export const CALL_MS = 350;
+
+/** The lower edge of a screen without the dock. The pointer that is pushed there brings it. */
+export const DockCall = React.memo(function DockCall({ screen }: { readonly screen: string }) {
+  const shell = useShell();
+  const wanted = useShellSelector(
+    ({ view, wishes }) => view === 'desk' && wishes.dock.side === 'bottom',
+  );
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const leave = React.useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+  }, []);
+  React.useEffect(() => leave, [leave, wanted]);
+  const move = React.useCallback(
+    ({ buttons }: { readonly buttons: number }) => {
+      if (timer.current !== undefined || buttons !== 0) return;
+      timer.current = setTimeout(() => {
+        if (!shell.state().held) shell.set({ dockScreen: screen });
+      }, CALL_MS);
+    },
+    [shell, screen],
+  );
+  if (!wanted) return null;
+  return (
+    <Box
+      ariaHidden
+      dataKind="dock-call"
+      onPointerMoveEvent={move}
+      onPointerLeave={leave}
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { left: px(0), right: px(0), bottom: px(0) },
+          height: px(SIZE),
+          zIndex: 7600,
+        },
+        pointerEvents: 'auto',
+      }}
+    />
+  );
+});

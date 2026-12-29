@@ -34,6 +34,8 @@ export interface DesktopWindowProps {
   readonly away?: 'faded' | 'left' | 'right' | 'dock' | 'closing';
   /** Where the dock is that a minimised window flies to. */
   readonly dockSide?: DockSide;
+  /** The screen that has the dock, when it is another one. */
+  readonly dockFrame?: Rect;
   /** True on the mount render when restoring a previously minimised window from the Dock. */
   readonly fromDock?: boolean;
   readonly inert: boolean;
@@ -85,6 +87,7 @@ const FramedWindow = React.memo(function FramedWindow({
   spread,
   away,
   dockSide = 'bottom',
+  dockFrame = frame,
   fromDock = false,
   inert,
   occluded = false,
@@ -137,13 +140,19 @@ const FramedWindow = React.memo(function FramedWindow({
   const spreadScale = spread?.scale;
   const spreadX = spread?.rect.x;
   const spreadY = spread?.rect.y;
+  const { width: dockW, height: dockH } = dockFrame;
   const dockX =
-    dockSide === 'bottom'
-      ? Math.min(frameW - 64, frameW * 0.68)
+    dockFrame.x -
+    frameX +
+    (dockSide === 'bottom'
+      ? Math.min(dockW - 64, dockW * 0.68)
       : dockSide === 'left'
         ? 36
-        : frameW - 36;
-  const dockY = dockSide === 'bottom' ? frameH - 36 : Math.min(frameH - 64, frameH * 0.68);
+        : dockW - 36);
+  const dockY =
+    dockFrame.y -
+    frameY +
+    (dockSide === 'bottom' ? dockH - 36 : Math.min(dockH - 64, dockH * 0.68));
   const windowMotion = React.useMemo(() => {
     // All transforms count from the corner of the screen, which is where this box is.
     const about = (scale: number, x: number, y: number) => ({

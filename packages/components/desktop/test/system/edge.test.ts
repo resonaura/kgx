@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest';
 import { readWishes, WISHES } from '../../src/core/wishes.js';
 import { trashTileRect } from '../../src/programs/trash/overlap.js';
-import { withInsets } from '../../src/system/edge.js';
+import { dockHome, withInsets } from '../../src/system/edge.js';
 
 const SCREEN = { id: 'one', frame: { x: 0, y: 0, width: 1440, height: 900 }, scale: 2 };
 const OTHER = { ...SCREEN, id: 'two' };
@@ -35,4 +35,18 @@ it('reads the side with care', () => {
   expect(readWishes({ dock: { side: 'right' } }).dock.side).toBe('right');
   expect(readWishes({ dock: { side: 'top' } }).dock.side).toBe('bottom');
   expect(readWishes({ dock: {} }).dock.side).toBe('bottom');
+});
+
+it('stands on the screen it was called to, and at a side on the outermost one', () => {
+  const at = (id: string, x: number) => ({ ...SCREEN, id, frame: { ...SCREEN.frame, x } });
+  const screens = [at('main', 0), at('west', -1440), at('east', 1440)];
+  const home = (side: 'left' | 'right' | 'bottom', called: string | null = null) =>
+    dockHome(screens, side, called)?.id;
+  expect(home('bottom')).toBe('main');
+  expect(home('bottom', 'east')).toBe('east');
+  expect(home('bottom', 'gone')).toBe('main');
+  expect(home('left')).toBe('west');
+  expect(home('right', 'west')).toBe('east');
+  const taken = withInsets(screens, { ...WISHES.dock, side: 'bottom', autoHide: false }, 'east');
+  expect(taken.map(({ insets }) => insets.bottom > 0)).toEqual([false, false, true]);
 });

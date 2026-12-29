@@ -8,7 +8,7 @@ import { DesktopShell } from '../../src/index.js';
 import { createMemoryStore, createMockSystem } from '../../src/mocks/index.js';
 import { followBattery, NO_BATTERY } from '../../src/mocks/battery.js';
 import { createValue } from '../../src/core/value.js';
-import { DWELL_MS, HotCorners } from '../../src/system/corners.js';
+import { CALL_MS, DockCall, DWELL_MS, HotCorners } from '../../src/system/corners.js';
 import { DESK, type CornerWish } from '../../src/system/desk.js';
 import { ShellProvider } from '../../src/view/context.js';
 import { screen, type Screen } from '../fixtures/screen.js';
@@ -148,5 +148,29 @@ describe('the battery of the computer that a page is on', () => {
     const shown = createValue({ ...NO_BATTERY, available: true, level: 72 });
     followBattery(shown, {});
     expect(shown.state()).toEqual(NO_BATTERY);
+  });
+});
+
+describe('the edge of another screen', () => {
+  it('brings the dock when the pointer stays there, and not when it passes', () => {
+    vi.useFakeTimers();
+    const system = createMockSystem({ content: () => null, startMs: 0 });
+    const shell = new DesktopShell(system.ports, [FRAME], {});
+    const page = screen(
+      <ShellProvider value={shell}>
+        <DockCall screen="two" />
+      </ShellProvider>,
+    );
+    const [edge] = page.all('[data-kgx-kind="dock-call"]');
+    if (!edge) throw new Error('there is no edge');
+    page.pointer(edge, 'pointermove', 5, 5);
+    page.pointer(edge, 'mouseout', 9, 9);
+    act(() => void vi.advanceTimersByTime(CALL_MS * 2));
+    expect(shell.state().dockScreen).toBeNull();
+    page.pointer(edge, 'pointermove', 5, 5);
+    act(() => void vi.advanceTimersByTime(CALL_MS + 10));
+    expect(shell.state().dockScreen).toBe('two');
+    page.close();
+    vi.useRealTimers();
   });
 });

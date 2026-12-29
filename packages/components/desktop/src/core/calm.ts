@@ -101,6 +101,7 @@ export function calmState(before: ShellState, now: ShellState): ShellState {
     before.bar !== now.bar ||
     before.switching !== now.switching ||
     before.level !== now.level ||
+    before.dockScreen !== now.dockScreen ||
     before.starting !== now.starting ||
     before.asking !== now.asking ||
     before.banners !== now.banners
@@ -135,6 +136,7 @@ export function initialShellState(desktop: DesktopState, wishes: ShellState['wis
     switching: null,
     held: null,
     level: null,
+    dockScreen: null,
     starting: [],
     asking: null,
     banners: [],
