@@ -181,4 +181,29 @@ describe.skipIf(!hasNativeTestRenderer)('KGX paints the extended style effects',
       60,
     );
   });
+
+  it('ends the last of several lines with dots, not in the middle of a letter', async () => {
+    const lines = (text: string) => (
+      <Text
+        size={20}
+        style={{
+          layout: { width: px(160) },
+          typography: { maxLines: 2, lineHeight: 1.5, color: rgba(0, 0, 0) },
+        }}
+      >
+        {text}
+      </Text>
+    );
+    const [frame] = await capture('dots', lines('H '.repeat(80)));
+    if (!frame) throw new Error('no frame');
+    // The second line is 50..80. The dots are at its foot, where the letters would be as high.
+    const dark = (from: number, to: number): number => {
+      let count = 0;
+      for (let x = 168; x < 180; x += 0.5)
+        for (let y = from; y < to; y += 0.5)
+          if (frame.at(x * frame.scale, y * frame.scale)[0] < 128) count += 1;
+      return count;
+    };
+    expect(dark(56, 66)).toBe(0);
+  });
 });

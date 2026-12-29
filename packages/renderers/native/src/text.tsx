@@ -217,7 +217,7 @@ export function KgxText({
             : {
                 ...(scope.whole ? { whiteSpace: 'nowrap' } : {}),
                 ...(typography?.maxLines && typography.maxLines > 1
-                  ? { lineClamp: typography.maxLines }
+                  ? { lineClamp: typography.maxLines, textOverflow: 'ellipsis' as const }
                   : {}),
               }),
         }}
