@@ -21,6 +21,8 @@ import { phrase, type Phrase } from '../../../locale/phrase.js';
 export interface CalendarFile {
   /** The name that the file gives itself. */
   readonly name?: string;
+  /** Default IANA zone advertised by `X-WR-TIMEZONE`, if known. */
+  readonly timeZone?: string;
   readonly events: readonly CalendarEvent[];
   /** What could not be taken over as it was meant, for the person to know. */
   readonly problems: readonly Phrase[];
@@ -207,9 +209,18 @@ export function readCalendarFile(source: string): CalendarFile {
     ];
   });
   const name = calendars[0]?.lines.find((line) => line.name === 'X-WR-CALNAME')?.value;
+  const rawZone = calendars[0]?.lines.find((line) => line.name === 'X-WR-TIMEZONE')?.value?.trim();
+  const timeZone =
+    rawZone !== undefined
+      ? (zoneNamed(
+          rawZone,
+          calendars[0]?.inside.filter(({ name: n }) => n === 'VTIMEZONE') ?? [],
+        ) ?? undefined)
+      : undefined;
   if (calendars.length === 0) tell('This is not a calendar file.');
   return {
     ...(name === undefined ? {} : { name: readText(name) }),
+    ...(timeZone === undefined ? {} : { timeZone }),
     events,
     problems: [...problems.values()],
   };

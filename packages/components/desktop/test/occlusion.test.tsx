@@ -96,4 +96,19 @@ describe('desktop window and widget occlusion', () => {
     // `peeking` is NOT covered by `dragged` while `dragged` is moving.
     expect(result.occludedIds.has(1)).toBe(false);
   });
+
+  it('includes translucent backdrop regions in fullOccluders without adding them to opaque occluders', () => {
+    const front = makeWin(1, 0, 0, 800, 600);
+    const clients = new Map([
+      [1, { wantsFrame: true, backdrop: [{ x: 0, y: 0, width: 240, height: 600 }] }],
+    ]);
+    const result = computeDesktopOcclusion([front], clients);
+    const behindSidebar = { x: 40, y: 80, width: 170, height: 170 };
+    expect(isCoveredBy(behindSidebar, result.occluders)).toBe(false);
+    expect(isCoveredBy(behindSidebar, result.fullOccluders)).toBe(true);
+    // Widget sticking out past the window edge is NOT covered even in fullOccluders.
+    expect(isCoveredBy({ x: -20, y: 80, width: 170, height: 170 }, result.fullOccluders)).toBe(
+      false,
+    );
+  });
 });

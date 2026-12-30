@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostSurfacePointerEvent } from '@kgx/host';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
-import type { ModelWindow, Screen } from '@kgx/spaces';
+import type { Compositor, ModelWindow, Screen } from '@kgx/spaces';
 import { Box, Glass, KgxIcon, Row, Text } from '@kgx/ui';
 import type { CaptureController } from './controller.js';
 import {
@@ -16,6 +16,7 @@ import {
   hitTestCaptureWindow,
   type FrameHandle,
 } from './geometry.js';
+import { useCaptureKeys } from './keys.js';
 import { CaptureHudToolbar } from './toolbar.js';
 import type { CaptureRect } from './types.js';
 import { useTranslation } from '../locale/i18n.js';
@@ -28,6 +29,8 @@ interface DragSelectionState {
   readonly lockAxis: 'x' | 'y' | null;
   readonly rect: CaptureRect;
 }
+
+const NOTHING: CaptureRect = { x: 0, y: 0, width: 0, height: 0 };
 
 interface FrameDragState {
   readonly handle: FrameHandle;
@@ -43,10 +46,13 @@ interface FrameDragState {
  */
 export const CaptureOverlay = React.memo(function CaptureOverlay({
   controller,
+  compositor,
   screen,
   windows,
 }: {
   readonly controller: CaptureController;
+  /** Hands the keys over while a program has the keyboard. */
+  readonly compositor?: Pick<Compositor, 'shortcuts'>;
   readonly screen: Screen;
   readonly windows: readonly ModelWindow[];
 }): React.ReactElement | null {
@@ -88,43 +94,18 @@ export const CaptureOverlay = React.memo(function CaptureOverlay({
     return () => window.removeEventListener('pointerdown', onDown, true);
   }, [phase, options.showMouseClicks, controller, screen.frame.x, screen.frame.y]);
 
-  React.useEffect(() => {
-    if (phase === 'idle' || phase === 'recording' || typeof window === 'undefined')
-      return undefined;
-    const onKeyDown = (ev: KeyboardEvent): void => {
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        ev.stopPropagation();
-        crossDragRef.current = null;
-        setCrossDrag(null);
-        controller.cancel();
-        return;
-      }
-      if (ev.key === ' ' || ev.code === 'Space') {
-        if ((phase === 'crosshair' && !crossDragRef.current) || phase === 'window-pick') {
-          ev.preventDefault();
-          ev.stopPropagation();
-          controller.toggleWindowPickMode();
-        } else if (crossDragRef.current) {
-          ev.preventDefault();
-          spaceHeldRef.current = true;
-        }
-      }
-      if (ev.key === 'Enter' && phase === 'hud') {
-        ev.preventDefault();
-        void controller.executeHud(selectionRect);
-      }
-    };
-    const onKeyUp = (ev: KeyboardEvent): void => {
-      if (ev.key === ' ' || ev.code === 'Space') spaceHeldRef.current = false;
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('keyup', onKeyUp, true);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('keyup', onKeyUp, true);
-    };
-  }, [phase, controller, selectionRect]);
+  useCaptureKeys(controller, phase, {
+    compositor,
+    dragging: () => crossDragRef.current !== null,
+    carry: (on) => {
+      spaceHeldRef.current = on;
+    },
+    leave: () => {
+      crossDragRef.current = null;
+      setCrossDrag(null);
+    },
+    take: () => void controller.executeHud(selectionRect),
+  });
 
   if (phase === 'idle') return null;
   if (phase === 'recording') return <CaptureClickRings rings={clickRings} />;
@@ -239,7 +220,7 @@ export const CaptureOverlay = React.memo(function CaptureOverlay({
   };
 
   const activeRect =
-    phase === 'crosshair' ? (crossDrag?.rect ?? null) : isPortionHud ? selectionRect : null;
+    phase === 'crosshair' ? (crossDrag?.rect ?? NOTHING) : isPortionHud ? selectionRect : null;
 
   return (
     <Box
@@ -262,11 +243,25 @@ export const CaptureOverlay = React.memo(function CaptureOverlay({
       style={{
         layout: { position: 'absolute', inset: insets(0), zIndex: 7500 },
         pointerEvents: 'auto',
-        cursor: phase === 'crosshair' ? 'pointer' : 'default',
+        cursor: phase === 'crosshair' ? 'crosshair' : 'default',
       }}
     >
-      {activeRect && activeRect.width > 0 && activeRect.height > 0 && (
-        <CaptureDimExterior rect={activeRect} />
+      {activeRect && <CaptureDimExterior rect={activeRect} />}
+      {crossDrag && (
+        <Box
+          ariaHidden
+          dataKind="capture-selection"
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { left: px(crossDrag.rect.x), top: px(crossDrag.rect.y) },
+              width: px(crossDrag.rect.width),
+              height: px(crossDrag.rect.height),
+            },
+            border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.9) },
+            pointerEvents: 'none',
+          }}
+        />
       )}
 
       {isWindowPick && hoveredWin && (

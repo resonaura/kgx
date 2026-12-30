@@ -23,7 +23,15 @@ import { sight } from './sight.js';
 import { wireless } from './connections/wifi.js';
 import { displayWords } from './connections/displays.js';
 import { bluetoothWords } from './connections/bluetooth.js';
+import { castWords } from './connections/cast.js';
+import { audioWords } from './connections/audio.js';
+import { midiWords } from './connections/midi.js';
+import { locatorWords } from './programs/apps/locator.js';
 const messages = {
+  ...locatorWords,
+  ...midiWords,
+  ...audioWords,
+  ...castWords,
   ...monitor,
   ...sight,
   ...wireless,
@@ -72,7 +80,9 @@ export function say(
   key: Message,
   params: Readonly<Record<string, string | number>> = {},
 ): string {
-  const [english] = messages[key];
+  const pair = Object.hasOwn(messages, key) ? messages[key] : undefined;
+  if (!pair) return filled(String(key), params);
+  const [english] = pair;
   // One English word may be two in another language: then the pack has it by the key as well.
   const wordOf = (words: Words): string | undefined =>
     [key, english].flatMap(
@@ -92,7 +102,9 @@ export function translate(
   key: Message,
   params: Readonly<Record<string, string | number>> = {},
 ): string {
-  const [english, russian] = messages[key];
+  const pair = Object.hasOwn(messages, key) ? messages[key] : undefined;
+  if (!pair) return filled(String(key), params);
+  const [english, russian] = pair;
   const message = language === 'ru' ? russian : spelled(english, language);
   return filled(message, params);
 }

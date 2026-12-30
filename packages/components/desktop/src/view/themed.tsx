@@ -5,7 +5,14 @@ import { colorToken } from '@kgx/ir';
 import { mizuAccentSelection, type SwatchTint } from '@kgx/theme-mizu';
 import { KeyStyleScope, KgxUiThemeScope, useKgxUi, useKgxWallpaper } from '@kgx/ui';
 import { buildFontStacks, DEFAULT_FONT_ROLES } from '../core/fonts.js';
-import { wallpaperHue, wallpaperTint, type WallpaperName } from '../core/wallpapers.js';
+import {
+  isWallpaper,
+  wallpaperHue,
+  wallpaperTint,
+  type WallpaperName,
+} from '../core/wallpapers.js';
+import { spaceOn } from '@kgx/spaces';
+import { useShellSelector } from './context.js';
 import { swatch } from '../lock/colors.js';
 import { SystemTimeLocaleProvider } from '../locale/system.js';
 import { keyStyle, type Wishes } from '../core/wishes.js';
@@ -126,5 +133,50 @@ export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: Theme
         </KeyStyleScope>
       </Tint>
     </KgxUiThemeScope>
+  );
+}
+
+interface ThemeSlice {
+  readonly wishes: Wishes;
+  readonly wallpaper: WallpaperName;
+}
+
+const sameThemeSlice = (a: ThemeSlice, b: ThemeSlice): boolean =>
+  a.wallpaper === b.wallpaper &&
+  a.wishes.timeLocale === b.wishes.timeLocale &&
+  a.wishes.lock === b.wishes.lock &&
+  a.wishes.options === b.wishes.options &&
+  a.wishes.dark === b.wishes.dark &&
+  a.wishes.accent === b.wishes.accent &&
+  a.wishes.onAccent === b.wishes.onAccent &&
+  a.wishes.tintColors === b.wishes.tintColors &&
+  a.wishes.caret === b.wishes.caret &&
+  a.wishes.strength === b.wishes.strength &&
+  a.wishes.contrast === b.wishes.contrast &&
+  a.wishes.tintWindows === b.wishes.tintWindows &&
+  a.wishes.wallpaper === b.wishes.wallpaper &&
+  a.wishes.wallpaperBehavior === b.wishes.wallpaperBehavior &&
+  a.wishes.wallpaperAllSpaces === b.wishes.wallpaperAllSpaces &&
+  a.wishes.keyboard === b.wishes.keyboard &&
+  a.wishes.fonts.ui === b.wishes.fonts.ui &&
+  a.wishes.fonts.mono === b.wishes.fonts.mono &&
+  a.wishes.fonts.emoji === b.wishes.fonts.emoji;
+
+/** Everything under the look of the space in front. */
+export function InFront({ children }: { readonly children: React.ReactNode }) {
+  const { wishes, wallpaper } = useShellSelector<ThemeSlice>(({ desktop, wishes: current }) => {
+    const space = spaceOn(desktop, desktop.screen);
+    return {
+      wishes: current,
+      wallpaper:
+        !current.wallpaperAllSpaces && isWallpaper(space?.wallpaper)
+          ? space.wallpaper
+          : current.wallpaper,
+    };
+  }, sameThemeSlice);
+  return (
+    <Themed wishes={wishes} wallpaper={wallpaper}>
+      {children}
+    </Themed>
   );
 }

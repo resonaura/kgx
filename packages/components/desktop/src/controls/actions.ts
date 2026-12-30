@@ -86,6 +86,10 @@ export function resolveControlStatus(
       return { active: battery.lowPower === true, detail: battery.lowPower ? 'On' : 'Off' };
     case 'display':
       return { active: true, detail: `${Math.round(display.brightness ?? 80)}%` };
+    case 'mirroring': {
+      const s = shell.ports.cast?.state();
+      return { active: !!s?.screen, detail: s?.devices.find((d) => d.id === s.screen?.id)?.name };
+    }
     case 'sound':
       return {
         active: !sound.muted && sound.volume > 0,
@@ -154,6 +158,9 @@ export function runControlAction(
   };
 
   switch (controlId) {
+    case 'mirroring':
+      openStatusPanel?.('mirroring');
+      return;
     case 'wifi':
       ports.wifi.enable(!ports.wifi.state().enabled);
       return;

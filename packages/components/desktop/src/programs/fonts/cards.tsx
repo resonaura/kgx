@@ -8,7 +8,7 @@ import type { FontFamilyRecord } from './types.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 function previewGlyphOf(font: FontFamilyRecord): string {
-  if (font.isEmoji || font.category === 'emoji') return '😀🥳🚀🇺🇦';
+  if (font.isEmoji || font.category === 'emoji') return '😀🥳🚀✨';
   if (font.scripts.includes('Arabic') && !font.scripts.includes('Latin')) return 'أبجد';
   if (font.scripts.includes('Hebrew') && !font.scripts.includes('Latin')) return 'אבגד';
   if (font.scripts.includes('Devanagari') && !font.scripts.includes('Latin')) return 'अआइ';
@@ -179,7 +179,7 @@ export function FontsSpecimenList({
               style={{ typography: { truncate: true } }}
             >
               {font.isEmoji
-                ? '😀 🥳 🚀 🔥 🌈 🦊 🍣 🏔️ 🇺🇦 🇨🇦 🇯🇵'
+                ? '😀 🥳 🚀 🔥 🌈 🦊 🍣 🏔️ ✨ 🎸'
                 : 'The quick brown fox jumps over the lazy dog · Съешь ещё мягких булок'}
             </Text>
           </Box>

@@ -6,6 +6,7 @@ import { AlertDialog, Button, Input, Pressable, Row, Stack, Text } from '@kgx/ui
 import { Ask } from '../../ask.js';
 import { COLORS, type CalendarList } from '../library/types.js';
 import type { CalendarSession } from '../session.js';
+import { CalendarAccountsDialog } from './accounts-dialog.js';
 import { EventEditor } from './editor.js';
 import { Swatch, useCalendar, useLook } from './parts.js';
 import { useTranslation } from '../../../locale/i18n.js';
@@ -154,6 +155,16 @@ export function CalendarDialogs({
           description={t('Its events go with it.')}
           confirm="Delete"
           onConfirm={() => session.removeList(dialog.list)}
+          onClose={close}
+        />
+      );
+    case 'accounts':
+      return (
+        <CalendarAccountsDialog
+          session={session}
+          initialProvider={dialog.initialProvider}
+          initialTab={dialog.tab}
+          within={height}
           onClose={close}
         />
       );

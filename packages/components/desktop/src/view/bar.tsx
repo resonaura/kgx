@@ -3,10 +3,10 @@
 import { localizeMenu, useLocalize, useTranslation, type Message } from '../locale/i18n.js';
 import * as React from 'react';
 import { px } from '@kgx/ir';
-import { MenuBar, YuzuLogo, type BarMenu } from '@kgx/shell';
+import { MenuBar, YuzuLogo, type BarMenu, type MenuBarOpenOptions } from '@kgx/shell';
 import { useStatus } from './status.js';
 import { FullscreenPrivacyDot } from '../privacy/indicators.js';
-import { Box, type MenuEntry } from '@kgx/ui';
+import { Box, KgxIcon, type MenuEntry } from '@kgx/ui';
 import {
   activateApp,
   EVERYWHERE,
@@ -28,12 +28,10 @@ import type { DesktopShell } from '../core/shell.js';
 
 import { usePort, useShell, useShellSelector } from './context.js';
 
-const ENDS: readonly (readonly [SessionEnd, Message])[] = [
+const POWER_ENDS: readonly (readonly [SessionEnd, Message])[] = [
   ['sleep', 'Sleep'],
   ['restart', 'Restart…'],
   ['shut-down', 'Shut Down…'],
-  ['lock', 'Lock Screen'],
-  ['log-out', 'Log Out…'],
 ];
 
 const LAYOUTS: readonly (readonly [string, Message] | 'separator')[] = [
@@ -87,6 +85,8 @@ interface MenuSlice {
     readonly title: string;
     readonly minimized: boolean;
   }[];
+  readonly recentAppsKey: string;
+  readonly recentApps: readonly string[];
   readonly keys: unknown;
   readonly keyboard: unknown;
   /** Programs say anew what can be chosen each time a menu is opened. */
@@ -95,7 +95,7 @@ interface MenuSlice {
 
 const sameMenuSlice = (a: MenuSlice, b: MenuSlice): boolean =>
   (Object.keys(a) as readonly (keyof MenuSlice)[]).every(
-    (key) => key === 'desktopSpaces' || key === 'mine' || a[key] === b[key],
+    (key) => key === 'desktopSpaces' || key === 'mine' || key === 'recentApps' || a[key] === b[key],
   );
 
 function useMenus(screen: Screen): readonly BarMenu[] {
@@ -130,6 +130,8 @@ function useMenus(screen: Screen): readonly BarMenu[] {
         .map(({ id, title, minimized }) => `${id}:${title}:${minimized ? 1 : 0}`)
         .join('\0'),
       mine,
+      recentAppsKey: desktop.apps.join('\0'),
+      recentApps: desktop.apps,
       keys: wishes.keys,
       keyboard: wishes.keyboard,
       bar,
@@ -148,22 +150,95 @@ function useMenus(screen: Screen): readonly BarMenu[] {
     const none = slice.windowId === undefined;
     const { can } = shell.ports.session;
 
+    const settingsApp = apps.installed.find(
+      (entry) =>
+        entry.id === 'settings' ||
+        entry.id.endsWith('.settings') ||
+        entry.name.toLowerCase() === 'settings',
+    );
+    const recentSubmenu: MenuEntry[] = slice.recentApps
+      .filter((id) => id !== shell.ports.apps.desktopApp)
+      .slice(0, 8)
+      .map((id): MenuEntry => {
+        const entry = apps.installed.find((candidate) => candidate.id === id);
+        return {
+          label: localize(entry?.name ?? id),
+          onSelect: () => shell.open(id),
+        };
+      });
+    const powerItems = POWER_ENDS.filter(([how]) => can.includes(how)).map(
+      ([how, label]): MenuEntry => ({
+        label: t(label),
+        onSelect: () => shell.leaveSession(how),
+      }),
+    );
+    const userName = shell.ports.about?.userName;
+    const sessionItems: MenuEntry[] = [
+      ...(can.includes('lock')
+        ? [
+            {
+              label: t('Lock Screen'),
+              shortcut: shell.keyMap.label('lock') ?? '⌃⌘Q',
+              onSelect: () => shell.leaveSession('lock'),
+            },
+          ]
+        : []),
+      ...(can.includes('log-out')
+        ? [
+            {
+              label: userName ? t('logOutUser', { user: userName }) : t('Log Out…'),
+              shortcut: '⇧⌘Q',
+              onSelect: () => shell.leaveSession('log-out'),
+            },
+          ]
+        : []),
+    ];
+
     const system: BarMenu = {
       id: 'system',
       label: 'YuzuOS',
       symbol: <YuzuLogo size={17} />,
       items: [
-        { label: t('About YuzuOS'), onSelect: () => shell.set({ asking: 'about' }) },
+        {
+          label: t('About This Computer'),
+          icon: <KgxIcon name="laptop" size={14} />,
+          onSelect: () => shell.set({ asking: 'about', bar: null }),
+        },
         'separator',
-        item(shell, 'search', t('Search…')),
-        item(shell, 'emoji-picker', t('Emoji & Symbols…')),
-        item(shell, 'launchpad', t('Launchpad')),
-        item(shell, 'overview', t('All Windows')),
+        ...(settingsApp
+          ? [
+              {
+                label: t('System Settings…'),
+                icon: <KgxIcon name="settings" size={14} />,
+                onSelect: () => shell.open(settingsApp.id),
+              },
+              'separator' as const,
+            ]
+          : []),
+        {
+          label: t('Recent Items'),
+          submenu:
+            recentSubmenu.length > 0
+              ? recentSubmenu
+              : [{ label: t('No Recent Items'), disabled: true }],
+        },
+        ...(shell.ports.clipboard
+          ? [
+              {
+                label: t('Clipboard History…'),
+                shortcut: shell.keyMap.label('clipboard-history') ?? '⇧⌘V',
+                onSelect: () => shell.set({ asking: 'clipboard', bar: null }),
+              },
+            ]
+          : []),
         'separator',
-        ...ENDS.filter(([how]) => can.includes(how)).map(([how, label]): MenuEntry => ({
-          label: t(label),
-          onSelect: () => shell.leaveSession(how),
-        })),
+        {
+          label: t('Force Quit…'),
+          shortcut: shell.keyMap.label('force-quit') ?? '⌥⌘⎋',
+          onSelect: () => shell.set({ asking: 'force-quit', bar: null }),
+        },
+        ...(powerItems.length > 0 ? ['separator' as const, ...powerItems] : []),
+        ...(sessionItems.length > 0 ? ['separator' as const, ...sessionItems] : []),
       ],
     };
     if (!app) return [system];
@@ -279,19 +354,25 @@ export const ScreenBar = React.memo(function ScreenBar({
 }): React.ReactElement {
   const shell = useShell();
   const open = useShellSelector((state) => (state.bar?.screen === screen.id ? state.bar.id : null));
+  const alt = useShellSelector((state) =>
+    state.bar?.screen === screen.id ? state.bar.alt === true : false,
+  );
   const barWish = useShellSelector((state) => state.wishes.bar);
   const [near, setNear] = React.useState(false);
   const mode = useShellSelector((state) => state.wishes.menu.hide);
   const hide = mode === 'always' || mode === (full ? 'fullscreen' : 'desktop');
   if (!hide && near) setNear(false);
   const show = React.useCallback(
-    (id: string | null): void => shell.set({ bar: id === null ? null : { screen: screen.id, id } }),
+    (id: string | null, options?: MenuBarOpenOptions): void =>
+      shell.set({
+        bar: id === null ? null : { screen: screen.id, id, ...(options?.alt ? { alt: true } : {}) },
+      }),
     [shell, screen.id],
   );
   const onEnter = React.useCallback(() => setNear(true), []);
   const onLeave = React.useCallback(() => setNear(false), []);
   const menus = useMenus(screen);
-  const status = useStatus(open, show);
+  const status = useStatus(open, show, 'menubar', false, alt);
   const shown = !hide || near || open !== null;
   return (
     <Box

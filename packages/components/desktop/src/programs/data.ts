@@ -2,7 +2,7 @@
 
 // What the programs keep, without anything that draws: for the processes that save and search it.
 
-export { say } from '../locale/messages.js';
+export { isMessage, say } from '../locale/messages.js';
 export { phraseWords } from '../locale/phrase.js';
 export type { TimeLocale } from '../locale/state.js';
 export type { NewEvent } from './calendar/follow.js';
@@ -29,6 +29,7 @@ export { plainEvent, readCalendar, readEvent } from './calendar/library/read.js'
 export { firstCalendar } from './calendar/library/samples.js';
 export { openKeptCalendar, type CalendarStore } from './calendar/library/store.js';
 export {
+  CLEAN_CALENDAR,
   EMPTY_CALENDAR,
   type CalendarChange,
   type CalendarEvent,

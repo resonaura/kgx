@@ -13,6 +13,7 @@ import { localizeMenu, useLocalize } from '../locale/i18n.js';
 import { DOCK_MARGIN, sameDockItem, sameDockSlice, type DockSlice } from '../system/edge.js';
 import { trashTileRect } from '../programs/trash/overlap.js';
 import { WindowPreview } from './backstage.js';
+import { appsIcon, appsName } from '../system/apps.js';
 import { useApps, usePort, usePortSelector, useShell, useShellSelector } from './context.js';
 
 const LAUNCHPAD = 'launchpad';
@@ -102,8 +103,12 @@ export const ScreenDock = React.memo(function ScreenDock({
   const kept = [...new Set([...(home === undefined ? [] : [home]), ...dock.apps])].filter((id) =>
     apps.all.some((app) => app.id === id),
   );
+  // It stands before the programs button too, as on a Mac.
+  const first = home !== undefined && kept[0] === home ? [home] : [];
+  const rest = kept.slice(first.length);
   const others = running.filter((id) => !kept.includes(id));
-  const launchpad = ports.apps.icon(LAUNCHPAD, look);
+  const appsView = useShellSelector((state) => state.wishes.desk.appsView);
+  const launchpad = ports.apps.icon(appsIcon(appsView), look);
   const hasTrash = ports.trash !== undefined;
   const trashFull = trash.count > 0;
   const trashLook = React.useMemo<IconLook>(
@@ -132,7 +137,7 @@ export const ScreenDock = React.memo(function ScreenDock({
     };
   };
 
-  // macOS Dock layout: [Launchpad + Pinned] | [Unpinned Running] | [Minimized Windows + Trash].
+  // macOS Dock layout: [Files + Launchpad + Pinned] | [Unpinned Running] | [Minimized Windows + Trash].
   const rawCount =
     1 +
     kept.length +
@@ -156,8 +161,7 @@ export const ScreenDock = React.memo(function ScreenDock({
   const part = tile / DOCK.tile;
   const sepWidth = DOCK.separator * part;
   const dockSlots: DockSlot[] = [
-    { id: LAUNCHPAD, width: tile },
-    ...kept.map((id) => ({ id, width: tile })),
+    ...[...first, LAUNCHPAD, ...rest].map((id) => ({ id, width: tile })),
     ...(others.length > 0 ? [{ id: 'sep:running', width: sepWidth, fixed: true }] : []),
     ...others.map((id) => ({ id, width: tile })),
     ...(minimized.length > 0 || hasTrash
@@ -276,8 +280,9 @@ export const ScreenDock = React.memo(function ScreenDock({
   };
 
   const items: readonly DockItem[] = [
-    stableItem({ id: LAUNCHPAD, label: localize('Launchpad'), icon: launchpad }),
-    ...kept.map((id) => stableItem(toAppItem(id, id !== home))),
+    ...first.map((id) => stableItem(toAppItem(id, false))),
+    stableItem({ id: LAUNCHPAD, label: localize(appsName(appsView)), icon: launchpad }),
+    ...rest.map((id) => stableItem(toAppItem(id, true))),
     ...(others.length > 0 ? [SEP_RUNNING] : []),
     ...others.map((id) => stableItem(toAppItem(id, false))),
     ...(minimized.length > 0 || hasTrash ? [SEP_SHELF] : []),

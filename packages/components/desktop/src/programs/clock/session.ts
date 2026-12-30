@@ -3,7 +3,7 @@
 import { TIME_LOCALE, type TimeLocale } from '../../locale/state.js';
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
-import { defaultWorldCities, WORLD_CITIES } from './cities.js';
+import { defaultWorldCities, detectLocalCity, WORLD_CITIES } from './cities.js';
 import { ClockSoundPlayer } from './sounds.js';
 import {
   buildAlarmNotification,
@@ -65,7 +65,9 @@ export class ClockSession {
     this.perfNow = host.perfNow ?? (() => performance.now());
 
     const saved = parsePersistedClock(store.load());
-    this.state = createValue<ClockState>(initialClockState(saved, defaultWorldCities()));
+    const seedDefaults = host.seedDefaults !== false;
+    const fallbackCities = seedDefaults ? defaultWorldCities() : [detectLocalCity()];
+    this.state = createValue<ClockState>(initialClockState(saved, fallbackCities, seedDefaults));
     this.view = createValue<ClockViewState>({
       tab: 'world',
       modal: null,
@@ -480,20 +482,16 @@ export class ClockSession {
     this.syncScheduler();
     return () => this.stop();
   }
-
   stop(): void {
     this.started = false;
     if (this.scheduler !== null) clearTimeout(this.scheduler);
     this.scheduler = null;
     this.sounds.stop();
   }
-
   dispose(): void {
     this.stop();
     this.sounds.dispose();
   }
 }
-
-export function openClock(store: StorePort, host: ClockHost = {}): ClockSession {
-  return new ClockSession(store, host);
-}
+export const openClock = (store: StorePort, host: ClockHost = {}): ClockSession =>
+  new ClockSession(store, host);

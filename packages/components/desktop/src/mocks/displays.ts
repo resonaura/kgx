@@ -53,12 +53,72 @@ export function createPageDisplays(first: readonly Display[], store?: StorePort)
   const value = createValue<DisplaysState>({ displays });
   const set = (next: readonly Display[]): void => {
     value.set(() => ({ displays: next }));
-    store?.save(JSON.stringify(next.map(({ id, frame: { x, y } }) => ({ id, x, y }))));
+    if (!virtual)
+      store?.save(JSON.stringify(next.map(({ id, frame: { x, y } }) => ({ id, x, y }))));
   };
+  let virtual: string | undefined;
+  let previous: readonly Display[] = [];
   return {
     port: {
+      virtual: (device) => {
+        if (virtual) {
+          virtual = undefined;
+          set(previous);
+        }
+        if (!device) return;
+        previous = value.state().displays;
+        virtual = 'wireless:' + device.id;
+        const { x, width } = around(previous);
+        const mode = { width: 1920, height: 1080, refresh: 60000 };
+        set([
+          ...previous,
+          {
+            id: virtual,
+            name: device.name,
+            frame: { x: x + width, y: 0, width: 1280, height: 720 },
+            scale: 1.5,
+            mode,
+            scales: [1, 1.5, 2],
+            modes: [
+              mode,
+              { ...mode, refresh: 30000 },
+              { width: 1280, height: 720, refresh: 60000 },
+            ],
+          },
+        ]);
+      },
+      change: (id, change) => {
+        if (!virtual || id !== virtual) return;
+        const next = value.state().displays.map((d) => {
+          if (d.id !== id || !d.mode) return d;
+          const mode = change.mode ?? d.mode,
+            turn = change.turn ?? d.turn ?? 0,
+            scale = change.scale ?? d.scale;
+          const [width, height] =
+            turn % 180 ? [mode.height, mode.width] : [mode.width, mode.height];
+          return {
+            ...d,
+            mode,
+            turn,
+            scale,
+            frame: {
+              ...d.frame,
+              width: Math.round(width / scale),
+              height: Math.round(height / scale),
+            },
+          };
+        });
+        const changed = next.find((d) => d.id === id);
+        if (changed) set(moveDisplay(next, id, changed.frame));
+      },
       ...value,
-      arrange: set,
+      arrange: (next) => {
+        if (
+          next.length === value.state().displays.length &&
+          next.every((d) => value.state().displays.some((old) => old.id === d.id))
+        )
+          set(next);
+      },
       setMain: (id) => set(makeMain(value.state().displays, id)),
     },
     layout: (width, height) => {

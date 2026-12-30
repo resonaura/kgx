@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import { Launchpad } from '@kgx/shell';
-import type { MenuEntry } from '@kgx/ui';
 import { folderName } from '../core/categories.js';
+import { travelOf } from '../gestures/travel.js';
+import { useAppMenu } from './apps/menu.js';
 import { useApps, useShell, useShellSelector } from './context.js';
 import { useTranslation } from '../locale/i18n.js';
 
@@ -17,31 +18,13 @@ export const ScreenLaunchpad = React.memo(function ScreenLaunchpad(size: {
 }): React.ReactElement {
   const t = useTranslation();
   const shell = useShell();
+  const travel = travelOf(shell);
   const { apps: port } = shell.ports;
-  const dock = useShellSelector((state) => state.wishes.dock);
   const pages = useShellSelector((state) => state.wishes.launchpad);
   const apps = useApps();
+  const onZoom = React.useCallback((deltaY: number) => travel.zoom(deltaY), [travel]);
 
-  const menuOf = (id: string): readonly MenuEntry[] => {
-    const app = apps.of(id);
-    const kept = id === port.desktopApp || dock.apps.includes(id);
-    const list = kept ? dock.apps.filter((other) => other !== id) : [...dock.apps, id];
-    return [
-      { label: t('Open'), onSelect: () => shell.open(id) },
-      {
-        label: t('Keep in Dock'),
-        checked: kept,
-        disabled: id === port.desktopApp,
-        onSelect: () => shell.wish({ dock: { ...dock, apps: list } }),
-      },
-      ...(port.remove && app.removable
-        ? [
-            'separator' as const,
-            { label: t('Remove…'), destructive: true, onSelect: () => port.remove?.(id) },
-          ]
-        : []),
-    ];
-  };
+  const menuOf = useAppMenu();
   return (
     <Launchpad
       {...size}
@@ -53,6 +36,8 @@ export const ScreenLaunchpad = React.memo(function ScreenLaunchpad(size: {
       onPagesChange={(launchpad) => shell.wish({ launchpad })}
       onLaunch={(id) => shell.open(id)}
       onClose={() => shell.set({ view: 'desk' })}
+      onZoom={onZoom}
+      bindSwipe={travel.bindLaunchpad}
     />
   );
 });

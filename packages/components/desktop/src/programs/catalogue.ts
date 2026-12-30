@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { AppEntry } from '../core/ports.js';
+import { LOCATOR } from './locator/entry.js';
 import { VOICEOVER } from './voiceover/entry.js';
 
 export interface Program extends AppEntry {
@@ -131,6 +132,7 @@ export const PROGRAMS: readonly Program[] = [
     ownTitle: 52,
     limits: { minWidth: 500, minHeight: 420 },
   },
+  LOCATOR,
   {
     id: 'calendar',
     categories: ['Office'],
@@ -432,6 +434,17 @@ export const PROGRAMS: readonly Program[] = [
     height: 480,
     ownTitle: 42,
     limits: { minWidth: 360, minHeight: 200 },
+  },
+  {
+    id: 'audio',
+    name: 'Audio & MIDI Setup',
+    title: 'Audio & MIDI Setup',
+    categories: ['Utility'],
+    keywords: ['sound', 'speaker', 'airplay', 'midi', 'аудио', 'звук', 'калибровка'],
+    width: 1010,
+    height: 706,
+    ownTitle: 52,
+    limits: { minWidth: 880, minHeight: 480 },
   },
   {
     id: 'monitor',

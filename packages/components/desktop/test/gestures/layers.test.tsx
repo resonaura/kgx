@@ -55,6 +55,10 @@ it('updates the rendered frame mid-swipe and the launchpad mid-pinch without ano
     });
     expect(shell.state().view).toBe('desk');
     act(() => {
+      shell.wish({ desk: { ...shell.state().wishes.desk, appsView: 'launchpad' } });
+      vi.advanceTimersByTime(100);
+    });
+    act(() => {
       send({ type: 'begin' });
       send({ type: 'pinch', scale: 0.78 });
     });

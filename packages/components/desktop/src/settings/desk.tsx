@@ -6,6 +6,7 @@ import { Picker, Row, Section, Toggle, LabeledContent } from '@kgx/ui';
 import type { AppEntry } from '../core/ports.js';
 import { useTranslation, type Message, useLocalize } from '../locale/i18n.js';
 import type { PageProps } from '../programs/settings.js';
+import { APPS_VIEWS, type AppsView } from '../system/apps.js';
 import {
   CORNER_ACTIONS,
   CORNER_KEYS,
@@ -29,11 +30,15 @@ const ACTIONS: Readonly<Record<CornerAction, Message>> = {
   'app-windows': 'cornerWindows',
   'show-desktop': 'cornerDesktop',
   notifications: 'cornerNotifications',
-  launchpad: 'cornerLaunchpad',
+  launchpad: 'Apps',
   'quick-note': 'cornerNote',
   'screen-saver': 'cornerSaver',
   lock: 'cornerLock',
   'display-sleep': 'cornerSleep',
+};
+const VIEWS: Readonly<Record<AppsView, Message>> = {
+  apps: 'appsPanel',
+  launchpad: 'appsScreen',
 };
 const SIGNS = { super: '⌘', shift: '⇧', alt: '⌥', ctrl: '⌃' } as const;
 
@@ -51,6 +56,14 @@ export function DeskGestures(props: PageProps) {
     set({ corners: { ...desk.corners, [at]: { ...desk.corners[at], ...next } } });
   return (
     <>
+      <Section footer={t('appsHint')}>
+        <Picker<AppsView>
+          label={t('appsView')}
+          selection={desk.appsView}
+          options={APPS_VIEWS.map((value) => ({ value, label: t(VIEWS[value]) }))}
+          onSelectionChange={(appsView) => set({ appsView })}
+        />
+      </Section>
       <Section>
         <Toggle
           label={t('revealDesktop')}

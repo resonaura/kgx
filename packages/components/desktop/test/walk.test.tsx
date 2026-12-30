@@ -204,7 +204,12 @@ describe('a walk through the desktop', () => {
   });
 
   it('asks before a program from elsewhere starts or goes, and keeps the order without it', () => {
-    act(() => shell.wish({ launchpad: [['dice', 'notes', 'counter']] }));
+    act(() =>
+      shell.wish({
+        launchpad: [['dice', 'notes', 'counter']],
+        desk: { ...shell.state().wishes.desk, appsView: 'launchpad' },
+      }),
+    );
     act(() => shell.open('dice'));
     expect(document.body.textContent).toContain('Open “Dice”?');
     page.click(page.named('Cancel', 'button'));

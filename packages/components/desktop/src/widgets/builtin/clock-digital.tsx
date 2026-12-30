@@ -65,6 +65,16 @@ export const DigitalClock = React.memo(function DigitalClock({
       const s = Math.min(dim.width, dim.height) || size;
       const ink = mono ? (dark ? '245,245,247' : '20,20,22') : isDay ? '20,20,22' : '245,245,247';
       ctx.clearRect(0, 0, s, s);
+      ctx.save();
+      const rr = Math.min(24, s / 2);
+      ctx.beginPath();
+      ctx.moveTo(rr, 0);
+      ctx.arcTo(s, 0, s, s, rr);
+      ctx.arcTo(s, s, 0, s, rr);
+      ctx.arcTo(0, s, 0, 0, rr);
+      ctx.arcTo(0, 0, s, 0, rr);
+      ctx.closePath();
+      ctx.clip();
       if (!mono) {
         ctx.fillStyle = isDay ? '#FFFFFF' : '#2C2C2E';
         ctx.fillRect(0, 0, s, s);
@@ -126,6 +136,7 @@ export const DigitalClock = React.memo(function DigitalClock({
       ctx.fillText(':', x + ctx.measureText(hours).width, colonY);
       ctx.fillText(minutes, x + ctx.measureText(hours + ':').width, y);
       ctx.restore();
+      ctx.restore();
     },
     [size, mono, dark, isDay, now, showSeconds, code, timeText],
   );
@@ -133,8 +144,8 @@ export const DigitalClock = React.memo(function DigitalClock({
     <Box
       dataKind="clock-digital"
       style={{
-        layout: { width: px(size), height: px(size), overflow: 'hidden' },
-        corners: corners(32, 'superellipse', 1.6),
+        layout: { width: px(size), height: px(size) },
+        corners: corners(24, 'superellipse', 1.6),
       }}
     >
       <Canvas

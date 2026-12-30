@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { outputFor } from '../audio/engine.js';
 import type { BackgroundSoundKind } from './types.js';
 
 /**
@@ -78,7 +79,7 @@ export class AmbientSoundEngine {
 
       source.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(outputFor(ctx, 'ambient'));
       source.start();
 
       this.ctx = ctx;

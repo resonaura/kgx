@@ -11,6 +11,7 @@ import type { DesktopShell } from './shell.js';
 import type { SystemDialogsPort } from './system-dialogs.js';
 import type { WidgetsPort } from '../widgets/core/store.js';
 import type { CaptureBackend } from '../capture/types.js';
+import type { ClipboardPort } from '../clipboard/types.js';
 import type { AudioFxPort, CameraFxPort, MediaPrivacyPort, PrivacyPort } from '../privacy/ports.js';
 import type { IconAppearance, IconTintColor } from '@kgx/icons';
 import type {
@@ -105,8 +106,12 @@ export interface IconLook {
 export interface AppsPort extends Port<AppsState> {
   readonly launch: (id: string) => void;
   readonly quit: (id: string) => void;
+  /** Forcefully terminates an unresponsive program (or relaunches the desktop app). */
+  readonly forceQuit?: (id: string) => void;
   /** Starts a program with files, or with links to something in it. */
   readonly open?: (id: string, what: readonly string[]) => void;
+  /** The programs that open all of these files. Without it, each one is let try. */
+  readonly takers?: (paths: readonly string[]) => Promise<readonly string[]>;
   /** The answer to the question that is shown now. */
   readonly answer?: (yes: boolean) => void;
   /** Asks, and removes the program from the computer. */
@@ -150,6 +155,7 @@ export interface SoundPort extends Port<SoundState> {
   readonly setVolume: (volume: number) => void;
   readonly mute: (on: boolean) => void;
   readonly select: (output: string) => void;
+  readonly selectInput?: (input: string) => void;
 }
 
 export interface BatteryPort extends Port<BatteryState> {
@@ -160,10 +166,19 @@ export interface DisplayPort extends Port<DisplayState> {
   /** Colours that all of the screen goes through, or null for its own. Not every system can. */
   readonly setColors?: (colors: ColorMatrix | null) => void;
   readonly setBrightness: (brightness: number) => void;
+  readonly setKeyboardBrightness?: (brightness: number) => void;
+}
+
+/** Media transport keys (`Play/Pause`, `Next`, `Previous`) routed to active system players. */
+export interface MediaControlPort {
+  readonly playPause: () => void;
+  readonly next: () => void;
+  readonly previous: () => void;
 }
 
 /** Where several displays stand. A host that has only one, or cannot move them, has no such port. */
 export interface DisplaysPort extends Port<DisplaysState> {
+  readonly virtual?: (device?: { id: string; name: string }) => void;
   readonly arrange: (displays: readonly Display[]) => void;
   readonly setMain: (id: string) => void;
   /** Left out where the size and the way of the picture are not for this system to choose. */
@@ -226,8 +241,29 @@ export interface StorePort {
   readonly save: (text: string) => void;
 }
 
+/** What a computer looks like. */
+export type ComputerKind = 'laptop' | 'all-in-one' | 'tower' | 'mini';
+
+/** Hardware and OS identity displayed in About This Computer and the Yuzu menu. */
+export interface SystemAboutInfo {
+  readonly kind?: ComputerKind;
+  /** As its maker calls it. Without one it is called by its kind. */
+  readonly model?: string;
+  readonly subtitle?: string;
+  readonly chip: string;
+  readonly memory: string;
+  readonly disk: string;
+  readonly serial?: string;
+  readonly osVersion: string;
+  readonly userName?: string;
+}
+
 /** All that the shell knows of the system. It is the same shell over real ports and over mocks. */
 export interface DesktopPorts {
+  readonly about?: SystemAboutInfo;
+  readonly studio?: import('../audio/studio.js').MultiVendorGroupEngine;
+  readonly cast?: import('../cast/session.js').CastSessions;
+  readonly mediaControl?: MediaControlPort;
   readonly windows: WindowsPort;
   readonly apps: AppsPort;
   readonly wifi: WifiPort;
@@ -258,14 +294,16 @@ export interface DesktopPorts {
   readonly cameraFx?: CameraFxPort;
   /** Optional JSON config store for Global Keyboard Shortcuts (`shortcuts.json`). */
   readonly shortcutsStore?: StorePort;
+  /** The screen reader; without it nobody reads the screen. */
+  readonly voiceover?: import('../voiceover/port.js').VoiceOverPort;
   /** Optional platform Screenshot & Screen Recording backend (Linux Wayland or Browser). */
   readonly captureBackend?: CaptureBackend;
   /** Optional persistence store for Screenshot & Recording options and last selection. */
   readonly captureStore?: StorePort;
   /** Optional persistence store for Tahoe Control Center layout and pinned Menu Bar items. */
   readonly controlsStore?: StorePort;
-  /** The screen reader; without it nobody reads the screen. */
-  readonly voiceover?: import('../voiceover/port.js').VoiceOverPort;
+  /** Optional persistent Clipboard History port (`⇧⌘V`). */
+  readonly clipboard?: ClipboardPort;
   /** Optional shortcuts of the person, for the menu bar, the dock, their keys and what runs by itself. */
   readonly shortcuts?: import('./shortcuts.js').ShortcutsPort;
   /** What answers the search; where it is left out, programs and windows are found by name. */

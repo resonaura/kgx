@@ -241,7 +241,7 @@ export function pageInfo({ version, storage, printing, logs, system }: PageParts
       single(phrase('Developer Tools'), [
         ...fact('Version', `KazumiGX ${version}`),
         ...own('React', React.version),
-        ...fact('Renderer', new URLSearchParams(location.search).get('renderer') ?? 'dom'),
+        ...fact('Renderer', new URLSearchParams(location.search).get('renderer') ?? 'wasm'),
         ...fact('Page', location.pathname),
       ]),
     extensions,

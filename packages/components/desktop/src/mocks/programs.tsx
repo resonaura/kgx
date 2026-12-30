@@ -7,31 +7,56 @@ import type { VolumesPort } from '../core/ports.js';
 import type { StoragePort } from '../core/storage.js';
 import { settingsOf } from '../core/settings.js';
 import type { Value } from '../core/value.js';
-import { CalculatorApp, type CalculatorSession } from '../programs/calculator/index.js';
-import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
-import { FilesSession } from '../programs/explorer/index.js';
+import {
+  CalculatorApp,
+  calculatorMenus,
+  type CalculatorSession,
+} from '../programs/calculator/index.js';
+import { CalendarApp, calendarMenus, CalendarSession } from '../programs/calendar/index.js';
+import { filesMenus, FilesSession } from '../programs/explorer/index.js';
 import type { Secret, WallpaperHostPort } from '../programs/host.js';
 import { FilesApp, type DragOut } from '../programs/files.js';
-import { EditorApp, type EditorSession } from '../programs/editor/index.js';
+import { EditorApp, editorMenus, type EditorSession } from '../programs/editor/index.js';
 import type { MediaBridge } from '../programs/media/types.js';
-import { TerminalApp, TerminalSession, TerminalWindow } from '../programs/terminal/index.js';
-import { FontsApp, type FontsSession } from '../programs/fonts/index.js';
+import {
+  TerminalApp,
+  terminalMenus,
+  TerminalSession,
+  TerminalWindow,
+} from '../programs/terminal/index.js';
+import { FontsApp, fontsMenus, type FontsSession } from '../programs/fonts/index.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
-import { NotesApp, NotesSession } from '../programs/notes/index.js';
-import { PhotosApp, type PhotosSession } from '../programs/photos/index.js';
+import { NotesApp, notesMenus, NotesSession } from '../programs/notes/index.js';
+import { PhotosApp, photosMenus, type PhotosSession } from '../programs/photos/index.js';
 import { actionsForFiles } from '../programs/shortcuts/files.js';
-import { ClockApp, type ClockSession } from '../programs/clock/index.js';
-import { ViewerApp, type ViewerSession } from '../programs/viewer/index.js';
-import { WeatherApp, type WeatherSession } from '../programs/weather/index.js';
-import { useShell } from '../view/context.js';
+import { ClockApp, clockMenus, type ClockSession } from '../programs/clock/index.js';
+import { ViewerApp, viewerMenus, type ViewerSession } from '../programs/viewer/index.js';
+import { WeatherApp, weatherMenus, type WeatherSession } from '../programs/weather/index.js';
+import { LocatorApp, locatorMenus, type LocatorSession } from '../programs/locator/index.js';
+import { AudioSetup } from '../audio/app.js';
+import { usePort, useShell } from '../view/context.js';
 import { pageMeter } from '../programs/monitor/page/meter.js';
-import { MonitorView, type PageMonitor } from './monitor.js';
+import { monitorIn, MonitorView, type PageMonitor } from './monitor.js';
 import type { FilesOver } from './guests.js';
 import { useProgramWindow, type Props } from './window.js';
 import { Extra } from './extras.js';
 import { createPageHost } from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import type { MockSystem } from './system.js';
+
+function AudioUtility(props: Props) {
+  const window = useProgramWindow(props);
+  const { studio, battery } = props.system.ports;
+  const low = usePort(battery).lowPower;
+  return studio ? <AudioSetup window={window} studio={studio} low={low} /> : null;
+}
+
+const LocatorView = React.memo(function LocatorView({
+  session,
+  ...props
+}: Props & { readonly session?: LocatorSession }) {
+  return <LocatorApp window={useProgramWindow(props)} session={session} />;
+});
 
 const Files = React.memo(function Files({
   files,
@@ -270,6 +295,44 @@ export function withNewWindowMenu(
   return [{ id: 'file', label: 'File', items: [entry] }, ...list];
 }
 
+/** Resolves the built-in menu bar items for a mock desktop program. */
+export function resolveProgramMenus(
+  app: string,
+  launch: () => void,
+  sessions: {
+    readonly notes: NotesSession;
+    readonly calendar: CalendarSession;
+    readonly editor: EditorSession;
+    readonly viewer: ViewerSession;
+    readonly photos: PhotosSession;
+    readonly weather: WeatherSession;
+    readonly locator: LocatorSession;
+    readonly calculator: CalculatorSession;
+    readonly clock: ClockSession;
+    readonly fonts: FontsSession;
+    readonly monitor: PageMonitor;
+    readonly terminal: TerminalSession;
+    readonly files: ProgramFiles;
+  },
+): readonly BarMenu[] | undefined {
+  const wrap = (list: readonly BarMenu[]) => withNewWindowMenu(list, launch);
+  if (app === 'terminal') return terminalMenus(sessions.terminal, { newWindow: launch });
+  if (app === 'fonts') return fontsMenus(sessions.fonts, launch);
+  if (app === 'notes') return wrap(notesMenus(sessions.notes));
+  if (app === 'calendar') return wrap(calendarMenus(sessions.calendar));
+  if (app === 'editor') return wrap(editorMenus(sessions.editor));
+  if (app === 'viewer') return wrap(viewerMenus(sessions.viewer));
+  if (app === 'photos') return photosMenus(sessions.photos);
+  if (app === 'weather') return wrap(weatherMenus(sessions.weather));
+  if (app === 'locator') return wrap(locatorMenus(sessions.locator));
+  if (app === 'calculator') return wrap(calculatorMenus(sessions.calculator));
+  if (app === 'clock') return wrap(clockMenus(sessions.clock));
+  if (app === 'monitor') return monitorIn(sessions.monitor);
+  return app === 'files' && sessions.files.session
+    ? filesMenus(sessions.files.session, sessions.files.places ?? [], launch)
+    : undefined;
+}
+
 const drawn: React.ProfilerOnRenderCallback = (app, _phase, ms) => pageMeter.claim(app, ms);
 
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
@@ -281,6 +344,7 @@ export function createPrograms(
     viewer,
     photos,
     weather,
+    locator,
     calculator,
     clock,
     fonts,
@@ -295,6 +359,7 @@ export function createPrograms(
     readonly viewer: ViewerSession;
     readonly photos?: PhotosSession;
     readonly weather: WeatherSession;
+    readonly locator?: LocatorSession;
     readonly calculator: CalculatorSession;
     readonly clock: ClockSession;
     readonly fonts: FontsSession;
@@ -337,6 +402,8 @@ export function createPrograms(
         return <Viewer id={id} system={system} session={viewer} />;
       case 'weather':
         return <Weather id={id} system={system} session={weather} />;
+      case 'locator':
+        return <LocatorView id={id} system={system} session={locator} />;
       case 'photos':
         return <PhotosView id={id} system={system} {...(photos ? { session: photos } : {})} />;
       case 'clock':
@@ -347,6 +414,8 @@ export function createPrograms(
         return <Calculator id={id} system={system} session={calculator} />;
       case 'fonts':
         return <Fonts id={id} system={system} session={fonts} />;
+      case 'audio':
+        return <AudioUtility id={id} system={system} />;
       case 'monitor':
         return <MonitorView id={id} system={system} monitor={monitor} />;
       case 'terminal':

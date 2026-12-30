@@ -99,7 +99,7 @@ export const SETTINGS: SettingsState = {
   wishes: WISHES,
   spaces: {
     separate: true,
-    gap: 8,
+    gap: 0,
     edges: true,
     bar: true,
     held: true,

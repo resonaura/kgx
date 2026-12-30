@@ -52,6 +52,7 @@ function windowKeys(session: CalendarSession, event: HostKeyEvent): boolean {
   } else if (key === 'e') session.open();
   else if (key === 'f') startSearch(session);
   else if (key === 't') session.set({ day: session.today() });
+  else if (key === 'r' && event.shiftKey) void session.refreshCalendars();
   else if (key === 'z') (event.shiftKey ? session.redo : session.undo)();
   else return false;
   return true;
@@ -201,6 +202,17 @@ export function CalendarApp({
                 icon="plus"
                 keys="Meta+N"
                 action={() => session.create()}
+              />
+              <Tool
+                label={t('Calendar Accounts')}
+                icon="globe"
+                action={() => session.openAccounts('google', 'add')}
+              />
+              <Tool
+                label={t('Refresh Calendars')}
+                icon="refresh"
+                keys="Meta+Shift+R"
+                action={() => void session.refreshCalendars()}
               />
             </Tools>
             {space}

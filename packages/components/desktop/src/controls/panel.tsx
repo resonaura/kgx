@@ -64,22 +64,22 @@ export const TahoeControlCenter = React.memo(function TahoeControlCenter({
         },
       }}
     >
-      {/* macOS CAFilter variableBlur feathered halo — stops strictly below Menu Bar */}
+      {/* macOS CAFilter variableBlur feathered halo — compact, softly rounded, below Menu Bar */}
       <VariableBlur
-        maxRadius={34}
-        spread={108}
-        cornerRadius={36}
-        bleed={{ left: 108, top: 6, right: editControlsMode ? 12 : 96, bottom: 108 }}
-        scrimOpacity={dark ? 0.14 : 0.07}
-        saturation={1.12}
+        maxRadius={22}
+        spread={60}
+        cornerRadius={86}
+        bleed={{ left: 60, top: 6, right: 8, bottom: 60 }}
+        scrimOpacity={dark ? 0.08 : 0.04}
+        saturation={1.08}
         style={{
           layout: {
             position: 'absolute',
             inset: {
-              left: px(-108),
+              left: px(-60),
               top: px(-6),
-              right: px(editControlsMode ? -12 : -96),
-              bottom: px(-108),
+              right: px(-8),
+              bottom: px(-60),
             },
           },
         }}

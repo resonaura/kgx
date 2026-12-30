@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { AddDisplay, DemoNetwork } from '../cast/panels.js';
+import { AirPlayReceiverPage } from '../cast/receiver.js';
 import * as React from 'react';
 import { insets, pct, px } from '@kgx/ir';
 import { DockPage, Windows, Notifications } from '../settings/workspace.js';
@@ -50,7 +52,7 @@ import { DisplaysArrangement } from '../displays/page.js';
 import { BluetoothPage } from '../bluetooth/page.js';
 import { NetworkPage } from '../wireless/network.js';
 import { WifiPage } from '../wireless/page.js';
-import { DevicePage, Other } from '../settings/devices.js';
+import { DevicePage, Other, SoundPage, type AudioPorts } from '../settings/devices.js';
 import { PrivacySecurityPage } from '../settings/privacy/index.js';
 import { useTranslation, isMessage } from '../locale/i18n.js';
 import { SystemTimeLocaleProvider } from '../locale/system.js';
@@ -131,6 +133,7 @@ type HostProps = SettingsHost & {
   page?: Value<string>;
   more?: readonly SettingsPage[];
   ports?: DesktopPorts;
+  audio?: AudioPorts;
 };
 export function SettingsApp(props: HostProps) {
   const state = React.useSyncExternalStore(
@@ -154,6 +157,7 @@ function SettingsWindow({
   more = [],
   page: shown,
   ports,
+  audio = ports,
   copy,
   wifi = ports?.wifi,
   bluetooth = ports?.bluetooth,
@@ -298,6 +302,7 @@ function SettingsWindow({
       >
         <Form formStyle="grouped" style={{ layout: { width: pct(100), gap: px(10) } }}>
           {page === 'General' && <General go={go} />}
+          {page === 'AirDrop & Handoff' && <AirPlayReceiverPage cast={audio?.cast} />}
           {page === 'Date & Time' && <DateTime {...props} />}
           {page === 'Language & Region' && <LanguageRegion {...props} />}
           {active === 'Menu Bar' && (
@@ -369,6 +374,9 @@ function SettingsWindow({
               <DeskGestures {...props} />
             </>
           )}
+          {page === 'Displays' && audio?.cast && <AddDisplay cast={audio.cast} />}
+          {page === 'Sound' && !ports && audio && <SoundPage ports={audio} />}
+          {page === 'Transfer or Reset' && ports?.cast && <DemoNetwork cast={ports.cast} />}
           {page === 'Displays' && displays && <DisplaysArrangement port={displays} />}
           {page === 'Displays' && <NightShift {...props} can={state.canColor === true} />}
           {page === 'Accessibility' && <ColorFilters {...props} can={state.canColor === true} />}
@@ -385,7 +393,10 @@ function SettingsWindow({
           {page === 'Wi-Fi' && wifi && (
             <WifiPage {...props} port={wifi} copy={copy} alone={!ports} />
           )}
-          {((device && !ports) ||
+          {((device &&
+            !ports &&
+            !(page === 'Sound' && audio) &&
+            !(page === 'Displays' && (displays || audio?.cast))) ||
             (page === 'Privacy' && !ports?.privacy) ||
             [
               'Appearance',

@@ -73,6 +73,8 @@ export class Voice {
     const { muted, voice, rate, pitch, volume, intonation } = this.settings();
     if (muted || !this.speech || line.spoken === '') return silent();
     const { voices } = this.speech.state();
+    // The voice of the system is not here yet, and there is no other.
+    if (this.speech.pack && voices.length === 0) return silent();
     const chosen = voices.find(({ id }) => id === voice);
     const tongue = (tag: string): string | undefined => tag.toLowerCase().split(/[-_]/)[0];
     // The voice of the person reads what it can; other letters need one of their own language.

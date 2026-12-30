@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { outputFor } from '../../audio/engine.js';
 import { CLASSIC_PRESETS, ClockClassicEngine } from './sound-classic.js';
 import {
   ALARM_SOUNDS,
@@ -38,6 +39,8 @@ function createAudioContext(): AudioContext | null {
   }
 }
 
+const REST_MS = 2000;
+
 interface ActiveBufferTrack {
   readonly source: AudioBufferSourceNode;
   readonly gain: GainNode;
@@ -62,6 +65,7 @@ export class ClockSoundPlayer {
   private htmlFadeTimer: ReturnType<typeof setInterval> | null = null;
   private currentSound: ClockSoundId | null = null;
   private playbackToken = 0;
+  private restTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(baseUrl = '/sounds/alarms') {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
@@ -79,7 +83,17 @@ export class ClockSoundPlayer {
   private setCurrentSound(next: ClockSoundId | null): void {
     if (this.currentSound === next) return;
     this.currentSound = next;
+    this.rest();
     for (const listener of this.listeners) listener();
+  }
+
+  /** What is silent lets go of the output, once its last sound has faded. */
+  private rest(): void {
+    clearTimeout(this.restTimer);
+    if (this.currentSound !== null || !this.ctx) return;
+    this.restTimer = setTimeout(() => {
+      if (this.currentSound === null) void this.ctx?.suspend().catch(() => undefined);
+    }, REST_MS);
   }
 
   private ensureContext(): AudioContext | null {
@@ -209,7 +223,7 @@ export class ClockSoundPlayer {
     src.buffer = buffer;
     const gain = ctx.createGain();
     src.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(outputFor(ctx, 'clock'));
 
     const now = ctx.currentTime + 0.02;
     const dur = Math.max(
@@ -390,6 +404,7 @@ export class ClockSoundPlayer {
 
   dispose(): void {
     this.stop();
+    clearTimeout(this.restTimer);
     this.synth.dispose();
     this.classic.dispose();
     if (this.ctx) {

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { px } from '@kgx/ir';
+import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { LabeledContent, Picker, Slider, Text, Toggle } from '@kgx/ui';
 import { useTranslation, type Message } from '../../../locale/i18n.js';
 import type { VoiceOverSettings } from '../../../voiceover/settings.js';
@@ -112,5 +112,14 @@ export function Amount({
     </LabeledContent>
   );
 }
+
+/** A place for several lines of text. */
+export const lines = (height: number): UiStyleSpec => ({
+  layout: { height: px(height), padding: insets(7, 10) },
+  corners: corners(8, 'superellipse', 1.4),
+  material: new SolidMaterial(colorToken('glassField')),
+  border: { width: 1, style: 'solid', color: colorToken('separator') },
+  typography: { size: 13 },
+});
 
 export const percent = (value: number): string => `${Math.round(value)}%`;

@@ -4,6 +4,7 @@ import { switchTo } from '@kgx/shell';
 import { frontApp } from '@kgx/spaces';
 import { readKeys, yieldToMenus } from './keys.js';
 import type { DesktopShell } from './shell.js';
+import { changeSource } from './sources.js';
 import { DEFAULT_SHORTCUTS } from '../shortcuts/defaults.js';
 
 const navigation = ['escape', 'enter', 'space', 'left', 'right', 'tab', 'shift-tab'];
@@ -36,10 +37,15 @@ function bindShellDefaults(shell: DesktopShell): void {
   for (const id of MANAGED_SHELL_ACTIONS) {
     shell.shortcuts.bindHandler(id, () => {
       if (id === 'force-quit') {
-        const front = frontApp(shell.state().desktop);
-        if (front && front !== shell.ports.apps.desktopApp) shell.ports.apps.quit(front);
+        shell.set({ asking: 'force-quit', bar: null, search: false, emojiPicker: false });
         return;
       }
+      if (id === 'clipboard-history') {
+        shell.set({ asking: 'clipboard', bar: null, search: false, emojiPicker: false });
+        return;
+      }
+      if (id === 'input-back' || id === 'input-next')
+        return changeSource(shell.ports.input, id === 'input-back' ? 'back' : 'next');
       if (id === 'voiceover') return shell.ports.voiceover?.store.toggle();
       shell.command(id);
     });

@@ -67,7 +67,7 @@ export function ControlGlassPreview({
             padding: insets(isLarge ? 12 : 0, isWide || isLarge ? 14 : 0),
           },
           corners: shape,
-          shadows: [{ offsetX: 0, offsetY: 16, blurRadius: 32, color: colorToken('shadow') }],
+          shadows: [{ offsetX: 0, offsetY: 10, blurRadius: 22, color: colorToken('shadow', 0.36) }],
         }}
       >
         {content}
@@ -93,7 +93,7 @@ export function ControlGlassPreview({
         },
         corners: shape,
         material: new SolidMaterial(colorToken('textPrimary', 0.11)),
-        shadows: [{ offsetX: 0, offsetY: 6, blurRadius: 18, color: colorToken('shadow') }],
+        shadows: [{ offsetX: 0, offsetY: 3, blurRadius: 10, color: colorToken('shadow', 0.28) }],
       }}
     >
       {content}

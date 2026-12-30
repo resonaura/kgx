@@ -13,14 +13,14 @@ type Modifier = (typeof MODIFIERS)[number];
  * several keys.
  */
 export const KEYS: Readonly<Record<string, readonly string[]>> = {
-  lock: ['ctrl-super-q', 'super-l', 'alt-l'],
-  overview: ['ctrl-up'],
+  lock: ['ctrl-super-q', 'super-l', 'alt-l', 'xf86screensaver'],
+  overview: ['ctrl-up', 'xf86launcha'],
   'app-windows': ['ctrl-down'],
   'space-left': ['ctrl-left'],
   'space-right': ['ctrl-right'],
   'show-desktop': ['f11'],
-  launchpad: ['f4'],
-  search: ['super-space'],
+  launchpad: ['f4', 'xf86launchb'],
+  search: ['super-space', 'xf86search'],
   'emoji-picker': ['ctrl-super-space'],
   'new-window': ['super-n'],
   'another-window': ['alt-super-n'],
@@ -53,9 +53,20 @@ export const KEYS: Readonly<Record<string, readonly string[]>> = {
   'window-space-right': ['ctrl-alt-super-right'],
   louder: ['audiovolumeup', 'xf86audioraisevolume'],
   quieter: ['audiovolumedown', 'xf86audiolowervolume'],
+  'louder-fine': ['alt-shift-audiovolumeup', 'alt-shift-xf86audioraisevolume'],
+  'quieter-fine': ['alt-shift-audiovolumedown', 'alt-shift-xf86audiolowervolume'],
   mute: ['audiovolumemute', 'xf86audiomute'],
   brighter: ['brightnessup', 'xf86monbrightnessup'],
   dimmer: ['brightnessdown', 'xf86monbrightnessdown'],
+  'brighter-fine': ['alt-shift-brightnessup', 'alt-shift-xf86monbrightnessup'],
+  'dimmer-fine': ['alt-shift-brightnessdown', 'alt-shift-xf86monbrightnessdown'],
+  'kbd-brighter': ['xf86kbdbrightnessup'],
+  'kbd-dimmer': ['xf86kbdbrightnessdown'],
+  'kbd-brighter-fine': ['alt-shift-xf86kbdbrightnessup'],
+  'kbd-dimmer-fine': ['alt-shift-xf86kbdbrightnessdown'],
+  'media-play': ['mediaplaypause', 'xf86audioplay', 'xf86audiopause'],
+  'media-next': ['mediatracknext', 'xf86audionext'],
+  'media-prev': ['mediatrackprevious', 'xf86audioprev'],
   tile: ['alt-super-t'],
   float: ['alt-super-f'],
   'focus:left': ['alt-super-left'],
@@ -261,4 +272,54 @@ export function makeNew(shell: DesktopShell, app: string | undefined, anything: 
   const make = anything ? menuAction(shell, app, 'super-n', 'New Window') : undefined;
   if (make) make();
   else shell.launch(app);
+}
+
+/** Handles hardware volume, brightness, keyboard backlight, and media transport keys. */
+export function runHardwareKey(shell: DesktopShell, name: string): boolean {
+  switch (name) {
+    case 'louder':
+    case 'quieter':
+    case 'louder-fine':
+    case 'quieter-fine': {
+      const fine = name.endsWith('-fine');
+      shell.stepLevel('volume', (name.startsWith('louder') ? 1 : -1) * (fine ? 2 : 6));
+      return true;
+    }
+    case 'mute': {
+      const { sound } = shell.ports;
+      sound.mute(!sound.state().muted);
+      shell.stepLevel('volume', 0);
+      return true;
+    }
+    case 'brighter':
+    case 'dimmer':
+    case 'brighter-fine':
+    case 'dimmer-fine': {
+      const fine = name.endsWith('-fine');
+      shell.stepLevel('brightness', (name.startsWith('brighter') ? 1 : -1) * (fine ? 2 : 6));
+      return true;
+    }
+    case 'kbd-brighter':
+    case 'kbd-dimmer':
+    case 'kbd-brighter-fine':
+    case 'kbd-dimmer-fine': {
+      const fine = name.endsWith('-fine');
+      shell.stepLevel(
+        'keyboard-brightness',
+        (name.startsWith('kbd-brighter') ? 1 : -1) * (fine ? 2 : 6),
+      );
+      return true;
+    }
+    case 'media-play':
+      shell.ports.mediaControl?.playPause();
+      return true;
+    case 'media-next':
+      shell.ports.mediaControl?.next();
+      return true;
+    case 'media-prev':
+      shell.ports.mediaControl?.previous();
+      return true;
+    default:
+      return false;
+  }
 }

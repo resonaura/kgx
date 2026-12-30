@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { APPS_LAYOUTS, APPS_VIEWS, type AppsLayout, type AppsView } from './apps.js';
+
 /** The edges of the screen that the dock may be at. */
 export const DOCK_SIDES = ['left', 'bottom', 'right'] as const;
 
@@ -36,6 +38,8 @@ export interface DeskWishes {
   readonly reveal: boolean;
   /** Programs that the shell starts with, besides those that were open. */
   readonly login: readonly string[];
+  readonly appsView: AppsView;
+  readonly appsLayout: AppsLayout;
 }
 
 const NOTHING: CornerWish = { action: 'none', key: 'none' };
@@ -43,6 +47,8 @@ export const DESK: DeskWishes = {
   corners: { topLeft: NOTHING, topRight: NOTHING, bottomLeft: NOTHING, bottomRight: NOTHING },
   reveal: true,
   login: [],
+  appsView: 'apps',
+  appsLayout: 'grid',
 };
 
 const fields = (value: unknown): Readonly<Record<string, unknown>> =>
@@ -60,7 +66,7 @@ function readCorner(value: unknown, or: CornerWish): CornerWish {
 
 export function readDesk(value: unknown, or: DeskWishes): DeskWishes {
   if (value === undefined) return or;
-  const { corners, reveal, login } = fields(value);
+  const { corners, reveal, login, appsView, appsLayout } = fields(value);
   const all = fields(corners);
   return {
     corners: {
@@ -73,6 +79,8 @@ export function readDesk(value: unknown, or: DeskWishes): DeskWishes {
     login: Array.isArray(login)
       ? login.filter((id): id is string => typeof id === 'string' && id.length < 200).slice(0, 64)
       : or.login,
+    appsView: APPS_VIEWS.find((name) => name === appsView) ?? or.appsView,
+    appsLayout: APPS_LAYOUTS.find((name) => name === appsLayout) ?? or.appsLayout,
   };
 }
 

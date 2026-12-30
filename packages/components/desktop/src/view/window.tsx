@@ -44,6 +44,9 @@ export interface DesktopWindowProps {
   readonly occluded?: boolean;
 }
 
+const sameSize = ({ rect: a }: ModelWindow, { rect: b }: ModelWindow): boolean =>
+  a.width === b.width && a.height === b.height;
+
 /** What the program draws. It is asked for again when its frame changes, not when it moves. */
 const Content = React.memo(function Content({
   id,
@@ -99,13 +102,18 @@ const FramedWindow = React.memo(function FramedWindow({
   const shell = useShell();
   const still = useKgxUi().viewport.reducedMotion;
   const { id } = resting;
-  // While it is only moved, `mover` takes it along and nothing is rendered.
+  // While it is only moved, `mover` takes it along and nothing is rendered. A window that leaves
+  // its zone has another size than at rest, and keeps it for the rest of the way.
+  const drawn = React.useRef(resting);
   const window =
-    useLiveWindow(id, (now) =>
-      now?.rect.width === resting.rect.width && now.rect.height === resting.rect.height
-        ? resting
-        : now,
-    ) ?? resting;
+    useLiveWindow(id, (now) => {
+      if (!now || sameSize(now, resting)) return now && resting;
+      const last = drawn.current;
+      return sameSize(now, last) && now.zone === last.zone && now.title === last.title ? last : now;
+    }) ?? resting;
+  React.useLayoutEffect(() => {
+    drawn.current = window;
+  }, [window]);
   const { rect } = window;
   const { windows } = shell.ports;
   const liveClient = useClientLook(id);
@@ -220,7 +228,12 @@ const FramedWindow = React.memo(function FramedWindow({
     () => windows.gripOf?.(id),
     [windows, id, focused, client?.wantsFrame, full],
   );
-  const placement = usePlacement(rect, !held && !away && !spread, mine ? id : undefined);
+  const bare = client?.wantsFrame === false;
+  const placement = usePlacement(
+    rect,
+    !held && !away && !spread && !(bare && window.zone === undefined),
+    mine ? id : undefined,
+  );
   const controls = useWindowControls(id);
   const material = useWindowMaterial(client?.backdropLook ?? materialWish);
 

@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { MultiVendorGroupEngine } from '../audio/studio.js';
+import { CastSessions } from '../cast/session.js';
+import { CompanionBridge, WebDemoCastAdapter } from '../cast/web.js';
+
 import { pageDisplay } from './colors.js';
 import type { ReactNode } from 'react';
 import type {
@@ -87,6 +91,11 @@ const SOUND: SoundState = {
     { id: 'speakers', name: 'Speakers', selected: true },
     { id: 'phones', name: 'Headphones' },
   ],
+  inputs: [
+    { id: 'builtin-mic', name: 'Built-in Microphone', kind: 'builtin', selected: true },
+    { id: 'usb-mic', name: 'Studio USB Microphone', kind: 'usb' },
+    { id: 'virtual-mic', name: 'Virtual Audio Input', kind: 'virtual' },
+  ],
 };
 const BATTERY: BatteryState = {
   available: true,
@@ -95,11 +104,11 @@ const BATTERY: BatteryState = {
   plugged: false,
   lowPower: false,
   detail: '4 hours left',
+  condition: 'Normal',
+  health: 96,
+  cycles: 42,
 };
-const SOURCES: readonly InputSource[] = [
-  { id: 'us', name: 'ABC', short: 'A', selected: true },
-  { id: 'ua', name: 'Ukrainian', short: 'UA' },
-];
+const SOURCES: readonly InputSource[] = [{ id: 'us', name: 'ABC', short: 'A', selected: true }];
 
 /** Runs as long as the shell, as the program that the desktop belongs to. */
 const HOME = 'files';
@@ -191,6 +200,24 @@ export function createMockSystem({
     notes.set((state) => state.filter((note) => note.id !== id));
   };
 
+  const local: DesktopPorts['sound'] = {
+    ...sound,
+    setVolume: (volume) => sound.set((state) => ({ ...state, volume })),
+    mute: (muted) => sound.set((state) => ({ ...state, muted })),
+    select: (id) => sound.set((state) => ({ ...state, outputs: pick(state.outputs, id) })),
+    selectInput: (id) => sound.set((state) => ({ ...state, inputs: pick(state.inputs ?? [], id) })),
+  };
+  let bridge: string | null | undefined;
+  try {
+    bridge = globalThis.localStorage?.getItem('yuzu.cast.bridge');
+  } catch {
+    bridge = null;
+  }
+  const cast = new CastSessions(
+    bridge ? new CompanionBridge(bridge) : new WebDemoCastAdapter(),
+    local,
+    displays?.virtual,
+  );
   const system: MockSystem = {
     compositor,
     notify: (note) => {
@@ -287,12 +314,11 @@ export function createMockSystem({
       },
       wifi: createMockWifi(cable),
       bluetooth: createMockBluetooth(),
-      sound: {
-        ...sound,
-        setVolume: (volume) => sound.set((state) => ({ ...state, volume })),
-        mute: (muted) => sound.set((state) => ({ ...state, muted })),
-        select: (id) => sound.set((state) => ({ ...state, outputs: pick(state.outputs, id) })),
-      },
+      sound: local,
+      cast,
+      studio: new MultiVendorGroupEngine(cast, local, (ps) =>
+        cast.setGroups(ps.map(({ id, name }) => ({ id, name }))),
+      ),
       battery: {
         ...battery,
         setLowPower: (lowPower) =>

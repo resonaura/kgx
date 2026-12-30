@@ -135,4 +135,19 @@ describe('CaptureController & ShortcutManager integration', () => {
       vi.useRealTimers();
     }
   });
+
+  it('puts a chosen area into the clipboard at once and still saves it, a whole screen not', async () => {
+    const { backend, saved } = createFakeBackend();
+    const capture = new CaptureController({ backend });
+    capture.startSelection();
+    const area = { x: 10, y: 10, width: 200, height: 100 };
+    expect((await capture.completeRegionCapture(area))?.copiedToClipboard).toBe(true);
+    expect(backend.copyArtifact).toHaveBeenCalledTimes(1);
+    const [thumbnail] = capture.state().thumbnails;
+    await capture.commitAndDismissThumbnail(thumbnail?.artifact.id ?? '');
+    expect(saved).toHaveLength(1);
+    await capture.captureEntireScreen();
+    expect(backend.copyArtifact).toHaveBeenCalledTimes(1);
+    capture.dispose();
+  });
 });

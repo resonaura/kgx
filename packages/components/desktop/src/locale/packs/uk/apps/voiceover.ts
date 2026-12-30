@@ -14,7 +14,6 @@ export const voiceoverWords = {
   Verbosity: 'Детальність',
   Web: 'Веб',
   Visuals: 'Візуальні елементи',
-  Commanders: 'Командери',
   Braille: 'Брайль',
   voActivities: 'Дії',
   levelLow: 'Низька',
@@ -68,8 +67,6 @@ export const voiceoverWords = {
   'Command-F5 turns VoiceOver on and off from anywhere.':
     'Command-F5 вмикає та вимикає VoiceOver будь-де.',
   Greeting: 'Привітання',
-  'VoiceOver says this when it starts. Without words of yours it says its own.':
-    'VoiceOver каже це під час запуску. Якщо тексту немає, він каже свій.',
   'Shortcuts can turn VoiceOver on or off, and let it say something.':
     'Швидкі команди можуть вмикати й вимикати VoiceOver, а також говорити через нього.',
   'Allow VoiceOver to be controlled with Shortcuts':
@@ -300,4 +297,15 @@ export const voiceoverWords = {
   'VoiceOver Utility does not allow shortcuts to control VoiceOver.':
     'В Утиліті VoiceOver заборонено керування через швидкі команди.',
   rotorImages: 'Зображення',
+  'Speak the following greeting when VoiceOver starts:': 'Вітання під час запуску VoiceOver:',
+  'Use VoiceOver': 'Використовувати VoiceOver',
+  'A natural voice in 31 languages. It works on this computer, and what it says stays here.':
+    'Природний голос 31 мовою. Він працює на цьому комп’ютері, і все сказане лишається тут.',
+  '{name} by {maker}, licence {licence}: {page}':
+    '{name}, автор {maker}, ліцензія {licence}: {page}',
+  'Downloading…': 'Завантаження…',
+  Download: 'Завантажити',
+  'The connection broke. What has come is kept.': 'Зв’язок перервався. Завантажене збережено.',
+  'There is not enough room on the disk.': 'На диску недостатньо місця.',
+  'A file came damaged.': 'Файл завантажився пошкодженим.',
 };

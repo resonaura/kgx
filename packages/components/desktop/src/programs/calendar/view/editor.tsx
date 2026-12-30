@@ -287,7 +287,9 @@ export function EventEditor({
           <Picker
             label={t('Calendar')}
             selection={draft.calendar}
-            options={lists.map(({ id, name }) => ({ value: id, label: name }))}
+            options={lists
+              .filter(({ id }) => !session.sync.isReadOnlyList(id) || id === draft.calendar)
+              .map(({ id, name }) => ({ value: id, label: name }))}
             onSelectionChange={(calendar) => change({ calendar })}
           />
           <Picker

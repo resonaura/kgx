@@ -2,6 +2,7 @@
 
 export { StocksApp } from './app.js';
 export { followStocks, linkToStock } from './links.js';
+export { EMPTY_STOCKS } from './library/types.js';
 export { firstStocks, openStocks, readStocks, type StocksStore } from './library/store.js';
 export { Live } from './live.js';
 export { isReal, openMarket } from './market/open.js';

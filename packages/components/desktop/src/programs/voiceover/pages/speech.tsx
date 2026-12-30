@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { Button, LabeledContent, Picker, Section, TextInput, Toggle, useUiLanguage } from '@kgx/ui';
+import { Picker, Section, TextInput, Toggle, useUiLanguage } from '@kgx/ui';
 import { createValue } from '../../../core/value.js';
 import type { SpeechState, Voice } from '../../../core/speech/port.js';
 import { useTranslation } from '../../../locale/i18n.js';
@@ -9,6 +9,7 @@ import type { Pronunciation } from '../../../voiceover/settings.js';
 import { newId, type UtilitySession } from '../session.js';
 import { Amount, Flag, percent, type PageProps } from './parts.js';
 import { Cell, Line, Rows } from './rows.js';
+import { SystemVoice, Trial } from './system.js';
 
 const SILENT = createValue<SpeechState>({ voices: [], speaking: false });
 export const SYSTEM_VOICE = '';
@@ -53,12 +54,14 @@ export function useVoiceOptions(session: UtilitySession, chosen: string | null) 
 
 export function SpeechPage(props: PageProps): React.ReactElement {
   const t = useTranslation();
-  const { locale = 'en' } = useUiLanguage();
   const { session, settings } = props;
   const { intones, voices, speaking } = useVoices(session);
   const options = useVoiceOptions(session, settings.voice);
+  const pack = session.host.speech?.pack;
   return (
     <>
+      {pack && <SystemVoice pack={pack} />}
+      <Trial session={session} speaking={speaking} silent={voices.length === 0} />
       <Section
         header={t('Voice')}
         {...(voices.length === 0
@@ -87,18 +90,6 @@ export function SpeechPage(props: PageProps): React.ReactElement {
           show={percent}
           disabled={intones !== true}
         />
-        <LabeledContent label={t('Try this voice')}>
-          <Button
-            disabled={voices.length === 0}
-            onPress={() =>
-              speaking
-                ? session.host.speech?.stop()
-                : session.sample(t('This is how VoiceOver speaks.'), locale)
-            }
-          >
-            {t(speaking ? 'Stop' : 'Listen')}
-          </Button>
-        </LabeledContent>
         <Flag {...props} name="muted" label="Mute Speech" />
       </Section>
       <Pronunciations {...props} />

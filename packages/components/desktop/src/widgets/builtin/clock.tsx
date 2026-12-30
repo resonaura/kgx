@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { colorToken, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { useSystemTimeLocale, useSystemNow, formatSystemTime } from '../../locale/system.js';
 import type { TimeLocale } from '../../locale/state.js';
 import { Row, Stack, Text } from '@kgx/ui';
@@ -10,7 +10,12 @@ import type { ClockSession } from '../../programs/clock/index.js';
 import { WorldDayNightMap } from '../../programs/clock/world-map.js';
 import type { WorldCityEntry } from '../../programs/clock/types.js';
 import { computeMoonInfo } from '../../programs/weather/astro.js';
-import type { WidgetConfig, WidgetProvider, WidgetRenderContext } from '../sdk/types.js';
+import {
+  WIDGET_CORNER_RADIUS,
+  type WidgetConfig,
+  type WidgetProvider,
+  type WidgetRenderContext,
+} from '../sdk/types.js';
 import { WidgetLink } from '../view/controls.js';
 import { CLOCK_FACES, ClockDial, type ClockFaceId, type ZoneClockState } from './clock-dials.js';
 import { DigitalClock } from './clock-digital.js';
@@ -188,6 +193,7 @@ const ClockWidgetView = React.memo(function ClockWidgetView({
             alignItems: 'center',
             justifyContent: 'center',
           },
+          corners: corners(WIDGET_CORNER_RADIUS, 'superellipse', 1.6),
           material: isSquircle ? new SolidMaterial(rgba(0, 0, 0, 0)) : outerMaterial,
         }}
       >
@@ -263,6 +269,7 @@ const ClockWidgetView = React.memo(function ClockWidgetView({
             justifyContent: 'between',
             gap: px(12),
           },
+          corners: corners(WIDGET_CORNER_RADIUS, 'superellipse', 1.6),
           material: outerMaterial,
         }}
       >
@@ -348,6 +355,7 @@ const ClockWidgetView = React.memo(function ClockWidgetView({
           justifyContent: 'between',
           gap: px(6),
         },
+        corners: corners(WIDGET_CORNER_RADIUS, 'superellipse', 1.6),
         material: outerMaterial,
       }}
     >

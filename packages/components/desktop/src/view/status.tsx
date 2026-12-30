@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { MirrorSymbol, MirrorPanel, SoundRoutes, useCast } from '../cast/panels.js';
 import * as React from 'react';
 import { colorToken, corners, px, SolidMaterial } from '@kgx/ir';
 import {
-  BAR,
   BatteryIcon,
   BatteryPanel,
   BluetoothPanel,
@@ -17,8 +17,10 @@ import {
   VolumeIcon,
   type BarStatus,
   type BatteryState,
+  type MenuBarOpenOptions,
 } from '@kgx/shell';
-import { Box, KgxIcon, Text, Row, Canvas, Stack, Toggle, useKgxUi } from '@kgx/ui';
+import { Box, KgxIcon, Text, Row, Stack, Toggle } from '@kgx/ui';
+import { BarClock } from '../controls/clock.js';
 import { useMediaPrivacyStatus } from '../privacy/indicators.js';
 import { NotificationCenterWidgets } from '../widgets/view/nc-stack.js';
 import { TahoeControlCenter } from '../controls/panel.js';
@@ -28,27 +30,24 @@ import { openSettings, runControlAction } from '../controls/actions.js';
 import { useApps, usePort, useShell, useShellSelector } from './context.js';
 import { useShortcutsStatus } from '../programs/shortcuts/shell/status.js';
 
-function ConnectedBluetoothPanel({ onSettings }: { readonly onSettings?: () => void }) {
+function ConnectedBluetoothPanel({
+  diagnostic = false,
+  onSettings,
+}: {
+  readonly diagnostic?: boolean;
+  readonly onSettings?: () => void;
+}) {
   const { bluetooth } = useShell().ports;
   const state = usePort(bluetooth);
   return (
     <BluetoothPanel
       state={state}
+      diagnostic={diagnostic}
       onToggle={bluetooth.enable}
       onSelect={({ id, connected }) => bluetooth.connect(id, !connected)}
       onSettings={onSettings}
     />
   );
-}
-
-function ConnectedControlPanel({
-  show,
-  privacyBanner,
-}: {
-  readonly show: (id: string | null) => void;
-  readonly privacyBanner?: React.ReactNode;
-}) {
-  return <TahoeControlCenter onOpenStatus={show} privacyBanner={privacyBanner} />;
 }
 
 function ConnectedNotificationCenter({ show }: { readonly show: (id: string | null) => void }) {
@@ -85,9 +84,10 @@ function formatRecTime(ms: number): string {
 
 export function useStatus(
   open: string | null,
-  show: (id: string | null) => void,
+  show: (id: string | null, options?: MenuBarOpenOptions) => void,
   surface: 'menubar' | 'lockscreen' = 'menubar',
   camera = false,
+  alt = false,
 ): readonly BarStatus[] {
   const shell = useShell();
   const { ports } = shell;
@@ -100,6 +100,7 @@ export function useStatus(
   const locked = surface === 'lockscreen';
   const wifi = usePort(ports.wifi);
   const sound = usePort(ports.sound);
+  const cast = useCast(ports.cast);
   const battery = usePort(ports.battery);
   const sources = usePort(ports.input);
   const input = sources.find(({ selected }) => selected) ?? sources[0];
@@ -214,33 +215,65 @@ export function useStatus(
         visible('bluetooth', bluetooth.enabled) && {
           id: 'bluetooth',
           label: t('Bluetooth'),
-          symbol: <KgxIcon name="link" size={16} />,
+          symbol: bluetooth.enabled ? (
+            <KgxIcon name="bluetooth" size={16} />
+          ) : (
+            <Box style={{ opacity: 0.45 }}>
+              <KgxIcon name="bluetooth" size={16} />
+            </Box>
+          ),
           panel:
             open === 'bluetooth' ? (
-              <ConnectedBluetoothPanel onSettings={settings('Bluetooth')} />
+              <ConnectedBluetoothPanel diagnostic={alt} onSettings={settings('Bluetooth')} />
             ) : null,
         },
       !locked &&
-        sound.available &&
+        !!ports.cast &&
+        visible('mirroring', !!cast.screen) && {
+          id: 'mirroring',
+          label: t('mirroring'),
+          symbol: <MirrorSymbol active={!!cast.screen} />,
+          panel:
+            open === 'mirroring' ? (
+              <MirrorPanel cast={ports.cast} settings={settings('Displays')} />
+            ) : null,
+        },
+      !locked &&
+        (sound.available || !!ports.cast) &&
         visible('sound', !sound.muted && sound.volume > 0) && {
           id: 'sound',
           label: t('Sound'),
           symbol: <VolumeIcon level={sound.muted ? 0 : sound.volume} size={18} />,
           panel:
             open === 'sound' ? (
-              <SoundPanel
-                state={sound}
-                onVolume={(volume) => shell.setVolume(volume)}
-                onOutput={({ id }) => ports.sound.select(id)}
-                onSettings={settings('Sound')}
-              />
+              ports.cast ? (
+                <SoundRoutes
+                  cast={ports.cast}
+                  sound={ports.sound}
+                  audioFx={ports.audioFx}
+                  diagnostic={alt}
+                  settings={settings('Sound')}
+                />
+              ) : (
+                <SoundPanel
+                  state={sound}
+                  diagnostic={alt}
+                  onVolume={(volume) => shell.setVolume(volume)}
+                  onOutput={({ id }) => ports.sound.select(id)}
+                  onInput={({ id }) => {
+                    ports.sound.selectInput?.(id);
+                    ports.audioFx?.selectDevice(id);
+                  }}
+                  onSettings={settings('Sound')}
+                />
+              )
             ) : null,
         },
       input !== undefined &&
         visible('input', locked || sources.length > 1) && {
           id: 'input',
           label: t('Input'),
-          symbol: <InputBadge>{input.short}</InputBadge>,
+          symbol: <InputBadge solid={isSolidInputBadge(input)}>{input.short}</InputBadge>,
           panel:
             open === 'input' ? (
               <InputPanel
@@ -274,6 +307,7 @@ export function useStatus(
             open === 'battery' ? (
               <BatteryPanel
                 state={{ ...battery, ...batteryDetail(t, battery) }}
+                diagnostic={alt}
                 onLowPower={ports.battery.setLowPower}
                 onSettings={settings('Battery')}
               />
@@ -284,7 +318,10 @@ export function useStatus(
           id: 'wifi',
           label: t(wifi.cable ? 'Ethernet' : 'Wi-Fi'),
           symbol: <NetworkGlyph wifi={wifi} size={18} />,
-          panel: open === 'wifi' ? <NetworkPanel onSettings={settings('Wi-Fi')} /> : null,
+          panel:
+            open === 'wifi' ? (
+              <NetworkPanel diagnostic={alt} onSettings={settings('Wi-Fi')} />
+            ) : null,
         },
       !locked &&
         visible('search', false) && {
@@ -311,7 +348,7 @@ export function useStatus(
         floating: true,
         panel:
           open === 'control' ? (
-            <ConnectedControlPanel show={show} privacyBanner={mediaPrivacy.banner} />
+            <TahoeControlCenter onOpenStatus={show} privacyBanner={mediaPrivacy.banner} />
           ) : null,
       },
       !locked && {
@@ -319,6 +356,7 @@ export function useStatus(
         label: '',
         symbol: <BarClock />,
         floating: true,
+        onOptionActivate: () => quiet(!quietOn),
         panel: open === 'clock' ? <ConnectedNotificationCenter show={show} /> : null,
       },
     ];
@@ -331,10 +369,12 @@ export function useStatus(
     bluetooth,
     locked,
     camera,
+    alt,
     t,
     quietOn,
     wifi,
     sound,
+    cast,
     battery,
     sources,
     input,
@@ -350,15 +390,7 @@ export function useStatus(
 }
 
 import { useTranslation } from '../locale/i18n.js';
-import { layouts, type Layout } from '../settings/preferences.js';
-import {
-  formatSystemDate,
-  formatSystemTime,
-  useSystemNow,
-  useSystemTimeLocale,
-} from '../locale/system.js';
-import { wallDate } from '../locale/zones.js';
-import { resolveColorToCss } from '@kgx/host';
+import { isSolidInputBadge, layouts, type Layout } from '../settings/preferences.js';
 
 /** What the battery does, and for how long, in the words of the person. */
 function batteryDetail(
@@ -394,8 +426,13 @@ function AccessPanel() {
   );
 }
 export function LockStatusBar({ camera }: { camera: boolean }) {
-  const [open, show] = React.useState<string | null>(null);
-  const status = useStatus(open, show, 'lockscreen', camera);
+  const [bar, setBar] = React.useState<{ readonly id: string; readonly alt: boolean } | null>(null);
+  const show = React.useCallback(
+    (id: string | null, options?: MenuBarOpenOptions) =>
+      setBar(id === null ? null : { id, alt: options?.alt === true }),
+    [],
+  );
+  const status = useStatus(bar?.id ?? null, show, 'lockscreen', camera, bar?.alt === true);
   return (
     <Box
       dataKind="lock-status"
@@ -407,61 +444,13 @@ export function LockStatusBar({ camera }: { camera: boolean }) {
         },
       }}
     >
-      <MenuBar surface="none" menus={[]} status={status} open={open} onOpenChange={show} />
+      <MenuBar
+        surface="none"
+        menus={[]}
+        status={status}
+        open={bar?.id ?? null}
+        onOpenChange={show}
+      />
     </Box>
   );
 }
-
-const BarClock = React.memo(function BarClock() {
-  const s = useSystemTimeLocale();
-  const menu = useShellSelector((state) => state.wishes.menu);
-  const { viewport, theme } = useKgxUi();
-  const now = useSystemNow(menu.seconds || menu.flash);
-  const date = menu.date === 'always' || (menu.date === 'space' && viewport.width >= 820);
-  const prefix =
-    date || menu.weekday
-      ? formatSystemDate(s, now, {
-          weekday: menu.weekday ? 'short' : undefined,
-          day: date ? 'numeric' : undefined,
-          month: date ? 'short' : undefined,
-        })
-      : '';
-  const time = formatSystemTime(s, now, {
-    seconds: menu.seconds,
-    period: menu.period,
-    flash: menu.flash && !viewport.reducedMotion,
-  });
-  const draw = React.useCallback(
-    (ctx: CanvasRenderingContext2D) => {
-      const wall = wallDate(now, s.timeZone);
-      ctx.clearRect(0, 0, 18, 18);
-      ctx.strokeStyle = resolveColorToCss(colorToken('textPrimary'), theme, false);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(9, 9, 8, 0, 2 * Math.PI);
-      ctx.stroke();
-      for (const [turn, r] of [
-        [(wall.getUTCHours() + wall.getUTCMinutes() / 60) / 12, 4],
-        [wall.getUTCMinutes() / 60, 6],
-      ]) {
-        ctx.beginPath();
-        ctx.moveTo(9, 9);
-        ctx.lineTo(9 + r * Math.sin(turn * 2 * Math.PI), 9 - r * Math.cos(turn * 2 * Math.PI));
-        ctx.stroke();
-      }
-    },
-    [theme, now, s.timeZone],
-  );
-  return (
-    <Row gapPx={4}>
-      <Text
-        size={BAR.font}
-        weight={500}
-        style={{ typography: { whiteSpace: 'nowrap', color: colorToken('textPrimary') } }}
-      >
-        {[prefix, menu.analog ? '' : time].filter(Boolean).join('  ')}
-      </Text>
-      {menu.analog && <Canvas width={18} height={18} aria-label={time} onDraw={draw} />}
-    </Row>
-  );
-});

@@ -7,6 +7,7 @@ import {
   Box,
   Row,
   ScrollView,
+  SearchField,
   SidebarLayout,
   Text,
   WindowControls,
@@ -16,15 +17,16 @@ import { useTranslation } from '../../locale/i18n.js';
 import { BARE, useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
 import { useWindowKeys } from '../keys.js';
-import { Item } from '../photos/view/sidebar.js';
 import { column, HEADER, Tool, Tools } from '../tools.js';
+import { pagesFor } from './find.js';
+import { Help } from './help.js';
 import { PAGE_NAMES } from './names.js';
 import { ActivitiesPage } from './pages/activities.js';
 import { CommandersPage } from './pages/commanders.js';
+import { GeneralPage } from './pages/general.js';
 import type { PageProps } from './pages/parts.js';
 import {
   BraillePage,
-  GeneralPage,
   NavigationPage,
   Note,
   VerbosityPage,
@@ -34,10 +36,11 @@ import {
 import { SoundPage } from './pages/sound.js';
 import { SpeechPage } from './pages/speech.js';
 import { PAGES, type Page, type UtilitySession } from './session.js';
-import { PAGE_SIGNS } from './signs.js';
+import { Pages } from './sidebar.js';
 
-const SIDEBAR = 200;
-const BODY = 400;
+const SIDEBAR = 222;
+const BODY = 440;
+const SEARCH = 220;
 
 const VIEWS: Readonly<Record<Page, (props: PageProps) => React.ReactElement>> = {
   general: GeneralPage,
@@ -90,6 +93,8 @@ export function UtilityApp({
   const narrow = window.width < SIDEBAR + BODY;
   const [aside, setAside] = React.useState(false);
   React.useEffect(() => setAside(false), [narrow, page]);
+  const [query, setQuery] = React.useState('');
+  const found = pagesFor(query, t);
   const sidebar = narrow ? aside : look.sidebar;
   useBackdrop(window, sidebar ? SIDEBAR : 0);
   const ground = useWindowKeys(window, page);
@@ -133,17 +138,11 @@ export function UtilityApp({
                   </Row>
                 ),
                 children: (
-                  <Box style={{ layout: { ...column.layout, gap: px(2) } }}>
-                    {PAGES.map((one) => (
-                      <Item
-                        key={one}
-                        label={t(PAGE_NAMES[one])}
-                        icon={PAGE_SIGNS[one]}
-                        on={one === page}
-                        onPress={() => session.go(one)}
-                      />
-                    ))}
-                  </Box>
+                  <Pages
+                    pages={found.length > 0 ? found : PAGES}
+                    chosen={page}
+                    onPick={session.go}
+                  />
                 ),
               },
             }
@@ -172,20 +171,42 @@ export function UtilityApp({
               role="heading"
               style={{ layout: { flexGrow: 1, width: px(0) }, typography: { truncate: true } }}
             >
-              {t(PAGE_NAMES[page])}
+              {t(sidebar ? 'VoiceOver Utility' : PAGE_NAMES[page])}
             </Text>
+            <SearchField
+              aria-label={t('search')}
+              placeholder={t('search')}
+              value={query}
+              onChange={setQuery}
+              onKeyDown={(event) => {
+                const [first] = found;
+                if (event.key === 'Enter' && query.trim() !== '' && first) session.go(first);
+                else if (event.key === 'Escape' && query !== '') setQuery('');
+                else return;
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+              style={{ layout: { width: px(narrow ? 150 : SEARCH) } }}
+            />
           </Box>
           <ScrollView
             key={page}
             style={{ layout: { flexGrow: 1, flexShrink: 1, height: px(0), width: pct(100) } }}
           >
             <Box
-              style={{ layout: { ...column.layout, gap: px(16), padding: insets(4, 20, 24, 20) } }}
+              style={{
+                layout: {
+                  ...column.layout,
+                  gap: px(16),
+                  padding: insets(page === 'general' ? 34 : 4, 20, 24, 20),
+                },
+              }}
             >
               <Note session={session} />
               <View session={session} settings={settings} />
             </Box>
           </ScrollView>
+          {page === 'general' && <Help />}
         </Box>
       </SidebarLayout>
     </Box>

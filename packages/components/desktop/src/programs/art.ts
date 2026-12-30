@@ -10,14 +10,17 @@ import {
   type IconPaint,
   type LayeredIcon,
 } from '@kgx/icons';
+import { apps, launchpad } from './art/apps.js';
 import { colorsync, magnifier, meter } from './art/colors.js';
 import { mail, reminders, shortcuts, stickies } from './art/daily.js';
 import { audio, monitor, stocks, voice } from './art/lines.js';
 import { fonts } from './art/fonts.js';
+import { generic } from './art/generic.js';
 import { photos } from './art/photos.js';
 import { console, disk, print, sysinfo, voiceover } from './art/tools.js';
 import { vivid } from './art/vivid.js';
 import { editor } from './editor/icon.js';
+import { locatorIcon } from './locator/icon.js';
 import { viewer } from './viewer/icon.js';
 
 /** Icons of our own for the programs of the shell, in layers: every theme comes from these. */
@@ -253,24 +256,6 @@ const settings: LayeredIcon = {
   ],
 };
 
-const launchpad: LayeredIcon = {
-  ground: { light: ['#8d95a8', '#474d5e'], dark: ['#3b3f4b', '#181a20'] },
-  groups: [
-    {
-      shadow: { kind: 'neutral', opacity: 0.35 },
-      translucency: 0.2,
-      layers: [
-        {
-          path: grid([252, 435, 618], [252, 435, 618], (x, y) => rectPath(x, y, 154, 154, 42)),
-          light: ['#ffffff', '#d5dae6'],
-          dark: ['#c9cedb', '#8b91a1'],
-          tintable: [1, 0.74],
-        },
-      ],
-    },
-  ],
-};
-
 /** The sign that a shell waits with, one outline so that the light runs around it once. */
 const PROMPT = polygonPath(
   [
@@ -345,12 +330,15 @@ const weather: LayeredIcon = {
 };
 
 const ART: Readonly<Record<string, LayeredIcon>> = {
+  apps,
+  generic,
   launchpad,
   files,
   editor,
   notes,
   viewer,
   weather,
+  locator: locatorIcon,
   calendar,
   calculator,
   clock,

@@ -120,13 +120,8 @@ export class CaptureController {
   startSelection(clipboardOnly = false): void {
     if (this.current.phase === 'recording') return;
     this.clearCountdown();
-    this.set({
-      phase: 'crosshair',
-      mode: 'capture-portion',
-      clipboardOnly,
-      hoveredWindowId: null,
-      lastError: null,
-    });
+    const fresh = { hoveredWindowId: null, lastError: null };
+    this.set({ ...fresh, phase: 'crosshair', mode: 'capture-portion', clipboardOnly });
   }
 
   toggleWindowPickMode(): void {
@@ -160,7 +155,7 @@ export class CaptureController {
       saveCapturePersistence(this.store, this.current.options, rect);
     }
     this.set({ phase: 'idle', hoveredWindowId: null });
-    return this.performImageCapture({ mode: 'portion', rect }, clipboardOnly);
+    return this.performImageCapture({ mode: 'portion', rect }, clipboardOnly, true);
   }
 
   async selectWindow(
@@ -175,7 +170,11 @@ export class CaptureController {
       await this.runWithTimer(() => this.startRecordingNow('window', rect, windowId));
       return null;
     }
-    return this.performImageCapture({ mode: 'window', rect, windowId, omitShadow }, clipboardOnly);
+    return this.performImageCapture(
+      { mode: 'window', rect, windowId, omitShadow },
+      clipboardOnly,
+      true,
+    );
   }
 
   async executeHud(
@@ -428,9 +427,11 @@ export class CaptureController {
       readonly omitShadow?: boolean;
     },
     clipboardOnly: boolean,
+    /** What was chosen by hand is wanted somewhere at once: it goes to the clipboard as well. */
+    chosen = false,
   ): Promise<CaptureArtifact | null> {
     try {
-      const artifact = await this.backend.captureImage({
+      const taken = await this.backend.captureImage({
         ...request,
         showPointer: this.current.options.showMousePointer,
       });
@@ -438,6 +439,8 @@ export class CaptureController {
         recentActivity: { kind: 'screenshot', label: 'Screenshot recently', at: Date.now() },
         lastError: null,
       });
+      const copied = (chosen || clipboardOnly) && (await this.backend.copyArtifact(taken));
+      const artifact = copied ? { ...taken, copiedToClipboard: true } : taken;
       await this.presentArtifact(artifact, clipboardOnly);
       return artifact;
     } catch (error) {

@@ -388,6 +388,8 @@ export const shell = {
   'App Switcher (Previous)': 'Перемикач програм (назад)',
   'Force Quit Applications': 'Примусове завершення програм',
   'Emoji & Symbols': 'Емодзі та символи',
+  'Select the previous input source': 'Вибрати попереднє джерело вводу',
+  'Select the next input source': 'Вибрати наступне джерело вводу',
   'Show Launchpad': 'Показати Launchpad',
   'Quit Active Application': 'Завершити активну програму',
   'Mission Control': 'Mission Control',

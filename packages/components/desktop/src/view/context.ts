@@ -164,15 +164,18 @@ export function useApps(): {
   const installed = usePortSelector(ports.apps, (state) => state.installed);
   const look = useShellSelector((state) => iconLook(state.wishes), sameIconLook);
   return React.useMemo(() => {
+    // One that brings no icon, or none for this look, has the sheet that icons are drawn on.
+    const icon = (id: string): ShellIcon | undefined =>
+      ports.apps.icon(id, look) ?? ports.apps.icon('generic', look);
     const all = installed.map((app) => ({
       ...app,
       name: localize(app.name),
-      icon: ports.apps.icon(app.id, look),
+      icon: icon(app.id),
     }));
     const byId = new Map(all.map((app) => [app.id, app]));
     return {
       all,
-      of: (id) => byId.get(id) ?? { id, name: id, icon: ports.apps.icon(id, look) },
+      of: (id) => byId.get(id) ?? { id, name: id, icon: icon(id) },
     };
   }, [installed, localize, look, ports.apps]);
 }

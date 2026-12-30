@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { HostVectorCircle, HostVectorPath } from '@kgx/host';
-import { insets } from '@kgx/ir';
+import { corners, insets, parseColorInput, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, VectorGraphic } from '@kgx/ui';
 import type { DialHandPalette, DialHandStyle } from './clock-types.js';
 
@@ -203,10 +203,72 @@ function buildSecondPaths(palette: DialHandPalette, compact: boolean): VectorHan
   return { paths, circles };
 }
 
+function rotatePoint(x: number, y: number, cos: number, sin: number): [number, number] {
+  const dx = x - 100;
+  const dy = y - 100;
+  return [100 + dx * cos - dy * sin, 100 + dx * sin + dy * cos];
+}
+
+function rotatePathData(d: string, cos: number, sin: number): string {
+  const tokens = d.match(/[MLAZ]|-?\d*\.?\d+/g);
+  if (!tokens) return d;
+  const out: string[] = [];
+  let i = 0;
+  let cmd = '';
+  while (i < tokens.length) {
+    const token = tokens[i]!;
+    if (token === 'M' || token === 'L' || token === 'A' || token === 'Z') {
+      cmd = token;
+      out.push(token);
+      i += 1;
+      continue;
+    }
+    if (cmd === 'M' || cmd === 'L') {
+      const [rx, ry] = rotatePoint(Number(token), Number(tokens[i + 1]), cos, sin);
+      out.push(rx.toFixed(2), ry.toFixed(2));
+      i += 2;
+    } else if (cmd === 'A') {
+      // Circular arc (rx === ry, xRot === 0): preserve radii/flags and rotate endpoint only.
+      const [rx, ry] = rotatePoint(Number(tokens[i + 5]), Number(tokens[i + 6]), cos, sin);
+      out.push(
+        token,
+        tokens[i + 1]!,
+        tokens[i + 2]!,
+        tokens[i + 3]!,
+        tokens[i + 4]!,
+        rx.toFixed(2),
+        ry.toFixed(2),
+      );
+      i += 7;
+    } else {
+      out.push(token);
+      i += 1;
+    }
+  }
+  return out.join(' ');
+}
+
+function rotateGeometry(geom: VectorHandGeometry, angleDeg: number): VectorHandGeometry {
+  if (Math.abs(angleDeg % 360) < 0.01) return geom;
+  const rad = (angleDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return {
+    paths: geom.paths.map((p) => ({ ...p, d: rotatePathData(p.d, cos, sin) })),
+    circles: geom.circles.map((c) => {
+      const [cx, cy] = rotatePoint(c.cx, c.cy, cos, sin);
+      return { ...c, cx, cy };
+    }),
+  };
+}
+
+/** The part of a point that the end of a hand may go without anyone seeing a step. */
+const UNSEEN = 1 / 4;
+
 /**
  * GPU/compositor-driven continuous sweeping vector hand.
- * Renders crisp horological silhouettes inside a single rotating motion container so every dial
- * sweeps seamlessly in real-time with zero React re-renders across DOM and KazumiGX WASM.
+ * Renders crisp horological silhouettes inside a single rotating motion container when sweeping,
+ * and pre-rotates vector coordinates directly when static to avoid offscreen transform layers.
  */
 export const SweepingVectorHand = React.memo(function SweepingVectorHand({
   role,
@@ -232,15 +294,106 @@ export const SweepingVectorHand = React.memo(function SweepingVectorHand({
     durationMs: periodMs,
     ease: 'linear' as const,
     repeat: 'Infinity' as const,
+    stepMs: (periodMs / (Math.PI * size)) * UNSEEN,
   }));
 
+  const useQuadSecond = role === 'second' && !reducedMotion;
+
+  const baseGeom = React.useMemo(
+    () =>
+      useQuadSecond
+        ? null
+        : role === 'second'
+          ? buildSecondPaths(palette, compact)
+          : buildHourMinutePaths(style, role, palette, compact),
+    [useQuadSecond, role, style, palette, compact],
+  );
   const geom = React.useMemo(
     () =>
-      role === 'second'
-        ? buildSecondPaths(palette, compact)
-        : buildHourMinutePaths(style, role, palette, compact),
-    [role, style, palette, compact],
+      baseGeom === null ? null : reducedMotion ? rotateGeometry(baseGeom, startAngle) : baseGeom,
+    [baseGeom, reducedMotion, startAngle],
   );
+
+  if (useQuadSecond) {
+    const s = compact ? 1.3 : 1;
+    const k = size / 200;
+    const color = parseColorInput(palette.second, rgba(255, 149, 0, 1));
+    const fill = new SolidMaterial(color);
+    const tipY = palette.tailStyle === 'lollipop' ? 36 : 16;
+    const tailY = 123;
+    const needleW = 2.1 * s * k;
+    const half = size / 2;
+    const lolliR = 7.4 * s * k;
+    const ringOuter = 4.1 * k;
+
+    return (
+      <Box
+        dataKind="clock-widget-hand"
+        motion={motion}
+        style={{
+          layout: { position: 'absolute', inset: insets(0) },
+          pointerEvents: 'none',
+        }}
+      >
+        <Box
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { left: px(half - needleW / 2), top: px(tipY * k) },
+              width: px(needleW),
+              height: px((tailY - tipY) * k),
+            },
+            corners: corners(needleW / 2, 'round'),
+            material: fill,
+          }}
+        />
+        {palette.tailStyle === 'lollipop' && (
+          <Box
+            style={{
+              layout: {
+                position: 'absolute',
+                inset: { left: px(half - lolliR), top: px(36 * k - lolliR) },
+                width: px(lolliR * 2),
+                height: px(lolliR * 2),
+              },
+              corners: corners(lolliR, 'round'),
+              material: fill,
+            }}
+          />
+        )}
+        {palette.tailStyle === 'counterweight' && !compact && (
+          <Box
+            style={{
+              layout: {
+                position: 'absolute',
+                inset: { left: px(half - 2.3 * k), top: px(116 * k) },
+                width: px(4.6 * k),
+                height: px(9 * k),
+              },
+              corners: corners(1.2 * k, 'round'),
+              material: fill,
+            }}
+          />
+        )}
+        {palette.tailStyle === 'ring' && !compact && (
+          <Box
+            style={{
+              layout: {
+                position: 'absolute',
+                inset: { left: px(half - ringOuter), top: px(117 * k - ringOuter) },
+                width: px(ringOuter * 2),
+                height: px(ringOuter * 2),
+              },
+              corners: corners(ringOuter, 'round'),
+              border: { width: 1.4 * k, style: 'solid', color },
+            }}
+          />
+        )}
+      </Box>
+    );
+  }
+
+  const activeGeom = geom ?? { paths: [], circles: [] };
 
   return (
     <Box
@@ -254,7 +407,6 @@ export const SweepingVectorHand = React.memo(function SweepingVectorHand({
           alignItems: 'center',
           justifyContent: 'center',
         },
-        ...(reducedMotion ? { transform: { rotateDeg: startAngle } } : {}),
         pointerEvents: 'none',
       }}
     >
@@ -264,8 +416,8 @@ export const SweepingVectorHand = React.memo(function SweepingVectorHand({
         width={size}
         height={size}
         preserveColors
-        paths={geom.paths}
-        circles={geom.circles}
+        paths={activeGeom.paths}
+        circles={activeGeom.circles}
       />
     </Box>
   );

@@ -2,6 +2,7 @@
 
 import { englishOf } from '../locale/languages/english.js';
 import { useTranslation } from '../locale/i18n.js';
+import { CastOverlay } from '../cast/overlay.js';
 import * as React from 'react';
 import { insets, px, colorToken, SolidMaterial, type UiMotionSpec } from '@kgx/ir';
 import type { HostMotionLayerHandle } from '@kgx/host';
@@ -121,6 +122,7 @@ export function LockSurfaceView({
           {primary && !state.saver && (
             <>
               {status}
+              {primary && <CastOverlay locked />}
               <Box
                 style={{
                   layout: {

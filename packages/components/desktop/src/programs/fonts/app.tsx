@@ -379,7 +379,7 @@ export function FontsApp({
                     {data.roles.emoji}
                   </Text>
                   <Text fontFamily="emoji" size={14} style={{ typography: { lineHeight: 1 } }}>
-                    🥳🔥🇺🇦
+                    🥳🔥✨
                   </Text>
                 </Row>
               </Row>

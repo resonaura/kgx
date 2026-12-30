@@ -32,6 +32,8 @@ const PAIRED: readonly BluetoothDevice[] = [
     name: 'Headphones',
     kind: 'earbuds',
     connected: true,
+    address: '2C:76:00:74:36:1C',
+    version: '6F21',
     charge: {
       left: { level: 80 },
       right: { level: 75 },
@@ -43,15 +45,24 @@ const PAIRED: readonly BluetoothDevice[] = [
     id: 'studio',
     name: 'Studio Headphones',
     kind: 'headphones',
+    address: 'E8:9E:13:A8:C3:9D',
+    version: '1.0.0',
     charge: { whole: { level: 62 } },
     settings: HEADPHONES,
   },
-  { id: 'keys', name: 'Keyboard', kind: 'keyboard' },
+  {
+    id: 'keys',
+    name: 'Keyboard',
+    kind: 'keyboard',
+    address: '04:DB:56:DA:87:16',
+    version: '0.5.0',
+  },
   {
     id: 'pad',
     name: 'Game Controller',
     kind: 'gamepad',
     connected: true,
+    address: '44:16:22:0C:01:80',
     charge: { whole: { level: 55 } },
   },
 ];
@@ -64,7 +75,15 @@ const AROUND: readonly (BluetoothDevice & { readonly code?: string })[] = [
 
 /** Bluetooth that is not there: what is near it is found, asks and pairs as it would. */
 export function createMockBluetooth(): BluetoothPort {
-  const value = createValue<BluetoothState>({ available: true, enabled: true, devices: PAIRED });
+  const value = createValue<BluetoothState>({
+    available: true,
+    enabled: true,
+    devices: PAIRED,
+    adapterName: 'YuzuOS',
+    address: '02:00:5E:10:00:62',
+    version: '5.79',
+    discoverable: false,
+  });
   let finding: ReturnType<typeof setTimeout> | undefined;
   let searches = 0;
   let answered: ((yes: boolean) => void) | undefined;
@@ -75,10 +94,19 @@ export function createMockBluetooth(): BluetoothPort {
     }));
   const quiet = (): void => {
     clearTimeout(finding);
-    value.set(({ nearby: _nearby, searching: _searching, visible: _visible, ...state }) => state);
+    value.set(({ nearby: _nearby, searching: _searching, visible: _visible, ...state }) => ({
+      ...state,
+      discoverable: false,
+    }));
   };
   const look = (): void => {
-    value.set((state) => ({ ...state, searching: true, visible: 'YuzuOS', nearby: [] }));
+    value.set((state) => ({
+      ...state,
+      searching: true,
+      visible: 'YuzuOS',
+      discoverable: true,
+      nearby: [],
+    }));
     clearTimeout(finding);
     finding = setTimeout(() => {
       value.set((state) => ({

@@ -14,7 +14,6 @@ export const voiceoverWords = {
   Verbosity: '詳細度',
   Web: 'ウェブ',
   Visuals: 'ビジュアル',
-  Commanders: 'コマンダー',
   Braille: '点字',
   voActivities: 'アクティビティ',
   levelLow: '低',
@@ -69,8 +68,6 @@ export const voiceoverWords = {
   'Command-F5 turns VoiceOver on and off from anywhere.':
     'Command+F5でどこからでもVoiceOverをオン/オフできます。',
   Greeting: '挨拶',
-  'VoiceOver says this when it starts. Without words of yours it says its own.':
-    'VoiceOverは開始時にこれを読み上げます。空の場合は標準の挨拶を使います。',
   'Shortcuts can turn VoiceOver on or off, and let it say something.':
     'ショートカットでVoiceOverをオン/オフしたり、何かを読み上げさせたりできます。',
   'Allow VoiceOver to be controlled with Shortcuts': 'ショートカットによるVoiceOverの制御を許可',
@@ -300,4 +297,15 @@ export const voiceoverWords = {
   'VoiceOver Utility does not allow shortcuts to control VoiceOver.':
     'VoiceOverユーティリティで、ショートカットによるVoiceOverの制御が許可されていません。',
   rotorImages: '画像',
+  'Speak the following greeting when VoiceOver starts:': 'VoiceOverの開始時に読み上げる挨拶:',
+  'Use VoiceOver': 'VoiceOverを使用',
+  'A natural voice in 31 languages. It works on this computer, and what it says stays here.':
+    '31言語に対応した自然な音声です。このコンピュータ上で動作し、読み上げた内容は外部に送られません。',
+  '{name} by {maker}, licence {licence}: {page}': '{name}（{maker}）、ライセンス {licence}: {page}',
+  'Downloading…': 'ダウンロード中…',
+  Download: 'ダウンロード',
+  'The connection broke. What has come is kept.':
+    '接続が切れました。ダウンロード済みの分は保存されています。',
+  'There is not enough room on the disk.': 'ディスクの空き容量が足りません。',
+  'A file came damaged.': 'ファイルが壊れていました。',
 };

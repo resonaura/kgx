@@ -105,7 +105,10 @@ export function firstStickies(t: Tell, now: number = Date.now()): StickiesLibrar
   return both;
 }
 
-export const openStickies = (port: StorePort, first: () => StickiesLibrary): StickiesStore =>
+export const openStickies = (
+  port: StorePort,
+  first: () => StickiesLibrary = () => NO_STICKIES,
+): StickiesStore =>
   keepText(port, {
     read: readStickies,
     write: (library) => JSON.stringify(library),

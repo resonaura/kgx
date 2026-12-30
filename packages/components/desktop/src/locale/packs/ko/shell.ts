@@ -383,6 +383,8 @@ export const shell = {
   'App Switcher (Previous)': '앱 전환기(이전)',
   'Force Quit Applications': '응용 프로그램 강제 종료',
   'Emoji & Symbols': '이모티콘 및 기호',
+  'Select the previous input source': '이전 입력 소스 선택',
+  'Select the next input source': '다음 입력 소스 선택',
   'Show Launchpad': 'Launchpad 보기',
   'Quit Active Application': '활성 응용 프로그램 종료',
   'Mission Control': 'Mission Control',

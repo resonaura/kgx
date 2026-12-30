@@ -11,9 +11,10 @@ const SATURATION = 1.25;
 
 /**
  * How far a vibrancy blurs, in points, however clear the glass of the shell is: it is frosted all
- * the way and bends nothing.
+ * the way and bends nothing. Kept at 12pt (24px sigma at 2x Retina) so dual Kawase stays at
+ * 4 levels instead of 5, halving blur source margins across overlapping windows.
  */
-const VIBRANCY = 40;
+const VIBRANCY = 12;
 
 /** The material of KGX for the parts of windows that let through what is behind them. */
 export function useWindowMaterial(name: WindowMaterial): SurfaceMaterial {

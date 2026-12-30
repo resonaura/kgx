@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { Mixer } from '../audio/mixer.js';
+import { AudioTargets, SendMedia } from '../cast/panels.js';
 import * as React from 'react';
 import { colorToken, px, corners, SolidMaterial } from '@kgx/ir';
 import { Box, Button, LabeledContent, Row, Section, Slider, Text, Toggle } from '@kgx/ui';
@@ -48,7 +50,6 @@ function Levels({ value }: { value: number }) {
 export function DevicePage({ ports, page }: Props & { ports: DesktopPorts }) {
   const t = useTranslation();
   const battery = usePort(ports.battery),
-    sound = usePort(ports.sound),
     display = usePort(ports.display);
   if (page === 'Battery')
     return battery.available ? (
@@ -94,16 +95,25 @@ export function DevicePage({ ports, page }: Props & { ports: DesktopPorts }) {
         />
       </Section>
     );
+  return <SoundPage ports={ports}/>
+}
+export type AudioPorts={sound:DesktopPorts['sound'];cast?:import('../cast/session.js').CastPort;studio?:DesktopPorts['studio']}
+export function SoundPage({ports}:{ports:AudioPorts}){
+const t=useTranslation(),sound=usePort(ports.sound)
   return (
     <>
       <Section header={t('output')}>
-        <Choice
-          label={t('sound')}
-          value={sound.outputs.find((d) => d.selected)?.id ?? ''}
-          items={sound.outputs.map((d) => d.id)}
-          name={(id) => sound.outputs.find((d) => d.id === id)?.name ?? id}
-          select={ports.sound.select}
-        />
+        {ports.cast ? (
+          <AudioTargets cast={ports.cast} sound={ports.sound} />
+        ) : (
+          <Choice
+            label={t('sound')}
+            value={sound.outputs.find((d) => d.selected)?.id ?? ''}
+            items={sound.outputs.map((d) => d.id)}
+            name={(id) => sound.outputs.find((d) => d.id === id)?.name ?? id}
+            select={ports.sound.select}
+          />
+        )}
         <Slider
           label={t('volume')}
           value={sound.volume}
@@ -112,6 +122,8 @@ export function DevicePage({ ports, page }: Props & { ports: DesktopPorts }) {
           onChange={ports.sound.setVolume}
         />
       </Section>
+      {ports.studio && <Mixer studio={ports.studio} />}
+      {ports.cast && <SendMedia cast={ports.cast} />}
     </>
   );
 }

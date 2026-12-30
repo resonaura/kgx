@@ -14,7 +14,6 @@ export const voiceoverWords = {
   Verbosity: '詳細程度',
   Web: '網頁',
   Visuals: '視覺效果',
-  Commanders: '指令器',
   Braille: '點字',
   voActivities: '活動',
   levelLow: '低',
@@ -68,8 +67,6 @@ export const voiceoverWords = {
   'Command-F5 turns VoiceOver on and off from anywhere.':
     '在任何地方按下 Command-F5 都可開啟和關閉旁白。',
   Greeting: '問候語',
-  'VoiceOver says this when it starts. Without words of yours it says its own.':
-    '旁白啟動時會說這句話。如果留空，則使用預設問候語。',
   'Shortcuts can turn VoiceOver on or off, and let it say something.':
     '捷徑可以開啟或關閉旁白，並讓它說話。',
   'Allow VoiceOver to be controlled with Shortcuts': '允許使用捷徑控制旁白',
@@ -296,4 +293,14 @@ export const voiceoverWords = {
   'VoiceOver Utility does not allow shortcuts to control VoiceOver.':
     '「旁白工具程式」不允許捷徑控制旁白。',
   rotorImages: '影像',
+  'Speak the following greeting when VoiceOver starts:': '旁白啟動時朗讀以下問候語：',
+  'Use VoiceOver': '使用旁白',
+  'A natural voice in 31 languages. It works on this computer, and what it says stays here.':
+    '支援 31 種語言的自然語音。它在這部電腦上執行，朗讀的內容不會離開這裡。',
+  '{name} by {maker}, licence {licence}: {page}': '{name}，作者 {maker}，授權 {licence}：{page}',
+  'Downloading…': '正在下載⋯',
+  Download: '下載',
+  'The connection broke. What has come is kept.': '連線已中斷。已下載的部分會保留。',
+  'There is not enough room on the disk.': '磁碟空間不足。',
+  'A file came damaged.': '收到的檔案已損壞。',
 };

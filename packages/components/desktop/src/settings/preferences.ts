@@ -4,6 +4,7 @@ export const MODULES = [
   'wifi',
   'bluetooth',
   'sound',
+  'mirroring',
   'focus',
   'input',
   'battery',
@@ -36,6 +37,7 @@ export const MENU: MenuPreferences = {
     wifi: 'always',
     bluetooth: 'never',
     sound: 'always',
+    mirroring: 'active',
     focus: 'active',
     input: 'active',
     battery: 'always',
@@ -51,8 +53,72 @@ export const MENU: MenuPreferences = {
   seconds: false,
   percent: false,
   controlPercent: false,
-  sources: ['us', 'ua'],
+  sources: ['us'],
 };
+
+const SOLID_BAR_LAYOUTS: ReadonlySet<string> = new Set([
+  'ru',
+  'ua',
+  'uk',
+  'jp',
+  'ja',
+  'ko',
+  'zh',
+  'ar',
+  'he',
+  'el',
+  'hy',
+  'ka',
+  'th',
+  'hi',
+]);
+
+/**
+ * Matches macOS menu bar input indicator styling: Latin scripts render as an outline badge,
+ * while non-Latin scripts render with a solid fill (in the dropdown menu all items are solid).
+ */
+export function isSolidInputBadge(source: {
+  readonly id: string;
+  readonly short: string;
+}): boolean {
+  return (
+    SOLID_BAR_LAYOUTS.has(source.id.toLowerCase()) ||
+    [...source.short].some((ch) => (ch.codePointAt(0) ?? 0) > 0x7f)
+  );
+}
+
+const LOCALE_TO_LAYOUT: Readonly<Record<string, Layout>> = {
+  en: 'us',
+  ru: 'ru',
+  uk: 'ua',
+  ua: 'ua',
+  de: 'de',
+  ja: 'jp',
+  jp: 'jp',
+};
+
+/**
+ * Derives default input sources from browser/user languages for interactive demos.
+ * Always starts with English (`us`) and appends supported secondary layouts; defaults to `['us']`.
+ */
+export function detectUserInputSources(browserLanguages?: readonly string[]): readonly Layout[] {
+  const raw =
+    browserLanguages ??
+    (typeof navigator !== 'undefined'
+      ? navigator.languages && navigator.languages.length > 0
+        ? navigator.languages
+        : navigator.language
+          ? [navigator.language]
+          : []
+      : []);
+  const found: Layout[] = ['us'];
+  for (const tag of raw) {
+    const primary = tag.trim().toLowerCase().split(/[-_]/)[0] ?? '';
+    const layout = LOCALE_TO_LAYOUT[primary];
+    if (layout && !found.includes(layout)) found.push(layout);
+  }
+  return found;
+}
 const fields = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value))

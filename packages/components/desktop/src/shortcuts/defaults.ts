@@ -57,6 +57,24 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
     defaultAccelerator: 'ctrl-super-space',
   },
   {
+    id: 'input-back',
+    category: 'system',
+    label: 'Select the previous input source',
+    defaultAccelerator: 'ctrl-space',
+  },
+  {
+    id: 'input-next',
+    category: 'system',
+    label: 'Select the next input source',
+    defaultAccelerator: 'ctrl-alt-space',
+  },
+  {
+    id: 'clipboard-history',
+    category: 'system',
+    label: 'Clipboard History',
+    defaultAccelerator: 'shift-super-v',
+  },
+  {
     id: 'voiceover',
     category: 'system',
     label: 'Turn VoiceOver On or Off',
@@ -66,7 +84,7 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
   {
     id: 'launchpad',
     category: 'system',
-    label: 'Show Launchpad',
+    label: 'Show Apps',
     defaultAccelerator: 'f4',
   },
   {

@@ -6,7 +6,7 @@ import { turnOf, useClock, useClockEpoch } from '@kgx/shell';
 import { Box, Canvas, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
 import type { MoonInfo } from '../../programs/weather/astro.js';
 import { MoonDisc } from '../../programs/weather/moon.js';
-import { useWindowVisible } from '../../view/occlusion.js';
+import { useWidgetCovered, useWindowVisible } from '../../view/occlusion.js';
 import { resolveDialSpec } from './clock-faces.js';
 import { SweepingVectorHand } from './clock-hands.js';
 import { drawClockDialCanvas } from './clock-textures.js';
@@ -143,7 +143,8 @@ export const ClockDial = React.memo(function ClockDial({
   const t = useTranslation();
   const { viewport } = useKgxUi();
   const visible = useWindowVisible();
-  const still = viewport.reducedMotion || !visible;
+  const covered = useWidgetCovered();
+  const still = viewport.reducedMotion || !visible || covered;
 
   const spec = React.useMemo(
     () =>
@@ -181,6 +182,8 @@ export const ClockDial = React.memo(function ClockDial({
   const heroMoonSize = Math.round(size * (compact ? 0.48 : 0.5));
   const handSize = size;
 
+  const dialShape = isSquircle ? corners(radius, 'superellipse', 1.6) : corners(radius, 'round');
+
   return (
     <Box
       dataKind="clock-dial"
@@ -197,106 +200,119 @@ export const ClockDial = React.memo(function ClockDial({
           alignItems: 'center',
           justifyContent: 'center',
           flexShrink: 0,
-          overflow: 'hidden',
         },
-        corners: isSquircle ? corners(radius, 'superellipse', 1.6) : corners(radius, 'round'),
+        corners: dialShape,
         ...(mono && !isSquircle
           ? { border: { width: 1, style: 'solid', color: colorToken('textPrimary', 0.16) } }
           : {}),
       }}
     >
-      <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
-        <Canvas
-          width={size}
-          height={size}
-          onDraw={drawFace}
-          aria-label={t('Clock dial: {name}', { name: localize(face) })}
-        />
-      </Box>
-
-      {/* Hero photorealistic 3D Moon centered in Observatory Moon */}
-      {spec.complication === 'observatory-moon' && (
-        <Box
-          dataKind="clock-observatory-moon"
-          style={{
-            layout: {
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-            pointerEvents: 'none',
-          }}
-        >
-          <MoonDisc
-            phase={moon.phase}
-            size={heroMoonSize}
-            scene="clear-night"
-            rotationDeg={moon.rotationDeg}
-            tint={LUNAR_SILVER_TINT}
+      <Box
+        style={{
+          layout: {
+            position: 'absolute',
+            inset: insets(0),
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+          corners: dialShape,
+          pointerEvents: 'none',
+        }}
+      >
+        <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
+          <Canvas
+            width={size}
+            height={size}
+            onDraw={drawFace}
+            aria-label={t('Clock dial: {name}', { name: localize(face) })}
           />
         </Box>
-      )}
 
-      {/* Recessed precision lunar aperture at 6 o'clock on Lunar Horizon */}
-      {spec.complication === 'lunar-aperture' && !compact && (
-        <Box
-          dataKind="clock-lunar-aperture"
-          style={{
-            layout: {
-              position: 'absolute',
-              inset: {
-                bottom: px(Math.round(size * 0.115)),
-                left: px(Math.round((size - lunarApertureSize - 4) / 2)),
+        {/* Hero photorealistic 3D Moon centered in Observatory Moon */}
+        {spec.complication === 'observatory-moon' && (
+          <Box
+            dataKind="clock-observatory-moon"
+            style={{
+              layout: {
+                position: 'relative',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               },
-              width: px(lunarApertureSize + 4),
-              height: px(lunarApertureSize + 4),
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-            corners: corners((lunarApertureSize + 4) / 2, 'round'),
-            border: {
-              width: 1,
-              style: 'solid',
-              color: mono ? colorToken('textPrimary', 0.24) : rgba(206, 222, 248, 0.24),
-            },
-            material: new SolidMaterial(mono ? rgba(0, 0, 0, 0.16) : rgba(5, 8, 18, 0.72)),
-            pointerEvents: 'none',
-          }}
-        >
-          <MoonDisc
-            phase={moon.phase}
-            size={lunarApertureSize}
-            scene="clear-night"
-            rotationDeg={moon.rotationDeg}
-            tint={LUNAR_SILVER_TINT}
-          />
-        </Box>
-      )}
-
-      {!compact && spec.complication === 'observatory-moon' && (
-        <Box
-          style={{
-            layout: {
-              position: 'absolute',
-              inset: { bottom: px(Math.round(size * 0.105)), left: px(0), right: px(0) },
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-            pointerEvents: 'none',
-          }}
-        >
-          <Text
-            size={8.5}
-            weight={600}
-            style={{ typography: { color: spec.mutedInk, tabularNums: true } }}
+              pointerEvents: 'none',
+            }}
           >
-            {`${moon.illumination}% · ${Math.round(moon.ageDays)}d`}
-          </Text>
-        </Box>
-      )}
+            <MoonDisc
+              phase={moon.phase}
+              size={heroMoonSize}
+              scene="clear-night"
+              rotationDeg={moon.rotationDeg}
+              tint={LUNAR_SILVER_TINT}
+            />
+          </Box>
+        )}
+
+        {/* Recessed precision lunar aperture at 6 o'clock on Lunar Horizon */}
+        {spec.complication === 'lunar-aperture' && !compact && (
+          <Box
+            dataKind="clock-lunar-aperture"
+            style={{
+              layout: {
+                position: 'absolute',
+                inset: {
+                  bottom: px(Math.round(size * 0.115)),
+                  left: px(Math.round((size - lunarApertureSize - 4) / 2)),
+                },
+                width: px(lunarApertureSize + 4),
+                height: px(lunarApertureSize + 4),
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
+              corners: corners((lunarApertureSize + 4) / 2, 'round'),
+              border: {
+                width: 1,
+                style: 'solid',
+                color: mono ? colorToken('textPrimary', 0.24) : rgba(206, 222, 248, 0.24),
+              },
+              material: new SolidMaterial(mono ? rgba(0, 0, 0, 0.16) : rgba(5, 8, 18, 0.72)),
+              pointerEvents: 'none',
+            }}
+          >
+            <MoonDisc
+              phase={moon.phase}
+              size={lunarApertureSize}
+              scene="clear-night"
+              rotationDeg={moon.rotationDeg}
+              tint={LUNAR_SILVER_TINT}
+            />
+          </Box>
+        )}
+
+        {!compact && spec.complication === 'observatory-moon' && (
+          <Box
+            style={{
+              layout: {
+                position: 'absolute',
+                inset: { bottom: px(Math.round(size * 0.105)), left: px(0), right: px(0) },
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
+              pointerEvents: 'none',
+            }}
+          >
+            <Text
+              size={8.5}
+              weight={600}
+              style={{ typography: { color: spec.mutedInk, tabularNums: true } }}
+            >
+              {`${moon.illumination}% · ${Math.round(moon.ageDays)}d`}
+            </Text>
+          </Box>
+        )}
+      </Box>
 
       {/* Razor-sharp GPU-animated vector hands */}
       {!visible ? (

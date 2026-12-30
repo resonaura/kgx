@@ -55,10 +55,11 @@ export function detectDefault24Hour(): boolean {
 export function initialClockState(
   saved: Partial<ClockPersistedState> | null,
   fallbackCities: readonly WorldCityEntry[],
+  seedDefaults = true,
 ): ClockState {
   return {
     cities: saved?.cities ?? fallbackCities,
-    alarms: saved?.alarms ?? DEFAULT_ALARMS,
+    alarms: saved?.alarms ?? (seedDefaults ? DEFAULT_ALARMS : []),
     stopwatch: {
       running: false,
       accumulatedMs: 0,
@@ -68,7 +69,7 @@ export function initialClockState(
       displayMode: saved?.stopwatchDisplayMode ?? 'digital',
     },
     timers: saved?.timers ?? [],
-    recentTimers: saved?.recentTimers ?? DEFAULT_RECENTS,
+    recentTimers: saved?.recentTimers ?? (seedDefaults ? DEFAULT_RECENTS : []),
     ringing: [],
     use24Hour: saved?.use24Hour ?? detectDefault24Hour(),
   };

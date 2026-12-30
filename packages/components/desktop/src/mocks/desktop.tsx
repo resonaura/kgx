@@ -15,35 +15,25 @@ import { FIRST_PAGE, type SettingsPage } from '../programs/settings.js';
 import { Desktop } from '../view/desktop.js';
 import type { ScreenLayout } from '../system/edge.js';
 import { useDesktopBindings } from './bindings.js';
-import { FIRST } from './first.js';
+import { initialDemoWishes } from './first.js';
 import { followBattery, NO_BATTERY } from './battery.js';
-import { createPageMonitor, monitorIn } from './monitor.js';
-import { editorMenus, EditorSession, type EditorDisk } from '../programs/editor/index.js';
-import { filesMenus } from '../programs/explorer/index.js';
-import { firstNotes, NotesSession, notesMenus, openNotes } from '../programs/notes/index.js';
-import { photosMenus, PhotosSession } from '../programs/photos/index.js';
-import { viewerMenus, ViewerSession } from '../programs/viewer/index.js';
+import { createPageMonitor } from './monitor.js';
+import { EditorSession, type EditorDisk } from '../programs/editor/index.js';
+import { firstNotes, NotesSession, openNotes } from '../programs/notes/index.js';
+import { PhotosSession } from '../programs/photos/index.js';
+import { ViewerSession } from '../programs/viewer/index.js';
+import { openCalculator, type CalculatorHost } from '../programs/calculator/index.js';
+import { openWeather } from '../programs/weather/index.js';
+import { LocatorSession } from '../programs/locator/index.js';
 import {
-  calculatorMenus,
-  openCalculator,
-  type CalculatorHost,
-} from '../programs/calculator/index.js';
-import { openWeather, weatherMenus } from '../programs/weather/index.js';
-import {
-  clockMenus,
   openClock,
   type ClockNotificationSpec,
   type ClockSession,
 } from '../programs/clock/index.js';
-import { fontsMenus, FontsSession, type FontsHost } from '../programs/fonts/index.js';
-import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
+import { FontsSession, type FontsHost } from '../programs/fonts/index.js';
+import { TerminalSession } from '../programs/terminal/index.js';
 import type { DisplaysPort, SessionEnd, StorePort } from '../core/ports.js';
-import {
-  calendarMenus,
-  CalendarSession,
-  firstCalendar,
-  openCalendar,
-} from '../programs/calendar/index.js';
+import { CalendarSession, firstCalendar, openCalendar } from '../programs/calendar/index.js';
 import { TIME_LOCALE } from '../locale/state.js';
 import { watchAlarms } from '../programs/calendar/library/alarms.js';
 import {
@@ -67,7 +57,7 @@ import { createGuardedPrograms } from './guarded.js';
 import { Guests } from './guests.js';
 import { createPagePrinting } from './guests/print.js';
 import { openIn } from './opening.js';
-import { withNewWindowMenu, type ProgramFiles } from './programs.js';
+import { resolveProgramMenus, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
 import { WidgetManager, type WidgetsPort } from '../widgets/core/index.js';
 import { createMockCaptureBackend } from './capture-vfs.js';
@@ -222,10 +212,10 @@ export function MockDesktop({
   );
   const [events] = React.useState(
     () =>
-      new CalendarSession(
-        openCalendar(calendar ?? createMemoryStore(), firstCalendar),
-        createVfsCalendarHost(fileDialogs, vfsIo),
-      ),
+      new CalendarSession(openCalendar(calendar ?? createMemoryStore(), firstCalendar), {
+        ...createVfsCalendarHost(fileDialogs, vfsIo),
+        accountsStore: createPageStoreIfAny('yuzu.calendar.accounts.v1'),
+      }),
   );
   const [texts] = React.useState(
     () =>
@@ -341,6 +331,8 @@ export function MockDesktop({
     };
   });
   const [power] = React.useState(() => createValue(NO_BATTERY));
+  const [locatorSession] = React.useState(() => new LocatorSession());
+  React.useEffect(() => () => locatorSession.dispose(), [locatorSession]);
   React.useEffect(() => followBattery(power), [power]);
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
@@ -349,6 +341,7 @@ export function MockDesktop({
         {
           ...parts,
           weather: sky,
+          locator: locatorSession,
           calculator: sums,
           fonts: fontsSession,
           monitor: machine,
@@ -361,25 +354,23 @@ export function MockDesktop({
         shells,
       ),
       menus: (app) => {
-        const launch = (): void => made.ports.apps.launch(app);
         const guest = guests.of(app);
         if (guest) return guest.menus();
-        const withNewWindow = (list: readonly import('@kgx/shell').BarMenu[]) =>
-          withNewWindowMenu(list, launch);
-        if (app === 'terminal') return terminalMenus(shells, { newWindow: launch });
-        if (app === 'fonts') return fontsMenus(fontsSession, launch);
-        if (app === 'notes') return withNewWindow(notesMenus(session));
-        if (app === 'calendar') return withNewWindow(calendarMenus(events));
-        if (app === 'editor') return withNewWindow(editorMenus(texts));
-        if (app === 'viewer') return withNewWindow(viewerMenus(pictures));
-        if (app === 'photos') return photosMenus(photos);
-        if (app === 'weather') return withNewWindow(weatherMenus(sky));
-        if (app === 'calculator') return withNewWindow(calculatorMenus(sums));
-        if (app === 'clock') return withNewWindow(clockMenus(clockSession));
-        if (app === 'monitor') return monitorIn(machine);
-        return app === 'files' && files.session
-          ? filesMenus(files.session, files.places ?? [], launch)
-          : undefined;
+        return resolveProgramMenus(app, () => made.ports.apps.launch(app), {
+          notes: session,
+          calendar: events,
+          editor: texts,
+          viewer: pictures,
+          photos,
+          weather: sky,
+          locator: locatorSession,
+          calculator: sums,
+          clock: clockSession,
+          fonts: fontsSession,
+          monitor: machine,
+          terminal: shells,
+          files,
+        });
       },
       trash: trashBridge.port,
       dialogs: fileDialogs,
@@ -468,7 +459,7 @@ export function MockDesktop({
     [system, events],
   );
   React.useEffect(() => guests.start(system), [guests, system]);
-  const [first] = React.useState(() => ({ ...FIRST, ...wishes }));
+  const [first] = React.useState(() => initialDemoWishes(wishes));
   const { root, setLook } = useDesktopBindings(system, parts.clock, keyboard, webLock);
   const ready = React.useRef(onReady);
   const tell = React.useCallback(

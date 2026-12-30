@@ -291,7 +291,7 @@ export const WidgetCard = React.memo(function WidgetCard({
         animate: removing
           ? { opacity: 0, scale: still ? 1 : 0.84 }
           : {
-              opacity: isMono ? 0.92 : 1,
+              opacity: 1,
               scale: dragging && !still ? 1.03 : 1,
             },
         durationMs: removing ? 180 : 220,
@@ -316,7 +316,6 @@ export const WidgetCard = React.memo(function WidgetCard({
               position: 'relative',
               width: pct(100),
               height: pct(100),
-              overflow: 'hidden',
             },
             corners: corners(WIDGET_CORNER_RADIUS, 'superellipse', 1.6),
             shadows: shadowSpec,
@@ -329,6 +328,7 @@ export const WidgetCard = React.memo(function WidgetCard({
               dataKind="widget-monochrome-wash"
               style={{
                 layout: { position: 'absolute', inset: insets(0), zIndex: 0 },
+                corners: corners(WIDGET_CORNER_RADIUS, 'superellipse', 1.6),
                 material: new SolidMaterial(parseHexTint(tintColor, dark ? 0.36 : 0.28)),
                 pointerEvents: 'none',
               }}
@@ -343,7 +343,9 @@ export const WidgetCard = React.memo(function WidgetCard({
               position: 'relative',
               width: pct(100),
               height: pct(100),
-              overflow: 'hidden',
+              ...(manifest.appId === 'weather' || manifest.appId === 'clock'
+                ? {}
+                : { overflow: 'hidden' as const }),
             },
             corners: corners(WIDGET_CORNER_RADIUS, 'superellipse', 1.6),
             material: cardSurface,

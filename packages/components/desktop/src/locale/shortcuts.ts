@@ -49,6 +49,14 @@ export const shortcuts = {
   'App Switcher (Previous)': ['App Switcher (Previous)', 'Переключение приложений (предыдущее)'],
   'Force Quit Applications': ['Force Quit Applications', 'Принудительное завершение приложений'],
   'Emoji & Symbols': ['Emoji & Symbols', 'Эмодзи и символы'],
+  'Select the previous input source': [
+    'Select the previous input source',
+    'Выбрать предыдущий источник ввода',
+  ],
+  'Select the next input source': [
+    'Select the next input source',
+    'Выбрать следующий источник ввода',
+  ],
   'Show Launchpad': ['Show Launchpad', 'Показать Launchpad'],
   'Quit Active Application': ['Quit Active Application', 'Завершить активное приложение'],
   'Mission Control': ['Mission Control', 'Mission Control'],

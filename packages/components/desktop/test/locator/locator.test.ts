@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TIME_LOCALE } from '../../src/locale/state.js';
+import {
+  AppleBridgeProvider,
+  distanceKm,
+  estimateDriveMins,
+  formatDistance,
+  formatFreshness,
+  GoogleBridgeProvider,
+  LocatorSession,
+  MOCK_HOME_COORD,
+  MockLocatorProvider,
+  YuzuFinddProvider,
+} from '../../src/programs/locator/index.js';
+
+describe('Locator geo math & formatting', () => {
+  it('computes Haversine distances and driving ETAs cleanly', () => {
+    expect(distanceKm(MOCK_HOME_COORD, MOCK_HOME_COORD)).toBeCloseTo(0, 5);
+    const toPortCoquitlam = distanceKm(MOCK_HOME_COORD, { lat: 49.2628, lon: -122.7815 });
+    expect(toPortCoquitlam).toBeGreaterThan(7);
+    expect(toPortCoquitlam).toBeLessThan(9);
+    expect(estimateDriveMins(toPortCoquitlam)).toBeGreaterThanOrEqual(8);
+  });
+
+  it('formats Nearby, metric km, and imperial miles according to system measurementSystem', () => {
+    const metric = { ...TIME_LOCALE, measurementSystem: 'metric' as const };
+    const imperial = { ...TIME_LOCALE, measurementSystem: 'us' as const };
+    expect(formatDistance(metric, 0.05, 'Nearby')).toBe('Nearby');
+    expect(formatDistance(metric, 4.4, 'Nearby')).toContain('4.4');
+    expect(formatDistance(metric, 4.4, 'Nearby')).toContain('km');
+    expect(formatDistance(imperial, 4.4, 'Nearby')).toContain('mi');
+  });
+
+  it('formats relative freshness across Now, mins, hrs, days, and weeks', () => {
+    const now = 1_700_000_000_000;
+    const labels = {
+      now: 'Now',
+      mins: (n: number) => `${n} mins ago`,
+      hrs: (n: number) => `${n} hrs ago`,
+      days: (n: number) => `${n} days ago`,
+      wks: (n: number) => `${n} wks ago`,
+    };
+    expect(formatFreshness(now - 30_000, now, labels)).toBe('Now');
+    expect(formatFreshness(now - 24 * 60_000, now, labels)).toBe('24 mins ago');
+    expect(formatFreshness(now - 5 * 3_600_000, now, labels)).toBe('5 hrs ago');
+    expect(formatFreshness(now - 21 * 86_400_000, now, labels)).toBe('3 wks ago');
+  });
+});
+
+describe('LocatorSession multi-provider & state flows', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('aggregates MockLocatorProvider alongside gracefully degraded Apple/Google bridges', async () => {
+    const session = new LocatorSession({
+      providers: [new MockLocatorProvider(), new AppleBridgeProvider(), new GoogleBridgeProvider()],
+    });
+    await session.refresh();
+    const s = session.state();
+    expect(s.people.length).toBeGreaterThanOrEqual(4);
+    expect(s.devices.length).toBeGreaterThanOrEqual(7);
+    expect(s.items.length).toBeGreaterThanOrEqual(4);
+    expect(s.providers).toHaveLength(3);
+    expect(s.providers.find((p) => p.id === 'yuzu-findd')?.connected).toBe(true);
+    expect(s.providers.find((p) => p.id === 'apple-bridge')?.installed).toBe(false);
+    expect(s.providers.find((p) => p.id === 'google-bridge')?.installed).toBe(false);
+    session.dispose();
+  });
+
+  it('handles Play Sound (online -> playing, offline -> pending) and Directions route preview', async () => {
+    vi.useFakeTimers();
+    const session = new LocatorSession();
+    await session.refresh();
+
+    // Online device transitions connecting -> playing
+    void session.playSound('dev-yuzu-desktop');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(session.state().devices.find((d) => d.id === 'dev-yuzu-desktop')?.sound).toBe(
+      'connecting',
+    );
+    await vi.advanceTimersByTimeAsync(400);
+    expect(session.state().devices.find((d) => d.id === 'dev-yuzu-desktop')?.sound).toBe('playing');
+    session.stopActiveSound('dev-yuzu-desktop');
+    expect(session.state().devices.find((d) => d.id === 'dev-yuzu-desktop')?.sound).toBe('idle');
+
+    // Offline device transitions connecting -> pending
+    void session.playSound('dev-watch');
+    await vi.advanceTimersByTimeAsync(450);
+    expect(session.state().devices.find((d) => d.id === 'dev-watch')?.sound).toBe('pending');
+
+    // Directions route preview
+    const route = session.showDirections('item-luggage');
+    expect(route).not.toBeNull();
+    expect(route!.distanceKm).toBeGreaterThan(5);
+    expect(session.state().route?.targetId).toBe('item-luggage');
+    session.clearRoute();
+    expect(session.state().route).toBeNull();
+    session.dispose();
+  });
+
+  it('enforces Lost Mode, double-confirmed Erase, adding beacons/friends, and opt-in experimental toggle', async () => {
+    let savedJson: string | null = null;
+    const storage = {
+      load: () => savedJson,
+      save: (text: string) => {
+        savedJson = text;
+      },
+    };
+    const session = new LocatorSession({ storage });
+    await session.refresh();
+
+    await session.setLostMode('dev-laptop', {
+      active: true,
+      phone: '+1 604 555 0101',
+      message: 'Please return',
+    });
+    expect(session.state().devices.find((d) => d.id === 'dev-laptop')?.lost.active).toBe(true);
+
+    await expect(session.eraseDevice('dev-laptop', 'NOPE')).rejects.toThrow();
+    await session.eraseDevice('dev-laptop', 'ERASE');
+    expect(session.state().devices.find((d) => d.id === 'dev-laptop')?.erased).toBe(true);
+
+    const addedBeacon = session.addBeaconItem('Camera Bag', 'backpack', '04abcd');
+    expect(session.state().items.some((i) => i.id === addedBeacon.id)).toBe(true);
+
+    const addedLinux = session.registerHausDevice('Studio Server', 'desktop');
+    expect(session.state().devices.some((d) => d.id === addedLinux.id)).toBe(true);
+
+    const addedFriend = session.shareWithFriend('Alex Rivera', 'alex@yuzu.local');
+    expect(session.state().people.some((p) => p.id === addedFriend.id)).toBe(true);
+
+    // Experimental emulation defaults to false and persists when opted in
+    expect(
+      session.state().providers.find((p) => p.id === 'apple-bridge')?.experimentalEmulation,
+    ).toBeFalsy();
+    await session.configureProvider('apple-bridge', { experimentalEmulation: true });
+    expect(
+      session.state().providers.find((p) => p.id === 'apple-bridge')?.experimentalEmulation,
+    ).toBe(true);
+
+    session.setLocationLabel('Work');
+    expect(session.state().me.labelPreset).toBe('Work');
+    session.removeEntity(addedBeacon.id);
+    expect(session.state().items.some((i) => i.id === addedBeacon.id)).toBe(false);
+    session.dispose();
+  });
+
+  it('gracefully handles unconfigured YuzuFinddProvider RPC', async () => {
+    const provider = new YuzuFinddProvider();
+    const snap = await provider.snapshot();
+    expect(snap.health.connected).toBe(false);
+    expect(snap.health.installed).toBe(false);
+    expect(await provider.playSound('x')).toBe('pending');
+  });
+});

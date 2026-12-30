@@ -5,6 +5,7 @@ import { createValue, type Value } from '../../core/value.js';
 import { createOpenMeteoClient } from './api.js';
 import { readKept } from './live/kept.js';
 import { buildFallbackSnapshot, DEFAULT_WEATHER_LOCATIONS } from './fallback.js';
+import { detectLocalCity } from '../clock/cities.js';
 import type {
   AtmosphereOverride,
   MapLayerKind,
@@ -91,6 +92,22 @@ function readPersisted(store: StorePort | undefined): PersistedWeather {
   }
 }
 
+function detectLocalWeatherLocation(): WeatherLocation {
+  const local = detectLocalCity();
+  return {
+    id: `local-${local.id}`,
+    name: local.name,
+    region: local.country,
+    country: local.country,
+    countryCode: local.code.slice(0, 2),
+    latitude: local.latitude,
+    longitude: local.longitude,
+    elevation: 0,
+    timezone: local.timezone,
+    isHome: true,
+  };
+}
+
 /** Reactive session holding saved cities, live Open-Meteo forecasts, and user view settings. */
 export class WeatherSession {
   readonly state: Value<WeatherState>;
@@ -99,14 +116,24 @@ export class WeatherSession {
   private readonly inflight = new Map<string, AbortController>();
   private readonly failed = new Map<string, number>();
 
-  constructor(options: { readonly store?: StorePort; readonly api?: WeatherDataPort } = {}) {
+  constructor(
+    options: {
+      readonly store?: StorePort;
+      readonly api?: WeatherDataPort;
+      /** Seed the 6-city demo list when empty (true for browser demo; false on real OS). */
+      readonly seedDemoLocations?: boolean;
+    } = {},
+  ) {
     this.store = options.store;
     this.api = options.api ?? createOpenMeteoClient();
     const persisted = readPersisted(this.store);
-    const locations = persisted.locations ?? DEFAULT_WEATHER_LOCATIONS;
+    const seedDemo = options.seedDemoLocations !== false;
+    const locations =
+      persisted.locations ??
+      (seedDemo ? DEFAULT_WEATHER_LOCATIONS : [detectLocalWeatherLocation()]);
     const selectedId = locations.some((loc) => loc.id === persisted.selectedId)
-      ? persisted.selectedId!
-      : locations[0]!.id;
+      ? (persisted.selectedId ?? locations[0]?.id ?? 'local')
+      : (locations[0]?.id ?? 'local');
     const kept = readKept(persisted.forecasts, Date.now());
     const snapshots: Record<string, WeatherSnapshot> = {};
     for (const loc of locations) snapshots[loc.id] = kept[loc.id] ?? buildFallbackSnapshot(loc);
@@ -316,6 +343,10 @@ export class WeatherSession {
   }
 }
 
-export function openWeather(store?: StorePort, api?: WeatherDataPort): WeatherSession {
-  return new WeatherSession({ store, api });
+export function openWeather(
+  store?: StorePort,
+  api?: WeatherDataPort,
+  options?: { readonly seedDemoLocations?: boolean },
+): WeatherSession {
+  return new WeatherSession({ store, api, ...options });
 }

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { CalendarDateTime } from '@kgx/ui';
+import type { StorePort } from '../../core/ports.js';
 import { createValue } from '../../core/value.js';
 import { readCalendarFile } from './ics/read.js';
 import { writeCalendarFile } from './ics/write.js';
@@ -10,6 +11,12 @@ import { allOccurrences, isRepeated, occurrences, type Occurrence } from './libr
 import type { CalendarStore } from './library/store.js';
 import type { CalendarLibrary, CalendarPreferences, Color } from './library/types.js';
 import { hasWords } from './library/words.js';
+import {
+  CalendarSyncManager,
+  createBrowserCalendarSyncHost,
+  type CalendarProviderKind,
+  type CalendarSyncHost,
+} from './sync/index.js';
 import { DAY, dayOf, HOUR, ownZone, wallAt } from './time/zone.js';
 import { phrase, type Said } from '../../locale/phrase.js';
 
@@ -19,6 +26,10 @@ export interface CalendarHost {
   /** Gives the person a file. */
   readonly save: (name: string, text: string) => Promise<void>;
   readonly openLink: (url: string) => void;
+  /** External calendar sync transport + OS keyring secrets (optional; defaults to browser host). */
+  readonly sync?: CalendarSyncHost;
+  /** Persistence store for external account metadata (passwords stay in keyring/secrets only). */
+  readonly accountsStore?: StorePort;
 }
 
 /** What is asked about one time of an event. */
@@ -28,7 +39,12 @@ export type CalendarDialog =
   | { readonly kind: 'event'; readonly draft: change.Draft; readonly of: Named | null }
   | { readonly kind: 'scope'; readonly of: Named; readonly draft: change.Draft | null }
   | { readonly kind: 'list'; readonly list: string | null }
-  | { readonly kind: 'remove-list'; readonly list: string };
+  | { readonly kind: 'remove-list'; readonly list: string }
+  | {
+      readonly kind: 'accounts';
+      readonly initialProvider?: CalendarProviderKind;
+      readonly tab?: 'add' | 'manage';
+    };
 
 export interface CalendarLook {
   /** The day that is looked at, as its first moment on the wall. */
@@ -77,6 +93,7 @@ export class CalendarSession {
   readonly guests = createValue<readonly GuestEvent[]>([]);
   /** Who brought them. */
   source: Guests | null = null;
+  readonly sync: CalendarSyncManager;
 
   constructor(
     readonly store: CalendarStore,
@@ -91,6 +108,11 @@ export class CalendarSession {
       searching: 0,
       dialog: null,
       notice: null,
+    });
+    this.sync = new CalendarSyncManager({
+      store,
+      host: host.sync ?? createBrowserCalendarSyncHost(),
+      ...(host.accountsStore ? { accountsStore: host.accountsStore } : {}),
     });
   }
 
@@ -186,6 +208,10 @@ export class CalendarSession {
     const day = this.view.state().day;
     const hour = Math.ceil((wallAt(this.now(), this.zone) % DAY) / HOUR) * HOUR;
     const from = start ?? day + Math.min(hour, 23 * HOUR);
+    const preferred = this.library.preferences.calendar;
+    const writable = this.sync.isReadOnlyList(preferred)
+      ? (this.library.lists.find((l) => !this.sync.isReadOnlyList(l.id))?.id ?? preferred)
+      : preferred;
     const empty: change.Draft = {
       title: '',
       place: '',
@@ -196,7 +222,7 @@ export class CalendarSession {
       allDay,
       status: 'confirmed',
       alarms: [],
-      calendar: this.library.preferences.calendar,
+      calendar: writable,
       zone: this.zone,
     };
     const draft = change.placed(empty, from, end ?? from + HOUR, allDay, this.zone);
@@ -205,13 +231,15 @@ export class CalendarSession {
 
   open(name: string | null = this.view.state().picked): void {
     const one = this.named(name);
-    if (!one) return;
+    if (!one || one.event.readOnly || this.sync.isReadOnlyList(one.event.calendar)) return;
     const draft = change.draftOf(one.event, one.what);
     this.set({ dialog: { kind: 'event', draft, of: { event: one.event, at: one.at } } });
   }
 
   /** Writes a draft. Of an event that repeats it is asked first which times are meant. */
   write(draft: change.Draft, of: Named | null, scope?: change.Scope): void {
+    if (of && (of.event.readOnly || this.sync.isReadOnlyList(of.event.calendar))) return;
+    if (this.sync.isReadOnlyList(draft.calendar)) return;
     if (of && isRepeated(of.event) && scope === undefined) {
       this.set({ dialog: { kind: 'scope', of, draft } });
       return;
@@ -219,16 +247,25 @@ export class CalendarSession {
     this.set({ dialog: null, picked: null });
     if (of) {
       this.edit((library) => change.changeEvent(library, of, draft, scope ?? 'all', this.now()));
+      const updated = this.library.events.find((e) => e.id === of.event.id);
+      if (updated) void this.sync.pushLocalChange('upsert', updated);
       return;
     }
-    this.edit((library) => change.addEvent(library, draft, this.now())[0]);
+    let createdId = '';
+    this.edit((library) => {
+      const [next, id] = change.addEvent(library, draft, this.now());
+      createdId = id;
+      return next;
+    });
     this.prefer({ calendar: draft.calendar });
+    const created = this.library.events.find((e) => e.id === createdId);
+    if (created) void this.sync.pushLocalChange('upsert', created);
   }
 
   /** Puts an event where it was dropped. */
   place(name: string, start: number, end: number): void {
     const one = this.named(name);
-    if (!one) return;
+    if (!one || one.event.readOnly || this.sync.isReadOnlyList(one.event.calendar)) return;
     const { allDay } = one.what;
     const draft = change.draftOf(one.event, one.what);
     // On a screen a whole day ends within its last one.
@@ -237,13 +274,26 @@ export class CalendarSession {
   }
 
   remove(of: Named | null = this.named(), scope?: change.Scope): void {
-    if (!of) return;
+    if (!of || of.event.readOnly || this.sync.isReadOnlyList(of.event.calendar)) return;
     if (isRepeated(of.event) && scope === undefined) {
       this.set({ dialog: { kind: 'scope', of, draft: null } });
       return;
     }
     this.set({ dialog: null, picked: null });
     this.edit((library) => change.removeEvent(library, of, scope ?? 'all', this.now()));
+    const remaining = this.library.events.find((e) => e.id === of.event.id);
+    if (remaining) void this.sync.pushLocalChange('upsert', remaining);
+    else void this.sync.pushLocalChange('delete', of.event);
+  }
+
+  openAccounts(initialProvider?: CalendarProviderKind, tab: 'add' | 'manage' = 'add'): void {
+    this.set({
+      dialog: { kind: 'accounts', ...(initialProvider ? { initialProvider } : {}), tab },
+    });
+  }
+
+  refreshCalendars(): Promise<void> {
+    return this.sync.syncAll();
   }
 
   // Lists
@@ -328,6 +378,7 @@ export class CalendarSession {
 
   /** Saves what waits, before the program ends. */
   async end(): Promise<void> {
+    this.sync.dispose();
     await this.store.flush();
   }
 }

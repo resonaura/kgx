@@ -6,7 +6,7 @@ import { px } from '@kgx/ir';
 import type { Rect } from '@kgx/spaces';
 import { Box } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
-import { WindowVisibleContext } from '../../view/occlusion.js';
+import { WidgetCoveredContext, WindowVisibleContext } from '../../view/occlusion.js';
 import type { DesktopWidgetInstance, WidgetsPort } from '../core/store.js';
 import type { WidgetFamily, WidgetProvider, WidgetRenderingMode } from '../sdk/types.js';
 import { WidgetCard } from './card.js';
@@ -27,6 +27,7 @@ export interface DesktopWidgetSlotProps {
   readonly isDragging: boolean;
   readonly isConfigOpen: boolean;
   readonly occluded?: boolean;
+  readonly covered?: boolean;
   readonly removing: boolean;
   readonly data: unknown;
   readonly layerRef: (handle: HostMotionLayerHandle | null) => void;
@@ -61,6 +62,7 @@ export const DesktopWidgetSlot = React.memo(function DesktopWidgetSlot({
   isDragging,
   isConfigOpen,
   occluded = false,
+  covered = false,
   removing,
   data,
   layerRef,
@@ -126,30 +128,32 @@ export const DesktopWidgetSlot = React.memo(function DesktopWidgetSlot({
         }}
       >
         <WindowVisibleContext.Provider value={!occluded}>
-          <WidgetCard
-            port={port}
-            provider={provider}
-            instanceId={instanceId}
-            family={inst.family}
-            surface="desktop"
-            config={inst.config}
-            data={data}
-            width={rect.width}
-            height={rect.height}
-            renderingMode={renderingMode}
-            clear={clear}
-            wallpaper={wallpaper}
-            dark={dark}
-            editMode={editMode}
-            dragging={isDragging}
-            removing={removing}
-            onOpenApp={onOpenApp}
-            onEditConfig={handleEdit}
-            onResize={handleResize}
-            onRemove={handleRemove}
-            onMoveSurface={handleMoveSurface}
-            surfaceMoveLabel={t('Move to Notification Center')}
-          />
+          <WidgetCoveredContext.Provider value={covered}>
+            <WidgetCard
+              port={port}
+              provider={provider}
+              instanceId={instanceId}
+              family={inst.family}
+              surface="desktop"
+              config={inst.config}
+              data={data}
+              width={rect.width}
+              height={rect.height}
+              renderingMode={renderingMode}
+              clear={clear}
+              wallpaper={wallpaper}
+              dark={dark}
+              editMode={editMode}
+              dragging={isDragging}
+              removing={removing}
+              onOpenApp={onOpenApp}
+              onEditConfig={handleEdit}
+              onResize={handleResize}
+              onRemove={handleRemove}
+              onMoveSurface={handleMoveSurface}
+              surfaceMoveLabel={t('Move to Notification Center')}
+            />
+          </WidgetCoveredContext.Provider>
         </WindowVisibleContext.Provider>
       </Box>
 

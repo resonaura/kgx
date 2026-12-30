@@ -20,9 +20,9 @@ const SPACE = { side: 12, top: 8, bottom: 16 } as const;
 const SIZE = 14;
 const PICTURE = /^image\//;
 
-const picturesOf = async (files: FileList) =>
+const picturesOf = async (files: readonly File[]) =>
   Promise.all(
-    [...files]
+    files
       .filter(({ type }) => PICTURE.test(type))
       .map(async (file) => ({
         name: file.name,
@@ -120,15 +120,12 @@ function Note({
             event.preventDefault();
             event.stopPropagation();
           }}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setOver(true);
-          }}
-          onDragEnd={() => setOver(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setOver(false);
-            void picturesOf(event.dataTransfer.files).then((files) => session.attach(id, files));
+          onFilesOver={setOver}
+          onFilesDrop={({ files }) => {
+            files()
+              .then(picturesOf)
+              .then((pictures) => session.attach(id, pictures))
+              .catch((error: unknown) => console.error(`Stickies: ${String(error)}`));
           }}
           style={{
             layout: { width: pct(100), height: pct(100), overflow: 'hidden' },

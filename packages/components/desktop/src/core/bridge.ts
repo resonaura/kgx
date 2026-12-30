@@ -98,26 +98,40 @@ export class WindowBridge {
         if (client.fullscreen) next = enterFull(next, client.id);
         continue;
       }
-      this.known.set(client.id, { ...known, client });
+      const was = known.client;
+      let nextKnown: Known = { ...known, client };
       next = describeWindow(next, client.id, {
         title: client.title ?? '',
         limits: limitsOf(client),
       });
-      const was = known.client;
-      if (client.above !== was.above) next = keepAbove(next, client.id, client.above === true);
       if (client.minimized && !was.minimized) next = minimizeWindow(next, client.id);
       if (client.fullscreen && !was.fullscreen) next = enterFull(next, client.id);
+      if (client.above !== was.above) next = keepAbove(next, client.id, client.above === true);
       // The program asks to be in front, such as after a press on a notification of its own.
       if (client.focused && !was.focused && next.focused !== client.id) {
         next = focusWindow(next, client.id);
       }
       const late = this.now() - known.at > ANSWER_MS;
-      const moved =
-        client.x !== was.x ||
-        client.y !== was.y ||
-        client.width !== was.width ||
-        client.height !== was.height;
-      if (moved && late) next = reportRect(next, client.id, framed(client));
+      const posMoved = client.x !== was.x || client.y !== was.y;
+      const sizeMoved = client.width !== was.width || client.height !== was.height;
+      // Window position is compositor-owned (no async client configure round-trip), so a
+      // position change to coordinates other than `asked` is a live compositor drag
+      // (`xdg_toplevel::move`) and must be accepted immediately without a 700ms stall.
+      // A compositor that leaves holds to the shell never moves a window of Wayland by itself:
+      // what it tells then is an echo, and to take an old one would throw the window back.
+      const own = this.windows.wishes !== undefined && client.kind === 'wayland';
+      const compositorDrag =
+        this.windows.wishes === undefined &&
+        posMoved &&
+        !sizeMoved &&
+        (known.asked === null || client.x !== known.asked.x || client.y !== known.asked.y);
+      if ((sizeMoved && late) || (posMoved && !own && (late || compositorDrag))) {
+        // Clear any stale `asked` rect so `push()` does not echo `place()` back and re-arm
+        // `ANSWER_MS` during a continuous compositor drag.
+        nextKnown = { client, asked: null, at: 0 };
+        next = reportRect(next, client.id, framed(client));
+      }
+      this.known.set(client.id, nextKnown);
     }
     next = this.lay(next);
     for (const id of this.known.keys()) {

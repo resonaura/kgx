@@ -1,15 +1,27 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+export { AudioSetup } from '../audio/app.js';
+export { MultiVendorGroupEngine } from '../audio/studio.js';
+export type { MidiEngineAdapter, MidiPort } from '../audio/midi.js';
 export { APP_ART } from './art.js';
 export {
   CalendarApp,
   calendarMenus,
   CalendarSession,
+  CalendarSyncManager,
+  CLEAN_CALENDAR,
+  createBrowserCalendarSyncHost,
   firstCalendar,
   followCalendar,
   openCalendar,
+  type CalendarAccount,
   type CalendarHost,
+  type CalendarHttpRequest,
+  type CalendarHttpResponse,
+  type CalendarProviderKind,
+  type CalendarSecretsPort,
   type CalendarStore,
+  type CalendarSyncHost,
 } from './calendar/index.js';
 export { PROGRAMS, type Program } from './catalogue.js';
 export {
@@ -21,7 +33,7 @@ export {
   type EditorHost,
   type OpenedDocumentFile,
 } from './editor/index.js';
-export { FilesApp } from './files.js';
+export { FilesApp, type DragOut } from './files.js';
 export { filesMenus, FilesSession, type FilesWishes } from './explorer/index.js';
 export type { ProgramWindow, Secret, SettingsHost, WallpaperHostPort } from './host.js';
 export { LayeredIcons } from './icons.js';
@@ -74,6 +86,7 @@ export * from './filters/index.js';
 export * from './magnifier/index.js';
 export * from './meter/index.js';
 export * from './stocks/index.js';
+export * from './locator/index.js';
 export * from './voiceover/index.js';
 export {
   photosMenus,

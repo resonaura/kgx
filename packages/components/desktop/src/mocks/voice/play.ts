@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { outputFor } from '../../audio/engine.js';
 import type { Speaker } from '../../programs/voice/index.js';
 import type { Piece } from '../../programs/voice/sound/flow.js';
 import { Heard } from '../../programs/voice/sound/heard.js';
@@ -11,7 +12,7 @@ const BLOCK = 0.12;
 /** Plays the pieces one after another, and knows which of them is heard. */
 export function playOnPage(rate: number, pieces: Iterator<Piece>, ended: () => void): Speaker {
   const context = new AudioContext();
-  const out = context.destination;
+  const out = outputFor(context, 'voice');
   const heard = new Heard(rate);
   let next = context.currentTime + 0.05;
   let all = false;

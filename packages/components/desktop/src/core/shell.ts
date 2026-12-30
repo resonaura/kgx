@@ -23,7 +23,7 @@ import { WindowBridge } from './bridge.js';
 import { calmState, initialShellState, readSavedShell, WindowSubscribers } from './calm.js';
 import { firstApps, startSystem } from '../system/start.js';
 import { ShellEnvironmentClock } from './clock.js';
-import { changedKeys, makeNew, shownKeys, type KeyMap } from './keys.js';
+import { changedKeys, makeNew, runHardwareKey, shownKeys, type KeyMap } from './keys.js';
 import type { DesktopPorts, SessionEnd } from './ports.js';
 import { listenKeys, stepApp } from './switcher.js';
 import { attachGlobalShortcutManager, ShortcutManager } from '../shortcuts/manager.js';
@@ -44,18 +44,18 @@ export interface ShellState {
   /** Active Edit Widgets gallery drawer target (`desktop` or `notificationCenter`), or null. */
   readonly widgetGallery: 'desktop' | 'notificationCenter' | null;
   /** The menu or panel of the bar that is open, and the screen it is on. */
-  readonly bar: { readonly screen: string; readonly id: string } | null;
+  readonly bar: { readonly screen: string; readonly id: string; readonly alt?: boolean } | null;
   /** The program chosen in the switcher, while the person holds the key. */
   readonly switching: string | null;
   /** The window in the hand, and what it will fill. */
   readonly held: { readonly window: number; readonly preview: Rect | null } | null;
-  readonly level: 'volume' | 'brightness' | null;
+  readonly level: 'volume' | 'brightness' | 'keyboard-brightness' | null;
   /** The screen that the person called the dock to. */
   readonly dockScreen: string | null;
   /** Programs that have been started and have no window yet. */
   readonly starting: readonly string[];
   /** What the shell asks about before it does it. */
-  readonly asking: SessionEnd | 'about' | null;
+  readonly asking: SessionEnd | 'about' | 'force-quit' | 'clipboard' | null;
   /** The notifications in the corner; the others are in the Notification Center. */
   readonly banners: readonly string[];
 }
@@ -244,20 +244,6 @@ export class DesktopShell {
       case 'switch-app':
       case 'switch-app-back':
         return stepApp(this, name === 'switch-app' ? 1 : -1);
-      case 'louder':
-      case 'quieter':
-        this.stepLevel('volume', name === 'louder' ? 6 : -6);
-        return;
-      case 'mute': {
-        const { sound } = this.ports;
-        sound.mute(!sound.state().muted);
-        this.stepLevel('volume', 0);
-        return;
-      }
-      case 'brighter':
-      case 'dimmer':
-        this.stepLevel('brightness', name === 'brighter' ? 6 : -6);
-        return;
       case 'close':
         if (desktop.focused !== null) this.ports.windows.close(desktop.focused);
         return;
@@ -266,6 +252,7 @@ export class DesktopShell {
           this.ports.apps.quit(front);
         return;
       default:
+        if (runHardwareKey(this, name)) return;
         this.act((state) => runCommand(state, name));
     }
   }
@@ -377,10 +364,16 @@ export class DesktopShell {
   }
 
   /** A key of the keyboard: the change, and its display for a moment. */
-  stepLevel(kind: 'volume' | 'brightness', by: number): void {
+  stepLevel(kind: 'volume' | 'brightness' | 'keyboard-brightness', by: number): void {
     const { sound, display } = this.ports;
     if (kind === 'volume') {
       if (by !== 0) this.setVolume(sound.state().volume + by);
+    } else if (kind === 'keyboard-brightness') {
+      const base =
+        display.state().keyboardBrightness ?? this.controls.state().display.keyboardBrightness;
+      const next = Math.max(0, Math.min(100, Math.round(base + by)));
+      display.setKeyboardBrightness?.(next);
+      this.controls.setDisplayEffect('keyboardBrightness', next);
     } else {
       display.setBrightness(Math.max(0, Math.min(100, (display.state().brightness ?? 100) + by)));
     }

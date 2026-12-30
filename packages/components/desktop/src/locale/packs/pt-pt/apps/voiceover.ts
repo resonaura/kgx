@@ -14,7 +14,6 @@ export const voiceoverWords = {
   Verbosity: 'Verbosidade',
   Web: 'Web',
   Visuals: 'Efeitos visuais',
-  Commanders: 'Comandos',
   Braille: 'Braille',
   voActivities: 'Atividades',
   levelLow: 'Baixa',
@@ -68,8 +67,6 @@ export const voiceoverWords = {
   'Command-F5 turns VoiceOver on and off from anywhere.':
     'Comando-F5 ativa e desativa o VoiceOver em qualquer lugar.',
   Greeting: 'Saudação',
-  'VoiceOver says this when it starts. Without words of yours it says its own.':
-    'O VoiceOver diz isto ao iniciar. Sem um texto seu, diz o próprio.',
   'Shortcuts can turn VoiceOver on or off, and let it say something.':
     'Os atalhos podem ativar ou desativar o VoiceOver e fazê‑lo dizer algo.',
   'Allow VoiceOver to be controlled with Shortcuts':
@@ -299,4 +296,15 @@ export const voiceoverWords = {
   'VoiceOver Utility does not allow shortcuts to control VoiceOver.':
     'O Utilitário do VoiceOver não permite que os atalhos controlem o VoiceOver.',
   rotorImages: 'Imagens',
+  'Speak the following greeting when VoiceOver starts:': 'Saudação ao iniciar o VoiceOver:',
+  'Use VoiceOver': 'Usar o VoiceOver',
+  'A natural voice in 31 languages. It works on this computer, and what it says stays here.':
+    'Uma voz natural em 31 línguas. Funciona neste computador e o que diz fica aqui.',
+  '{name} by {maker}, licence {licence}: {page}': '{name}, de {maker}, licença {licence}: {page}',
+  'Downloading…': 'A descarregar…',
+  Download: 'Descarregar',
+  'The connection broke. What has come is kept.':
+    'A ligação caiu. O que já foi descarregado foi guardado.',
+  'There is not enough room on the disk.': 'Não há espaço suficiente no disco.',
+  'A file came damaged.': 'Um ficheiro chegou danificado.',
 };

@@ -87,12 +87,15 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
   screen,
   externalPreview,
   occluders,
+  fullOccluders,
 }: {
   readonly screen: Screen;
   /** Optional snap outline injected while dragging a widget out of the Edit Widgets gallery. */
   readonly externalPreview?: Rect | null;
   /** Opaque screen-coordinate rectangles from visible desktop windows for widget culling. */
   readonly occluders?: readonly Rect[];
+  /** Resting window rectangles including frosted backdrop regions, for pausing 60 Hz motion. */
+  readonly fullOccluders?: readonly Rect[];
 }): React.ReactElement | null {
   const shell = useShell();
   const widgetsPort = shell.ports.widgets;
@@ -400,16 +403,27 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
         const rect = widgetRectOnGrid(spec, slotCol, slotRow, inst.family);
         const isDragging = drag?.instanceId === inst.instanceId && drag.moved;
         const isConfigOpen = configuringId === inst.instanceId;
+        const screenRect = {
+          x: frame.x + rect.x,
+          y: frame.y + rect.y,
+          width: rect.width,
+          height: rect.height,
+        };
         const occluded =
           !slice.editMode &&
           !isDragging &&
           !isConfigOpen &&
           occluders !== undefined &&
           occluders.length > 0 &&
-          isCoveredBy(
-            { x: frame.x + rect.x, y: frame.y + rect.y, width: rect.width, height: rect.height },
-            occluders,
-          );
+          isCoveredBy(screenRect, occluders);
+        const covered =
+          !occluded &&
+          !slice.editMode &&
+          !isDragging &&
+          !isConfigOpen &&
+          fullOccluders !== undefined &&
+          fullOccluders.length > 0 &&
+          isCoveredBy(screenRect, fullOccluders);
         const renderingMode = resolveWidgetRenderingMode({
           style: slice.widgetWishes.style,
           surface: 'desktop',
@@ -435,6 +449,7 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
             isDragging={isDragging}
             isConfigOpen={isConfigOpen}
             occluded={occluded}
+            covered={covered}
             removing={removingIds.has(inst.instanceId)}
             data={widgetDataOf(widgetsPort, provider, inst)}
             layerRef={layerRefFor(inst.instanceId)}

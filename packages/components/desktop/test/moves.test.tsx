@@ -3,6 +3,7 @@
 // @vitest-environment happy-dom
 import * as React from 'react';
 import { act } from 'react';
+import { snapWindow } from '@kgx/spaces';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { DesktopShell } from '../src/index.js';
 import { MockDesktop } from '../src/mocks/index.js';
@@ -43,7 +44,8 @@ function open() {
     if (!(found instanceof HTMLElement)) throw new Error('the window is not there');
     return found;
   };
-  return { page, commits, drag, place, box };
+  const fill = (): void => act(() => shell.act((state) => snapWindow(state, id, 'left')));
+  return { page, commits, drag, place, box, fill };
 }
 
 it('takes the window along with the hand without a render', () => {
@@ -74,5 +76,24 @@ it('puts the window back when the drag is given up', () => {
   drag('cancel', 680, 260);
   expect(place()).toMatchObject({ x, y });
   expect(box().style.transform).toBe(before);
+  page.close();
+});
+
+it('takes a window out of its zone without a render for each step', () => {
+  const { page, commits, drag, place, box, fill } = open();
+  fill();
+  act(() => vi.advanceTimersByTime(1000));
+  const zone = place();
+  drag('start', 600, 200);
+  drag('move', 610, 300);
+  expect(place().width).not.toBe(zone.width);
+  commits.mockClear();
+  for (let step = 1; step <= 20; step += 1) drag('move', 610 + step, 300 + step);
+  expect(commits).not.toHaveBeenCalled();
+  const dx = place().x - parseFloat(box().style.left);
+  expect(box().style.transform).toContain(`translate3d(${dx}px`);
+  drag('end', 630, 320);
+  expect(box().style.left).toBe(`${place().x}px`);
+  expect(box().style.transform).toBe('');
   page.close();
 });

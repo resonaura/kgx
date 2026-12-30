@@ -14,7 +14,6 @@ export const voiceoverWords = {
   Verbosity: ['Verbosity', 'Детализация'],
   Web: ['Web', 'Веб'],
   Visuals: ['Visuals', 'Визуальные элементы'],
-  Commanders: ['Commanders', 'Командиры'],
   Braille: ['Braille', 'Брайль'],
   voActivities: ['Activities', 'Действия'],
   levelLow: ['Low', 'Низкая'],
@@ -86,10 +85,6 @@ export const voiceoverWords = {
     'Command-F5 включает и выключает VoiceOver в любом месте.',
   ],
   Greeting: ['Greeting', 'Приветствие'],
-  'VoiceOver says this when it starts. Without words of yours it says its own.': [
-    'VoiceOver says this when it starts. Without words of yours it says its own.',
-    'VoiceOver говорит это при запуске. Если текста нет, он говорит свой.',
-  ],
   'Shortcuts can turn VoiceOver on or off, and let it say something.': [
     'Shortcuts can turn VoiceOver on or off, and let it say something.',
     'Быстрые команды могут включать и выключать VoiceOver, а также говорить с его помощью.',
@@ -402,4 +397,28 @@ export const voiceoverWords = {
     'В Утилите VoiceOver запрещено управление через быстрые команды.',
   ],
   rotorImages: ['Images', 'Изображения'],
+  'Speak the following greeting when VoiceOver starts:': [
+    'Speak the following greeting when VoiceOver starts:',
+    'Приветствие при запуске VoiceOver:',
+  ],
+  'Use VoiceOver': ['Use VoiceOver', 'Использовать VoiceOver'],
+  'A natural voice in 31 languages. It works on this computer, and what it says stays here.': [
+    'A natural voice in 31 languages. It works on this computer, and what it says stays here.',
+    'Естественный голос на 31 языке. Он работает на этом компьютере, и всё сказанное остаётся здесь.',
+  ],
+  '{name} by {maker}, licence {licence}: {page}': [
+    '{name} by {maker}, licence {licence}: {page}',
+    '{name}, автор {maker}, лицензия {licence}: {page}',
+  ],
+  'Downloading…': ['Downloading…', 'Загрузка…'],
+  Download: ['Download', 'Загрузить'],
+  'The connection broke. What has come is kept.': [
+    'The connection broke. What has come is kept.',
+    'Связь прервалась. То, что загружено, сохранено.',
+  ],
+  'There is not enough room on the disk.': [
+    'There is not enough room on the disk.',
+    'На диске недостаточно места.',
+  ],
+  'A file came damaged.': ['A file came damaged.', 'Файл загрузился повреждённым.'],
 } as const;

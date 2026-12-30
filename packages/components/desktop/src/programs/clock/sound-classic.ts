@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { outputFor } from '../../audio/engine.js';
 import type { ClockClassicSoundId } from './types.js';
 
 interface ClassicPresetMeta {
@@ -229,7 +230,7 @@ export class ClockClassicEngine {
       comp.attack.value = 0.002;
       comp.release.value = 0.08;
       const gain = ctx.createGain();
-      comp.connect(gain).connect(ctx.destination);
+      comp.connect(gain).connect(outputFor(ctx, 'clock'));
       this.limiter = comp;
       this.masterGain = gain;
     }

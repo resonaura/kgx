@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { Wishes } from '../core/wishes.js';
+import { detectUserInputSources, MENU } from '../settings/preferences.js';
 import { PAGE_KEYS } from './keyboard.js';
 
 /** What the person has before they change anything. */
@@ -13,6 +14,7 @@ export const FIRST: Partial<Wishes> = {
       'notes',
       'calendar',
       'weather',
+      'locator',
       'photos',
       'viewer',
       'editor',
@@ -28,3 +30,16 @@ export const FIRST: Partial<Wishes> = {
     autoHide: false,
   },
 };
+
+/** Demo defaults incorporating user browser languages for keyboard input sources. */
+export function initialDemoWishes(
+  wishes?: Partial<Wishes>,
+  browserLanguages?: readonly string[],
+): Partial<Wishes> {
+  const sources = detectUserInputSources(browserLanguages);
+  return {
+    ...FIRST,
+    ...wishes,
+    menu: { ...MENU, ...FIRST.menu, sources, ...wishes?.menu },
+  };
+}

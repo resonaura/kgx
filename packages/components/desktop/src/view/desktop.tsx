@@ -6,7 +6,6 @@ import { focusNode } from '@kgx/shell';
 import {
   EVERYWHERE,
   screenOf,
-  spaceOn,
   windowsOn,
   type ModelWindow,
   type Screen,
@@ -15,7 +14,7 @@ import {
 import { Box, KgxWallpaperProvider, useKgxUi } from '@kgx/ui';
 import type { DesktopPorts } from '../core/ports.js';
 import { DesktopShell, type ShellState } from '../core/shell.js';
-import { globalWallpaperManager, isWallpaper, type WallpaperName } from '../core/wallpapers.js';
+import { globalWallpaperManager } from '../core/wallpapers.js';
 import { useAutomaticZone } from '../locale/automatic.js';
 import { WISHES, type Wishes } from '../core/wishes.js';
 import type { LockScreenController } from '../lock/controller.js';
@@ -23,7 +22,9 @@ import { WebLockGate } from '../lock/screen.js';
 import { travelOf } from '../gestures/travel.js';
 import { Above } from './above.js';
 import { Backstage, MinimizedBackstage } from './backstage.js';
+import { isCovered } from './apps/covered.js';
 import { ShellProvider, usePortSelector, useShell, useShellSelector } from './context.js';
+import { Part, ShellGuard } from '../system/panic/index.js';
 import { Watches } from '../system/watches.js';
 import { dockHome, readDockShape, withInsets, type ScreenLayout } from '../system/edge.js';
 import { Ground, Preview } from './ground.js';
@@ -39,7 +40,7 @@ import {
 } from './system-dialogs.js';
 import { ShortcutsService } from '../programs/shortcuts/shell/status.js';
 import { RESTING, Slides } from './slides.js';
-import { Themed } from './themed.js';
+import { InFront } from './themed.js';
 import { DesktopWindow } from './window.js';
 import { DesktopWidgetLayer } from '../widgets/view/desktop-layer.js';
 import { DesktopPrivacyOverlays } from '../privacy/overlays.js';
@@ -177,6 +178,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
   );
   const dockSide = useShellSelector(({ wishes }) => wishes.dock.side);
   const dockScreen = useShellSelector((state) => state.dockScreen);
+  const covered = useShellSelector(isCovered);
   const { viewport, host, contentHost } = useKgxUi();
   React.useSyncExternalStore(slides.subscribe, slides.snapshot, slides.snapshot);
   React.useLayoutEffect(() => {
@@ -283,7 +285,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
     if (leaving.get(window.id)?.kind === 'close') return 'closing';
     if (place) return undefined;
     if (window.minimized) return 'dock';
-    if (spread || view === 'launchpad') return 'faded';
+    if (spread || covered) return 'faded';
     if (!desktop.bare) return undefined;
     const middle = window.rect.x + window.rect.width / 2;
     return middle < screen.frame.x + screen.frame.width / 2 ? 'left' : 'right';
@@ -333,6 +335,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
             key={`widgets-${screen.id}`}
             screen={screen}
             occluders={occlusionByScreen?.get(screen.id)?.occluders ?? EMPTY_RECTS}
+            fullOccluders={occlusionByScreen?.get(screen.id)?.fullOccluders ?? EMPTY_RECTS}
           />
         ))}
         <HeldPreview order={desktop.order} />
@@ -360,7 +363,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
               spread={place}
               away={awayOf(window, screen, place)}
               fromDock={restoring.has(window.id)}
-              inert={spread || view === 'launchpad' || window.minimized || closing}
+              inert={spread || covered || window.minimized || closing}
               occluded={occluded}
             />
           );
@@ -379,11 +382,11 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
         <ActiveSystemPrompts />
         <ShortcutsService />
         <DesktopDialogOutlet />
-        <DesktopPrivacyOverlays />
-        <Box style={{ layout: { position: 'absolute', zIndex: 8000 } }}>
-          <Question />
-          <AppQuestions />
-        </Box>
+        <Part name="Privacy">
+          <DesktopPrivacyOverlays />
+        </Part>
+        <Question />
+        <AppQuestions />
         <VoiceOverLayer screens={desktop.screens} />
       </Box>
     </DesktopSystemDialogProvider>
@@ -397,52 +400,10 @@ export interface DesktopProps {
   readonly screens: readonly ScreenLayout[];
   /** What the shell starts with where the store has nothing. */
   readonly wishes?: Partial<Wishes>;
+  /** The shell before this one fell. The person is told, and goes on from there. */
+  readonly fell?: boolean;
   /** For a test or a tool beside the shell. */
   readonly onShell?: (shell: DesktopShell) => void;
-}
-
-interface ThemeSlice {
-  readonly wishes: Wishes;
-  readonly wallpaper: WallpaperName;
-}
-
-const sameThemeSlice = (a: ThemeSlice, b: ThemeSlice): boolean =>
-  a.wallpaper === b.wallpaper &&
-  a.wishes.timeLocale === b.wishes.timeLocale &&
-  a.wishes.lock === b.wishes.lock &&
-  a.wishes.options === b.wishes.options &&
-  a.wishes.dark === b.wishes.dark &&
-  a.wishes.accent === b.wishes.accent &&
-  a.wishes.onAccent === b.wishes.onAccent &&
-  a.wishes.tintColors === b.wishes.tintColors &&
-  a.wishes.caret === b.wishes.caret &&
-  a.wishes.strength === b.wishes.strength &&
-  a.wishes.contrast === b.wishes.contrast &&
-  a.wishes.tintWindows === b.wishes.tintWindows &&
-  a.wishes.wallpaper === b.wishes.wallpaper &&
-  a.wishes.wallpaperBehavior === b.wishes.wallpaperBehavior &&
-  a.wishes.wallpaperAllSpaces === b.wishes.wallpaperAllSpaces &&
-  a.wishes.keyboard === b.wishes.keyboard &&
-  a.wishes.fonts.ui === b.wishes.fonts.ui &&
-  a.wishes.fonts.mono === b.wishes.fonts.mono &&
-  a.wishes.fonts.emoji === b.wishes.fonts.emoji;
-
-function InFront({ children }: { readonly children: React.ReactNode }) {
-  const { wishes, wallpaper } = useShellSelector<ThemeSlice>(({ desktop, wishes: current }) => {
-    const space = spaceOn(desktop, desktop.screen);
-    return {
-      wishes: current,
-      wallpaper:
-        !current.wallpaperAllSpaces && isWallpaper(space?.wallpaper)
-          ? space.wallpaper
-          : current.wallpaper,
-    };
-  }, sameThemeSlice);
-  return (
-    <Themed wishes={wishes} wallpaper={wallpaper}>
-      {children}
-    </Themed>
-  );
 }
 
 /** The whole shell over its ports. It fills the box it is in. */
@@ -451,6 +412,7 @@ export function Desktop({
   ports,
   screens,
   wishes,
+  fell,
   onShell,
 }: DesktopProps): React.ReactElement {
   const [shell] = React.useState(
@@ -476,21 +438,23 @@ export function Desktop({
     () => shell.screens(withInsets(screens, dock, called)),
     [shell, screens, dock, called],
   );
+  const surface = (
+    <>
+      <Surface slides={slides} />
+      <Watches />
+    </>
+  );
   return (
     <KgxWallpaperProvider manager={globalWallpaperManager()}>
       <ShellProvider value={shell}>
         <InFront>
-          {webLock?.platform.env === 'web' ? (
-            <WebLockGate controller={webLock}>
-              <Surface slides={slides} />
-              <Watches />
-            </WebLockGate>
-          ) : (
-            <>
-              <Surface slides={slides} />
-              <Watches />
-            </>
-          )}
+          <ShellGuard fell={fell} session={ports.session}>
+            {webLock?.platform.env === 'web' ? (
+              <WebLockGate controller={webLock}>{surface}</WebLockGate>
+            ) : (
+              surface
+            )}
+          </ShellGuard>
         </InFront>
       </ShellProvider>
     </KgxWallpaperProvider>

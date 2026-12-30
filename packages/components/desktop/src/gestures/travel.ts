@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { DesktopGesture } from '@kgx/spaces';
+import type { LaunchpadSwipeHandler } from '@kgx/shell';
 import { createSpring } from '@kgx/ui';
 import type { DesktopShell, View } from '../core/shell.js';
 import type { Slides } from '../view/slides.js';
 
 type Panel = Exclude<View, 'desk'>;
-type Route = Panel | 'spaces';
+type Route = Panel | 'spaces' | 'launchpad-pages' | 'launchpad-exit';
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const sign = (view: Panel) => (view === 'app-windows' ? 1 : -1);
 
@@ -26,6 +27,7 @@ export class Travel {
   private readonly layers = new Set<() => void>();
   private readonly listeners = new Set<() => void>();
   private slides?: Slides;
+  private launchpadSwipe?: LaunchpadSwipeHandler;
   private wheelTimer?: ReturnType<typeof setTimeout>;
   private scale = 1;
   private tracking = false;
@@ -57,7 +59,17 @@ export class Travel {
     };
   };
 
-  readonly panel = (): Panel | null => (this.route === 'spaces' ? null : this.route);
+  readonly panel = (): Panel | null =>
+    this.route === 'spaces' || this.route === 'launchpad-pages' || this.route === 'launchpad-exit'
+      ? null
+      : this.route;
+
+  readonly bindLaunchpad = (handler: LaunchpadSwipeHandler): (() => void) => {
+    this.launchpadSwipe = handler;
+    return () => {
+      if (this.launchpadSwipe === handler) this.launchpadSwipe = undefined;
+    };
+  };
 
   get progress(): number {
     return clamp(this.spring.value);
@@ -142,13 +154,26 @@ export class Travel {
     if (!this.contact) return;
     if (event.type === 'end' || event.type === 'cancel') {
       this.contact = false;
+      const cancel = event.type === 'cancel';
       if (this.route === 'spaces') {
-        this.slides?.finish(this.screen, event.type === 'cancel');
+        this.slides?.finish(this.screen, cancel);
         this.route = null;
         return;
       }
+      if (this.route === 'launchpad-pages') {
+        this.launchpadSwipe?.finish(cancel);
+        this.route = null;
+        return;
+      }
+      if (this.route === 'launchpad-exit') {
+        this.route = null;
+        if (!cancel) {
+          if (this.y < -40) this.shell.command('overview');
+          else if (this.y > 40) this.shell.set({ view: 'desk' });
+        }
+        return;
+      }
       if (!this.route) return;
-      const cancel = event.type === 'cancel';
       const speed = cancel || performance.now() - this.time > 85 ? 0 : this.velocity;
       const target = cancel
         ? Number(this.start !== 'desk')
@@ -159,9 +184,20 @@ export class Travel {
     }
     let delta = 0;
     if (event.type === 'swipe') {
-      if (this.start === 'launchpad' || this.route === 'launchpad') return;
+      if (this.route === 'launchpad') return;
       this.x += event.x;
       this.y += event.y;
+      if (this.start === 'launchpad') {
+        if (!this.route) {
+          if (Math.max(Math.abs(this.x), Math.abs(this.y)) < 5) return;
+          this.route = Math.abs(this.x) >= Math.abs(this.y) ? 'launchpad-pages' : 'launchpad-exit';
+        }
+        if (this.route === 'launchpad-pages') {
+          this.launchpadSwipe?.pan(this.x);
+          this.x = 0;
+        }
+        return;
+      }
       if (!this.route) {
         if (Math.max(Math.abs(this.x), Math.abs(this.y)) < 5) return;
         if (Math.abs(this.x) > Math.abs(this.y)) {
@@ -175,6 +211,7 @@ export class Travel {
         this.x = 0;
         return;
       }
+      if (this.route === 'launchpad-pages' || this.route === 'launchpad-exit') return;
       delta = (sign(this.route) * this.y) / 235;
     } else if (event.type === 'pinch') {
       if (

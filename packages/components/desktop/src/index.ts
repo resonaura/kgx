@@ -1,5 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+export { HausAudio, hausMember } from './audio/haus.js';
+export { AudioSyncEngine, speakerPosition, type SpatialRoomScene } from './audio/sync.js';
+export { CalibrationSession, type SyncCalibrationAdapter } from './audio/calibration.js';
+export { midiBus } from './audio/midi.js';
+export * from './cast/discovery.js';
+export * from './cast/session.js';
+export * from './cast/transport.js';
+export * from './clipboard/index.js';
 export { Desktop, type DesktopProps } from './view/desktop.js';
 export {
   around,
@@ -81,6 +89,7 @@ export { createTextReader } from './core/reading/read.js';
 export type * from './core/screen/port.js';
 export { cutPicture } from './core/screen/scale.js';
 export * from './core/speech/port.js';
+export * from './core/speech/neural/index.js';
 export { Profile } from './core/icc/profile.js';
 export { createValue, type Value } from './core/value.js';
 export {
@@ -160,5 +169,14 @@ export { SensitiveAuthSheet } from './privacy/auth-gate.js';
 export * from './shortcuts/index.js';
 export * from './capture/index.js';
 export * from './controls/index.js';
-export * from './voiceover/index.js';
+export {
+  detectUserInputSources,
+  isSolidInputBadge,
+  LAYOUTS,
+  MENU,
+  type Layout,
+  type MenuPreferences,
+} from './settings/preferences.js';
 export type { WifiAddress, WifiDetails, WifiJoin, WifiMore } from './wireless/wifi.js';
+export * from './voiceover/index.js';
+export { ShellGuard } from './system/panic/index.js';

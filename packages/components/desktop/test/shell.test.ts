@@ -78,8 +78,8 @@ describe('windows between the shell and the compositor', () => {
   it('gives a snapped window its size at the compositor', () => {
     const id = framed();
     shell.command('left');
-    expect(client(id)).toMatchObject({ x: 8, y: 30 + 8 + TITLE });
-    expect(client(id)?.width).toBe(708);
+    expect(client(id)).toMatchObject({ x: 0, y: 30 + TITLE });
+    expect(client(id)?.width).toBe(720);
   });
 
   it('takes a size that the program chose by itself, but not an answer that is on its way', () => {
@@ -90,6 +90,22 @@ describe('windows between the shell and the compositor', () => {
     vi.advanceTimersByTime(1000);
     system.compositor.change(id, { width: 630 });
     expect(model(id)?.rect.width).toBe(630);
+  });
+
+  it('follows the drags of a compositor that keeps them to itself frame by frame without stalling', () => {
+    stop();
+    system = createMockSystem({ content: () => null, startMs: 0 });
+    const { wishes: _, ...windows } = system.ports.windows;
+    shell = new DesktopShell({ ...system.ports, windows }, [SCREEN]);
+    stop = shell.start();
+    const id = open('files');
+    const start = model(id)!.rect;
+    for (let step = 1; step <= 5; step++) {
+      vi.advanceTimersByTime(16);
+      system.compositor.change(id, { x: start.x + step * 15, y: start.y + step * 10 });
+      expect(model(id)?.rect.x).toBe(start.x + step * 15);
+      expect(model(id)?.rect.y).toBe(start.y + step * 10);
+    }
   });
 
   it('keeps the drag while programs do things, and catches up after it', () => {

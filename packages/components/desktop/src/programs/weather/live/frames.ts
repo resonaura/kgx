@@ -58,8 +58,8 @@ export function startFrames(
         if (typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(tick);
         else tick();
       },
-      // The frame of the display that follows takes some of the time.
-      Math.max(0, (lively.current ? ms : ms * 2) - 8),
+      // Unfocused windows update slowly so they do not constantly bust shell backdrop caches.
+      Math.max(0, (lively.current ? ms : Math.max(800, ms * 8)) - 8),
     );
   };
   const tick = (): void => {

@@ -382,6 +382,8 @@ export const shell = {
   'App Switcher (Previous)': 'App 切換器（上一個）',
   'Force Quit Applications': '強制結束應用程式',
   'Emoji & Symbols': '表情符號與符號',
+  'Select the previous input source': '選擇上一個輸入方式',
+  'Select the next input source': '選擇下一個輸入方式',
   'Show Launchpad': '顯示啟動台',
   'Quit Active Application': '結束使用中的應用程式',
   'Mission Control': '指揮中心',

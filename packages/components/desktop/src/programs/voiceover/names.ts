@@ -12,7 +12,7 @@ export const PAGE_NAMES: Readonly<Record<Page, Message>> = {
   web: 'Web',
   sound: 'Sound',
   visuals: 'Visuals',
-  commanders: 'Commanders',
+  commanders: 'Commands',
   braille: 'Braille',
   activities: 'voActivities',
 };

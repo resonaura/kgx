@@ -40,6 +40,7 @@ export function EventCard({
   const library = useCalendar(session);
   const { event, what } = one;
   const list = listOf(library, event.calendar);
+  const readOnly = event.readOnly === true || session.sync.isReadOnlyList(event.calendar);
   const line = (text: string) => (
     <Text size={12} tone="secondary">
       {text}
@@ -104,14 +105,20 @@ export function EventCard({
       {what.text !== '' && (
         <Box style={{ layout: { maxHeight: px(120), overflowY: 'auto' } }}>{line(what.text)}</Box>
       )}
-      <Row justify="end" gapPx={8}>
-        <Button size="sm" destructive onClick={() => session.remove(one)}>
-          {t('Delete')}
-        </Button>
-        <Button size="sm" variant="primary" onClick={() => session.open()}>
-          {t('Edit…')}
-        </Button>
-      </Row>
+      {readOnly ? (
+        <Text size={11} tone="muted">
+          {t('Subscribed calendar (read-only)')}
+        </Text>
+      ) : (
+        <Row justify="end" gapPx={8}>
+          <Button size="sm" destructive onClick={() => session.remove(one)}>
+            {t('Delete')}
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => session.open()}>
+            {t('Edit…')}
+          </Button>
+        </Row>
+      )}
     </Box>
   );
 }

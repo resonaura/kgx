@@ -67,6 +67,11 @@ export function readEvent(value: unknown): CalendarEvent | null {
     created: count(saved.created),
     edited: count(saved.edited),
     rest: texts(saved.rest),
+    ...(typeof saved.remoteHref === 'string' && saved.remoteHref !== ''
+      ? { remoteHref: saved.remoteHref }
+      : {}),
+    ...(typeof saved.etag === 'string' && saved.etag !== '' ? { etag: saved.etag } : {}),
+    ...(saved.readOnly === true ? { readOnly: true } : {}),
   };
 }
 

@@ -47,10 +47,11 @@ export function watchClock({
     start();
   };
   start();
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function')
+    document.addEventListener('visibilitychange', onVisibility);
   return () => {
     stop();
-    if (typeof document !== 'undefined')
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function')
       document.removeEventListener('visibilitychange', onVisibility);
   };
 }

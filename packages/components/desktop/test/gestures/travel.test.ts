@@ -135,3 +135,29 @@ it('slides on a keyboard change and starts a return swipe at the new desktop', (
   slides.stop();
   stop();
 });
+
+it('forwards horizontal swipes to Launchpad paging and vertical swipes to overview or desktop', () => {
+  const { shell, travel, send, swipe, stop } = setup(true);
+  const pan = vi.fn();
+  const finish = vi.fn();
+  const unbind = travel.bindLaunchpad({ pan, finish });
+  shell.command('launchpad');
+  expect(shell.state().view).toBe('launchpad');
+  send({ type: 'begin' });
+  swipe(-120, 0);
+  expect(pan).toHaveBeenCalledWith(-120);
+  send({ type: 'end' });
+  expect(finish).toHaveBeenCalledWith(false);
+  expect(shell.state().view).toBe('launchpad');
+  send({ type: 'begin' });
+  swipe(0, -80);
+  send({ type: 'end' });
+  expect(shell.state().view).toBe('overview');
+  shell.command('launchpad');
+  send({ type: 'begin' });
+  swipe(0, 80);
+  send({ type: 'end' });
+  expect(shell.state().view).toBe('desk');
+  unbind();
+  stop();
+});

@@ -18,22 +18,49 @@ export const VIEW_NAMES: Readonly<Record<CalendarView, string>> = {
 export const startSearch = (session: CalendarSession): void =>
   session.set({ searching: session.view.state().searching + 1 });
 
-export const listMenu = (session: CalendarSession, list: CalendarList): readonly MenuEntry[] => [
-  { label: 'Edit…', onSelect: () => session.set({ dialog: { kind: 'list', list: list.id } }) },
-  {
-    label: 'New Events Go Here',
-    checked: session.store.state().preferences.calendar === list.id,
-    onSelect: () => session.prefer({ calendar: list.id }),
-  },
-  { label: 'Export…', onSelect: () => void session.export(list.id) },
-  RULE,
-  {
-    label: 'Delete Calendar…',
-    destructive: true,
-    disabled: session.store.state().lists.length < 2,
-    onSelect: () => session.set({ dialog: { kind: 'remove-list', list: list.id } }),
-  },
-];
+export const listMenu = (session: CalendarSession, list: CalendarList): readonly MenuEntry[] => {
+  const ext = session.sync.listMeta(list.id);
+  if (ext) {
+    return [
+      { label: 'Sync Now', onSelect: () => void session.sync.syncAccount(ext.account.id) },
+      {
+        label: 'Manage Accounts…',
+        onSelect: () => session.openAccounts(ext.account.provider, 'manage'),
+      },
+      ...(!ext.remote.readOnly
+        ? [
+            {
+              label: 'New Events Go Here',
+              checked: session.store.state().preferences.calendar === list.id,
+              onSelect: () => session.prefer({ calendar: list.id }),
+            },
+          ]
+        : []),
+      { label: 'Export…', onSelect: () => void session.export(list.id) },
+      RULE,
+      {
+        label: 'Edit…',
+        onSelect: () => session.set({ dialog: { kind: 'list', list: list.id } }),
+      },
+    ];
+  }
+  return [
+    { label: 'Edit…', onSelect: () => session.set({ dialog: { kind: 'list', list: list.id } }) },
+    {
+      label: 'New Events Go Here',
+      checked: session.store.state().preferences.calendar === list.id,
+      onSelect: () => session.prefer({ calendar: list.id }),
+    },
+    { label: 'Export…', onSelect: () => void session.export(list.id) },
+    RULE,
+    {
+      label: 'Delete Calendar…',
+      destructive: true,
+      disabled: session.store.state().lists.length < 2,
+      onSelect: () => session.set({ dialog: { kind: 'remove-list', list: list.id } }),
+    },
+  ];
+};
 
 export const eventMenu = (session: CalendarSession, one: Occurrence): readonly MenuEntry[] => [
   { label: 'Edit Event…', onSelect: () => session.open(nameOf(one)) },
@@ -57,6 +84,14 @@ export function calendarMenus(session: CalendarSession): readonly BarMenu[] {
           label: 'New Calendar…',
           shortcut: '⇧⌘N',
           onSelect: () => session.set({ dialog: { kind: 'list', list: null } }),
+        },
+        {
+          label: 'Add Account…',
+          onSelect: () => session.openAccounts('google', 'add'),
+        },
+        {
+          label: 'New Calendar Subscription…',
+          onSelect: () => session.openAccounts('webcal', 'add'),
         },
         RULE,
         { label: 'Import…', onSelect: () => void session.chooseFiles() },
@@ -110,6 +145,12 @@ export function calendarMenus(session: CalendarSession): readonly BarMenu[] {
           label: 'Show Calendars',
           checked: preferences.sidebar,
           onSelect: () => session.prefer({ sidebar: !preferences.sidebar }),
+        },
+        RULE,
+        {
+          label: 'Refresh Calendars',
+          shortcut: '⇧⌘R',
+          onSelect: () => void session.refreshCalendars(),
         },
       ],
     },

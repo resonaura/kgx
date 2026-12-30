@@ -100,7 +100,7 @@ export type DragOut = (
   paths: readonly string[],
   at: { readonly x: number; readonly y: number } | null,
   dropped: boolean,
-) => boolean;
+) => boolean | 'away';
 
 /** The file manager of the kit as a program: its own title bar has the buttons of the window. */
 export function FilesApp({
@@ -116,6 +116,7 @@ export function FilesApp({
   onTerminal,
   onCopy,
   onDragOut,
+  ownDrag,
   onNewWindow,
   quick,
 }: {
@@ -139,6 +140,8 @@ export function FilesApp({
   readonly onCopy?: (text: string) => void;
   /** Tells where files are dragged to, as `FileManager` does. */
   readonly onDragOut?: DragOut;
+  /** Takes files of other programs. True for those that come from a window of this one. */
+  readonly ownDrag?: (paths: readonly string[]) => boolean;
   readonly onNewWindow?: () => void;
   readonly quick?: QuickActions;
 }): React.ReactElement {
@@ -410,6 +413,7 @@ export function FilesApp({
             location={one.location}
             onLocationChange={navigate}
             {...(media ? { onQuickView: (entry, beside) => look({ entry, beside }) } : {})}
+            {...(ownDrag ? { ownDrag } : {})}
             onDragOut={
               onDragOut &&
               ((entries, at, dropped) =>

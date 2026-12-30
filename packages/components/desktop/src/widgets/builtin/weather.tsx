@@ -27,7 +27,12 @@ import type {
   WeatherSceneKind,
   WeatherSnapshot,
 } from '../../programs/weather/types.js';
-import type { WidgetConfig, WidgetProvider, WidgetRenderContext } from '../sdk/types.js';
+import {
+  WIDGET_CORNER_RADIUS,
+  type WidgetConfig,
+  type WidgetProvider,
+  type WidgetRenderContext,
+} from '../sdk/types.js';
 import { WidgetLink } from '../view/controls.js';
 import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
@@ -222,6 +227,7 @@ function WeatherWidgetView({
             justifyContent: 'between',
             alignItems: 'start',
           },
+          corners: corners(WIDGET_CORNER_RADIUS, 'superellipse', 1.6),
           material: skyMaterial,
         }}
       >
@@ -274,6 +280,7 @@ function WeatherWidgetView({
           direction: 'column',
           justifyContent: 'between',
         },
+        corners: corners(WIDGET_CORNER_RADIUS, 'superellipse', 1.6),
         material: skyMaterial,
       }}
     >

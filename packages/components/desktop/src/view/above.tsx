@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { CastOverlay } from '../cast/overlay.js';
 import * as React from 'react';
 import { insets, px } from '@kgx/ir';
 import { BAR, LevelDisplay, NotificationBanners, Switcher } from '@kgx/shell';
@@ -19,10 +20,12 @@ import { isWallpaper, wallpaperTop } from '../core/wallpapers.js';
 import { ScreenBar } from './bar.js';
 import { useApps, usePort, useShell, useShellSelector } from './context.js';
 import { DockCall, HotCorners } from '../system/corners.js';
+import { Part } from '../system/panic/index.js';
 import { dockHome } from '../system/edge.js';
 import { ScreenDock } from './dock.js';
-import { useOverviewLayer, useLaunchpadLayer } from '../gestures/motion.js';
-import { ScreenLaunchpad } from './launchpad.js';
+import { useOverviewLayer } from '../gestures/motion.js';
+import { AllPrograms } from './apps/all.js';
+import { isCovered } from './apps/covered.js';
 import { Overview, type OverviewState } from './overview.js';
 import { Search } from './search/search.js';
 import { Divider } from './split.js';
@@ -146,7 +149,12 @@ const ScreenCaptureLayer = React.memo(function ScreenCaptureLayer({
   );
   return (
     <>
-      <CaptureOverlay controller={shell.capture} screen={screen} windows={orderedWindows} />
+      <CaptureOverlay
+        controller={shell.capture}
+        compositor={shell.ports.windows}
+        screen={screen}
+        windows={orderedWindows}
+      />
       <FloatingThumbnails controller={shell.capture} onDropAt={handleDropAt} />
       <CapturePreviewModal controller={shell.capture} />
     </>
@@ -159,19 +167,26 @@ const ActiveLevel = React.memo(function ActiveLevel({
   kind,
   open,
 }: {
-  readonly kind: 'volume' | 'brightness';
+  readonly kind: 'volume' | 'brightness' | 'keyboard-brightness';
   readonly open: boolean;
 }) {
-  const { sound: soundPort, display: displayPort } = useShell().ports;
+  const shell = useShell();
+  const { sound: soundPort, display: displayPort } = shell.ports;
   const sound = usePort(soundPort);
   const display = usePort(displayPort);
+  const kbdControl = React.useSyncExternalStore(
+    shell.controls.subscribe,
+    () => shell.controls.state().display.keyboardBrightness,
+    () => shell.controls.state().display.keyboardBrightness,
+  );
+  const value =
+    kind === 'brightness'
+      ? (display.brightness ?? 0)
+      : kind === 'keyboard-brightness'
+        ? (display.keyboardBrightness ?? kbdControl)
+        : sound.volume;
   return (
-    <LevelDisplay
-      kind={kind}
-      value={kind === 'brightness' ? (display.brightness ?? 0) : sound.volume}
-      muted={sound.muted}
-      open={open}
-    />
+    <LevelDisplay kind={kind} value={value} muted={kind === 'volume' && sound.muted} open={open} />
   );
 });
 
@@ -217,7 +232,9 @@ const ScreenSearch = React.memo(function ScreenSearch({
 
 const ScreenLevel = React.memo(function ScreenLevel() {
   const level = useShellSelector((state) => state.level);
-  const [kept, setKept] = React.useState<'volume' | 'brightness' | null>(level);
+  const [kept, setKept] = React.useState<'volume' | 'brightness' | 'keyboard-brightness' | null>(
+    level,
+  );
   if (level !== null && kept !== level) setKept(level);
   React.useEffect(() => {
     if (level !== null || kept === null) return undefined;
@@ -343,7 +360,7 @@ export const Above = React.memo(function Above({
     );
   const { frame } = screen;
   const overlayLayer = useOverviewLayer(view === 'overview' || view === 'app-windows');
-  const launch = useLaunchpadLayer(view === 'launchpad');
+  const covered = useShellSelector(isCovered);
   const spread = view === 'overview' || view === 'app-windows';
   return (
     <Box
@@ -382,38 +399,77 @@ export const Above = React.memo(function Above({
         </Box>
       )}
       {docked && (
-        <Box
-          {...launch}
-          style={{
-            layout: { position: 'absolute', inset: insets(0) },
-            pointerEvents: view === 'launchpad' ? 'auto' : 'none',
-          }}
-        >
-          <ScreenLaunchpad
-            controlled
-            open={view === 'launchpad'}
-            width={frame.width}
-            height={frame.height}
-            bottom={screen.insets.bottom}
-          />
-        </Box>
+        <Part name="Apps">
+          <AllPrograms screen={screen} open={view === 'launchpad'} />
+        </Part>
       )}
-      {view !== 'overview' && view !== 'launchpad' && (
+      {view !== 'overview' && !covered && (
         <KgxUiThemeScope mode={barMode}>
           <Box style={{ pointerEvents: 'auto' }}>
-            <ScreenBar screen={screen} full={full} />
+            <Part name="Menu Bar">
+              <ScreenBar screen={screen} full={full} />
+            </Part>
           </Box>
         </KgxUiThemeScope>
       )}
-      {docked ? <ScreenDock screen={screen} full={full} /> : <DockCall screen={screen.id} />}
-      {active && <ScreenSearch open={search} width={frame.width} height={frame.height} />}
-      {active && emojiPicker && <ScreenEmojiPicker />}
-      {active && galleryOpen && <WidgetGallery screen={screen} />}
-      {active && <ControlCenterGallery screen={screen} />}
-      {active && <ScreenSwitcher width={frame.width} />}
-      {active && <ScreenCaptureLayer screen={screen} />}
-      {active && <DesktopEffectsOverlay />}
+      <Box
+        hidden={covered}
+        style={{
+          layout: {
+            position: 'absolute',
+            inset: { left: px(0), top: px(0) },
+            width: px(frame.width),
+            height: px(frame.height),
+            zIndex: 5000,
+          },
+          pointerEvents: 'none',
+        }}
+      >
+        <Part name="Dock">
+          {docked ? <ScreenDock screen={screen} full={full} /> : <DockCall screen={screen.id} />}
+        </Part>
+      </Box>
+      {active && (
+        <Part name="Search">
+          <ScreenSearch open={search} width={frame.width} height={frame.height} />
+        </Part>
+      )}
+      {active && emojiPicker && (
+        <Part name="Emoji">
+          <ScreenEmojiPicker />
+        </Part>
+      )}
+      {active && galleryOpen && (
+        <Part name="Widget Gallery">
+          <WidgetGallery screen={screen} />
+        </Part>
+      )}
+      {active && (
+        <Part name="Control Center Gallery">
+          <ControlCenterGallery screen={screen} />
+        </Part>
+      )}
+      {active && (
+        <Part name="Switcher">
+          <ScreenSwitcher width={frame.width} />
+        </Part>
+      )}
+      {active && (
+        <Part name="Screenshot">
+          <ScreenCaptureLayer screen={screen} />
+        </Part>
+      )}
+      {active && (
+        <Part name="Camera Effects">
+          <DesktopEffectsOverlay />
+        </Part>
+      )}
       <HotCorners screen={screen} />
+      {main && (
+        <Part name="Screen Mirroring">
+          <CastOverlay />
+        </Part>
+      )}
       {main && (
         <Box
           style={{
@@ -425,8 +481,12 @@ export const Above = React.memo(function Above({
             pointerEvents: 'none',
           }}
         >
-          <ScreenBanners />
-          <ScreenLevel />
+          <Part name="Notifications">
+            <ScreenBanners />
+          </Part>
+          <Part name="Level">
+            <ScreenLevel />
+          </Part>
         </Box>
       )}
     </Box>

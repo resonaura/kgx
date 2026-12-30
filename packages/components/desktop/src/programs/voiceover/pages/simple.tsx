@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { px } from '@kgx/ir';
-import { Button, LabeledContent, Section, Text, TextInput, Toggle } from '@kgx/ui';
+import { Button, LabeledContent, Section, Text, Toggle } from '@kgx/ui';
 import { useTranslation } from '../../../locale/i18n.js';
 import { phraseWords } from '../../../locale/phrase.js';
 import { ROTOR_NAMES } from '../../../voiceover/lists.js';
@@ -17,45 +17,6 @@ import { brailleOf } from '../../../voiceover/speak/braille.js';
 import { BrailleDots } from '../../../voiceover/view/dots.js';
 import { GROUPING_NAMES, LEVEL_NAMES, MOUSE_NAMES, PUNCTUATION_NAMES } from '../names.js';
 import { Amount, Flag, percent, Pick, type PageProps } from './parts.js';
-
-export function GeneralPage(props: PageProps): React.ReactElement {
-  const t = useTranslation();
-  const { session, settings } = props;
-  return (
-    <>
-      <Section footer={t('Command-F5 turns VoiceOver on and off from anywhere.')}>
-        <Flag {...props} name="on" label="VoiceOver" />
-      </Section>
-      <Section
-        header={t('Greeting')}
-        footer={t('VoiceOver says this when it starts. Without words of yours it says its own.')}
-      >
-        <TextInput
-          aria-label={t('Greeting')}
-          value={settings.greeting}
-          placeholder={t('Welcome to VoiceOver.')}
-          onChange={(greeting) => session.change({ greeting })}
-        />
-      </Section>
-      <Section footer={t('Shortcuts can turn VoiceOver on or off, and let it say something.')}>
-        <Flag
-          {...props}
-          name="controlled"
-          label="Allow VoiceOver to be controlled with Shortcuts"
-        />
-      </Section>
-      <Section
-        header={t('Portable Preferences')}
-        footer={t('A file with these preferences brings them to another computer.')}
-      >
-        <LabeledContent label={t('VoiceOver preferences')}>
-          <Button onPress={() => void session.import()}>{t('Import…')}</Button>
-          <Button onPress={() => void session.export()}>{t('Export…')}</Button>
-        </LabeledContent>
-      </Section>
-    </>
-  );
-}
 
 export function VerbosityPage({ session, settings }: PageProps): React.ReactElement {
   const t = useTranslation();

@@ -14,7 +14,6 @@ export const voiceoverWords = {
   Verbosity: '상세 정도',
   Web: '웹',
   Visuals: '시각 정보',
-  Commanders: '명령자',
   Braille: '점자',
   voActivities: '동작',
   levelLow: '낮음',
@@ -69,8 +68,6 @@ export const voiceoverWords = {
   'Command-F5 turns VoiceOver on and off from anywhere.':
     'Command-F5를 누르면 어디서나 VoiceOver를 켜고 끌 수 있습니다.',
   Greeting: '인사말',
-  'VoiceOver says this when it starts. Without words of yours it says its own.':
-    'VoiceOver가 시작될 때 이 말을 합니다. 비워 두면 기본 인사말을 사용합니다.',
   'Shortcuts can turn VoiceOver on or off, and let it say something.':
     '단축어로 VoiceOver를 켜거나 끄고 말하게 할 수 있습니다.',
   'Allow VoiceOver to be controlled with Shortcuts': '단축어로 VoiceOver 제어 허용',
@@ -299,4 +296,14 @@ export const voiceoverWords = {
   'VoiceOver Utility does not allow shortcuts to control VoiceOver.':
     'VoiceOver 유틸리티에서 단축어로 VoiceOver를 제어하도록 허용하지 않습니다.',
   rotorImages: '이미지',
+  'Speak the following greeting when VoiceOver starts:': 'VoiceOver가 시작될 때 말할 인사말:',
+  'Use VoiceOver': 'VoiceOver 사용',
+  'A natural voice in 31 languages. It works on this computer, and what it says stays here.':
+    '31개 언어를 지원하는 자연스러운 음성입니다. 이 컴퓨터에서 작동하며 읽은 내용은 밖으로 나가지 않습니다.',
+  '{name} by {maker}, licence {licence}: {page}': '{name}({maker}), 라이선스 {licence}: {page}',
+  'Downloading…': '다운로드 중…',
+  Download: '다운로드',
+  'The connection broke. What has come is kept.': '연결이 끊겼습니다. 받은 부분은 보관됩니다.',
+  'There is not enough room on the disk.': '디스크 공간이 부족합니다.',
+  'A file came damaged.': '파일이 손상된 채 도착했습니다.',
 };

@@ -22,7 +22,7 @@ export const groups = [
 ] as const;
 export const general = [
   ['About', 'Storage'],
-  ['Date & Time', 'Language & Region', 'Login Items & Extensions'],
+  ['AirDrop & Handoff', 'Date & Time', 'Language & Region', 'Login Items & Extensions'],
   ['Transfer or Reset'],
 ] as const;
 export const nested = [
@@ -70,6 +70,7 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   Keyboard: ['keyboard', 'textMuted'],
   About: ['laptop', 'textMuted'],
   Storage: ['hard-drive', 'textMuted'],
+  'AirDrop & Handoff': ['radio', 'hueBlue'],
   'Date & Time': ['clock', 'hueBlue'],
   'Language & Region': ['globe', 'hueBlue'],
   'Login Items & Extensions': ['layers', 'textMuted'],
@@ -84,6 +85,8 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   screenSaver: ['image', 'hueBlue'],
 };
 const synonyms: Partial<Record<Route, string>> = {
+  'AirDrop & Handoff':
+    'airdrop handoff airplay receiver cast uxplay airshow приёмник повтор экрана трансляция',
   'Date & Time':
     'time zone timezone vancouver ntp 12h 24h 24-hour часовой пояс ванкувер часы время сервер формат',
   'Language & Region':

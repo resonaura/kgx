@@ -37,8 +37,12 @@ export interface NotesWidgetData {
 export function buildNotesData(
   session: NotesSession | undefined,
   config: NotesWidgetConfig,
+  demo = true,
 ): NotesWidgetData {
   if (!session) {
+    if (!demo) {
+      return { folderName: 'All Notes', totalNotes: 0, tasks: [], notes: [] };
+    }
     return {
       folderName: 'All Notes',
       totalNotes: 3,

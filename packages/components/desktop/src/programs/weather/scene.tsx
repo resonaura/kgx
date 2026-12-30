@@ -177,9 +177,9 @@ export const WeatherSkyBackdrop = React.memo(function WeatherSkyBackdrop({
     const stopFrames = startFrames(
       (nowMs) => {
         if (!lively.current) {
-          // Keep background sky gently drifting without burning CPU/GPU every frame.
+          // Keep background sky gently drifting without burning CPU/GPU or busting backdrop cache.
           renderOnce(nowMs);
-          return 1200;
+          return 2500;
         }
         renderOnce(nowMs);
         return skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning ? 34 : 72;

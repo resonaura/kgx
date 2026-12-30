@@ -62,6 +62,12 @@ export interface CalendarEvent extends Happening {
   readonly edited: number;
   /** Lines of a calendar file that this program does not know, for the way back. */
   readonly rest: readonly string[];
+  /** CalDAV resource URL when synced from a remote server (for two-way PUT/DELETE). */
+  readonly remoteHref?: string;
+  /** CalDAV entity tag for conflict-aware updates. */
+  readonly etag?: string;
+  /** True for read-only subscribed feeds (e.g., Google Secret iCal / webcal://). */
+  readonly readOnly?: boolean;
 }
 
 export const VIEWS = ['day', '3day', 'week', 'month'] as const;
@@ -97,6 +103,13 @@ export const EMPTY_CALENDAR: CalendarLibrary = {
     { id: FIRST_LIST, name: 'Home', color: 'hueBlue', hidden: false },
     { id: 'work', name: 'Work', color: 'hueGreen', hidden: false },
   ],
+  events: [],
+  preferences: { view: 'week', sidebar: true, calendar: FIRST_LIST },
+};
+
+/** Clean fresh calendar for real OS sessions: one local calendar, zero sample events or lists. */
+export const CLEAN_CALENDAR: CalendarLibrary = {
+  lists: [{ id: FIRST_LIST, name: 'Calendar', color: 'hueBlue', hidden: false }],
   events: [],
   preferences: { view: 'week', sidebar: true, calendar: FIRST_LIST },
 };

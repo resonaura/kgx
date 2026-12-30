@@ -44,9 +44,9 @@ const SIZE_NAMES: Readonly<Record<PictureSize, Words>> = {
 };
 const SIZES: readonly PictureSize[] = ['small', 'medium', 'large', 'actual'];
 
-const readDropped = async (files: FileList) =>
+const readDropped = async (files: readonly File[]) =>
   Promise.all(
-    [...files].map(async (file) => ({
+    files.map(async (file) => ({
       name: file.name,
       type: file.type || 'application/octet-stream',
       bytes: new Uint8Array(await file.arrayBuffer()),
@@ -264,18 +264,14 @@ export function ComposeWindow({
     <Box
       dataKind="mail-compose"
       onKeyDown={keys}
-      onDragOver={(event) => {
-        event.preventDefault();
-        setOver(true);
-      }}
-      onDragEnd={() => setOver(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        setOver(false);
-        readDropped(event.dataTransfer.files).then(
-          (files) => composer.add(files),
-          (error: unknown) => composer.set({ trouble: session.reason(error) }),
-        );
+      onFilesOver={setOver}
+      onFilesDrop={({ files }) => {
+        files()
+          .then(readDropped)
+          .then(
+            (read) => composer.add(read),
+            (error: unknown) => composer.set({ trouble: session.reason(error) }),
+          );
       }}
       style={{
         layout: {

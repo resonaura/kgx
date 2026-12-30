@@ -193,7 +193,7 @@ export function FontDetailView({
             fontFamily={font.family}
             fontSize={specimenSize}
             onFontSizeChange={(s) => session.setSpecimenSize(s)}
-            text={canSetEmoji ? '😀🥳🚀🌈🔥✨🦊🍣🏔️🎸🇺🇦🇨🇦🇯🇵' : sampleText}
+            text={canSetEmoji ? '😀🥳🚀🌈🔥✨🦊🍣🏔️🎸🇨🇦' : sampleText}
             onTextChange={(t) => session.setSampleText(t)}
           />
           <Row align="center" gapPx={6} wrap>
@@ -222,7 +222,7 @@ export function FontDetailView({
       {detailTab === 'waterfall' && (
         <FontWaterfall
           fontFamily={font.family}
-          text={canSetEmoji ? '😀 🥳 🚀 🌈 🔥 ✨ 🦊 🍣 🇺🇦 🇨🇦 🇯🇵' : sampleText}
+          text={canSetEmoji ? '😀 🥳 🚀 🌈 🔥 ✨ 🦊 🍣 🇨🇦' : sampleText}
         />
       )}
 
@@ -394,7 +394,7 @@ export function EmojiStudioView({
                     size={18}
                     style={{ typography: { lineHeight: 1.2 } }}
                   >
-                    😀 🥳 🚀 🔥 🌈 🦊 🇺🇦 🇨🇦 🇯🇵
+                    😀 🥳 🚀 🔥 🌈 🦊 🍣 🏔️ ✨
                   </Text>
                   <Text size={11.5} tone="muted">
                     {font.designer}

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useCast } from '../cast/panels.js';
 import * as React from 'react';
 import type { HostSurfacePointerEvent } from '@kgx/host';
 import {
@@ -41,6 +42,7 @@ export const ControlTile = React.memo(function ControlTile({
   const shell = useShell();
   const accentOnWhite = useContrastAccentOnWhite();
   const sound = usePort(shell.ports.sound);
+  const casting = useCast(shell.ports.cast);
   const display = usePort(shell.ports.display);
   const dragRef = React.useRef<{
     pointerId: number;
@@ -77,7 +79,7 @@ export const ControlTile = React.memo(function ControlTile({
       overflow: 'hidden',
     },
     corners: shapeCorners,
-    shadows: [{ offsetX: 0, offsetY: 8, blurRadius: 22, color: colorToken('shadow') }],
+    shadows: [{ offsetX: 0, offsetY: 3, blurRadius: 10, color: colorToken('shadow', 0.32) }],
   };
 
   const onDragDown = (ev: HostSurfacePointerEvent): void => {
@@ -144,12 +146,15 @@ export const ControlTile = React.memo(function ControlTile({
         ? 0
         : sound.volume
       : isKb
-        ? cc.display.keyboardBrightness
+        ? (display.keyboardBrightness ?? cc.display.keyboardBrightness)
         : (display.brightness ?? 80);
     const onChange = (val: number): void => {
       if (isSound) shell.setVolume(val);
-      else if (isKb) shell.controls.setDisplayEffect('keyboardBrightness', Math.round(val));
-      else shell.ports.display.setBrightness(val);
+      else if (isKb) {
+        const rounded = Math.round(val);
+        shell.controls.setDisplayEffect('keyboardBrightness', rounded);
+        shell.ports.display.setKeyboardBrightness?.(rounded);
+      } else shell.ports.display.setBrightness(val);
     };
     body = (
       <Glass paddingPx={0} radiusPx={radius} style={tileShellStyle}>
@@ -212,7 +217,14 @@ export const ControlTile = React.memo(function ControlTile({
       </Glass>
     );
   } else if (slot.controlId === 'now-playing') {
-    const np = cc.nowPlaying;
+    const media = casting.media;
+    const np = media
+      ? {
+          playing: media.playing,
+          title: media.media?.title,
+          artist: casting.devices.find((d) => d.id === media.id)?.name,
+        }
+      : cc.nowPlaying;
     body = (
       <Glass paddingPx={0} radiusPx={radius} style={tileShellStyle}>
         <Stack
@@ -242,6 +254,14 @@ export const ControlTile = React.memo(function ControlTile({
                 color={np.playing ? colorToken('accent') : colorToken('textSecondary')}
               />
             </Box>
+            {slot.size === '2x2' && (
+              <Pressable
+                ariaLabel={t('Sound Output')}
+                onActivate={() => !edit && onOpenStatus('sound')}
+              >
+                <KgxIcon name="volume-2" size={17} />
+              </Pressable>
+            )}
             {slot.size !== '2x2' && (
               <Stack gapPx={1} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
                 <Text size={13} weight={600} style={{ typography: { truncate: true } }}>
@@ -276,8 +296,15 @@ export const ControlTile = React.memo(function ControlTile({
               <KgxIcon name="chevron-left" size={18} color={colorToken('textSecondary')} />
             </Pressable>
             <Pressable
-              ariaLabel={np.playing ? 'Pause' : 'Play'}
-              onActivate={() => !edit && shell.controls.toggleNowPlaying()}
+              ariaLabel={t(np.playing ? 'castPause' : 'castPlay')}
+              onActivate={() =>
+                !edit &&
+                (media
+                  ? shell.ports.cast?.control(media.id, 'media', {
+                      action: media.playing ? 'pause' : 'play',
+                    })
+                  : shell.controls.toggleNowPlaying())
+              }
               style={{ layout: { padding: insets(4) }, cursor: 'pointer' }}
             >
               <KgxIcon
@@ -315,7 +342,10 @@ export const ControlTile = React.memo(function ControlTile({
           },
           corners: corners(radius, 'round'),
           material: new SolidMaterial(ACTIVE_LIGHT_BG),
-          shadows: [{ offsetX: 0, offsetY: 8, blurRadius: 22, color: colorToken('shadow') }],
+          shadows: [{ offsetX: 0, offsetY: 3, blurRadius: 10, color: colorToken('shadow', 0.28) }],
+          typography: {
+            color: slot.controlId === 'dark-mode' ? rgba(18, 18, 22, 0.94) : accentOnWhite,
+          },
           cursor: edit ? 'grab' : 'pointer',
         }}
       >
@@ -382,6 +412,7 @@ export const ControlTile = React.memo(function ControlTile({
               material: new SolidMaterial(
                 active ? ACTIVE_LIGHT_BG : colorToken('textPrimary', 0.15),
               ),
+              typography: { color: active ? accentOnWhite : colorToken('textPrimary') },
             }}
           >
             <ControlGlyph

@@ -366,7 +366,9 @@ function NotesWidgetView({
  */
 export function createNotesWidgetProvider(
   session?: NotesSession,
+  options?: { readonly demo?: boolean },
 ): WidgetProvider<NotesWidgetData, NotesWidgetConfig> {
+  const demo = options?.demo !== false;
   return {
     manifest: {
       id: 'com.kazumigx.yuzuos.notes.checklist',
@@ -397,9 +399,9 @@ export function createNotesWidgetProvider(
         ],
       },
     },
-    placeholder: (_family, config) => buildNotesData(session, config),
+    placeholder: (_family, config) => buildNotesData(session, config, demo),
     getTimeline: ({ config, now }) => ({
-      entries: [{ date: now, data: buildNotesData(session, config) }],
+      entries: [{ date: now, data: buildNotesData(session, config, demo) }],
       policy: 'never',
     }),
     subscribe: session ? (onInvalidate) => session.store.subscribe(onInvalidate) : undefined,

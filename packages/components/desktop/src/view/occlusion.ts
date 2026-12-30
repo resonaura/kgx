@@ -12,6 +12,14 @@ export function useWindowVisible(): boolean {
   return React.useContext(WindowVisibleContext);
 }
 
+/** True when a widget is still painted behind translucent window regions (e.g. frosted sidebars). */
+export const WidgetCoveredContext = React.createContext(false);
+
+/** Returns whether a desktop widget is completely covered by resting windows (including frosted panes). */
+export function useWidgetCovered(): boolean {
+  return React.useContext(WidgetCoveredContext);
+}
+
 const MAX_REMAINING_FRAGMENTS = 32;
 
 /** Returns the up-to-4 disjoint sub-rectangles of `a` lying outside `b`. */
@@ -122,16 +130,19 @@ export function occluderRectsOf(
 export interface DesktopOcclusion {
   readonly occludedIds: ReadonlySet<number>;
   readonly occluders: readonly Rect[];
+  /** Resting window interiors including translucent `backdrop` regions (excludes rounded corners). */
+  readonly fullOccluders: readonly Rect[];
 }
 
 export const NO_OCCLUSION: DesktopOcclusion = {
   occludedIds: new Set<number>(),
   occluders: [],
+  fullOccluders: [],
 };
 
 /**
  * Walks resting visible windows from front to back, returning the set of windows whose entire
- * frame is covered by opaque higher-Z regions, plus those opaque regions for widget culling.
+ * frame is covered by opaque higher-Z regions, plus opaque and full window regions for widgets.
  */
 export function computeDesktopOcclusion(
   stackedFrontToBack: readonly ModelWindow[],
@@ -141,6 +152,7 @@ export function computeDesktopOcclusion(
 ): DesktopOcclusion {
   if (stackedFrontToBack.length === 0) return NO_OCCLUSION;
   const occluders: Rect[] = [];
+  const fullOccluders: Rect[] = [];
   let occludedIds: Set<number> | null = null;
   for (const window of stackedFrontToBack) {
     if (window.id === skipId) continue;
@@ -153,10 +165,16 @@ export function computeDesktopOcclusion(
     const radius = client?.fullscreen ? 0 : cornerRadius;
     const parts = occluderRectsOf(window, client, radius);
     for (const p of parts) occluders.push(p);
+    const fullParts =
+      client?.backdrop && client.backdrop.length > 0
+        ? occluderRectsOf(window, undefined, radius)
+        : parts;
+    for (const p of fullParts) fullOccluders.push(p);
   }
-  if (occluders.length === 0) return NO_OCCLUSION;
+  if (occluders.length === 0 && fullOccluders.length === 0) return NO_OCCLUSION;
   return {
     occludedIds: occludedIds ?? NO_OCCLUSION.occludedIds,
     occluders,
+    fullOccluders,
   };
 }

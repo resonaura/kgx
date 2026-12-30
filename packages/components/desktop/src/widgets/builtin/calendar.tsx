@@ -50,6 +50,7 @@ function buildCalendarData(
   config: CalendarWidgetConfig,
   nowMs: number,
   system: TimeLocale = TIME_LOCALE,
+  demo = true,
 ): CalendarWidgetData {
   const instant = new Date(nowMs);
   const nowDate = wallDate(instant, system.timeZone);
@@ -70,7 +71,7 @@ function buildCalendarData(
       monthLabel,
       year,
       monthIndex,
-      events: SAMPLE_EVENTS,
+      events: demo ? SAMPLE_EVENTS : [],
     };
   }
 
@@ -442,7 +443,9 @@ function CalendarWidgetView({
 /** Reference built-in Calendar widget with mini month grid and upcoming event list. */
 export function createCalendarWidgetProvider(
   session?: CalendarSession,
+  options?: { readonly demo?: boolean },
 ): WidgetProvider<CalendarWidgetData, CalendarWidgetConfig> {
+  const demo = options?.demo !== false;
   return {
     manifest: {
       id: 'com.kazumigx.yuzuos.calendar.upcoming',
@@ -471,9 +474,10 @@ export function createCalendarWidgetProvider(
         ],
       },
     },
-    placeholder: (_family, config) => buildCalendarData(session, config, Date.now()),
+    placeholder: (_family, config) =>
+      buildCalendarData(session, config, Date.now(), TIME_LOCALE, demo),
     getTimeline: ({ config, now }) => ({
-      entries: [{ date: now, data: buildCalendarData(session, config, now) }],
+      entries: [{ date: now, data: buildCalendarData(session, config, now, TIME_LOCALE, demo) }],
       policy: 'after',
       reloadAfter: now + 300_000,
     }),

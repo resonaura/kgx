@@ -18,11 +18,15 @@ const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 const unit = (x: number) => Math.max(0, Math.min(1, x));
 
 export function poseAt(from: Pose, to: Pose, p: number): Pose {
+  const x = mix(from.x, to.x, p);
+  const y = mix(from.y, to.y, p);
+  const scale = mix(from.scale, to.scale, p);
+  const opacity = unit(mix(from.opacity, to.opacity, p));
   return {
-    x: mix(from.x, to.x, p),
-    y: mix(from.y, to.y, p),
-    scale: mix(from.scale, to.scale, p),
-    opacity: unit(mix(from.opacity, to.opacity, p)),
+    x: Math.abs(x - to.x) < 0.01 ? to.x : x,
+    y: Math.abs(y - to.y) < 0.01 ? to.y : y,
+    scale: Math.abs(scale - to.scale) < 1e-4 ? to.scale : scale,
+    opacity: Math.abs(opacity - to.opacity) < 1e-3 ? to.opacity : opacity,
   };
 }
 
@@ -82,11 +86,12 @@ export function useOverviewLayer(open: boolean) {
   return usePose(hidden, open ? home : hidden, hidden, open);
 }
 
-export function useLaunchpadLayer(open: boolean) {
+/** All programs come from nearer than they are, and go back there; `far` is how much larger. */
+export function useLaunchpadLayer(open: boolean, far = 1.11) {
   const travel = travelOf(useShell());
   const panel = React.useSyncExternalStore(travel.subscribe, travel.panel, travel.panel);
   const controlled = panel === 'launchpad';
-  const hidden = { ...home, opacity: 0, scale: 1.11 };
+  const hidden = { ...home, opacity: 0, scale: far };
   return usePose(hidden, open ? home : hidden, hidden, controlled);
 }
 
@@ -94,7 +99,17 @@ export function useLaunchpadLayer(open: boolean) {
 export function inverseFrame(from: Rect, to: Rect) {
   const scaleX = from.width / Math.max(1, to.width);
   const scaleY = from.height / Math.max(1, to.height);
-  return { x: from.x - to.x * scaleX, y: from.y - to.y * scaleY, scaleX, scaleY };
+  const x = from.x - to.x * scaleX;
+  const y = from.y - to.y * scaleY;
+  if (
+    Math.abs(x) < 0.01 &&
+    Math.abs(y) < 0.01 &&
+    Math.abs(scaleX - 1) < 1e-4 &&
+    Math.abs(scaleY - 1) < 1e-4
+  ) {
+    return identity;
+  }
+  return { x, y, scaleX, scaleY };
 }
 
 const identity = { x: 0, y: 0, scaleX: 1, scaleY: 1 };

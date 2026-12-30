@@ -81,18 +81,11 @@ export function Target({
         if (printer === undefined) targets.delete(id);
         else targets.set(id, { bounds, printer });
       }}
-      onDragOver={(event) => {
-        event.preventDefault();
-        setHeld(true);
-      }}
-      onDragEnd={() => setHeld(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        setHeld(false);
-        const { files } = event.dataTransfer;
+      onFilesOver={setHeld}
+      onFilesDrop={({ files }) => {
         session.attempt(async () => {
           if (printer === undefined) throw new Error('No printer is added yet.');
-          await session.printFiles(printer, await droppedFiles(files));
+          await session.printFiles(printer, await droppedFiles(await files()));
         });
       }}
       style={{
@@ -107,10 +100,10 @@ export function Target({
 
 /** Files of the computer that are let go over something. */
 async function droppedFiles(
-  list: ArrayLike<File> | null | undefined,
+  list: readonly File[],
 ): Promise<readonly { readonly name: string; readonly bytes: Uint8Array }[]> {
   return Promise.all(
-    Array.from(list ?? []).map(async (file) => ({
+    list.map(async (file) => ({
       name: file.name,
       bytes: new Uint8Array(await file.arrayBuffer()),
     })),

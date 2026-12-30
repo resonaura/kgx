@@ -26,6 +26,16 @@ export const CONTROL_CATEGORIES: readonly ControlCategoryMeta[] = [
 ];
 
 const CORE_CONTROLS: readonly ControlDefinition[] = [
+  {
+    id: 'mirroring',
+    category: 'display',
+    label: 'Screen Mirroring',
+    icon: 'copy',
+    supportedSizes: ['2x1', '1x1'],
+    defaultSize: '2x1',
+    kind: 'action',
+    suggested: true,
+  },
   // Battery
   {
     id: 'battery',
@@ -436,7 +446,7 @@ export const DEFAULT_CONTROL_LAYOUT: readonly PlacedControl[] = [
   { instanceId: 'cc-airdrop', controlId: 'airdrop', size: '1x1' },
   { instanceId: 'cc-focus', controlId: 'focus', size: '2x1' },
   { instanceId: 'cc-capture', controlId: 'screenshot-toolbar', size: '1x1' },
-  { instanceId: 'cc-sounds', controlId: 'background-sounds', size: '1x1' },
+  { instanceId: 'cc-mirroring', controlId: 'mirroring', size: '1x1' },
   { instanceId: 'cc-display', controlId: 'display', size: '4x1' },
   { instanceId: 'cc-sound', controlId: 'sound', size: '4x1' },
   { instanceId: 'cc-dark', controlId: 'dark-mode', size: '1x1' },

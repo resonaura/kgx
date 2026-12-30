@@ -389,6 +389,8 @@ export const shell = {
   'App Switcher (Previous)': 'Selector de apps (anterior)',
   'Force Quit Applications': 'Forzar la salida de aplicaciones',
   'Emoji & Symbols': 'Emoji y símbolos',
+  'Select the previous input source': 'Seleccionar la fuente de entrada anterior',
+  'Select the next input source': 'Seleccionar la fuente de entrada siguiente',
   'Show Launchpad': 'Mostrar Launchpad',
   'Quit Active Application': 'Salir de la aplicación activa',
   'Mission Control': 'Mission Control',

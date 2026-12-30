@@ -98,6 +98,7 @@ export function hitTestCaptureWindow(
   return undefined;
 }
 
+/** Everything but the chosen area gets darker. Without one yet, that is the whole screen. */
 export function CaptureDimExterior({ rect }: { readonly rect: CaptureRect }): React.ReactElement {
   const mat = new SolidMaterial(rgba(0, 0, 0, 0.36));
   return (

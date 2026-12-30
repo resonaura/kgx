@@ -136,7 +136,7 @@ export async function finalizeCaptureItem(
   }) => void,
 ): Promise<void> {
   if (item.clipboardOnly || item.destination === 'clipboard') {
-    await backend.copyArtifact(item.artifact);
+    if (!item.artifact.copiedToClipboard) await backend.copyArtifact(item.artifact);
     onNotify?.({
       title: item.artifact.kind === 'image' ? 'Screenshot Copied' : 'Recording Ready',
       body: 'Copied to Clipboard',

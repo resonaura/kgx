@@ -385,6 +385,8 @@ export const shell = {
   'App Switcher (Previous)': 'アプリスイッチャー（前へ）',
   'Force Quit Applications': 'アプリケーションの強制終了',
   'Emoji & Symbols': '絵文字と記号',
+  'Select the previous input source': '前の入力ソースを選択',
+  'Select the next input source': '次の入力ソースを選択',
   'Show Launchpad': 'Launchpadを表示',
   'Quit Active Application': '使用中のアプリケーションを終了',
   'Mission Control': 'Mission Control',

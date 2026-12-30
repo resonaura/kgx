@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { outputFor } from '../../audio/engine.js';
 import type { ClockChimeSoundId } from './types.js';
 
 interface SynthVoiceSpec {
@@ -262,7 +263,7 @@ function buildSynthBus(ctx: AudioContext): SynthBus {
   delayR.connect(fbR).connect(delayL);
   delayL.connect(comp);
   delayR.connect(comp);
-  comp.connect(masterGain).connect(ctx.destination);
+  comp.connect(masterGain).connect(outputFor(ctx, 'clock'));
 
   return {
     input,

@@ -259,11 +259,8 @@ export function AvatarPickerModal({
           <Stack gapPx={6} style={{ layout: { width: px(158), alignItems: 'center' } }}>
             <Box
               dataKind="avatar-preview"
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                const file = e.dataTransfer.files[0];
-                if (file) void upload(readPicture(file));
+              onFilesDrop={({ files }) => {
+                void files().then(([file]) => (file ? upload(readPicture(file)) : undefined));
               }}
               onPointerDownEvent={(e) => {
                 if (!media) return;
