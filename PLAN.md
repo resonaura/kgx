@@ -1200,6 +1200,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [~] K11.45 One Apple Account for the system: the password goes to Apple only, a code of a device or of a phone
       is asked for, the session is in the keyring. Photos, notes (read only) and devices come through it.
       Not tried with a real account yet. People and AirTags are not told to computers.
+- [+] K11.46 People of the computer in Settings: added, changed and removed, with groups and a new password. On
+      Linux through AccountsService, and Polkit asks in a dialog of the shell, also for any other program.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

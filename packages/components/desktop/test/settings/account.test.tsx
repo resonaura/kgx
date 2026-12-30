@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createValue } from '../../src/core/value.js';
 import type { BatteryPort } from '../../src/core/ports.js';
 import { AccountPage, PeoplePage } from '../../src/settings/account/page.js';
+import { accountName } from '../../src/settings/account/name.js';
 import type { PeoplePort, PeopleState } from '../../src/settings/account/people.js';
 import { AppleIntegration } from '../../src/settings/apple.js';
 import { barsOf, BatteryPage } from '../../src/settings/battery.js';
@@ -50,6 +51,13 @@ function people(over: Partial<PeoplePort> = {}): PeoplePort {
     ...over,
   };
 }
+
+const managed = (asks: boolean) => ({
+  asks,
+  add: vi.fn(async () => undefined),
+  change: vi.fn(async () => undefined),
+  remove: vi.fn(async () => undefined),
+});
 
 describe('the account', () => {
   it('shows who it is, and leads to what belongs to it', () => {
@@ -97,6 +105,45 @@ describe('the account', () => {
     const { root } = open(<PeoplePage people={people()} go={() => undefined} />);
     expect(root.textContent).toContain('Aoi');
     expect(root.textContent).toContain('Standard User');
+    // Nothing is offered that cannot be done.
+    expect(() => named('Add User…')).toThrow();
+  });
+
+  it('adds a person with a name of an account made from theirs', async () => {
+    const manager = managed(true);
+    const { click } = open(<PeoplePage people={people({ manager })} go={() => undefined} />);
+    click(named('Add User…'));
+    write('Full Name', 'Олена Щука');
+    expect(named('Account name')).toHaveProperty('value', 'olenashchuka');
+    write('New password', 'one');
+    write('Verify New Password', 'two');
+    write('Current password', 'mine');
+    click(named('Add'));
+    await wait();
+    expect(document.body.textContent).toContain('The new passwords are not the same.');
+    write('Verify New Password', 'one');
+    click(named('Administrator'));
+    click(named('Add'));
+    await wait();
+    expect(manager.add).toHaveBeenCalledWith(
+      { id: 'olenashchuka', name: 'Олена Щука', password: 'one', admin: true },
+      'mine',
+    );
+  });
+
+  it('removes a person and keeps the files, where the system asks for the password itself', async () => {
+    const manager = managed(false);
+    const { click } = open(<PeoplePage people={people({ manager })} go={() => undefined} />);
+    click(named('Remove Aoi?'));
+    click(named('Remove'));
+    await wait();
+    expect(manager.remove).toHaveBeenCalledWith('aoi', true, '');
+  });
+
+  it('makes names of accounts that no one has yet', () => {
+    expect(accountName('Zoë Müller')).toBe('zoemuller');
+    expect(accountName('Aoi', ['aoi', 'aoi2'])).toBe('aoi3');
+    expect(accountName('葵')).toBe('');
   });
 });
 

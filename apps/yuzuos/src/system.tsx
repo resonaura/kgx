@@ -66,6 +66,7 @@ import { createInputPort, openSessionLocker, resolveSessionPort } from './servic
 import { followSettings, isChange } from './services/settings.js';
 import { linuxCasting } from './services/cast/providers.js';
 import { openSound, unavailableSound } from './services/sound.js';
+import { agentOfSession } from './services/access/polkit.js';
 import { readerOn } from './services/access/voiceover.js';
 import { openStore } from './services/store.js';
 import { openTahoePorts } from './services/system/shortcuts-config.js';
@@ -255,6 +256,8 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   );
   const login = (await attempt('logind', () => has('org.freedesktop.login1'))) ?? undefined;
   const ending = login && (await attempt('logind', () => openSession(login, leave, report)));
+  if (system && options.nested !== true)
+    await start('Polkit', () => agentOfSession(system, env, systemDialogs, report));
   const people = await start('Accounts', () =>
     openPeople({
       service: system ? new Service(system, ACCOUNTS) : undefined,

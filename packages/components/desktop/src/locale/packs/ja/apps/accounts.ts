@@ -83,4 +83,33 @@ export const accounts = {
     '高度なデータ保護がオンの場合、写真とメモはAppleデバイスにのみ渡されます。人とAirTagがほかのコンピュータに知らされることはありません。',
   'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
     'iCloudのメールとカレンダーは、account.apple.comで作成したApp用パスワードを使って各プログラムで追加します。',
+  'Your own password, to confirm': '確認のためご自身のパスワードを入力',
+  'Kind of Account': 'アカウントの種類',
+  'Can install programs, and change settings and people of the whole computer.':
+    'プログラムのインストールと、コンピュータ全体の設定やユーザの変更ができます。',
+  'Has files and settings of their own, and cannot change those of others.':
+    '自分のファイルと設定を持ち、ほかの人のものは変更できません。',
+  'New User': '新規ユーザ',
+  'This name is already taken.': 'この名前はすでに使われています。',
+  'The folder of the person is named so. It cannot be changed later.':
+    'ユーザのフォルダの名前になります。あとから変更できません。',
+  'The computer needs one administrator at least.':
+    'コンピュータには少なくとも1人の管理者が必要です。',
+  'Reset Password': 'パスワードをリセット',
+  'Remove {name}?': '“{name}”を削除しますか?',
+  'The person will not be able to sign in any more.': 'この人はサインインできなくなります。',
+  'Keep the files of this person': 'この人のファイルを残す',
+  'Everything in the folder of this person will be deleted for good.':
+    'この人のフォルダの内容はすべて完全に削除されます。',
+  'Name of the group': 'グループの名前',
+  'People of one group can share files that others do not see.':
+    '同じグループの人は、ほかの人に見えないファイルを共有できます。',
+  Nobody: 'なし',
+  'Add Group…': 'グループを追加…',
+  'Administrator Access Required': '管理者のアクセス権が必要です',
+  'Nothing was changed. It needs the password of an administrator.':
+    '何も変更されていません。管理者のパスワードが必要です。',
+  'This could not be changed.': '変更できませんでした。',
+  'Choose a name of small Latin letters and digits.':
+    'ラテン文字の小文字と数字で名前を付けてください。',
 };

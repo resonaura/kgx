@@ -82,4 +82,33 @@ export const accounts = {
     'Avec la protection avancée des données, Apple ne remet photos et notes qu’à vos appareils Apple. Les personnes et les AirTags ne sont jamais communiqués à d’autres ordinateurs.',
   'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
     'Le courrier et les calendriers d’iCloud s’ajoutent dans leurs programmes avec un mot de passe d’app créé sur account.apple.com.',
+  'Your own password, to confirm': 'Votre propre mot de passe, pour confirmer',
+  'Kind of Account': 'Type de compte',
+  'Can install programs, and change settings and people of the whole computer.':
+    'Peut installer des programmes et modifier les réglages et les utilisateurs de tout l’ordinateur.',
+  'Has files and settings of their own, and cannot change those of others.':
+    'A ses propres fichiers et réglages, et ne peut pas modifier ceux des autres.',
+  'New User': 'Nouvel utilisateur',
+  'This name is already taken.': 'Ce nom est déjà pris.',
+  'The folder of the person is named so. It cannot be changed later.':
+    'Le dossier de la personne portera ce nom. Il ne pourra pas être modifié ensuite.',
+  'The computer needs one administrator at least.':
+    'L’ordinateur a besoin d’au moins un administrateur.',
+  'Reset Password': 'Réinitialiser le mot de passe',
+  'Remove {name}?': 'Supprimer « {name} » ?',
+  'The person will not be able to sign in any more.': 'Cette personne ne pourra plus se connecter.',
+  'Keep the files of this person': 'Conserver les fichiers de cette personne',
+  'Everything in the folder of this person will be deleted for good.':
+    'Tout le contenu du dossier de cette personne sera supprimé définitivement.',
+  'Name of the group': 'Nom du groupe',
+  'People of one group can share files that others do not see.':
+    'Les personnes d’un groupe peuvent partager des fichiers que les autres ne voient pas.',
+  Nobody: 'Personne',
+  'Add Group…': 'Ajouter un groupe…',
+  'Administrator Access Required': 'Accès administrateur requis',
+  'Nothing was changed. It needs the password of an administrator.':
+    'Rien n’a été modifié. Le mot de passe d’un administrateur est nécessaire.',
+  'This could not be changed.': 'La modification a échoué.',
+  'Choose a name of small Latin letters and digits.':
+    'Choisissez un nom en minuscules latines et chiffres.',
 };

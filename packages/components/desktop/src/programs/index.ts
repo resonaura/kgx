@@ -104,7 +104,13 @@ export * from './sync/index.js';
 export { linkTo, readLink, splitLinks, type ProgramLink } from './links.js';
 export { FIRST_PAGE, SettingsApp } from './settings.js';
 export type { PrivacyApps, PrivacyPorts } from '../settings/privacy/index.js';
-export type { PeoplePort, PeopleState, Person } from '../settings/account/people.js';
+export type {
+  Group,
+  PeopleManager,
+  PeoplePort,
+  PeopleState,
+  Person,
+} from '../settings/account/people.js';
 export {
   internetPage,
   type InternetAccount,

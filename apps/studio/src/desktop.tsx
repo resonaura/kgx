@@ -12,7 +12,6 @@ import {
   installBrowserCapture,
   MockDesktop,
   WebPlatformLockAdapter,
-  UserAccounts,
   webPeople,
   BiometricsSettings,
   type MockParts,
@@ -110,7 +109,6 @@ const PAGES: readonly SettingsPage[] = [
     label: 'Users & Groups',
     icon: 'user',
     people: webPeople(platform),
-    content: <UserAccounts platform={platform} />,
   },
   {
     id: 'Biometrics',

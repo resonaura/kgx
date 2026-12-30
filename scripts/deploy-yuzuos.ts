@@ -388,7 +388,7 @@ function buildRemote(options: DeployOptions, plan: BuildPlan): void {
   if (plan.js) {
     steps.push(
       `printf '\\n==> [remote] building @kgx/yuzuos workspace dependencies\\n'`,
-      'pnpm engine:js && pnpm exec turbo run build --filter=@kgx/yuzuos... --filter=@kgx/renderer-dom... --filter=!@kgx/native --filter=!@kgx/react --filter=!@kgx/renderer-mobile --only',
+      'pnpm engine:js && pnpm exec turbo run build --concurrency=2 --filter=@kgx/yuzuos... --filter=@kgx/renderer-dom... --filter=!@kgx/native --filter=!@kgx/react --filter=!@kgx/renderer-mobile --only',
     );
   }
   if (plan.lock) {

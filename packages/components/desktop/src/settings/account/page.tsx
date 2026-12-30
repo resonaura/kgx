@@ -2,13 +2,15 @@
 
 import * as React from 'react';
 import { corners, insets, px } from '@kgx/ir';
-import { Button, Pressable, Row, Section, Stack, Text } from '@kgx/ui';
-import { useTranslation } from '../../locale/i18n.js';
+import { Button, Picker, Pressable, Row, Section, Stack, Text } from '@kgx/ui';
+import type { Port } from '../../core/ports.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 import { UserAvatar } from '../../lock/avatar.js';
 import { AvatarPickerModal } from '../../lock/picker.js';
 import { usePort } from '../../view/context.js';
 import { LinkRow } from '../navigation.js';
-import type { PeoplePort, Person } from './people.js';
+import { AddPerson, EditPerson, GroupSheet, ProofSheet, RemovePerson } from './manage.js';
+import type { Group, PeoplePort, Person } from './people.js';
 import { NameSheet, PasswordSheet } from './sheets.js';
 
 export const PICTURE_ERROR = 'The picture was not saved.';
@@ -98,52 +100,207 @@ export function AccountPage({
   );
 }
 
-function PersonRow({ person }: { readonly person: Person }): React.ReactElement {
+function PersonRow({
+  person,
+  children,
+}: {
+  readonly person: Person;
+  readonly children?: React.ReactNode;
+}): React.ReactElement {
   const role = useRole(person);
   return (
-    <Row gapPx={10}>
+    <Row gapPx={10} align="center">
       <UserAvatar account={person} size="small" />
-      <Stack gapPx={1} style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
+      <Stack gapPx={1} style={{ layout: { flexGrow: 1, width: px(0) } }}>
         <Text size={13} style={{ typography: { truncate: true } }}>
           {person.name}
         </Text>
-        <Text size={11} tone="secondary">
-          {role}
+        <Text size={11} tone="secondary" style={{ typography: { truncate: true } }}>
+          {`${role} · ${person.id}`}
         </Text>
       </Stack>
+      {children}
     </Row>
   );
 }
 
-/** Everyone who may sign in here. */
+type Doing =
+  | { readonly kind: 'add' | 'group' | 'automatic' }
+  | { readonly kind: 'edit' | 'remove' | 'switch'; readonly person: Person }
+  | { readonly kind: 'members'; readonly group: Group };
+
+/** Everyone who may sign in here, and what may be done with them. */
 export function PeoplePage({
   people,
   go,
-  alone = false,
 }: {
   readonly people: PeoplePort;
   readonly go: (id: string) => void;
-  /** The others are shown elsewhere, with what may be done with them. */
-  readonly alone?: boolean;
 }): React.ReactElement {
   const t = useTranslation();
-  const { me, others: all } = usePort(people);
-  const others = alone ? [] : all;
+  const state = usePort(people);
+  const { me, others, groups = [] } = state;
+  const { manager } = people;
+  const [doing, act] = React.useState<Doing>();
+  const [wrong, say] = React.useState('');
+  const localize = useLocalize();
+  const close = (): void => act(undefined);
+  // A page asks here for the password of whoever does it, who has to be one that may.
+  const may = manager !== undefined && (!manager.asks || me.admin === true);
+  const admins = [me, ...others].filter(({ admin }) => admin).length;
   return (
-    <Section
-      footer={all.length === 0 ? t('No other people have an account on this computer.') : undefined}
-    >
-      <Row gapPx={10}>
-        <Stack style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
-          <PersonRow person={me} />
-        </Stack>
-        <Button size="sm" onClick={() => go('Account')}>
-          {t('Edit…')}
-        </Button>
-      </Row>
-      {others.map((person) => (
-        <PersonRow key={person.id} person={person} />
-      ))}
+    <>
+      <Section
+        footer={
+          others.length === 0 ? t('No other people have an account on this computer.') : undefined
+        }
+      >
+        <PersonRow person={me}>
+          <Button size="sm" onClick={() => go('Account')}>
+            {t('Edit…')}
+          </Button>
+        </PersonRow>
+        {others.map((person) => (
+          <PersonRow key={person.id} person={person}>
+            {manager?.switchTo && (
+              <Button size="sm" onClick={() => act({ kind: 'switch', person })}>
+                {t('switchLogin')}
+              </Button>
+            )}
+            {may && (
+              <>
+                <Button size="sm" onClick={() => act({ kind: 'edit', person })}>
+                  {t('Edit…')}
+                </Button>
+                <Button
+                  size="sm"
+                  aria-label={t('Remove {name}?', { name: person.name })}
+                  onClick={() => act({ kind: 'remove', person })}
+                >
+                  {t('Remove…')}
+                </Button>
+              </>
+            )}
+          </PersonRow>
+        ))}
+        {may && (
+          <Row justify="end">
+            <Button size="sm" onClick={() => act({ kind: 'add' })}>
+              {t('userAdded')}
+            </Button>
+          </Row>
+        )}
+      </Section>
+      {may && manager?.automatic && (
+        <Automatic port={manager.automatic} name={me.name} ask={() => act({ kind: 'automatic' })} />
+      )}
+      {may && manager?.groups && (
+        <Section
+          header={t('Groups')}
+          footer={t('People of one group can share files that others do not see.')}
+        >
+          {groups.map((group) => (
+            <Row key={group.id} gapPx={8} align="center">
+              <Stack gapPx={1} style={{ layout: { flexGrow: 1, width: px(0) } }}>
+                <Text size={13}>{group.id}</Text>
+                <Text size={11} tone="secondary" style={{ typography: { truncate: true } }}>
+                  {group.members.length > 0 ? group.members.join(', ') : t('Nobody')}
+                </Text>
+              </Stack>
+              <Button size="sm" onClick={() => act({ kind: 'members', group })}>
+                {t('Edit…')}
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  say('');
+                  manager.groups
+                    ?.remove(group.id)
+                    .catch((error: unknown) =>
+                      say(error instanceof Error ? error.message : String(error)),
+                    );
+                }}
+              >
+                {t('Remove')}
+              </Button>
+            </Row>
+          ))}
+          <Row justify="between" align="center" gapPx={8}>
+            <Text role="alert" size={12} tone="critical">
+              {wrong === '' ? '' : localize(wrong)}
+            </Text>
+            <Button size="sm" onClick={() => act({ kind: 'group' })}>
+              {t('Add Group…')}
+            </Button>
+          </Row>
+        </Section>
+      )}
+      {manager && doing?.kind === 'add' && (
+        <AddPerson manager={manager} close={close} all={[me, ...others]} />
+      )}
+      {manager && doing?.kind === 'edit' && (
+        <EditPerson
+          manager={manager}
+          close={close}
+          person={doing.person}
+          last={doing.person.admin === true && admins < 2}
+        />
+      )}
+      {manager && doing?.kind === 'remove' && (
+        <RemovePerson manager={manager} close={close} person={doing.person} />
+      )}
+      {doing?.kind === 'switch' && (
+        <ProofSheet
+          title={doing.person.name}
+          action={t('Continue')}
+          close={close}
+          apply={async (password) => manager?.switchTo?.(doing.person.id, password)}
+        />
+      )}
+      {doing?.kind === 'automatic' && (
+        <ProofSheet
+          title={t('autoLogin')}
+          action={t('Continue')}
+          close={close}
+          apply={async (password) => manager?.automatic?.set(!manager.automatic.state(), password)}
+        />
+      )}
+      {manager?.groups && (doing?.kind === 'group' || doing?.kind === 'members') && (
+        <GroupSheet
+          groups={manager.groups}
+          group={doing.kind === 'members' ? doing.group : undefined}
+          people={state}
+          close={close}
+        />
+      )}
+    </>
+  );
+}
+
+function Automatic({
+  port,
+  name,
+  ask,
+}: {
+  readonly port: Port<boolean>;
+  readonly name: string;
+  readonly ask: () => void;
+}): React.ReactElement {
+  const t = useTranslation();
+  const on = usePort(port);
+  return (
+    <Section>
+      <Picker
+        label={t('autoLogin')}
+        selection={on ? 'owner' : 'off'}
+        options={[
+          { value: 'off', label: t('Off') },
+          { value: 'owner', label: name },
+        ]}
+        onSelectionChange={(value) => {
+          if ((value === 'owner') !== on) ask();
+        }}
+      />
     </Section>
   );
 }

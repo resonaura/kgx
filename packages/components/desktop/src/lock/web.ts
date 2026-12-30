@@ -21,6 +21,8 @@ interface RecordData {
   user: Account;
   password?: { salt: string; hash: string };
   keys: readonly Passkey[];
+  /** The first person is one always. */
+  admin?: boolean;
 }
 interface Directory extends RecordData {
   members?: readonly RecordData[];
@@ -167,10 +169,20 @@ export class WebPlatformLockAdapter implements LockPlatform, LockAuthAdapter {
         members: this.directory.members?.map((m) => (m.user.id === next.user.id ? next : m)),
       });
   }
-  async addUser(id: string, name: string, password: string, current: string) {
+  isAdmin(id: string): boolean {
+    const { user, members = [] } = this.directory;
+    return id === user.id || members.some((m) => m.user.id === id && m.admin === true);
+  }
+  private async sealed(password: string): Promise<{ salt: string; hash: string }> {
+    if (!password || password.length > 256)
+      throw new Error('Choose a password of up to 256 characters.');
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    return { hash: encode(await derive(password, salt)), salt: encode(salt.buffer) };
+  }
+  async addUser(id: string, name: string, password: string, current: string, admin = false) {
     const previous = this.directory;
     if (
-      this.record !== previous ||
+      !this.isAdmin(this.record.user.id) ||
       !/^[a-z][a-z0-9-]{0,30}$/.test(id) ||
       !name.trim() ||
       name.length > 64 ||
@@ -181,25 +193,46 @@ export class WebPlatformLockAdapter implements LockPlatform, LockAuthAdapter {
     )
       throw new Error('Invalid user');
     await this.authorize(current);
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const hash = encode(await derive(password, salt));
+    const secret = await this.sealed(password);
     if (this.directory !== previous) throw new Error('Profile changed. Try again.');
-    const member = {
-      user: { id, name: name.trim() },
-      keys: [],
-      password: { hash, salt: encode(salt.buffer) },
-    };
+    const member = { user: { id, name: name.trim() }, keys: [], password: secret, admin };
     this.persist({ ...previous, members: [...(previous.members ?? []), member] });
   }
-  async manage(current: string, action: { remove: string } | { automatic: boolean }) {
+  async manage(
+    current: string,
+    action:
+      | { remove: string }
+      | { automatic: boolean }
+      | { id: string; name?: string; admin?: boolean; password?: string },
+  ) {
     const previous = this.directory;
-    if (this.record !== previous) throw new Error('Owner required');
+    const own = this.record.user.id;
+    if (!this.isAdmin(own)) throw new Error('Owner required');
+    if ('remove' in action && action.remove === own) throw new Error('Owner required');
     await this.authorize(current);
+    const secret =
+      'id' in action && action.password !== undefined
+        ? await this.sealed(action.password)
+        : undefined;
     if (this.directory !== previous) throw new Error('Profile changed. Try again.');
     this.persist(
       'remove' in action
         ? { ...previous, members: previous.members?.filter((m) => m.user.id !== action.remove) }
-        : { ...previous, automatic: action.automatic },
+        : 'automatic' in action
+          ? { ...previous, automatic: action.automatic }
+          : {
+              ...previous,
+              members: previous.members?.map((m) =>
+                m.user.id === action.id
+                  ? {
+                      ...m,
+                      user: { ...m.user, name: action.name?.trim().slice(0, 64) || m.user.name },
+                      admin: action.admin ?? m.admin === true,
+                      ...(secret ? { password: secret } : {}),
+                    }
+                  : m,
+              ),
+            },
     );
   }
   // This can only be called from the unlocked account pane. The login verifier always

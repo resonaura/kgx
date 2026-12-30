@@ -2,23 +2,26 @@
 
 import * as React from 'react';
 import type { SystemDialogHost, SystemDialogSpec } from '@kgx/host';
-import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { insets, pct, px } from '@kgx/ir';
 import {
   AlertDialog,
   Box,
   Button,
+  Input,
   ScrollView,
+  SecureField,
   Stack,
   SystemDialogHostProvider,
   Text,
-  TextInput,
   useKgxUi,
 } from '@kgx/ui';
 import type {
   ActiveSystemPrompt,
   SystemDialogsPort,
   SystemPromptAction,
+  SystemPromptField,
 } from '../core/system-dialogs.js';
+import { useLocalize } from '../locale/i18n.js';
 import { usePortSelector, useShell, useShellSelector } from './context.js';
 
 interface FloatingEntry {
@@ -180,13 +183,24 @@ export const DesktopDialogOutlet = React.memo(
   },
 );
 
-const FIELD_STYLE: UiStyleSpec = {
-  layout: { width: px(280), height: px(30), padding: insets(0, 9) },
-  corners: corners(7),
-  material: new SolidMaterial(colorToken('controlFill')),
-  border: { width: 1, style: 'solid', color: colorToken('border') },
-  typography: { size: 13 },
-};
+function PromptInput({
+  field: { id, label, placeholder, kind },
+  ...rest
+}: {
+  readonly field: SystemPromptField;
+  readonly value: string;
+  readonly autoFocus: boolean;
+  readonly onChange: (value: string) => void;
+  readonly onSubmit: () => void;
+}): React.ReactElement {
+  const localize = useLocalize();
+  const shared = {
+    'aria-label': localize(label ?? placeholder ?? id),
+    ...(placeholder === undefined ? {} : { placeholder: localize(placeholder) }),
+    ...rest,
+  };
+  return kind === 'password' ? <SecureField {...shared} /> : <Input fullWidth {...shared} />;
+}
 
 const DEFAULT_ACTIONS: readonly SystemPromptAction[] = [
   { id: 'ok', label: 'OK', variant: 'primary' },
@@ -207,6 +221,7 @@ function SystemPromptCard({
   readonly prompt: ActiveSystemPrompt;
   readonly dialogs: SystemDialogsPort;
 }): React.ReactElement {
+  const localize = useLocalize();
   const fields = prompt.fields ?? [];
   const actions = prompt.actions && prompt.actions.length > 0 ? prompt.actions : DEFAULT_ACTIONS;
   const [values, setValues] = React.useState<Record<string, string>>(() =>
@@ -225,8 +240,8 @@ function SystemPromptCard({
     <AlertDialog
       id={prompt.id}
       open
-      title={prompt.title}
-      description={prompt.description}
+      title={localize(prompt.title)}
+      description={prompt.description && localize(prompt.description)}
       dismissible={prompt.dismissible ?? true}
       onOpenChange={(open) => {
         if (!open) dialogs.dismiss(prompt.id);
@@ -239,7 +254,7 @@ function SystemPromptCard({
               variant={mapActionVariant(action.variant)}
               onPress={() => submit(action.id)}
             >
-              {action.label}
+              {localize(action.label)}
             </Button>
           ))}
         </>
@@ -262,18 +277,15 @@ function SystemPromptCard({
             <Stack key={field.id} gapPx={4}>
               {field.label !== undefined && (
                 <Text size={12} tone="secondary">
-                  {field.label}
+                  {localize(field.label)}
                 </Text>
               )}
-              <TextInput
-                ariaLabel={field.label ?? field.placeholder ?? field.id}
-                placeholder={field.placeholder}
-                inputType={field.kind === 'password' ? 'password' : 'text'}
+              <PromptInput
+                field={field}
                 autoFocus={index === 0}
                 value={values[field.id] ?? ''}
                 onChange={(next) => setValues((prev) => ({ ...prev, [field.id]: next }))}
                 onSubmit={() => submit(submitAction.id)}
-                style={FIELD_STYLE}
               />
             </Stack>
           ))}

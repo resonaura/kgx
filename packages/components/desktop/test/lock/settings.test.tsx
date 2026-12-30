@@ -5,7 +5,6 @@ import { act } from 'react';
 import { it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { MockDesktop, WebPlatformLockAdapter } from '../../src/mocks/index.js';
 import { LockScreenController, type DesktopShell } from '../../src/index.js';
-import { UserAccounts } from '../../src/lock/users.js';
 import { webPeople } from '../../src/settings/account/people.js';
 import { updateTimeLocale } from '../../src/locale/state.js';
 import { screen, type Screen } from '../fixtures/screen.js';
@@ -49,7 +48,6 @@ beforeEach(() => {
           label: 'Users & Groups',
           icon: 'users',
           people: webPeople(platform),
-          content: <UserAccounts platform={platform} />,
         },
       ]}
     />,

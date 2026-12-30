@@ -40,7 +40,6 @@ export {
 } from './capture.js';
 export { createPageTerminal, type ShellDisk } from './shell/index.js';
 export { WebPlatformLockAdapter } from '../lock/web.js';
-export { UserAccounts } from '../lock/users.js';
 export { webPeople } from '../settings/account/people.js';
 export { BiometricsSettings } from '../lock/biometrics.js';
 export { createPageDisplays, type PageDisplays } from './displays.js';

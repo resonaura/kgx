@@ -159,4 +159,58 @@ export const accounts = {
       'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.',
       'Почта и календари iCloud добавляются в своих программах с паролем приложения, который создаётся на account.apple.com.',
     ],
+  'Your own password, to confirm': [
+    'Your own password, to confirm',
+    'Ваш пароль для подтверждения',
+  ],
+  'Kind of Account': ['Kind of Account', 'Тип учётной записи'],
+  'Can install programs, and change settings and people of the whole computer.': [
+    'Can install programs, and change settings and people of the whole computer.',
+    'Может устанавливать программы и менять настройки и пользователей всего компьютера.',
+  ],
+  'Has files and settings of their own, and cannot change those of others.': [
+    'Has files and settings of their own, and cannot change those of others.',
+    'Имеет свои файлы и настройки и не может менять чужие.',
+  ],
+  'New User': ['New User', 'Новый пользователь'],
+  'This name is already taken.': ['This name is already taken.', 'Это имя уже занято.'],
+  'The folder of the person is named so. It cannot be changed later.': [
+    'The folder of the person is named so. It cannot be changed later.',
+    'Так будет называться папка пользователя. Потом изменить это нельзя.',
+  ],
+  'The computer needs one administrator at least.': [
+    'The computer needs one administrator at least.',
+    'Компьютеру нужен хотя бы один администратор.',
+  ],
+  'Reset Password': ['Reset Password', 'Сбросить пароль'],
+  'Remove {name}?': ['Remove {name}?', 'Удалить «{name}»?'],
+  'The person will not be able to sign in any more.': [
+    'The person will not be able to sign in any more.',
+    'Этот пользователь больше не сможет войти.',
+  ],
+  'Keep the files of this person': [
+    'Keep the files of this person',
+    'Сохранить файлы этого пользователя',
+  ],
+  'Everything in the folder of this person will be deleted for good.': [
+    'Everything in the folder of this person will be deleted for good.',
+    'Всё в папке этого пользователя будет удалено навсегда.',
+  ],
+  'Name of the group': ['Name of the group', 'Имя группы'],
+  'People of one group can share files that others do not see.': [
+    'People of one group can share files that others do not see.',
+    'Участники одной группы могут делиться файлами, которых не видят остальные.',
+  ],
+  Nobody: ['Nobody', 'Никого'],
+  'Add Group…': ['Add Group…', 'Добавить группу…'],
+  'Administrator Access Required': ['Administrator Access Required', 'Нужен доступ администратора'],
+  'Nothing was changed. It needs the password of an administrator.': [
+    'Nothing was changed. It needs the password of an administrator.',
+    'Ничего не изменено: нужен пароль администратора.',
+  ],
+  'This could not be changed.': ['This could not be changed.', 'Не удалось изменить.'],
+  'Choose a name of small Latin letters and digits.': [
+    'Choose a name of small Latin letters and digits.',
+    'Выберите имя из строчных латинских букв и цифр.',
+  ],
 } as const;

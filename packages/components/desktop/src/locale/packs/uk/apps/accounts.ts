@@ -80,4 +80,33 @@ export const accounts = {
     'Якщо ввімкнено розширений захист даних, Apple віддає фото й нотатки лише вашим пристроям Apple. Людей та AirTag іншим комп’ютерам вона не показує ніколи.',
   'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
     'Пошта й календарі iCloud додаються у своїх програмах із паролем програми, який створюється на account.apple.com.',
+  'Your own password, to confirm': 'Ваш пароль для підтвердження',
+  'Kind of Account': 'Тип облікового запису',
+  'Can install programs, and change settings and people of the whole computer.':
+    'Може встановлювати програми та змінювати налаштування й користувачів усього комп’ютера.',
+  'Has files and settings of their own, and cannot change those of others.':
+    'Має власні файли й налаштування та не може змінювати чужі.',
+  'New User': 'Новий користувач',
+  'This name is already taken.': 'Це ім’я вже зайняте.',
+  'The folder of the person is named so. It cannot be changed later.':
+    'Так називатиметься тека користувача. Потім змінити це не можна.',
+  'The computer needs one administrator at least.':
+    'Комп’ютеру потрібен принаймні один адміністратор.',
+  'Reset Password': 'Скинути пароль',
+  'Remove {name}?': 'Вилучити «{name}»?',
+  'The person will not be able to sign in any more.': 'Цей користувач більше не зможе увійти.',
+  'Keep the files of this person': 'Зберегти файли цього користувача',
+  'Everything in the folder of this person will be deleted for good.':
+    'Усе в теці цього користувача буде вилучено назавжди.',
+  'Name of the group': 'Назва групи',
+  'People of one group can share files that others do not see.':
+    'Учасники однієї групи можуть ділитися файлами, яких не бачать інші.',
+  Nobody: 'Нікого',
+  'Add Group…': 'Додати групу…',
+  'Administrator Access Required': 'Потрібен доступ адміністратора',
+  'Nothing was changed. It needs the password of an administrator.':
+    'Нічого не змінено: потрібен пароль адміністратора.',
+  'This could not be changed.': 'Не вдалося змінити.',
+  'Choose a name of small Latin letters and digits.':
+    'Виберіть ім’я з малих латинських літер і цифр.',
 };

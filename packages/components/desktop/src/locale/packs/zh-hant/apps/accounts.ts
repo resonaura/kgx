@@ -76,4 +76,31 @@ export const accounts = {
     '開啟進階資料保護後，Apple 僅向你的 Apple 裝置提供照片和備忘錄。聯絡人位置和 AirTag 不會提供給其他電腦。',
   'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
     'iCloud 郵件和行事曆需在各自的程式中使用在 account.apple.com 建立的 App 專用密碼加入。',
+  'Your own password, to confirm': '輸入你自己的密碼以確認',
+  'Kind of Account': '帳號類型',
+  'Can install programs, and change settings and people of the whole computer.':
+    '可以安裝程式，並更改整部電腦的設定和使用者。',
+  'Has files and settings of their own, and cannot change those of others.':
+    '擁有自己的檔案和設定，無法更改他人的。',
+  'New User': '新使用者',
+  'This name is already taken.': '此名稱已被使用。',
+  'The folder of the person is named so. It cannot be changed later.':
+    '此名稱將用作使用者檔案夾名稱，之後無法更改。',
+  'The computer needs one administrator at least.': '電腦至少需要一位管理者。',
+  'Reset Password': '重設密碼',
+  'Remove {name}?': '移除「{name}」？',
+  'The person will not be able to sign in any more.': '此使用者將無法再登入。',
+  'Keep the files of this person': '保留此使用者的檔案',
+  'Everything in the folder of this person will be deleted for good.':
+    '此使用者檔案夾中的所有內容將永久刪除。',
+  'Name of the group': '群組名稱',
+  'People of one group can share files that others do not see.':
+    '同一群組的人可以共享他人看不到的檔案。',
+  Nobody: '沒有人',
+  'Add Group…': '加入群組⋯',
+  'Administrator Access Required': '需要管理者權限',
+  'Nothing was changed. It needs the password of an administrator.':
+    '未做任何更改。需要管理者密碼。',
+  'This could not be changed.': '無法更改。',
+  'Choose a name of small Latin letters and digits.': '請使用小寫拉丁字母和數字命名。',
 };

@@ -195,10 +195,15 @@ it('keeps demo accounts separate, requires a password to switch and never unlock
   expect(p.profile.state().name).toBe('Guest');
   expect((await p.verify('yuzu', 'yuzu', signal)).ok).toBe(false);
   await expect(p.manage('guestpass', { automatic: true })).rejects.toThrow();
+  expect(p.isAdmin('guest')).toBe(false);
   const restored = new WebPlatformLockAdapter(memory);
   expect(restored.firstVisit).toBe(true);
   expect(restored.profile.state().id).toBe('guest');
   await restored.switchUser('yuzu', 'yuzu');
+  await restored.manage('yuzu', { id: 'guest', name: 'Visitor', admin: true, password: 'other' });
+  expect(restored.isAdmin('guest')).toBe(true);
+  expect(restored.accounts.state()[1]?.name).toBe('Visitor');
+  await expect(restored.switchUser('guest', 'guestpass')).rejects.toThrow();
   await restored.manage('yuzu', { remove: 'guest' });
   await restored.manage('yuzu', { automatic: false });
   expect(restored.accounts.state().map((u) => u.id)).toEqual(['yuzu']);

@@ -7,13 +7,24 @@ import type { PeoplePort } from './people.js';
 
 interface SheetProps {
   readonly title: string;
+  /** What the button says. */
+  readonly action?: string;
+  readonly danger?: boolean;
   readonly ready: boolean;
   readonly close: () => void;
   readonly apply: () => Promise<void>;
   readonly children: React.ReactNode;
 }
 /** A sheet that waits for its answer, and says why when it did not work. */
-function Sheet({ title, ready, close, apply, children }: SheetProps) {
+export function Sheet({
+  title,
+  action,
+  danger = false,
+  ready,
+  close,
+  apply,
+  children,
+}: SheetProps) {
   const t = useTranslation();
   const localize = useLocalize();
   const [busy, wait] = React.useState(false);
@@ -39,8 +50,13 @@ function Sheet({ title, ready, close, apply, children }: SheetProps) {
           <Button disabled={busy} onClick={close}>
             {t('cancel')}
           </Button>
-          <Button variant="primary" loading={busy} disabled={!ready} onClick={run}>
-            {t('save')}
+          <Button
+            variant={danger ? 'danger' : 'primary'}
+            loading={busy}
+            disabled={!ready}
+            onClick={run}
+          >
+            {action ?? t('save')}
           </Button>
         </Row>
       }

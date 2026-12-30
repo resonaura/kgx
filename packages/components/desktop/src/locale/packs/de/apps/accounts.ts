@@ -82,4 +82,33 @@ export const accounts = {
     'Mit erweitertem Datenschutz gibt Apple Fotos und Notizen nur an deine Apple-Geräte weiter. Personen und AirTags werden anderen Computern nie mitgeteilt.',
   'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
     'Mail und Kalender von iCloud fügst du in ihren Programmen mit einem app-spezifischen Passwort hinzu, das du auf account.apple.com erstellst.',
+  'Your own password, to confirm': 'Dein eigenes Passwort zur Bestätigung',
+  'Kind of Account': 'Art des Accounts',
+  'Can install programs, and change settings and people of the whole computer.':
+    'Kann Programme installieren sowie Einstellungen und Personen des ganzen Computers ändern.',
+  'Has files and settings of their own, and cannot change those of others.':
+    'Hat eigene Dateien und Einstellungen und kann die der anderen nicht ändern.',
+  'New User': 'Neuer Benutzer',
+  'This name is already taken.': 'Dieser Name ist bereits vergeben.',
+  'The folder of the person is named so. It cannot be changed later.':
+    'So heißt der Ordner dieser Person. Das lässt sich später nicht ändern.',
+  'The computer needs one administrator at least.':
+    'Der Computer braucht mindestens einen Administrator.',
+  'Reset Password': 'Passwort zurücksetzen',
+  'Remove {name}?': '„{name}“ entfernen?',
+  'The person will not be able to sign in any more.': 'Diese Person kann sich nicht mehr anmelden.',
+  'Keep the files of this person': 'Dateien dieser Person behalten',
+  'Everything in the folder of this person will be deleted for good.':
+    'Alles im Ordner dieser Person wird endgültig gelöscht.',
+  'Name of the group': 'Name der Gruppe',
+  'People of one group can share files that others do not see.':
+    'Personen einer Gruppe können Dateien teilen, die andere nicht sehen.',
+  Nobody: 'Niemand',
+  'Add Group…': 'Gruppe hinzufügen …',
+  'Administrator Access Required': 'Administratorzugriff erforderlich',
+  'Nothing was changed. It needs the password of an administrator.':
+    'Nichts wurde geändert. Dafür ist das Passwort eines Administrators nötig.',
+  'This could not be changed.': 'Das konnte nicht geändert werden.',
+  'Choose a name of small Latin letters and digits.':
+    'Wähle einen Namen aus lateinischen Kleinbuchstaben und Ziffern.',
 };

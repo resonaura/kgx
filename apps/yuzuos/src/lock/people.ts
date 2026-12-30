@@ -2,7 +2,7 @@
 
 import { execFile, spawn } from 'node:child_process';
 import { constants } from 'node:fs';
-import { mkdir, open, rename, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, writeFile } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -10,6 +10,7 @@ import { createValue, type Account } from '@kgx/desktop';
 import type { PeoplePort, PeopleState, Person } from '@kgx/desktop/programs';
 import { fields, number, text, texts, type Service } from '../services/bus.js';
 import { openShared } from '../services/store.js';
+import { managePeople, readGroups } from './manage.js';
 import { isOwnPassword } from './password.js';
 
 const PATH = '/org/freedesktop/Accounts';
@@ -92,10 +93,9 @@ async function peopleOf(service: Service, own: string): Promise<readonly Person[
         shell,
         admin: number(user.AccountType) === ADMIN,
       };
-      if (id !== own) return [person];
-      const avatar =
-        (await image(join('/var/lib/AccountsService/icons', id)).catch(() => undefined)) ??
-        (await image(join(userInfo().homedir, '.face')).catch(() => undefined));
+      const kept = await image(join('/var/lib/AccountsService/icons', id)).catch(() => undefined);
+      const face = join(userInfo().homedir, '.face');
+      const avatar = kept ?? (id === own ? await image(face).catch(() => undefined) : undefined);
       return [avatar === undefined ? person : { ...person, avatar }];
     }),
   );
@@ -153,7 +153,9 @@ export async function openPeople({
     const isPicture = look?.art?.kind === 'photo' || look?.art?.kind === 'animated';
     const avatar = isPicture ? await image(picture).catch(() => undefined) : undefined;
     const me = look ? { ...plain, ...look, ...(avatar === undefined ? {} : { avatar }) } : found;
-    state.set(() => ({ me, others: all.filter(({ id }) => id !== username) }));
+    const names = new Set([username, ...all.map(({ id }) => id)]);
+    const groups = service ? readGroups(await readFile('/etc/group', 'utf8'), names) : [];
+    state.set(() => ({ me, others: all.filter(({ id }) => id !== username), groups }));
   };
   const again = (): void => void read().catch((error: unknown) => report(String(error)));
   const stops = [kept.watch(again)];
@@ -161,6 +163,7 @@ export async function openPeople({
     stops.push(
       await service.follow(read, report, [
         [USER, 'Changed'],
+        [FACE, 'UserAdded'],
         [FACE, 'UserDeleted'],
       ]),
     );
@@ -177,6 +180,7 @@ export async function openPeople({
       state: state.state,
       subscribe: state.subscribe,
       ...(pickPicture ? { pickPicture } : {}),
+      ...(service ? { manager: managePeople({ service, read, report }) } : {}),
       rename: async (name) => {
         try {
           await change('SetRealName', name);

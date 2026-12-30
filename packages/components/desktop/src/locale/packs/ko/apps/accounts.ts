@@ -81,4 +81,32 @@ export const accounts = {
     '고급 데이터 보호가 켜져 있으면 Apple은 사진과 메모를 Apple 기기에만 제공합니다. 사람과 AirTag는 다른 컴퓨터에 제공되지 않습니다.',
   'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
     'iCloud 메일과 캘린더는 account.apple.com에서 만든 앱 암호로 각 프로그램에서 추가합니다.',
+  'Your own password, to confirm': '확인을 위한 사용자 본인의 암호',
+  'Kind of Account': '계정 종류',
+  'Can install programs, and change settings and people of the whole computer.':
+    '프로그램을 설치하고 컴퓨터 전체의 설정과 사용자를 변경할 수 있습니다.',
+  'Has files and settings of their own, and cannot change those of others.':
+    '자신의 파일과 설정을 가지며 다른 사람의 것은 변경할 수 없습니다.',
+  'New User': '새로운 사용자',
+  'This name is already taken.': '이 이름은 이미 사용 중입니다.',
+  'The folder of the person is named so. It cannot be changed later.':
+    '사용자의 폴더 이름이 됩니다. 나중에 변경할 수 없습니다.',
+  'The computer needs one administrator at least.': '컴퓨터에는 관리자가 한 명 이상 필요합니다.',
+  'Reset Password': '암호 재설정',
+  'Remove {name}?': '‘{name}’을(를) 제거하겠습니까?',
+  'The person will not be able to sign in any more.': '이 사용자는 더 이상 로그인할 수 없습니다.',
+  'Keep the files of this person': '이 사용자의 파일 유지',
+  'Everything in the folder of this person will be deleted for good.':
+    '이 사용자 폴더의 모든 항목이 영구적으로 삭제됩니다.',
+  'Name of the group': '그룹 이름',
+  'People of one group can share files that others do not see.':
+    '같은 그룹의 사람들은 다른 사람이 볼 수 없는 파일을 공유할 수 있습니다.',
+  Nobody: '없음',
+  'Add Group…': '그룹 추가…',
+  'Administrator Access Required': '관리자 접근 권한 필요',
+  'Nothing was changed. It needs the password of an administrator.':
+    '아무것도 변경되지 않았습니다. 관리자 암호가 필요합니다.',
+  'This could not be changed.': '변경할 수 없습니다.',
+  'Choose a name of small Latin letters and digits.':
+    '소문자 라틴 문자와 숫자로 된 이름을 선택하십시오.',
 };

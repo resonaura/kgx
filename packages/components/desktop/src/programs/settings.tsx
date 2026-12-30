@@ -72,7 +72,7 @@ export interface SettingsPage {
   readonly id: string;
   readonly label: string;
   readonly icon: SemanticIconName;
-  readonly content: React.ReactNode;
+  readonly content?: React.ReactNode;
   /** The page that has it stands for the people of the computer too. */
   readonly people?: PeoplePort;
 }
@@ -299,9 +299,7 @@ function SettingsWindow({
         <Form formStyle="grouped" style={{ layout: { width: pct(100), gap: px(10) } }}>
           {page === 'General' && <General go={go} />}
           {page === 'Account' && people && <AccountPage people={people} go={go} />}
-          {page === 'Users & Groups' && people && (
-            <PeoplePage people={people} go={go} alone={extra !== undefined} />
-          )}
+          {page === 'Users & Groups' && people && <PeoplePage people={people} go={go} />}
           {page === 'Apple Integration' && (
             <AppleIntegration
               account={appleAccount}
