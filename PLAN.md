@@ -1188,8 +1188,14 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       VoiceOver Utility, which has the look of a settings window and a field to try the voice. No Chinese yet.
 - [~] K11.41 The shell on a bare screen: only what changed is drawn, endless motions have a step, what is not
       displayed is not built, files are dragged between programs, the screen is cast live. A part that fails goes
-      away alone, a shell that fails shows a way out, and one that falls is started again. Open: the scheduler,
-      frames without a change, capture without a wait.
+      away alone, a shell that fails shows a way out, and one that falls is started again. The shell,
+      its pictures and the input go before all else, and pictures of windows are smooth. Open: frames without
+      a change, capture without a wait, glass over moving things, what a program draws anew in its window.
+- [+] K11.42 Locator: a map drawn from open vector tiles without a key, this computer by the networks around it
+      and the paired devices where they were last seen. The networks of Apple and Google are not spoken with
+      yet, and it says so. The account, the battery and all that speaks with devices of Apple have settings.
+- [~] K11.43 Maps without a key: search, ways, satellite, buildings and the globe; one map for all programs.
+- [ ] K11.44 Calendar, so that it is a pleasure to use every day.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that
