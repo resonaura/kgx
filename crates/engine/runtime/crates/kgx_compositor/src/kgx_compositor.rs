@@ -36,6 +36,7 @@ mod picture;
 mod pointer;
 mod pointer_focus;
 mod popups;
+mod priority;
 mod run;
 mod screens;
 mod seat;

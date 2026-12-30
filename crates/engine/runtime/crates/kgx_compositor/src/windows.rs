@@ -154,6 +154,11 @@ impl Window {
         self.mapped && !self.minimized
     }
 
+    /// Its client has drawn it, also when it is minimized now.
+    pub(crate) fn has_picture(&self) -> bool {
+        self.mapped
+    }
+
     pub(crate) fn fills_screen(&self) -> bool {
         self.toplevel.is_told(Fill::Maximized) || self.toplevel.is_told(Fill::Fullscreen)
     }

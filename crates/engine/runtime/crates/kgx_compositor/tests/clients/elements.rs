@@ -350,3 +350,26 @@ fn the_keyboard_follows_the_focus_of_the_shell() {
     assert_eq!(last(&mut client, &mut shell), off);
     assert!(shell.with(|desktop| desktop.windows().iter().all(|window| !window.focused)));
 }
+
+#[test]
+fn a_window_that_was_put_away_keeps_its_picture_and_hears_nothing() {
+    let mut shell = Shell::new((100, 80), |compositor, cx| {
+        let window = named(compositor, "window", cx).map(|id| client_window(compositor, id));
+        div()
+            .size_full()
+            .bg(white())
+            .children(window)
+            .into_any_element()
+    });
+    let mut client = shell.connect();
+    let _seat = client.seat(&mut shell);
+    let window = show(&mut client, "window", (60, 40), RED, &mut shell);
+    window.toplevel.set_minimized();
+    client.settle(&mut shell);
+    let picture = shell.picture();
+    assert_eq!(colour(&picture, 60, 40), [255, 0, 0], "what it showed last");
+    client.heard(&mut shell);
+    shell.point(30., 20.);
+    let heard = client.heard(&mut shell);
+    assert!(heard.is_empty(), "{heard:?}");
+}

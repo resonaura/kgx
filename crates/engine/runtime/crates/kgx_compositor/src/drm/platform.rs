@@ -164,6 +164,7 @@ impl Platform for DrmPlatform {
 
     fn run(&self, on_finish_launching: Box<dyn 'static + FnOnce()>) {
         on_finish_launching();
+        let mut band = crate::priority::Held::new();
         let Some(mut event_loop) = self.event_loop.borrow_mut().take() else {
             return;
         };
@@ -171,6 +172,7 @@ impl Platform for DrmPlatform {
             return;
         };
         let _ = event_loop.run(Some(Duration::from_millis(50)), &mut state, |state| {
+            band.keep();
             state.drain_bridge_commands();
             state.flush_presentation();
             if state.quit_requested.get() {

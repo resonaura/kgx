@@ -5612,6 +5612,62 @@ mod tests {
 
     #[cfg(not(target_family = "wasm"))]
     #[test]
+    fn a_much_smaller_layer_keeps_the_mean_of_its_lines() {
+        let viewport = size(DevicePixels(64), DevicePixels(64));
+        let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+        let mut renderer =
+            WgpuRenderer::new_offscreen(&context, viewport).expect("offscreen WGPU renderer");
+        let area = |x: f32, width: f32| {
+            Bounds::new(
+                point(ScaledPixels(x), ScaledPixels(0.)),
+                size(ScaledPixels(width), ScaledPixels(64.)),
+            )
+        };
+        let full = area(0., 64.);
+        let mut scene = Scene::default();
+        scene.push_filter(
+            full,
+            full,
+            point(ScaledPixels(0.), ScaledPixels(0.)),
+            full,
+            Filter {
+                scale_x: 0.125,
+                scale_y: 0.125,
+                ..Default::default()
+            },
+        );
+        // One of four columns is blue.
+        for x in 0..64 {
+            scene.insert_primitive(Quad {
+                order: 0,
+                border_style: BorderStyle::Solid,
+                bounds: area(x as f32, 1.),
+                content_mask: ContentMask { bounds: full },
+                background: if x % 4 == 0 { blue() } else { red() }.into(),
+                border_color: transparent_black(),
+                corner_radii: Corners::default(),
+                border_widths: Edges::default(),
+                corner_smoothing: 0.0,
+                pad: 0,
+            });
+        }
+        scene.pop_filter();
+        scene.finish();
+        let mut pixels = vec![0u8; 64 * 64 * 4];
+        renderer
+            .render_to_pixels(&scene, viewport, &mut pixels)
+            .expect("WGPU offscreen render succeeds");
+        for x in 1..7 {
+            let seen = &pixels[(4 * 64 + x) * 4..(4 * 64 + x) * 4 + 3];
+            assert!(
+                seen[0].abs_diff(191) < 6 && seen[2].abs_diff(64) < 6,
+                "{seen:?} at {x}"
+            );
+        }
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
     fn an_enlarged_image_has_nothing_of_its_neighbour() {
         let viewport = size(DevicePixels(64), DevicePixels(64));
         let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");

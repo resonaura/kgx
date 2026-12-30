@@ -1571,6 +1571,24 @@ fn fs_mask(input: BlurVarying) -> @location(0) vec4<f32> {
     if (coverage <= 0.0) {
         return vec4<f32>(0.0);
     }
+    // A pixel of a much smaller picture takes in all of the texels that it stands for, or thin
+    // lines and text in it would come and go.
+    let across = mask.inv_matrix.xz;
+    let down = mask.inv_matrix.yw;
+    let footprint = max(length(across), length(down));
+    if ((mask.transform_flags & 1u) == 0u && footprint > 1.5) {
+        // Each sample is of two texels by two.
+        let taps = i32(clamp(ceil(footprint * 0.5), 2.0, 12.0));
+        var total = vec4<f32>(0.0);
+        for (var y = 0; y < taps; y += 1) {
+            for (var x = 0; x < taps; x += 1) {
+                let part = (vec2<f32>(f32(x), f32(y)) + 0.5) / f32(taps) - 0.5;
+                let texel = mask_texel(mask, source_point + across * part.x + down * part.y);
+                total += textureSampleLevel(t_sprite, s_sprite, texel / globals.viewport_size, 0.0);
+            }
+        }
+        return total / f32(taps * taps) * coverage;
+    }
     let uv = mask_texel(mask, source_point) / globals.viewport_size;
     return textureSampleLevel(t_sprite, s_sprite, uv, 0.0) * coverage;
 }

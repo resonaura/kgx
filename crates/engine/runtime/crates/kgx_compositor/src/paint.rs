@@ -74,14 +74,17 @@ impl State {
     }
 
     fn live_layers(&self, id: WindowId) -> Vec<Layer> {
-        let Some(window) = self.window(id).filter(|window| window.is_visible()) else {
+        // A minimized window keeps its last picture: the shell shows it small in its dock.
+        let Some(window) = self.window(id).filter(|window| window.has_picture()) else {
             return Vec::new();
         };
         let Some(window_size) = self.window_size(window) else {
             return Vec::new();
         };
         let mut layers = Vec::new();
-        for (root, origin) in self.window_trees(window) {
+        // It comes without what was open over it, and nothing of it takes the pointer.
+        let trees = if window.is_visible() { usize::MAX } else { 1 };
+        for (root, origin) in self.window_trees(window).into_iter().take(trees) {
             let mut layer = Layer {
                 area: Bounds::default(),
                 input: None,
@@ -94,7 +97,9 @@ impl State {
                 if *surface == root {
                     layer.area = bounds;
                 }
-                if let Some(input) = input_bounds(states, bounds, shown.density) {
+                if window.is_visible()
+                    && let Some(input) = input_bounds(states, bounds, shown.density)
+                {
                     layer.input = Some(layer.input.map_or(input, |all| all.union(&input)));
                 }
                 layer.pictures.push(picture);
