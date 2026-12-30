@@ -13,6 +13,7 @@ export const SHARED = [
   '@kgx/icons/node',
   '@kgx/ir',
   '@kgx/platform-desktop',
+  '@kgx/renderer-canvas/webgl',
   '@kgx/shell',
   '@kgx/spaces',
   '@kgx/ui',

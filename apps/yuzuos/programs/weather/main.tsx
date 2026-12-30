@@ -6,13 +6,15 @@ import { createAppWidgetBridge } from '@kgx/desktop/widgets';
 import type { Plain } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { stateFile } from '../../src/apps/folders.js';
+import { provideMaps } from '../../src/host/maps.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { openStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Weather: ${String(error)}`);
 
 export default defineProgram({
-  start: ({ host }) => {
+  start: ({ host, resources }) => {
+    provideMaps(resources);
     const session = openWeather(
       openStore(join(dirname(stateFile(process.env)), 'weather.json'), report),
       undefined,

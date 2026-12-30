@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import type { YuzuHost } from '@kgx/yuzu-host';
 
-const LINKS = new Set(['http:', 'https:', 'mailto:']);
+const LINKS = new Set(['http:', 'https:', 'mailto:', 'geo:']);
 
 /** What a program of the system asks for a program that takes a link. */
 export interface Openers {
@@ -22,7 +22,10 @@ async function openHere(url: string, scheme: string, openers: Openers): Promise<
   return true;
 }
 
-/** Opens a page or a new letter in the program that the person has for it. */
+/** What a program of the system opens, where there is one. */
+const OWN = new Set(['mailto:', 'geo:']);
+
+/** Opens a page, a place or a new letter in the program that the person has for it. */
 export function openLink(url: string, report: (message: string) => void, openers?: Openers): void {
   // It may come from anyone, and other schemes start programs.
   if (!URL.canParse(url) || !LINKS.has(new URL(url).protocol)) {
@@ -30,8 +33,8 @@ export function openLink(url: string, report: (message: string) => void, openers
     return;
   }
   const { protocol } = new URL(url);
-  if (protocol === 'mailto:' && openers) {
-    openHere(url, 'mailto', openers).then(
+  if (OWN.has(protocol) && openers) {
+    openHere(url, protocol.slice(0, -1), openers).then(
       (opened) => {
         if (!opened) openOutside(url, report);
       },

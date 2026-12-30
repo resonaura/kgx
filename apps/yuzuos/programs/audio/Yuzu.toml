@@ -11,8 +11,8 @@ permissions = ["desktop", "ipc"]
 single = true
 
 [window]
-width = 960
-height = 660
-minWidth = 640
-minHeight = 440
-title = 48
+width = 1010
+height = 706
+minWidth = 880
+minHeight = 480
+title = 52

@@ -9,8 +9,10 @@ import type { Plain } from '@kgx/yuzu-host';
 import { editorDiskOf } from '@kgx/yuzu-files';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { notesFile } from '../../src/apps/folders.js';
+import { settingsFrom } from '../../src/host/settings.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { printingOf } from '../../src/programs/printing.js';
+import { openApple } from '../../src/services/apple/account.js';
 import { createNotesHost, openFile, openNotesOf } from '../../src/programs/notes.js';
 
 const report = (error: unknown): void => console.error(`Notes: ${String(error)}`);
@@ -22,7 +24,12 @@ export default defineProgram({
     const folder = join(process.env.HOME ?? homedir(), 'Downloads');
     const notesFolder = join(host.fs.places.home, 'Notes');
     await mkdir(notesFolder, { recursive: true }).catch(() => undefined);
+    const { account: apple, stop: leaveApple } = openApple(process.env, report, {
+      id: 'notes',
+      wishes: settingsFrom(desktop, report),
+    });
     const session = new NotesSession(store, {
+      apple,
       ...createNotesHost({
         host,
         folder,
@@ -89,6 +96,7 @@ export default defineProgram({
         widgets.dispose();
         stop();
         await session.end();
+        leaveApple();
         await store.close?.();
       },
     };

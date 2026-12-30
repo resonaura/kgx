@@ -22,7 +22,9 @@ interface Manifest {
 const { applications }: Manifest = JSON.parse(
   await readFile(join(source, 'manifest.json'), 'utf8'),
 );
-await mkdir(cache(), { recursive: true });
+const place = cache();
+if (!place) throw new Error('There is no place for the icons.');
+await mkdir(place, { recursive: true });
 let count = 0;
 for (const bundle of Object.keys(variants)) {
   const entry = applications[bundle];
@@ -73,7 +75,7 @@ for (const bundle of Object.keys(variants)) {
         }
       }
       await writeFile(
-        new URL(`${bundle}.${appearance}.${variation}.png`, cache()),
+        new URL(`${bundle}.${appearance}.${variation}.png`, place),
         encodePngRgba(pixels, size, size),
       );
       count++;

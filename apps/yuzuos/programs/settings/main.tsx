@@ -29,6 +29,7 @@ import { applyTimeLocale } from './locale.js';
 import { accountFile, mailFile, systemFolder } from '../../src/apps/folders.js';
 import { appIdOf } from '../../src/programs/names.js';
 import { ACCOUNTS, openPeople, smallPicture } from '../../src/lock/people.js';
+import { openApple } from '../../src/services/apple/account.js';
 import { openBattery } from '../../src/services/power.js';
 import { borrowPrivacy } from '../../src/services/privacy/shared.js';
 import { openDisplay } from '../../src/services/session.js';
@@ -277,6 +278,7 @@ export default defineProgram({
         },
       }),
     );
+    const apple = openApple(process.env, report);
     const privacy = borrowPrivacy(host.ipc, report);
     const notify = (): void => {
       host.notifications
@@ -299,6 +301,7 @@ export default defineProgram({
           settings={settings}
           notify={notify}
           page={page}
+          appleAccount={apple.account}
           more={more}
           keepKey={desktop.keepKey}
           wallpapers={wallpapers}
@@ -307,6 +310,7 @@ export default defineProgram({
       ),
       open,
       stop: () => {
+        apple.stop();
         audio?.stop();
         wifi.stop();
         bluetooth.stop();

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import type { IconLook } from '@kgx/desktop';
 import { compositeSemanticPresentation, resolveIconTintColor } from '@kgx/icons';
 import { decodePngRgba, encodePngRgba } from '@kgx/icons/node';
@@ -36,8 +37,16 @@ for (const [bundle, names] of Object.entries(variants)) {
   for (const name of [bundle, ...names]) bundles.set(name.toLowerCase(), bundle);
 }
 
-/** Where they are, found when it is asked for: a program in a bundle has no such place. */
-export const cache = (): URL => new URL('../../.cache/icons/', import.meta.url);
+/** Tells a program where the shell has them. */
+export const VARIANTS = 'YUZU_ICON_VARIANTS';
+
+/** Where they are. A program in a bundle knows it only from the shell that started it. */
+export const cache = (): URL | undefined => {
+  const told = process.env[VARIANTS];
+  if (told) return pathToFileURL(`${told}/`);
+  const here: string | undefined = import.meta.url;
+  return here === undefined ? undefined : new URL('../../.cache/icons/', here);
+};
 
 export async function overlay(
   id: string,
@@ -47,7 +56,7 @@ export async function overlay(
   const { appearance, dark, tint } = look;
   const lower = id.toLowerCase();
   const bundle = bundles.get(lower) ?? bundles.get(lower.replace(/\.desktop$/, ''));
-  if (!bundle) return;
+  if (!bundle || !root) return;
   const variation =
     appearance === 'default' ? 'light' : appearance === 'dark' ? 'dark' : dark ? 'dark' : 'light';
   const bytes = await readFile(new URL(`${bundle}.${appearance}.${variation}.png`, root)).catch(

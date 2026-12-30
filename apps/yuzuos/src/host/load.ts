@@ -25,6 +25,7 @@ import type { SharedName } from './shared.js';
 
 /** Those with native parts, which only a program that names them has to pay for. */
 const HEAVY = {
+  '@kgx/renderer-canvas/webgl': () => import('@kgx/renderer-canvas/webgl'),
   '@kgx/icons/node': () => import('@kgx/icons/node'),
   '@napi-rs/canvas': () => import('@napi-rs/canvas'),
 } as const;

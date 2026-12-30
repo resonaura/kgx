@@ -20,6 +20,7 @@ import { APP_ART } from '@kgx/desktop/programs';
 import { parseManifest, type Manifest } from '@kgx/yuzu-registry';
 import { rolldown } from 'rolldown';
 import { icnsOf } from './icns.js';
+import { buildMaps } from './maps.js';
 import { hostPlace } from '../src/host/place.js';
 import { SHARED } from '../src/host/shared.js';
 
@@ -36,6 +37,9 @@ export interface BuildOptions {
 const EXTRAS: Readonly<Record<string, { readonly from: string; readonly to: string }>> = {
   clock: { from: '../../studio/public/sounds/alarms', to: 'Sounds' },
 };
+
+/** The programs that show maps. Each brings the library, as a bundle stands on its own. */
+const WITH_MAPS: readonly string[] = ['maps', 'locator', 'weather'];
 
 const xml = (text: string): string =>
   text.replace(/[&<>"']/g, (sign) => `&#${sign.codePointAt(0) ?? 0};`);
@@ -158,6 +162,8 @@ export async function buildBundle({ source, out, host }: BuildOptions): Promise<
         fileURLToPath(new URL(extra.from, import.meta.url)),
         join(resources, extra.to),
       );
+    if (WITH_MAPS.includes(manifest.id.split('.').at(-1) ?? ''))
+      await buildMaps(join(resources, 'maps'));
     if (host !== undefined) {
       const place = join(work, hostPlace());
       await mkdir(dirname(place), { recursive: true });

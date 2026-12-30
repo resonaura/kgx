@@ -16,9 +16,11 @@ import { Questions } from './questions.js';
 import type { IconThemes } from './theme.js';
 import type { AppMenuService } from '../services/appmenu/index.js';
 import { Turns, turnOf } from './turns.js';
+import { cache, VARIANTS } from './variants.js';
 import { buildBwrapCommand, type SandboxPolicy } from './sandbox.js';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export interface AppsOptions {
   readonly registry: Pick<Registry, 'state' | 'subscribe' | 'at' | 'trusts' | 'trust' | 'remove'>;
@@ -165,6 +167,7 @@ export function createApps(options: AppsOptions): Apps {
     report(`${title} ${text}`);
     void questions.ask({ title, text });
   };
+  const variants = cache();
   const pictures = new Pictures({
     icons,
     themes,
@@ -257,6 +260,7 @@ export function createApps(options: AppsOptions): Apps {
               [SOCKET]: bundled.link.path,
               [TOKEN]: bundled.link.token(id),
               ...(programs === undefined ? {} : { [PROGRAMS]: programs }),
+              ...(variants === undefined ? {} : { [VARIANTS]: fileURLToPath(variants) }),
             }
           : {}),
       },

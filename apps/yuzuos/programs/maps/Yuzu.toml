@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.maps"
+name = "Maps"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["maps", "map", "directions", "route", "navigation", "places", "address", "satellite", "карты", "карта", "маршрут", "адрес", "места", "навигация", "спутник"]
+categories = ["Utility", "Network"]
+opens = ["x-scheme-handler/geo"]
+permissions = ["desktop", "ipc", "network"]
+single = true
+
+[window]
+width = 1120
+height = 720
+minWidth = 640
+minHeight = 440
+title = 52

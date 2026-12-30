@@ -3,7 +3,7 @@
 import { dirname, join } from 'node:path';
 import { speaksWithApple, type BluetoothPort } from '@kgx/desktop';
 import {
-  AppleBridgeProvider,
+  AppleDevices,
   GoogleBridgeProvider,
   LocatorApp,
   LocatorSession,
@@ -12,8 +12,10 @@ import {
 } from '@kgx/desktop/programs';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { stateFile } from '../../src/apps/folders.js';
+import { provideMaps } from '../../src/host/maps.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { settingsFrom } from '../../src/host/settings.js';
+import { openApple } from '../../src/services/apple/account.js';
 import { openBluetooth } from '../../src/services/bluetooth/manager.js';
 import { Service, systemBus } from '../../src/services/bus.js';
 import { createLinuxFinddRpc } from '../../src/services/locator/findd.js';
@@ -61,7 +63,8 @@ function followDevices(changed: () => void) {
 }
 
 export default defineProgram({
-  start: ({ desktop, host }) => {
+  start: ({ desktop, host, resources }) => {
+    provideMaps(resources);
     const folder = dirname(stateFile(process.env));
     const bluetooth = followDevices(() => void session.refresh().catch(report));
     const rpc = createLinuxFinddRpc({
@@ -69,20 +72,23 @@ export default defineProgram({
       store: openStore(join(folder, 'locator-seen.json'), report),
       report,
     });
+    const settings = settingsFrom(desktop, report);
+    const apple = openApple(process.env, report, { id: 'findMy', wishes: settings });
     const session: LocatorSession = new LocatorSession({
       storage: openStore(join(folder, 'locator.json'), report),
       providers: [
         new YuzuFinddProvider(rpc),
-        new AppleBridgeProvider(rpc),
+        new AppleDevices(apple.account),
         new GoogleBridgeProvider(rpc),
       ],
     });
-    const settings = settingsFrom(desktop, report);
     const useApple = (): void =>
       session.useApple(speaksWithApple(settings.state().wishes.apple, 'findMy'));
     useApple();
     const stops = [
       settings.subscribe(useApple),
+      apple.account.follow(() => void session.refresh().catch(report)),
+      apple.stop,
       shareMenus(host.applicationMenu, () => locatorMenus(session), [session.subscribe], report),
       bluetooth.stop,
       () => session.dispose(),

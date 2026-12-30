@@ -56,6 +56,7 @@ describe('a built bundle', () => {
   it('has the program, what it is and its icon', async () => {
     expect(bundles.map(({ manifest }) => manifest.name)).toEqual([
       'Activity Monitor',
+      'Audio & MIDI Setup',
       'Calculator',
       'Calendar',
       'Clock',
@@ -66,8 +67,10 @@ describe('a built bundle', () => {
       'Editor',
       'Files',
       'Fonts',
+      'Locator',
       'Magnifier',
       'Mail',
+      'Maps',
       'Notes',
       'Photos',
       'Print Center',
@@ -244,6 +247,7 @@ describe('the system around the shell', () => {
     const { installed } = system.ports.apps.state();
     expect(installed.map(({ name }) => name)).toEqual([
       'Activity Monitor',
+      'Audio & MIDI Setup',
       'Calculator',
       'Calendar',
       'Clock',
@@ -254,8 +258,10 @@ describe('the system around the shell', () => {
       'Editor',
       'Files',
       'Fonts',
+      'Locator',
       'Magnifier',
       'Mail',
+      'Maps',
       'Notes',
       'Photos',
       'Print Center',

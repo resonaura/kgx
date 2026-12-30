@@ -228,7 +228,11 @@ describe('native DRM display, input, lock, and cast integration', () => {
     const input = createInputPort(compositor);
     input.configure?.(['us', 'ua']);
     input.select('ua');
-    expect(inputConfigs).toEqual([{ keyboardLayout: 'us,ua' }, { keyboardLayout: 'ua' }]);
+    // Both layouts stay loaded, so that a key can go from one to the other.
+    expect(inputConfigs).toEqual([
+      { keyboardLayout: 'us,ua', keyboardGroup: 0 },
+      { keyboardLayout: 'us,ua', keyboardGroup: 1 },
+    ]);
 
     const session = resolveSessionPort(undefined, undefined, compositor, vi.fn());
     expect(session.can).toContain('lock');

@@ -115,7 +115,6 @@ export function createLinuxFinddRpc({ devices, store, report }: LocatorParts): F
       return { state: 'playing' };
     }
     if (method === 'locator.stopSound') return caller.stop();
-    if (method === 'apple.snapshot') return empty('apple-bridge');
     if (method === 'google.snapshot') return empty('google-bridge');
     throw new Error(`The Locator of this computer has no ${method}`);
   };

@@ -79,6 +79,9 @@ it('gives an address to the program for mail, and to the desktop where there is 
     expect(open).toHaveBeenCalledWith('org.example.mail', ['mailto:ann@example.org']),
   );
   expect(appsFor).toHaveBeenCalledWith('x-scheme-handler/mailto');
+  openLink('geo:0,0?q=Pier', report, openers);
+  await vi.waitFor(() => expect(open).toHaveBeenCalledWith('org.example.mail', ['geo:0,0?q=Pier']));
+  expect(appsFor).toHaveBeenCalledWith('x-scheme-handler/geo');
   expect(spawn).not.toHaveBeenCalled();
   appsFor.mockResolvedValueOnce([]);
   openLink('mailto:ann@example.org', report, openers);
