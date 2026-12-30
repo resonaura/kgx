@@ -9,6 +9,7 @@ import {
   ShortcutCenter,
 } from './config.js';
 import { DEFAULT_SHORTCUTS, normalizeAccelerator, normalizeStroke } from './defaults.js';
+import { KeyLayers } from './layers.js';
 import type {
   AppShortcutRule,
   InhibitOptions,
@@ -64,6 +65,7 @@ export class ShortcutManager {
       readonly allowEmergency: boolean;
     }
   >();
+  private readonly layers = new KeyLayers(() => this.invalidate());
   private readonly listeners = new Set<() => void>();
   private config: ShortcutConfig;
   private store: StorePort | null = null;
@@ -184,6 +186,14 @@ export class ShortcutManager {
     };
   }
 
+  /**
+   * Takes keys before every shortcut, for something over the whole system, as a screen reader. What
+   * `press` does not want goes on as always.
+   */
+  over(keys: readonly string[], press: (stroke: string) => boolean): () => void {
+    return this.layers.over(keys, press);
+  }
+
   setEnabled(id: string, enabled: boolean): void {
     if (this.config.appShortcuts.some((r) => r.id === id)) {
       this.commitConfig({
@@ -252,7 +262,7 @@ export class ShortcutManager {
   }
 
   compositorKeys(): readonly string[] {
-    const keys = new Set<string>();
+    const keys = new Set<string>(this.layers.keys);
     for (const item of this.state().items) {
       if (!item.enabled) continue;
       const all = [...(item.accelerator ? [item.accelerator] : []), ...item.alternateAccelerators];
@@ -285,6 +295,7 @@ export class ShortcutManager {
   dispatch(rawStroke: string, context: ShortcutDispatchContext = {}): boolean {
     const stroke = normalizeStroke(rawStroke);
     if (!stroke) return false;
+    if (this.layers.press(stroke)) return true;
     const now = context.nowMs ?? Date.now();
     const { items } = this.state();
 

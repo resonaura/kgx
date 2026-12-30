@@ -8,6 +8,7 @@ import {
   type MotionBindProperty,
   type StyleDesc,
 } from '@kgx/react';
+import { sentValues } from './access/moving.js';
 import type { HostMotionLayerHandle, ImperativeLayerValues } from '@kgx/host';
 import { assignRef } from '@kgx/host';
 
@@ -128,6 +129,7 @@ export function KgxImperativeMotionBox({
         sentRef.current[key] = val;
         allocatedRef.current.add(key);
         r.setMotionValue(`${baseId}:${key}`, val);
+        sentValues.set(`${baseId}:${key}`, val);
       }
     }
     const allocated = allocatedRef.current;
@@ -137,6 +139,7 @@ export function KgxImperativeMotionBox({
         rafRef.current = null;
       }
       sentRef.current = {};
+      for (const ch of allocated) sentValues.delete(`${baseId}:${ch}`);
       const current = rendererRef.current;
       if (current?.configureMotionValue && allocated.size > 0) {
         for (const ch of allocated) {
@@ -198,6 +201,7 @@ export function KgxImperativeMotionBox({
           sentRef.current[key] = nextVal;
           allocatedRef.current.add(key);
           r.setMotionValue!(`${baseId}:${key}`, nextVal);
+          sentValues.set(`${baseId}:${key}`, nextVal);
         }
 
         if (nextMask !== boundMaskRef.current) {
@@ -211,6 +215,7 @@ export function KgxImperativeMotionBox({
               sentRef.current[key] = initVal;
               allocatedRef.current.add(key);
               r.setMotionValue!(`${baseId}:${key}`, initVal);
+              sentValues.set(`${baseId}:${key}`, initVal);
             }
           }
           boundMaskRef.current = nextMask;

@@ -72,6 +72,9 @@ export function KgxRange({
       role="slider"
       aria-label={ariaLabel}
       aria-valuetext={String(value)}
+      aria-valuenow={value}
+      aria-valuemin={min}
+      aria-valuemax={max}
       aria-disabled={inactive}
       tabIndex={inactive ? -1 : 0}
       style={{

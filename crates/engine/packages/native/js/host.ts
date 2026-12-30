@@ -917,6 +917,7 @@ export type NativeRenderer = MutationHost &
       | "blur"
       | "setWindowKeyEvents"
       | "setWindowSelectionChange"
+      | "getAutomationTree"
       | "getElementBounds"
       | "getLayoutBounds"
       | "getElementsAt"

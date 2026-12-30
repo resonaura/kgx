@@ -13,6 +13,8 @@ import {
   type UiContentHost,
 } from '@kgx/host';
 import type { ReactElement, Ref } from 'react';
+import { ariaOf } from './access/aria.js';
+import { useEngineAccess } from './access/tree.js';
 import { KgxPressArea } from './bubble.js';
 import { KgxCanvasMissing } from './canvas.js';
 import { renderKgxDialogFrame } from './dialog-frame.js';
@@ -133,6 +135,7 @@ function renderKgxBox(
     tabIndex,
     'aria-label': ariaLabel,
     'aria-level': ariaLevel,
+    ...ariaOf(boxProps),
     role: role ?? (ariaLabel ? 'group' : undefined),
     onClick:
       onPress || onBackdropPress || stopPropagation
@@ -308,6 +311,7 @@ const fieldRef = (ref: Ref<unknown> | undefined) =>
 export const KGX_CONTENT_HOST: UiContentHost = {
   nativeInteractiveStates: true,
   portal: kgxPortal,
+  useAccess: useEngineAccess,
   renderProgressiveBlur,
   renderVariableBlur,
   renderGlassRim: (props, context) => <KgxGlassRim props={props} context={context} />,

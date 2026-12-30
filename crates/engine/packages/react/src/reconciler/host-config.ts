@@ -245,6 +245,7 @@ function materialize(node: HostNode): HostNodeState {
 
   const renderer = state.container.renderer
   if ("type" in node) {
+    state.container.instances.set(node.id, node)
     renderer.createElement(node.id, node.type)
     if (state.hidden) renderer.setStyle(node.id, hiddenStyle(node.props.style))
     else sendStyle(renderer, node.id, node.props)
@@ -329,6 +330,7 @@ export const hostConfig = {
     const destroyed = container.renderer.destroyElement(child.id)
     for (const id of destroyed) {
       unregisterEventHandlers(container.eventHandlers, id)
+      container.instances.delete(id)
     }
   },
 
@@ -360,6 +362,7 @@ export const hostConfig = {
     const destroyed = parent.renderer.destroyElement(child.id)
     for (const id of destroyed) {
       unregisterEventHandlers(parent.eventHandlers, id)
+      parent.instances.delete(id)
     }
   },
 

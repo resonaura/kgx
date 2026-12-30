@@ -18,6 +18,7 @@ import type { HostPressableProps } from '@kgx/host';
 import { assignRef } from '@kgx/host';
 import { textScope } from './text.js';
 import { styleFor } from './style.js';
+import { ariaOf, type AriaProps } from './access/aria.js';
 import { pressableHandle } from './pressable/handle.js';
 import { useHoverFill } from './pressable/hover.js';
 import { kgxKeyHandler } from './pressable/keys.js';
@@ -51,8 +52,7 @@ export interface KgxAnimatedPressableProps {
   readonly id?: string;
   readonly role?: string;
   readonly ariaLabel?: string;
-  readonly ariaExpanded?: boolean;
-  readonly ariaSelected?: boolean;
+  readonly aria: AriaProps;
   readonly disabled?: boolean;
   readonly transitionMs: number;
   readonly resolved: StyleDesc;
@@ -83,8 +83,7 @@ export function KgxAnimatedPressable({
   id,
   role,
   ariaLabel,
-  ariaExpanded,
-  ariaSelected,
+  aria,
   disabled = false,
   transitionMs,
   resolved,
@@ -277,8 +276,7 @@ export function KgxAnimatedPressable({
       testId={id}
       role={role}
       aria-label={ariaLabel}
-      aria-expanded={ariaExpanded}
-      aria-selected={ariaSelected}
+      {...aria}
       disabled={disabled}
       onClick={kgxClickHandler(onActivate, stopPropagation)}
       onAuxClick={onSecondaryPress}
@@ -361,15 +359,16 @@ export function KgxAnimatedPressable({
 
 /** KazumiGX pressable dispatcher choosing static fast-path or smooth compositor hover transitions. */
 function renderKgxPressable(
-  {
+  props: HostPressableProps,
+  context: RenderContext,
+  renderer: ReturnType<typeof useKazumiGX>['renderer'],
+) {
+  const {
     children: content,
     style,
     id,
     role,
     ariaLabel,
-    ariaChecked,
-    ariaExpanded,
-    ariaPressed,
     disabled,
     pressableRef,
     onActivate,
@@ -383,10 +382,8 @@ function renderKgxPressable(
     onPointerLeave,
     onPointerDown,
     onPointerUp,
-  }: HostPressableProps,
-  context: RenderContext,
-  renderer: ReturnType<typeof useKazumiGX>['renderer'],
-) {
+  } = props;
+  const aria = ariaOf(props);
   const resolved = styleFor(style, context);
   const children = textScope(style, content, context);
   const nativeHover = disabled ? undefined : resolved.hover;
@@ -415,8 +412,7 @@ function renderKgxPressable(
         id={id}
         role={role}
         ariaLabel={ariaLabel}
-        ariaExpanded={ariaExpanded}
-        ariaSelected={ariaPressed ?? ariaChecked}
+        aria={aria}
         disabled={disabled}
         transitionMs={transitionMs}
         resolved={baseStyle}
@@ -445,8 +441,7 @@ function renderKgxPressable(
       testId={id}
       role={role}
       aria-label={ariaLabel}
-      aria-expanded={ariaExpanded}
-      aria-selected={ariaPressed ?? ariaChecked}
+      {...aria}
       disabled={disabled}
       onClick={kgxClickHandler(onActivate, stopPropagation)}
       onAuxClick={kgxSecondaryHandler(onSecondaryPress)}

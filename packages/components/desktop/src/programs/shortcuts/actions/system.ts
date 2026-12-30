@@ -259,6 +259,32 @@ export const SYSTEM: readonly Action[] = [
   },
   {
     ...base,
+    id: 'voiceover',
+    name: 'Set VoiceOver',
+    glyph: 'voice',
+    hue: 'violet',
+    line: 'Turn VoiceOver {to}',
+    about: 'Turns the screen reader on or off.',
+    params: [{ id: 'to', name: 'VoiceOver', kind: 'choice', choices: SWITCHES, initial: 'toggle' }],
+    run: async (given, { host }) =>
+      void (await host.order({ do: 'voiceover', to: switchOf(given.choice('to')) })),
+  },
+  {
+    ...base,
+    id: 'announce',
+    name: 'Speak with VoiceOver',
+    glyph: 'voice',
+    hue: 'violet',
+    line: 'Let VoiceOver say {text}',
+    about: 'VoiceOver says the text and shows it in the caption panel. It has to be on.',
+    params: [{ id: 'text', name: 'Text', kind: 'flow' }],
+    run: async (given, { host }) => {
+      const text = given.text('text').trim();
+      if (text !== '') await host.order({ do: 'announce', text });
+    },
+  },
+  {
+    ...base,
     id: 'speak',
     name: 'Speak Text',
     glyph: 'voice',

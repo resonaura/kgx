@@ -74,6 +74,7 @@ export * from './filters/index.js';
 export * from './magnifier/index.js';
 export * from './meter/index.js';
 export * from './stocks/index.js';
+export * from './voiceover/index.js';
 export {
   photosMenus,
   PhotosApp,

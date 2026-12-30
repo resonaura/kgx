@@ -7,8 +7,8 @@ export type { HostTextProps, HostHeadingProps } from './typography.js';
 import type { HostScrollLinks, HostScrollViewProps } from './host-scroll.js';
 export type { HostScrollLinks, HostScrollViewProps } from './host-scroll.js';
 import type { HostRangeInputProps } from './host-range.js';
-export type { HostRangeInputProps } from './host-range.js';
 import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
+import type { HostAccess } from './access.js';
 import type { HostDialogFrameProps } from './dialog.js';
 import type { HostMirrors, HostMirrorSource } from './mirror.js';
 import type { HostFocusGroupProps } from './focus-group.js';
@@ -393,7 +393,6 @@ export type PortalPort = (
 
 export interface HostPopoverProps {
   readonly viewportLayer?: boolean;
-  /** Viewport coordinates for pointer-anchored menus. */
   readonly anchorPoint?: { readonly x: number; readonly y: number };
   readonly id?: string;
   readonly open: boolean;
@@ -423,7 +422,7 @@ export interface UiHostExtensions {}
  * keeping components 100% free of direct HTML/DOM tags so the exact same component tree can
  * target React DOM, React Native, or a custom native Rust/C++ GPU renderer from scratch.
  */
-export interface UiHostAdapter extends UiHostExtensions, HostMirrors {
+export interface UiHostAdapter extends UiHostExtensions, HostMirrors, HostAccess {
   readonly target: 'react-dom' | 'react-native' | 'native-ir' | 'custom';
   renderBox(props: HostBoxProps, context: RenderContext): React.ReactElement;
   renderText(props: HostTextProps, context: RenderContext): React.ReactElement;
@@ -490,7 +489,7 @@ export type UiContentHost = Pick<
       | 'renderVideo'
     >
   > &
-  Partial<UiHostExtensions & HostMirrors> & {
+  Partial<UiHostExtensions & HostMirrors & HostAccess> & {
     readonly nativeInteractiveStates?: boolean;
     /** How this host draws over the whole window, unless the app has a way of its own. */
     readonly portal?: PortalPort;

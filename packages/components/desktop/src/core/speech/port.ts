@@ -13,6 +13,8 @@ export interface Voice {
 export interface SpeechState {
   readonly voices: readonly Voice[];
   readonly speaking: boolean;
+  /** Its voices can be told how much they go up and down. */
+  readonly intones?: boolean;
 }
 export interface Utterance {
   readonly text: string;
@@ -25,6 +27,8 @@ export interface Utterance {
   readonly pitch?: number | undefined;
   /** From 0 to 1. */
   readonly volume?: number | undefined;
+  /** From 0, which is flat, to 2, where 1 is how the voice itself goes up and down. */
+  readonly intonation?: number | undefined;
 }
 
 /** Speaks with the voices of the system. */

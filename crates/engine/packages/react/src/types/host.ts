@@ -99,6 +99,8 @@ export interface Container {
   renderer: MutationRenderer
   ids: ElementIdAllocator
   eventHandlers: EventHandlerMap
+  /** The elements that are mounted, by their ids. What an engine never gets, such as `aria-modal`, is read here. */
+  instances: Map<number, Instance>
   windowKeyEventHandlers: WindowKeyEventHandlers
   windowKeyEventId: number
   windowSelectionEventId: number

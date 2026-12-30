@@ -61,6 +61,7 @@ import { openDisplay, openSession, withRestart } from './services/session.js';
 import { openLayeredConfigStore } from './services/system/config.js';
 import { followSettings, isChange } from './services/settings.js';
 import { openSound } from './services/sound.js';
+import { readerOn } from './services/access/voiceover.js';
 import { openStore } from './services/store.js';
 import { openTahoePorts } from './services/system/shortcuts-config.js';
 import { openTrash } from './services/trash.js';
@@ -355,6 +356,8 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   });
   stops.push(() => void search.stop().catch((error: unknown) => report(String(error))));
 
+  const voiceover = await readerOn({ env, session, compositor, report });
+
   const trash = openTrash(files, () => apps.open(FILES, ['Trash']));
   stops.push(trash.stop);
 
@@ -487,6 +490,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
           }
         : {}),
       trash: trash.port,
+      voiceover,
     },
   };
 }

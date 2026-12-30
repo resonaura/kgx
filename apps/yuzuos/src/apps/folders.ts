@@ -65,6 +65,10 @@ export const meterFile = (env: Env): string =>
 export const magnifierFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/magnifier.json');
 
+/** How the screen reader speaks and shows. The shell reads with it, and its program changes it. */
+export const voiceoverFile = (env: Env): string =>
+  join(env.XDG_CONFIG_HOME || join(home(env), '.config'), 'yuzuos/voiceover.json');
+
 /** The signatures that the person signs documents with. */
 export const signaturesFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);

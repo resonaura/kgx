@@ -54,7 +54,9 @@ export function saidOf(error: unknown): Said {
   if (error instanceof OrderError)
     return error.problem === 'missing'
       ? phrase('“{name}” is not there.', { name: error.about })
-      : 'This computer cannot do that.';
+      : error.problem === 'refused'
+        ? 'VoiceOver Utility does not allow shortcuts to control VoiceOver.'
+        : 'This computer cannot do that.';
   return error instanceof Error ? error.message : String(error);
 }
 

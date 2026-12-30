@@ -80,6 +80,7 @@ describe('a built bundle', () => {
       'Terminal',
       'Viewer',
       'Voice Memos',
+      'VoiceOver Utility',
       'Weather',
     ]);
     for (const { icon, main, path } of bundles) {
@@ -267,6 +268,7 @@ describe('the system around the shell', () => {
       'Terminal',
       'Viewer',
       'Voice Memos',
+      'VoiceOver Utility',
       'Weather',
     ]);
     expect(system.ports.apps.desktopApp).toBe(appIdOf('files'));

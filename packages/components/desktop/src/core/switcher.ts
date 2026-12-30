@@ -40,6 +40,7 @@ function bindShellDefaults(shell: DesktopShell): void {
         if (front && front !== shell.ports.apps.desktopApp) shell.ports.apps.quit(front);
         return;
       }
+      if (id === 'voiceover') return shell.ports.voiceover?.store.toggle();
       shell.command(id);
     });
   }

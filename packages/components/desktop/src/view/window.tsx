@@ -22,6 +22,7 @@ import { useWindowControls } from './controls.js';
 import { useLocalize } from '../locale/i18n.js';
 import { useWindowMaterial } from './material.js';
 import { WindowVisibleContext } from './occlusion.js';
+import { windowMark } from '../voiceover/read/walk.js';
 
 export interface DesktopWindowProps {
   readonly window: ModelWindow;
@@ -238,6 +239,7 @@ const FramedWindow = React.memo(function FramedWindow({
 
   return (
     <Box
+      id={windowMark(id)}
       motionLayer={{ x: 0 }}
       motionLayerRef={layer}
       style={{ layout: { position: 'absolute', inset: { left: px(0), top: px(0) } } }}

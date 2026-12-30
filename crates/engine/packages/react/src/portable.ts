@@ -178,6 +178,8 @@ export type {
   WindowKeyEventHandlers,
   WindowSizeHost,
 } from "./types/host.js"
+export { pressElement, readElements, sendKey } from "./reconciler/elements.js"
+export type { MountedElement } from "./reconciler/elements.js"
 export { handleKazumiGXEvent } from "./reconciler/event-registry.js"
 export type {
   EventPayload,

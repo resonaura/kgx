@@ -26,7 +26,9 @@ export type Arrangement = (typeof ARRANGEMENTS)[number];
 export type Order =
   | { readonly do: 'dark' | 'focus'; readonly to: Switch }
   | { readonly do: 'volume' | 'brightness'; readonly to: number }
-  | { readonly do: 'mute'; readonly to: Switch }
+  | { readonly do: 'mute' | 'voiceover'; readonly to: Switch }
+  /** VoiceOver says it, and shows it in its panel. */
+  | { readonly do: 'announce'; readonly text: string }
   | { readonly do: 'lock' }
   | { readonly do: 'screenshot' }
   | { readonly do: 'open'; readonly app: string; readonly what: readonly string[] }
@@ -39,7 +41,7 @@ export type Order =
   | { readonly do: 'dock'; readonly shortcut: string; readonly on: boolean }
   | { readonly do: 'battery' };
 
-export type OrderProblem = 'missing' | 'unable';
+export type OrderProblem = 'missing' | 'unable' | 'refused';
 /** The order was understood, and could not be carried out. */
 export class OrderError extends Error {
   constructor(
@@ -83,6 +85,17 @@ export async function obey(shell: DesktopShell, order: Order): Promise<string> {
       if (ports.display.state().brightness === undefined) throw new OrderError('unable');
       ports.display.setBrightness(Math.max(0, Math.min(100, order.to)));
       return '';
+    case 'voiceover':
+    case 'announce': {
+      const reader = ports.voiceover?.store;
+      if (!reader) throw new OrderError('unable');
+      const { on, controlled } = reader.state();
+      // The person decides in the program for VoiceOver whether shortcuts may do this.
+      if (!controlled) throw new OrderError('refused');
+      if (order.do !== 'announce') reader.change({ on: turned(order.to, on) });
+      else if (!reader.announce(order.text)) throw new OrderError('unable');
+      return '';
+    }
     case 'lock':
       shell.command('lock');
       return '';
@@ -177,11 +190,13 @@ export function readOrder(value: unknown): Order | null {
     on,
     title,
     body,
+    text: words,
   } = Object.fromEntries(Object.entries(value));
   switch (what) {
     case 'dark':
     case 'focus':
     case 'mute':
+    case 'voiceover':
       return isSwitch(to) ? { do: what, to } : null;
     case 'volume':
     case 'brightness':
@@ -202,6 +217,8 @@ export function readOrder(value: unknown): Order | null {
     }
     case 'sound':
       return text(output) ? { do: what, output } : null;
+    case 'announce':
+      return text(words) ? { do: what, text: words } : null;
     case 'dock':
       return text(shortcut) && typeof on === 'boolean' ? { do: what, shortcut, on } : null;
     case 'device':

@@ -22,7 +22,7 @@ export const scaleOf = (factor: number): number =>
 
 /** Speaks through Speech Dispatcher, which knows the voices of the computer. */
 export function openSpeech(command: string, voices: readonly Voice[], start: Spawn): SpeechPort {
-  const value = createValue<SpeechState>({ voices, speaking: false });
+  const value = createValue<SpeechState>({ voices, speaking: false, intones: true });
   let end: (() => void) | undefined;
   const stop = (): void => {
     end?.();
@@ -32,11 +32,13 @@ export function openSpeech(command: string, voices: readonly Voice[], start: Spa
     state: value.state,
     subscribe: value.subscribe,
     stop,
-    speak: ({ text, voice, language, rate = 1, pitch = 1, volume = 1 }) => {
+    speak: ({ text, voice, language, rate = 1, pitch = 1, volume = 1, intonation = 1 }) => {
       stop();
       const args = ['--wait', '--rate', String(scaleOf(rate))];
       args.push('--pitch', String(within((pitch - 1) * 100)));
       args.push('--volume', String(within(volume * 200 - 100)));
+      // Older ones do not know this, so that they get it only when it is wanted.
+      if (intonation !== 1) args.push('--pitch-range', String(within((intonation - 1) * 100)));
       const known = voices.find(({ id }) => id === voice);
       const [tongue] = (known?.language ?? language ?? '').split('-');
       if (tongue) args.push('--language', tongue);

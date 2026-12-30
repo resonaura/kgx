@@ -430,7 +430,8 @@ export function MockDesktop({
       ...(onEnd ? { onEnd } : {}),
     });
     machine.join(made);
-    return { ...made, ports: joinShortcuts(made.ports, guests.shortcuts) };
+    const ports = { ...made.ports, voiceover: guests.voiceover };
+    return { ...made, ports: joinShortcuts(ports, guests.shortcuts) };
   });
   React.useEffect(() => {
     if (typeof window === 'undefined') return undefined;

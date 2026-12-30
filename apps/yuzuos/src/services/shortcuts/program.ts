@@ -49,7 +49,7 @@ export class ShellTalk {
     }
     const words = typeof about === 'string' ? about : '';
     waiting.failed(
-      problem === 'missing' || problem === 'unable'
+      problem === 'missing' || problem === 'unable' || problem === 'refused'
         ? new OrderError(problem, words)
         : new Error(words),
     );

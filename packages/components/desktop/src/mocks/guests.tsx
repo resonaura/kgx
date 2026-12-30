@@ -31,6 +31,8 @@ import { stickiesGuest } from './guests/stickies.js';
 import { stocksGuest } from './guests/stocks.js';
 import { sysinfoGuest } from './guests/sysinfo.js';
 import { voiceGuest } from './guests/voice.js';
+import { voiceoverGuest } from './guests/voiceover.js';
+import type { VoiceOverPort } from '../voiceover/index.js';
 import type { WidgetProvider } from '../widgets/sdk/types.js';
 import type { MockSystem } from './system.js';
 import type { Props } from './window.js';
@@ -82,6 +84,7 @@ export class Guests {
   readonly pages: readonly SettingsPage[];
   readonly widgets: readonly WidgetProvider[];
   readonly shortcuts: ShortcutsPort;
+  readonly voiceover: VoiceOverPort;
   readonly printing: PrintDesk;
   /** Files that are pulled over the window of another program. */
   readonly over: FilesOver;
@@ -103,6 +106,8 @@ export class Guests {
     this.over = over;
     const screen = sharedScreen(pageScreen());
     const speech = pageSpeech();
+    const { port: reader, ...voiceover } = voiceoverGuest(home, speech);
+    this.voiceover = reader;
     this.all = [
       colorsyncGuest(home),
       meterGuest(home, screen()),
@@ -117,6 +122,7 @@ export class Guests {
       info,
       stocks,
       voiceGuest(home),
+      voiceover,
     ];
   }
 

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { AppEntry } from '../core/ports.js';
+import { VOICEOVER } from './voiceover/entry.js';
 
 export interface Program extends AppEntry {
   readonly title: string;
@@ -328,6 +329,7 @@ export const PROGRAMS: readonly Program[] = [
     ownTitle: 52,
     limits: { minWidth: 460, minHeight: 380 },
   },
+  VOICEOVER,
   {
     id: 'magnifier',
     categories: ['Utility'],

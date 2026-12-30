@@ -57,6 +57,13 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
     defaultAccelerator: 'ctrl-super-space',
   },
   {
+    id: 'voiceover',
+    category: 'system',
+    label: 'Turn VoiceOver On or Off',
+    defaultAccelerator: 'super-f5',
+    alternateAccelerators: ['alt-f5'],
+  },
+  {
     id: 'launchpad',
     category: 'system',
     label: 'Show Launchpad',

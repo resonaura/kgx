@@ -7,6 +7,7 @@
 
 import * as React from 'react';
 import { DomTextCaret } from './dom-caret-bar.js';
+import { useDomAccess } from './access/tree.js';
 import { renderDomProgressiveBlur, renderDomVariableBlur } from './backdrop-blur.js';
 import type {
   HostBoxProps,
@@ -70,6 +71,7 @@ import { DomShaderBox, DomShaderPressable } from './shader/dom-elements.js';
 export class DomHostAdapter implements UiHostAdapter {
   readonly target = 'react-dom' as const;
   readonly renderMirror = renderDomMirror;
+  readonly useAccess = useDomAccess;
   private readonly escapeStack: Array<() => void> = [];
 
   private readonly handleEscapeKeyDown = (event: KeyboardEvent): void => {

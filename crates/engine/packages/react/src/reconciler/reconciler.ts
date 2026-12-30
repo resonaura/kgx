@@ -70,6 +70,7 @@ export function createRoot(
   const batchedRenderer = createMutationQueue(renderer, (destroyedIds) => {
     for (const id of destroyedIds) {
       unregisterEventHandlers(kazumigxContainer.eventHandlers, id)
+      kazumigxContainer.instances.delete(id)
     }
   })
   kazumigxContainer = {
@@ -77,6 +78,7 @@ export function createRoot(
     renderer: batchedRenderer,
     ids,
     eventHandlers: new Map(),
+    instances: new Map(),
     windowKeyEventHandlers: rootEventHandlers,
     windowKeyEventId: 0,
     windowSelectionEventId: 0,

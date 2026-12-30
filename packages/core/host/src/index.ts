@@ -7,6 +7,7 @@
  * same tree targets React DOM, React Native, KazumiGX, or a custom renderer.
  */
 
+export type * from './access.js';
 export * from './bubble.js';
 export * from './dialog.js';
 export * from './focus-group.js';
@@ -14,6 +15,7 @@ export * from './contract.js';
 export * from './host.js';
 export * from './host-events.js';
 export * from './host-media.js';
+export type * from './host-range.js';
 export { resolveOverscroll, type OverscrollSpec } from './host-scroll.js';
 export * from './media-layout.js';
 export * from './mirror.js';

@@ -43,6 +43,7 @@ import { Themed } from './themed.js';
 import { DesktopWindow } from './window.js';
 import { DesktopWidgetLayer } from '../widgets/view/desktop-layer.js';
 import { DesktopPrivacyOverlays } from '../privacy/overlays.js';
+import { VoiceOverLayer } from '../voiceover/view/layer.js';
 import { useTranslation } from '../locale/i18n.js';
 
 const NO_WINDOWS: readonly ModelWindow[] = [];
@@ -383,6 +384,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
           <Question />
           <AppQuestions />
         </Box>
+        <VoiceOverLayer screens={desktop.screens} />
       </Box>
     </DesktopSystemDialogProvider>
   );

@@ -1164,7 +1164,7 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       `test/sysinfo` in yuzuos (15), earlier ones of the parts; seen in the studio with DOM and WASM.
       Limits: UDisks2, CUPS, journald and the tools the report asks were not tried on a real Linux; there
       is no Polkit agent, so changes that need a password are refused; the printers of a page are virtual.
-- [~] K11.38 ColorSync Utility, Digital Colour Meter, Magnifier and VoiceOver Utility.
+- [+] K11.38 ColorSync Utility, Digital Colour Meter, Magnifier and VoiceOver Utility.
       Done of it: ColorSync Utility with own ICC profiles, First Aid, the body of colours, devices of colord,
       filters (also in Viewer's export and the print sheet) and the calculator.
       Digital Color Meter: live pixels of a page through `ScreenPort`, its menus and locks; on Linux by `grim` and the
@@ -1173,6 +1173,17 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       marked up, and a Reader with recognition of printed Latin and Cyrillic text of our own (`core/reading`, 97 % on
       clean lines of eight faces) that speaks through `SpeechPort`; on Linux by ffmpeg and Speech Dispatcher
       (untested on hardware). Seen with DOM and WASM and a camera made of a canvas.
+      VoiceOver: an engine for the whole desktop (`src/voiceover`) that reads what each host tells of its elements
+      (`AccessTree` in `@kgx/host`), speaks, plays cues at the place of a thing, moves by VO keys, Quick Nav, a
+      trackpad and a rotor, and shows its cursor, the caption and braille panels and the curtain; the utility with
+      its ten pages and activities; two actions of Shortcuts. On Linux other programs are read by AT-SPI
+      (`services/access`). Seen with DOM and WASM. Limits: a page gets ⌥F5, for macOS keeps ⌘F5; braille is letter by
+      letter and only on the screen, displays for the fingers are not supported yet; AT-SPI, `pw-play` and
+      Speech Dispatcher are tested against stand-ins, not on hardware. Checks: `test/voiceover`, `test/keys/lost`,
+      `apps/yuzuos/test/access`, `renderers/{dom,native}/test/access*`, `react/src/__tests__/access`,
+      architecture, oxlint, tsc.
+- [~] K11.39 Apps: the programs under a field for the search, as in macOS 26 and later, in place of the full screen,
+      which stays as a choice in Settings; opened and led back by the same gesture; the icon goes with the choice.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

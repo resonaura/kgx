@@ -34,6 +34,7 @@ import { disk } from './apps/disk.js';
 import { consoles } from './apps/console.js';
 import { print } from './apps/print.js';
 import { sysinfo } from './apps/sysinfo.js';
+import { voiceoverWords } from './apps/voiceover.js';
 import { magnifier } from './apps/magnifier.js';
 import { meter } from './apps/meter.js';
 import { colorsync } from './apps/colorsync.js';
@@ -74,6 +75,7 @@ export const words: Readonly<Record<string, string>> = {
   ...consoles,
   ...print,
   ...sysinfo,
+  ...voiceoverWords,
   ...magnifier,
   ...meter,
   ...colorsync,

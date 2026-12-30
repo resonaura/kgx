@@ -52,7 +52,7 @@ export function Key({ label, name = label, look, on, disabled, size, action, hel
   return (
     <Pressable
       ariaLabel={name}
-      ariaPressed={on}
+      ariaPressed={on || undefined}
       disabled={disabled ?? false}
       onActivate={() => {
         rest();

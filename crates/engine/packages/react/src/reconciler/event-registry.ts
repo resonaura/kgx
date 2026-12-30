@@ -12,7 +12,12 @@ import type {
   NativeRenderer,
 } from "../types/host.js"
 
+/** The mounted elements of a renderer, for `readElements`. */
+const mounted = new WeakMap<NativeRenderer, Container["instances"]>()
 const bindings = new WeakMap<Container, { detach(): boolean }>()
+
+export const mountedElements = (renderer: NativeRenderer): Container["instances"] | undefined =>
+  mounted.get(renderer)
 
 export function idAllocatorFor(renderer: NativeRenderer): ElementIdAllocator {
   return createRendererState(renderer).ids
@@ -30,12 +35,14 @@ export function attachRoot(renderer: NativeRenderer, container: Container): void
   container.windowKeyEventId = binding.windowKeyEventId
   container.windowSelectionEventId = binding.windowSelectionEventId
   bindings.set(container, binding)
+  mounted.set(renderer, container.instances)
 }
 
-export function detachRoot(_renderer: NativeRenderer, container: Container): boolean {
+export function detachRoot(renderer: NativeRenderer, container: Container): boolean {
   const binding = bindings.get(container)
   if (!binding) return false
   bindings.delete(container)
+  if (mounted.get(renderer) === container.instances) mounted.delete(renderer)
   return binding.detach()
 }
 

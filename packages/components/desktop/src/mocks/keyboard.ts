@@ -61,12 +61,31 @@ export function bindKeyboard(
       compositor.release();
     }
   };
-  const win = root.ownerDocument.defaultView;
+  const page = root.ownerDocument;
+  const win = page.defaultView;
+  /** Whether the person was here last, and not in another part of the page. */
+  let here: boolean | undefined;
+  const seen = ({ target }: Event): void => {
+    if (target !== page.body && target instanceof Node) here = root.contains(target);
+  };
+  // What had the keyboard may be gone, as a search that has opened a program. Then nothing in the
+  // page has it, and the keys would be lost until the next click.
+  const lost = (event: KeyboardEvent): void => {
+    if (event.target !== page.body) return;
+    here ??= root.clientWidth >= (win?.innerWidth ?? Infinity);
+    if (here) down(event);
+  };
+  if (root !== page.body) page.addEventListener('keydown', lost, true);
+  page.addEventListener('pointerdown', seen, true);
+  page.addEventListener('focusin', seen, true);
   win?.addEventListener('blur', cancel);
   root.addEventListener('keydown', down, true);
   win?.addEventListener('keyup', up, true);
   return () => {
     root.removeEventListener('keydown', down, true);
+    page.removeEventListener('keydown', lost, true);
+    page.removeEventListener('pointerdown', seen, true);
+    page.removeEventListener('focusin', seen, true);
     win?.removeEventListener('keyup', up, true);
     win?.removeEventListener('blur', cancel);
     touch();
