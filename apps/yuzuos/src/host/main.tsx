@@ -9,6 +9,7 @@ import { connectShell, LocalFiles } from '@kgx/yuzu-host/node';
 import type { Manifest } from '@kgx/yuzu-registry';
 import { dataFolders, readBundle } from '@kgx/yuzu-registry/node';
 import { aloneFile, userPlaces } from '../apps/folders.js';
+import { offerAudioContext } from '../services/audio/web.js';
 import { openStore } from '../services/store.js';
 import { runAlone } from './alone.js';
 import { bundleAround } from './place.js';
@@ -46,6 +47,7 @@ async function main(): Promise<void> {
   const bundle = await readBundle(folder);
   const { id } = bundle.manifest;
   name = id;
+  offerAudioContext(report);
   if ((path === undefined) !== (token === undefined))
     throw new Error('The shell of YuzuOS starts a program with its socket and a token.');
   const { env } = process;

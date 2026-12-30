@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+# Example /etc/greetd/config.toml launching YuzuOS directly on DRM/KMS via seatd/logind.
+
+[terminal]
+vt = 1
+
+[default_session]
+command = "agreety --cmd /usr/local/bin/yuzuos-drm"
+user = "greeter"

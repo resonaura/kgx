@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import {
+  EMPTY_STOCKS,
   followStocks,
   openStocks,
   splitLinks,
@@ -21,11 +22,14 @@ const report = (error: unknown): void => console.error(`Stocks: ${String(error)}
 export default defineProgram({
   start: ({ host, files }) => {
     const { associations, registry } = host;
-    const session = new StocksSession(openStocks(openStore(stocksFile(process.env), report)), {
-      openLink: (url) => openLink(url, report, { associations, registry }),
-      copy: (text) => void host.clipboard.writeText(text).catch(report),
-      key: stocksKey(),
-    });
+    const session = new StocksSession(
+      openStocks(openStore(stocksFile(process.env), report), () => EMPTY_STOCKS),
+      {
+        openLink: (url) => openLink(url, report, { associations, registry }),
+        copy: (text) => void host.clipboard.writeText(text).catch(report),
+        key: stocksKey(),
+      },
+    );
     const take = (given: readonly string[]): void => followStocks(session, splitLinks(given).links);
     take(files);
     const stop = shareMenus(

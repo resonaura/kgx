@@ -57,7 +57,13 @@ export class Pictures {
     }
     const source = await themes.find(icon);
     const style = { appearance: look.appearance, tint: look.tint };
-    const made = source ? await icons.icon(source, { style, dark: look.dark }) : null;
+    const made = source
+      ? await icons.icon(source, {
+          style,
+          dark: look.dark,
+          openPlate: look.appearance === 'clear',
+        })
+      : null;
     if (!made) return;
     this.made.set(key, `data:image/png;base64,${Buffer.from(made.png).toString('base64')}`);
     onChange();

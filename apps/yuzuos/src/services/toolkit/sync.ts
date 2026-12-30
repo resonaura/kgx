@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -111,7 +112,8 @@ async function readOrEmpty(path: string): Promise<string> {
 
 async function writeAtomic(path: string, content: string | Uint8Array): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  const temp = `${path}.yuzu-${process.pid}-${Date.now()}.tmp`;
+  // Two of them may be written within one millisecond.
+  const temp = `${path}.yuzu-${process.pid}-${randomUUID()}.tmp`;
   if (typeof content === 'string') await writeFile(temp, content, 'utf8');
   else await writeFile(temp, content);
   await rename(temp, path);

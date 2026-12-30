@@ -15,6 +15,8 @@ export default defineProgram({
   start: ({ host }) => {
     const session = openWeather(
       openStore(join(dirname(stateFile(process.env)), 'weather.json'), report),
+      undefined,
+      { seedDemoLocations: false },
     );
     const stop = shareMenus(
       host.applicationMenu,

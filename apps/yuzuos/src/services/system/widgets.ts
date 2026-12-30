@@ -3,7 +3,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as React from 'react';
-import { DEFAULT_WIDGET_INSTANCES, WidgetManager, type WidgetsPort } from '@kgx/desktop';
+import { WidgetManager, type WidgetsPort } from '@kgx/desktop';
 import {
   createCalendarWidgetProvider,
   createClockWidgetProvider,
@@ -231,9 +231,11 @@ const stocks = (): StocksSource =>
 
 const SYSTEM_WIDGET_FACTORIES: Readonly<Record<string, () => WidgetProvider>> = {
   'com.kazumigx.yuzuos.clock.world': () => createClockWidgetProvider(),
-  'com.kazumigx.yuzuos.notes.checklist': () => createNotesWidgetProvider(),
+  'com.kazumigx.yuzuos.notes.checklist': () =>
+    createNotesWidgetProvider(undefined, { demo: false }),
   'com.kazumigx.yuzuos.weather.forecast': () => createWeatherWidgetProvider(),
-  'com.kazumigx.yuzuos.calendar.upcoming': () => createCalendarWidgetProvider(),
+  'com.kazumigx.yuzuos.calendar.upcoming': () =>
+    createCalendarWidgetProvider(undefined, { demo: false }),
   'com.kazumigx.yuzuos.monitor.usage': () => createMonitorWidgetProvider(loadSession()),
   'com.kazumigx.yuzuos.stocks.watchlist': () => createStocksWidgetProvider(stocks()),
 };
@@ -278,7 +280,7 @@ export function openWidgets(options: {
 
   const manager = new WidgetManager({
     store: openStore(widgetsFile(env), report),
-    initial: DEFAULT_WIDGET_INSTANCES,
+    initial: [],
     ipc,
   });
 

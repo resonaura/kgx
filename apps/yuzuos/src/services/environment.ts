@@ -4,6 +4,9 @@ import type { DBusConnection } from '@kgx/platform-desktop';
 
 const SYSTEMD = 'org.freedesktop.systemd1';
 
+/** It gives programs the dialogs of the desktop that it finds when it starts, and never looks again. */
+const PORTAL = 'xdg-desktop-portal.service';
+
 /** Tells who starts services for this session where its screen is, or they come up without one. */
 export async function tellEnvironment(
   bus: DBusConnection,
@@ -28,5 +31,14 @@ export async function tellEnvironment(
     member: 'SetEnvironment',
     signature: 'as',
     body: [own.map(([key, value]) => `${key}=${value}`)],
+  });
+  // One that is older than this desktop would show the files of GTK instead of ours.
+  await bus.call({
+    destination: SYSTEMD,
+    path: '/org/freedesktop/systemd1',
+    interface: `${SYSTEMD}.Manager`,
+    member: 'TryRestartUnit',
+    signature: 'ss',
+    body: [PORTAL, 'replace'],
   });
 }

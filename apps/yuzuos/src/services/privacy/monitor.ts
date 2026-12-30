@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { execFile, spawn } from 'node:child_process';
-import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import { promisify } from 'node:util';
 import {
   createValue,
@@ -13,19 +12,23 @@ import {
   type MediaPrivacyState,
   type MediaStreamKind,
 } from '@kgx/desktop';
+import {
+  createPwMonRelevanceFilter,
+  scanProcV4l2Openers,
+  scanProcV4l2OpenersAsync,
+  type V4l2ProcessHit,
+} from './probes.js';
+
+export { createPwMonRelevanceFilter, scanProcV4l2Openers, scanProcV4l2OpenersAsync };
+export type { V4l2ProcessHit };
 
 const execFileAsync = promisify(execFile);
-
-export interface V4l2ProcessHit {
-  readonly pid: number;
-  readonly comm: string;
-  readonly device: string;
-}
 
 export interface MediaMonitorDeps {
   readonly pwDump?: () => Promise<string>;
   readonly pwDestroy?: (nodeId: number) => Promise<void>;
   readonly scanV4l2?: () => readonly V4l2ProcessHit[];
+  readonly scanV4l2Async?: () => Promise<readonly V4l2ProcessHit[]>;
   readonly watchPipeWire?: (onChange: () => void) => () => void;
   readonly resolveApp?: (hint: {
     readonly pid?: number;
@@ -141,56 +144,6 @@ export function parsePipeWireCaptureSessions(
   return { sessions, cameraAvailable };
 }
 
-/**
- * Fallback `/dev/video*` procfs scanner: detects unsandboxed/legacy V4L2 processes
- * opening camera device nodes directly so the green indicator can never be bypassed.
- */
-export function scanProcV4l2Openers(procRoot = '/proc'): readonly V4l2ProcessHit[] {
-  const hits: V4l2ProcessHit[] = [];
-  let pids: string[];
-  try {
-    pids = readdirSync(procRoot).filter((entry) => /^\d+$/.test(entry));
-  } catch {
-    return hits;
-  }
-
-  for (const pidStr of pids) {
-    const pid = Number(pidStr);
-    if (pid === process.pid) continue;
-    const fdDir = join(procRoot, pidStr, 'fd');
-    let fds: string[];
-    try {
-      fds = readdirSync(fdDir);
-    } catch {
-      continue;
-    }
-    const devices = new Set<string>();
-    for (const fd of fds) {
-      try {
-        const target = readlinkSync(join(fdDir, fd));
-        if (/^\/dev\/video\d+$/.test(target)) {
-          devices.add(target);
-        }
-      } catch {
-        // Race with closed fd or permission denied.
-      }
-    }
-    if (devices.size === 0) continue;
-    let comm = `pid-${pid}`;
-    try {
-      comm = readFileSync(join(procRoot, pidStr, 'comm'), 'utf8').trim() || comm;
-    } catch {
-      // Fallback to pid string.
-    }
-    // Skip PipeWire / WirePlumber daemons themselves (they hold `/dev/video*` on behalf of clients).
-    if (/^(pipewire|wireplumber|yuzu-camfx)$/i.test(comm)) continue;
-    for (const device of devices) {
-      hits.push({ pid, comm, device });
-    }
-  }
-  return hits;
-}
-
 const defaultPwDump = async (): Promise<string> =>
   (await execFileAsync('pw-dump', [], { env: { ...process.env, LC_ALL: 'C' } })).stdout;
 
@@ -205,11 +158,17 @@ function defaultWatchPipeWire(onChange: () => void): () => void {
     stdio: ['ignore', 'pipe', 'ignore'],
     env: { ...process.env, LC_ALL: 'C' },
   });
+  const isRelevant = createPwMonRelevanceFilter();
   let debounce: ReturnType<typeof setTimeout> | null = null;
   child.on('error', () => undefined);
-  child.stdout.on('data', () => {
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (chunk: string) => {
+    if (!isRelevant(chunk)) return;
     if (debounce !== null) clearTimeout(debounce);
-    debounce = setTimeout(onChange, 120);
+    debounce = setTimeout(() => {
+      debounce = null;
+      onChange();
+    }, 150);
   });
   return () => {
     if (debounce !== null) clearTimeout(debounce);
@@ -229,7 +188,10 @@ export function openLinuxMediaPrivacyMonitor(
 ): LinuxMediaPrivacyMonitor {
   const pwDump = deps.pwDump ?? defaultPwDump;
   const pwDestroy = deps.pwDestroy ?? defaultPwDestroy;
-  const scanV4l2 = deps.scanV4l2 ?? (() => scanProcV4l2Openers());
+  const scanV4l2Sync = deps.scanV4l2;
+  const scanV4l2Async =
+    deps.scanV4l2Async ??
+    (scanV4l2Sync ? async () => scanV4l2Sync() : () => scanProcV4l2OpenersAsync());
   const watchPipeWire = deps.watchPipeWire ?? defaultWatchPipeWire;
   const resolveApp =
     deps.resolveApp ??
@@ -239,7 +201,7 @@ export function openLinuxMediaPrivacyMonitor(
       return { client, appName: name };
     });
   const recentWindowMs = deps.recentWindowMs ?? RECENT_ACTIVITY_WINDOW_MS;
-  const pollV4l2Ms = deps.pollV4l2Ms ?? 1500;
+  const pollV4l2Ms = deps.pollV4l2Ms ?? 2500;
   const report = deps.report ?? (() => undefined);
 
   const state = createValue<MediaPrivacyState>({
@@ -311,10 +273,31 @@ export function openLinuxMediaPrivacyMonitor(
     const cutoff = now - recentWindowMs;
     recentEntries = recentEntries.filter((r) => r.endedAt > cutoff);
 
+    const nextCameraAvailable = cameraAvailable || v4l2Hits.length > 0;
+    const prev = state.state();
+    const sameActive =
+      prev.active.length === nextActive.length &&
+      prev.active.every((a, i) => {
+        const b = nextActive[i]!;
+        return (
+          a.id === b.id &&
+          a.kind === b.kind &&
+          a.client === b.client &&
+          a.appName === b.appName &&
+          a.deviceName === b.deviceName
+        );
+      });
+    const sameRecent =
+      prev.recent.length === recentEntries.length &&
+      prev.recent.every((a, i) => a.id === recentEntries[i]!.id);
+    if (sameActive && sameRecent && prev.cameraAvailable === nextCameraAvailable) {
+      return;
+    }
+
     state.set(() => ({
       active: nextActive,
       recent: recentEntries,
-      cameraAvailable: cameraAvailable || v4l2Hits.length > 0,
+      cameraAvailable: nextCameraAvailable,
     }));
   };
 
@@ -325,21 +308,87 @@ export function openLinuxMediaPrivacyMonitor(
     sessions: [],
     cameraAvailable: false,
   };
+  let latestV4l2: readonly V4l2ProcessHit[] = [];
+  let v4l2Scanning = false;
+  let pwPolling: Promise<void> | null = null;
+  let pwPending = false;
+  let pwCooldownTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastPwPollAt = 0;
 
-  const pollNow = async (): Promise<void> => {
+  const pollV4l2Only = async (): Promise<void> => {
+    if (stopped || v4l2Scanning) return;
+    if (process.platform !== 'linux' && !deps.scanV4l2 && !deps.scanV4l2Async) {
+      mergeAndEmit(latestPw.sessions, [], latestPw.cameraAvailable);
+      return;
+    }
+    v4l2Scanning = true;
+    try {
+      latestV4l2 = await scanV4l2Async();
+    } catch {
+      // Ignore transient procfs races.
+    } finally {
+      v4l2Scanning = false;
+    }
+    if (!stopped) mergeAndEmit(latestPw.sessions, latestV4l2, latestPw.cameraAvailable);
+  };
+
+  const runPwPoll = async (includeV4l2: boolean): Promise<void> => {
     if (stopped) return;
+    lastPwPollAt = Date.now();
     try {
       const dump = await pwDump();
       latestPw = parsePipeWireCaptureSessions(dump, resolveApp);
     } catch (error) {
       report(`MediaPrivacyMonitor pw-dump: ${String(error)}`);
     }
-    const v4l2Hits = process.platform === 'linux' || deps.scanV4l2 ? scanV4l2() : [];
-    mergeAndEmit(latestPw.sessions, v4l2Hits, latestPw.cameraAvailable);
+    if (stopped) return;
+    if (includeV4l2) {
+      await pollV4l2Only();
+    } else {
+      mergeAndEmit(latestPw.sessions, latestV4l2, latestPw.cameraAvailable);
+    }
   };
 
-  const stopWatch = watchPipeWire(() => void pollNow());
-  const pollTimer = setInterval(() => void pollNow(), pollV4l2Ms);
+  const schedulePwPoll = (): void => {
+    if (stopped) return;
+    if (pwPolling !== null) {
+      pwPending = true;
+      return;
+    }
+    const elapsed = Date.now() - lastPwPollAt;
+    if (elapsed < 250) {
+      if (pwCooldownTimer === null) {
+        pwCooldownTimer = setTimeout(() => {
+          pwCooldownTimer = null;
+          schedulePwPoll();
+        }, 250 - elapsed);
+      }
+      return;
+    }
+    pwPolling = runPwPoll(false).finally(() => {
+      pwPolling = null;
+      if (pwPending && !stopped) {
+        pwPending = false;
+        schedulePwPoll();
+      }
+    });
+  };
+
+  const pollNow = async (): Promise<void> => {
+    if (stopped) return;
+    if (pwPolling !== null) {
+      await pwPolling;
+      if (stopped) return;
+    }
+    const job = runPwPoll(true);
+    pwPolling = job.finally(() => {
+      if (pwPolling === job) pwPolling = null;
+    });
+    await pwPolling;
+  };
+
+  const stopWatch = watchPipeWire(schedulePwPoll);
+  const pollTimer = setInterval(() => void pollV4l2Only(), pollV4l2Ms);
   void pollNow();
 
   const stopSession = (sessionId: string): void => {
@@ -388,6 +437,7 @@ export function openLinuxMediaPrivacyMonitor(
     stop: () => {
       stopped = true;
       clearInterval(pollTimer);
+      if (pwCooldownTimer !== null) clearTimeout(pwCooldownTimer);
       stopWatch();
     },
   };

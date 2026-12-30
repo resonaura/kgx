@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, renameSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { CaptureBackend, StorePort } from '@kgx/desktop';
+import type { Compositor } from '@kgx/spaces';
 import type { Env } from '@kgx/yuzu-registry/node';
 import { cacheFolder } from '../../apps/folders.js';
 import { openStore } from '../store.js';
@@ -100,11 +101,12 @@ export interface TahoeSystemPorts {
 
 export function openTahoePorts(options: {
   readonly env: Env;
+  readonly compositor?: Compositor | undefined;
   readonly places: { readonly desktop?: string; readonly documents?: string };
   readonly revealInFiles: (savedPath: string) => void;
   readonly report: (message: string) => void;
 }): TahoeSystemPorts {
-  const { env, places, revealInFiles, report } = options;
+  const { env, compositor, places, revealInFiles, report } = options;
   const shortcuts = openShortcutsConfig(env, report);
   return {
     watchShortcuts: shortcuts.watch,
@@ -114,6 +116,7 @@ export function openTahoePorts(options: {
       captureStore: openStore(`${cacheFolder(env)}/capture.json`, report),
       captureBackend: createLinuxCaptureBackend({
         env,
+        compositor,
         places: {
           ...(places.desktop ? { desktop: places.desktop } : {}),
           ...(places.documents ? { documents: places.documents } : {}),

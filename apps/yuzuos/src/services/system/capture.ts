@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createConnection } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -14,6 +16,8 @@ import {
   type CaptureSessionHandle,
   type SaveDestination,
 } from '@kgx/desktop';
+import { encodePngRgba } from '@kgx/icons/node';
+import type { Compositor, CompositorCapture, CompositorOutput } from '@kgx/spaces';
 import type { Env } from '@kgx/yuzu-registry/node';
 
 const execFileAsync = promisify(execFile);
@@ -23,6 +27,7 @@ const nextId = (): string => `linux-cap-${Date.now().toString(36)}-${linuxArtifa
 
 export interface LinuxCaptureOptions {
   readonly env: Env;
+  readonly compositor?: Compositor | undefined;
   readonly places?: { readonly desktop?: string; readonly documents?: string };
   readonly revealInFiles?: (path: string) => void;
   readonly pickOtherLocation?: () => Promise<string | null>;
@@ -42,13 +47,166 @@ function geometryArg(rect: CaptureRect): string {
   return `${Math.max(0, Math.round(rect.x))},${Math.max(0, Math.round(rect.y))} ${Math.max(1, Math.round(rect.width))}x${Math.max(1, Math.round(rect.height))}`;
 }
 
+function isDrmCompositor(compositor: Compositor | undefined): compositor is Compositor {
+  return (
+    compositor !== undefined &&
+    compositor.state().backend === 'drm' &&
+    compositor.startCapture !== undefined &&
+    compositor.stopCapture !== undefined
+  );
+}
+
+function pickDrmOutput(compositor: Compositor, rect?: CaptureRect): CompositorOutput | undefined {
+  const outputs = (compositor.state().outputs ?? []).filter((o) => o.dpms);
+  if (rect) {
+    const cx = rect.x + rect.width / 2;
+    const cy = rect.y + rect.height / 2;
+    const hit = outputs.find(
+      (o) => cx >= o.x && cx < o.x + o.width && cy >= o.y && cy < o.y + o.height,
+    );
+    if (hit) return hit;
+  }
+  return outputs.find((o) => o.x === 0 && o.y === 0) ?? outputs[0];
+}
+
+function waitForCapture(
+  compositor: Compositor,
+  id: string,
+  timeoutMs = 3000,
+): Promise<CompositorCapture> {
+  const find = () => compositor.state().captures?.find((c) => c.id === id);
+  const immediate = find();
+  if (immediate) return Promise.resolve(immediate);
+  return new Promise<CompositorCapture>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      unsub();
+      reject(new Error('Timed out waiting for DRM capture stream'));
+    }, timeoutMs);
+    const unsub = compositor.subscribe(() => {
+      const found = find();
+      if (found) {
+        clearTimeout(timer);
+        unsub();
+        resolve(found);
+      }
+    });
+  });
+}
+
+function readOneRawFrame(
+  socketPath: string,
+  byteLength: number,
+  timeoutMs = 4000,
+): Promise<Buffer> {
+  return new Promise<Buffer>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let received = 0;
+    let settled = false;
+    const sock = createConnection(socketPath);
+    const finish = (err?: Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      sock.destroy();
+      if (err) reject(err);
+      else resolve(Buffer.concat(chunks, byteLength));
+    };
+    const timer = setTimeout(
+      () => finish(new Error('Timed out reading DRM screenshot frame')),
+      timeoutMs,
+    );
+    sock.on('error', (err) => finish(err));
+    sock.on('data', (chunk: Buffer) => {
+      const need = byteLength - received;
+      if (need <= 0) return;
+      chunks.push(chunk.length > need ? chunk.subarray(0, need) : chunk);
+      received += Math.min(chunk.length, need);
+      if (received >= byteLength) finish();
+    });
+    sock.on('end', () => {
+      if (received < byteLength) finish(new Error('DRM capture stream ended early'));
+    });
+  });
+}
+
+function cropAndEncodeDrmFrame(
+  raw: Buffer,
+  stream: CompositorCapture,
+  output: CompositorOutput,
+  rect?: CaptureRect,
+): { readonly png: Buffer; readonly width: number; readonly height: number } {
+  const scale = output.scale > 0 ? output.scale : 1;
+  const rx = rect
+    ? Math.max(0, Math.min(stream.width - 1, Math.round((rect.x - output.x) * scale)))
+    : 0;
+  const ry = rect
+    ? Math.max(0, Math.min(stream.height - 1, Math.round((rect.y - output.y) * scale)))
+    : 0;
+  const rw = rect
+    ? Math.max(1, Math.min(stream.width - rx, Math.round(rect.width * scale)))
+    : stream.width;
+  const rh = rect
+    ? Math.max(1, Math.min(stream.height - ry, Math.round(rect.height * scale)))
+    : stream.height;
+  const isBgra = stream.pixelFormat.toLowerCase() === 'bgra';
+  const rgba = new Uint8Array(rw * rh * 4);
+  for (let row = 0; row < rh; row += 1) {
+    let srcOff = ((ry + row) * stream.width + rx) * 4;
+    let dstOff = row * rw * 4;
+    for (let col = 0; col < rw; col += 1) {
+      if (isBgra) {
+        rgba[dstOff] = raw[srcOff + 2] ?? 0;
+        rgba[dstOff + 1] = raw[srcOff + 1] ?? 0;
+        rgba[dstOff + 2] = raw[srcOff] ?? 0;
+        rgba[dstOff + 3] = 255;
+      } else {
+        rgba[dstOff] = raw[srcOff] ?? 0;
+        rgba[dstOff + 1] = raw[srcOff + 1] ?? 0;
+        rgba[dstOff + 2] = raw[srcOff + 2] ?? 0;
+        rgba[dstOff + 3] = 255;
+      }
+      srcOff += 4;
+      dstOff += 4;
+    }
+  }
+  return { png: Buffer.from(encodePngRgba(rgba, rw, rh)), width: rw, height: rh };
+}
+
+async function captureDrmImage(
+  compositor: Compositor,
+  rect?: CaptureRect,
+): Promise<CaptureArtifact> {
+  const output = pickDrmOutput(compositor, rect);
+  if (!output) throw new Error('No active DRM output available for screenshot');
+  const id = `shot-${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+  compositor.startCapture?.({ id, output: output.name, fps: 30 });
+  try {
+    const stream = await waitForCapture(compositor, id);
+    const frame = await readOneRawFrame(stream.socket, stream.width * stream.height * 4);
+    const { png, width, height } = cropAndEncodeDrmFrame(frame, stream, output, rect);
+    const bytes = new Uint8Array(png.buffer, png.byteOffset, png.byteLength);
+    return {
+      id: nextId(),
+      kind: 'image',
+      filename: captureFilename('image', 'png'),
+      mimeType: 'image/png',
+      dataUrl: `data:image/png;base64,${png.toString('base64')}`,
+      bytes,
+      width,
+      height,
+      createdAt: Date.now(),
+    };
+  } finally {
+    compositor.stopCapture?.(id);
+  }
+}
+
 /**
  * Linux / Wayland Native `CaptureBackend`:
  * - Enumerates PipeWire microphones & system audio monitors via `pactl list short sources`.
- * - Captures display / window / region PNGs via `grim` (Wayland `wlr-screencopy`) with `ffmpeg`
- *   fallback, honoring `showPointer` (`-c`).
- * - Records `.mp4`/`.webm` video via `wf-recorder` (Wayland screencopy + H.264/VAAPI) or `ffmpeg`
- *   with PipeWire audio mixing.
+ * - Captures display / window / region PNGs natively via `kgx_compositor` DRM output capture
+ *   (or `grim` / `ffmpeg` fallback when running nested or on Sway).
+ * - Records `.mp4` video directly from DRM capture socket + `ffmpeg` (or `wf-recorder` on Sway).
  * - Copies screenshots to the Wayland clipboard via `wl-copy --type image/png`.
  */
 export function createLinuxCaptureBackend(options: LinuxCaptureOptions): CaptureBackend {
@@ -86,6 +244,9 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
     },
 
     async captureImage(request): Promise<CaptureArtifact> {
+      if (isDrmCompositor(options.compositor)) {
+        return captureDrmImage(options.compositor, request.rect);
+      }
       const tmpPath = join(tmpdir(), `yuzuos-shot-${Date.now()}.png`);
       const useGrim = await hasBin('grim', options.env);
       if (useGrim) {
@@ -135,10 +296,41 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
     async startRecording(request): Promise<CaptureSessionHandle> {
       const startedAt = Date.now();
       const outFile = join(tmpdir(), `yuzuos-rec-${startedAt}.mp4`);
-      const useWfRecorder = await hasBin('wf-recorder', options.env);
       let child: ChildProcess;
+      let stopDrmCapture: (() => void) | undefined;
 
-      if (useWfRecorder) {
+      if (isDrmCompositor(options.compositor)) {
+        const output = pickDrmOutput(options.compositor, request.rect);
+        if (!output) throw new Error('No active DRM output available for recording');
+        const capId = `rec-${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+        options.compositor.startCapture?.({ id: capId, output: output.name, fps: 30 });
+        stopDrmCapture = () => options.compositor?.stopCapture?.(capId);
+        const stream = await waitForCapture(options.compositor, capId);
+        const args: string[] = [
+          '-y',
+          '-f',
+          'rawvideo',
+          '-pixel_format',
+          stream.pixelFormat,
+          '-video_size',
+          `${stream.width}x${stream.height}`,
+          '-framerate',
+          String(stream.fps),
+          '-i',
+          `unix://${stream.socket}`,
+        ];
+        if (request.microphoneId) args.push('-f', 'pulse', '-i', request.microphoneId);
+        if (request.rect) {
+          const scale = output.scale > 0 ? output.scale : 1;
+          const cx = Math.max(0, Math.round((request.rect.x - output.x) * scale));
+          const cy = Math.max(0, Math.round((request.rect.y - output.y) * scale));
+          const cw = Math.max(2, Math.round((request.rect.width * scale) / 2) * 2);
+          const ch = Math.max(2, Math.round((request.rect.height * scale) / 2) * 2);
+          args.push('-vf', `crop=${cw}:${ch}:${cx}:${cy}`);
+        }
+        args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', outFile);
+        child = spawn('ffmpeg', args, { env: procEnv, stdio: 'ignore' });
+      } else if (await hasBin('wf-recorder', options.env)) {
         const args: string[] = ['-f', outFile, '-c', 'libx264', '-p', 'preset=ultrafast'];
         if (request.rect) args.push('-g', geometryArg(request.rect));
         if (request.microphoneId) {
@@ -165,6 +357,7 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
         args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', outFile);
         child = spawn('ffmpeg', args, { env: procEnv, stdio: 'ignore' });
       }
+      child.on('error', (error) => options.report?.(`Recording process error: ${String(error)}`));
 
       const waitExit = (): Promise<void> =>
         new Promise((resolve) => {
@@ -184,6 +377,7 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
         stop: async () => {
           const durationMs = Math.max(100, Date.now() - startedAt);
           await waitExit();
+          stopDrmCapture?.();
           try {
             const buf = readFileSync(outFile);
             try {
@@ -211,6 +405,7 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
         },
         cancel: () => {
           child.kill('SIGTERM');
+          stopDrmCapture?.();
           try {
             unlinkSync(outFile);
           } catch {
@@ -243,13 +438,34 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
 
     async copyArtifact(artifact: CaptureArtifact): Promise<boolean> {
       if (artifact.kind !== 'image') return false;
+      if (options.compositor?.setClipboard) {
+        try {
+          options.compositor.setClipboard({
+            imagePngBase64: Buffer.from(artifact.bytes).toString('base64'),
+          });
+          return true;
+        } catch (error) {
+          options.report?.(`Clipboard image copy failed: ${String(error)}`);
+        }
+      }
+      const socket = options.compositor?.state().socket;
+      const copyEnv = socket ? { ...procEnv, WAYLAND_DISPLAY: socket } : procEnv;
       try {
         await new Promise<void>((resolve, reject) => {
-          const proc = spawn('wl-copy', ['--type', 'image/png'], { env: procEnv });
-          proc.on('error', reject);
-          proc.on('exit', (code) =>
-            code === 0 ? resolve() : reject(new Error(`wl-copy ${code}`)),
-          );
+          let settled = false;
+          const done = (error?: Error) => {
+            if (settled) return;
+            settled = true;
+            if (error) reject(error);
+            else resolve();
+          };
+          const proc = spawn('wl-copy', ['--type', 'image/png'], {
+            env: copyEnv,
+            stdio: ['pipe', 'ignore', 'ignore'],
+          });
+          proc.on('error', (error) => done(error));
+          proc.stdin?.on('error', (error) => done(error));
+          proc.on('exit', (code) => done(code === 0 ? undefined : new Error(`wl-copy ${code}`)));
           proc.stdin?.end(artifact.bytes);
         });
         return true;

@@ -112,6 +112,16 @@ describe('the battery', () => {
     stop();
     expect(batteryOf({ State: 4 }, undefined)).toMatchObject({ plugged: true, charging: false });
     expect(batteryOf({}, undefined)).not.toHaveProperty('lowPower');
+    expect(
+      batteryOf(
+        { IsPresent: true, Percentage: 80, Capacity: 93.4, ChargeCycles: 120, EnergyRate: 9.2 },
+        undefined,
+      ),
+    ).toMatchObject({ condition: 'Normal', health: 93, cycles: 120, watts: 9.2 });
+    expect(batteryOf({ IsPresent: true, Percentage: 50, Capacity: 74 }, undefined)).toMatchObject({
+      condition: 'Service Recommended',
+      health: 74,
+    });
   });
 });
 
@@ -282,5 +292,28 @@ describe('sound', () => {
     changedOutside();
     await vi.waitFor(() => expect(port.state().muted).toBe(true));
     expect(soundOf('[]', '').available).toBe(false);
+    const sources = JSON.stringify([
+      {
+        name: 'alsa_output.pci.monitor',
+        description: 'Monitor',
+        properties: { 'device.class': 'monitor' },
+      },
+      { name: 'alsa_input.pci-0000_00_1f.analog', description: 'Built-in Microphone' },
+      { name: 'alsa_input.usb-Blue_Yeti.mono', description: 'USB Yeti Mic' },
+    ]);
+    const parsed = soundOf(sinks, 'speakers', sources, 'alsa_input.usb-Blue_Yeti.mono');
+    expect(parsed.inputs).toEqual([
+      {
+        id: 'alsa_input.pci-0000_00_1f.analog',
+        name: 'Built-in Microphone',
+        kind: 'builtin',
+        selected: false,
+      },
+      { id: 'alsa_input.usb-Blue_Yeti.mono', name: 'USB Yeti Mic', kind: 'usb', selected: true },
+    ]);
+    port.selectInput?.('alsa_input.pci-0000_00_1f.analog');
+    await vi.waitFor(() =>
+      expect(calls.at(-1)).toBe('set-default-source alsa_input.pci-0000_00_1f.analog'),
+    );
   });
 });

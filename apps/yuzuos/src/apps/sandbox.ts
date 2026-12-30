@@ -16,6 +16,8 @@ export interface SandboxLaunchOptions {
   readonly home?: string;
   readonly runtimeDir?: string;
   readonly bundleDir?: string;
+  /** Extra host paths (e.g. runtime binaries, fonts) to mount read-only after `$HOME` isolation. */
+  readonly roBinds?: readonly string[];
   readonly policy: SandboxPolicy;
   /** Optional check whether a host path exists (injectable for tests). */
   readonly exists?: (path: string) => boolean;
@@ -43,6 +45,7 @@ export function buildBwrapCommand(options: SandboxLaunchOptions): readonly strin
     home = homedir(),
     runtimeDir = process.env.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid?.() ?? 1000}`,
     bundleDir,
+    roBinds = [],
     policy,
     exists = existsSync,
   } = options;
@@ -80,12 +83,8 @@ export function buildBwrapCommand(options: SandboxLaunchOptions): readonly strin
     args.push('--bind', runtimeDir, runtimeDir);
   }
 
-  // App bundle itself is read-only.
-  if (bundleDir && exists(bundleDir)) {
-    args.push('--ro-bind', bundleDir, bundleDir);
-  }
-
-  // Home directory isolation:
+  // Home directory isolation MUST happen before read-only overlays under `$HOME` (such as
+  // `bundleDir` or runtime roots), otherwise `--tmpfs $HOME` would hide those bind mounts.
   // Always mask `~/.local/share/yuzu/tcc` with an empty tmpfs so apps can never tamper with TCC DB.
   const tccDir = join(home, '.local', 'share', 'yuzu', 'tcc');
   if (fullDisk) {
@@ -111,6 +110,15 @@ export function buildBwrapCommand(options: SandboxLaunchOptions): readonly strin
       if (!isAllowed(policy.check(folderServiceOf(scope), appId))) continue;
       const hostPath = FOLDER_DIRS[scope](home);
       if (exists(hostPath)) args.push('--bind', hostPath, hostPath);
+    }
+  }
+
+  // App bundle and runtime/font overlays are mounted read-only AFTER `$HOME` isolation.
+  const overlayPaths = new Set<string>(roBinds);
+  if (bundleDir) overlayPaths.add(bundleDir);
+  for (const path of overlayPaths) {
+    if (path && exists(path)) {
+      args.push('--ro-bind', path, path);
     }
   }
 

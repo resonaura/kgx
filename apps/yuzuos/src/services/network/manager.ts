@@ -5,6 +5,7 @@ import {
   mergeNetworks,
   type CableLink,
   type SavedWifi,
+  type WifiDiagnostics,
   type WifiNetwork,
   type WifiState,
 } from '@kgx/shell';
@@ -82,6 +83,14 @@ async function addressesOf(service: Service, device: Properties): Promise<Addres
   };
 }
 
+function wifiChannel(mhz: number): string | undefined {
+  if (mhz >= 2412 && mhz <= 2472) return `${Math.round((mhz - 2407) / 5)} (2.4 GHz)`;
+  if (mhz === 2484) return '14 (2.4 GHz)';
+  if (mhz >= 5170 && mhz <= 5885) return `${Math.round((mhz - 5000) / 5)} (5 GHz)`;
+  if (mhz >= 5955 && mhz <= 7115) return `${Math.round((mhz - 5950) / 5)} (6 GHz)`;
+  return undefined;
+}
+
 async function readCable(service: Service, path: string, device: Properties): Promise<CableLink> {
   const { Speed, HwAddress } = await service.properties(path, `${NM}.Device.Wired`);
   const address = text(HwAddress).toLowerCase();
@@ -115,13 +124,17 @@ export async function openWifi(
     const [devices] = await service.call(ROOT, `${NM}.GetDevices`);
     const all = await service.properties(ROOT, NM);
     let radio = '';
+    let radioDevice: Properties | undefined;
     let cable: CableLink | undefined;
     for (const path of texts(devices)) {
       const found = await service.properties(path, `${NM}.Device`);
       const type = number(found.DeviceType);
-      if (type === WIFI_DEVICE) radio ||= path;
-      else if (type === CABLE_DEVICE && number(found.State) === ACTIVATED)
+      if (type === WIFI_DEVICE && radio === '') {
+        radio = path;
+        radioDevice = found;
+      } else if (type === CABLE_DEVICE && number(found.State) === ACTIVATED) {
         cable ??= await readCable(service, path, found);
+      }
     }
     device = radio;
     // A cable to a printer is no way to the network that the computer is on by radio.
@@ -132,17 +145,21 @@ export async function openWifi(
     }
     const enabled = all.WirelessEnabled === true;
     const wireless = await service.properties(device, `${NM}.Device.Wireless`);
+    const activeApPath = text(wireless.ActiveAccessPoint);
+    let activeAp: Properties | undefined;
     saved = await savedNetworks(service);
     const points = await Promise.all(
       texts(wireless.AccessPoints).map(async (path): Promise<WifiNetwork> => {
         const point = await service.properties(path, `${NM}.AccessPoint`);
         const name = nameOf(point.Ssid);
         const security = securityOf(point);
+        const connected = path === activeApPath;
+        if (connected) activeAp = point;
         return {
           id: path,
           name,
           strength: number(point.Strength),
-          connected: path === text(wireless.ActiveAccessPoint),
+          connected,
           known: saved.has(name),
           secure: security !== 'none' && security !== 'owe',
           security,
@@ -151,6 +168,25 @@ export async function openWifi(
     );
     scanned = number(wireless.LastScan);
     const address = text(wireless.PermHwAddress) || text(wireless.HwAddress);
+    const activeMac = text(wireless.HwAddress).toLowerCase();
+    const iface = text(radioDevice?.Interface);
+    const ipInfo =
+      enabled && activeAp && radioDevice
+        ? await addressesOf(service, radioDevice).catch((): Addresses => ({}))
+        : {};
+    const bssid = text(activeAp?.HwAddress).toLowerCase();
+    const channel = activeAp ? wifiChannel(number(activeAp.Frequency)) : undefined;
+    const kbps = number(wireless.Bitrate) || (activeAp ? number(activeAp.MaxBitrate) : 0);
+    const txRate = kbps > 0 ? Math.round(kbps / 1000) : undefined;
+    const diagnostics: WifiDiagnostics = {
+      ...(iface ? { interfaceName: iface } : {}),
+      ...(ipInfo.ip ? { ip: ipInfo.ip } : {}),
+      ...(ipInfo.router ? { router: ipInfo.router } : {}),
+      ...(activeMac ? { macAddress: activeMac } : {}),
+      ...(bssid ? { bssid } : {}),
+      ...(channel ? { channel } : {}),
+      ...(txRate !== undefined ? { txRate } : {}),
+    };
     state.set(({ asking, scanning }) => ({
       available: true,
       enabled,
@@ -158,6 +194,7 @@ export async function openWifi(
       networks: enabled ? mergeNetworks(points.filter(({ name }) => name !== '')) : [],
       saved: [...saved.values()].map(({ path: _path, ...network }) => network),
       ...(address === '' ? {} : { address: address.toLowerCase() }),
+      ...(Object.keys(diagnostics).length > 0 ? { diagnostics } : {}),
       ...wired,
       ...(asking ? { asking } : {}),
       ...(scanning ? { scanning } : {}),

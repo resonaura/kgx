@@ -128,13 +128,22 @@ export async function openBluetooth(
       if (device.Paired === true) paired.push(one);
       else if (searches > 0 && named(device) && 'RSSI' in device) nearby.push(one);
     }
+    const adapterName = text(radio.Alias) || text(radio.Name);
+    const adapterAddress = text(radio.Address);
+    const modalias = text(radio.Modalias);
+    const version = /d([0-9a-fA-F]{4})/.exec(modalias)?.[1];
+    const hasMeta = adapterAddress !== '' || typeof radio.Discoverable === 'boolean';
     state.set(() => ({
       available: found !== undefined,
       enabled,
       devices: paired.toSorted(byName),
       ...(searches > 0 && enabled ? { nearby: nearby.toSorted(byName) } : {}),
       ...(radio.Discovering === true && searches > 0 ? { searching: true } : {}),
-      ...(radio.Discoverable === true ? { visible: text(radio.Alias) || text(radio.Name) } : {}),
+      ...(radio.Discoverable === true ? { visible: adapterName } : {}),
+      ...(hasMeta && adapterName ? { adapterName } : {}),
+      ...(adapterAddress ? { address: adapterAddress } : {}),
+      ...(version ? { version } : {}),
+      ...(typeof radio.Discoverable === 'boolean' ? { discoverable: radio.Discoverable } : {}),
       ...(asking ? { asking } : {}),
     }));
     return enabled;

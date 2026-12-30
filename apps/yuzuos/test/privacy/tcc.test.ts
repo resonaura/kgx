@@ -190,6 +190,8 @@ describe('xdg-desktop-portal PermissionStore mapping & bwrap sandbox', () => {
       command: ['/opt/demo/bin/demo'],
       home: '/home/alice',
       runtimeDir: '/run/user/1000',
+      bundleDir: '/home/alice/Applications/Demo.app',
+      roBinds: ['/home/alice/.local/share/fonts'],
       policy: {
         check: (svc) => (svc === 'files:desktop' ? 'allowed' : 'denied'),
       },
@@ -199,6 +201,13 @@ describe('xdg-desktop-portal PermissionStore mapping & bwrap sandbox', () => {
     expect(argv).not.toContain('/dev/video0');
     expect(argv).toContain('/home/alice/Desktop');
     expect(argv).not.toContain('/home/alice/Documents');
+    // Bundle and runtime/font overlays inside `$HOME` must be mounted AFTER `--tmpfs /home/alice`.
+    const tmpfsHomeIdx = argv.indexOf('/home/alice');
+    const bundleIdx = argv.indexOf('/home/alice/Applications/Demo.app');
+    const fontsIdx = argv.indexOf('/home/alice/.local/share/fonts');
+    expect(tmpfsHomeIdx).toBeGreaterThan(-1);
+    expect(bundleIdx).toBeGreaterThan(tmpfsHomeIdx);
+    expect(fontsIdx).toBeGreaterThan(tmpfsHomeIdx);
 
     // Full Disk Access still masks ~/.local/share/yuzu/tcc so apps cannot tamper with TCC DB.
     const fdaArgv = buildBwrapCommand({

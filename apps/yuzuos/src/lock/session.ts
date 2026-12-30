@@ -78,6 +78,7 @@ export async function openLocker(
   session: SessionPort,
   service: Service | undefined,
   report: (message: string) => void,
+  waylandDisplay?: string,
 ) {
   const folder = location('../../dist/lock/');
   const guard = join(folder, 'guard');
@@ -95,6 +96,7 @@ export async function openLocker(
   };
   const child = spawn(guard, [join(folder, 'pam'), join(folder, 'screen.js')], {
     stdio: ['pipe', 'pipe', 'inherit'],
+    env: waylandDisplay ? { ...process.env, WAYLAND_DISPLAY: waylandDisplay } : process.env,
   });
   const lines = createInterface({ input: child.stdout });
   let running = true;

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.audio"
+name = "Audio & MIDI Setup"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["audio", "midi", "sound", "speakers", "airplay", "chromecast", "sync", "3d", "аудио", "звук", "динамики", "миди", "синхронизация"]
+categories = ["AudioVideo", "Audio", "Utility"]
+permissions = ["desktop", "ipc"]
+single = true
+
+[window]
+width = 960
+height = 660
+minWidth = 640
+minHeight = 440
+title = 48

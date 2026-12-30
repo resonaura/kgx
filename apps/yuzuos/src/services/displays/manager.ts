@@ -11,9 +11,12 @@ import {
   type StorePort,
 } from '@kgx/desktop';
 import { fields, number, text } from '../bus.js';
+import type { DisplaysBackend, OutputApply } from './native.js';
 import type { Sway, SwayOutput } from './sway.js';
 
-const SCALES = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+/** Exact `5/3` (`166.67%`, `200/120` in `wp-fractional-scale-v1`) Retina fractional scale. */
+export const RETINA_SCALE = 5 / 3;
+const SCALES = [1, 1.25, 1.5, RETINA_SCALE, 1.75, 2, 2.5, 3];
 /** Less room than this leaves no place for the windows of the system. */
 const NARROWEST = 640;
 
@@ -77,7 +80,7 @@ function turned(transform: string, turn: DisplayTurn): string {
 const roomOf = (mode: DisplayMode, scale: number, turn: DisplayTurn) => {
   const [across, down] =
     turn === 90 || turn === 270 ? [mode.height, mode.width] : [mode.width, mode.height];
-  return { width: Math.floor(across / scale), height: Math.floor(down / scale) };
+  return { width: Math.round(across / scale), height: Math.round(down / scale) };
 };
 
 const commandOf = (name: string, { x, y, scale, transform, mode }: Kept): string => {
@@ -93,21 +96,41 @@ export interface HostDisplays {
 }
 
 export interface OpenHostDisplaysOptions {
-  /** `changed` is to be called when the displays change. */
-  readonly sway: (changed: () => void) => Promise<Sway>;
+  /** `changed` is to be called when the displays change (Sway fallback). */
+  readonly sway?: (changed: () => void) => Promise<Sway>;
+  /** Native DRM or custom backend alternative to Sway. */
+  readonly backend?: (changed: () => void) => Promise<DisplaysBackend>;
   readonly store: StorePort;
   readonly report: (message: string) => void;
 }
 
-/** The displays of the computer, by the Sway that the shell runs on. */
+function swayBackend(sway: Sway): DisplaysBackend {
+  return {
+    outputs: sway.outputs,
+    apply: async (updates: readonly OutputApply[]) => {
+      if (updates.length === 0) return;
+      await sway.run(updates.map((u) => commandOf(u.name, u)).join('; '));
+    },
+    close: sway.close,
+  };
+}
+
+/** The displays of the computer, via native DRM compositor or Sway fallback. */
 export async function openHostDisplays({
-  sway: open,
+  sway: openSwayHost,
+  backend: openBackend,
   store,
   report,
 }: OpenHostDisplaysOptions): Promise<HostDisplays> {
+  const openHost =
+    openBackend ??
+    (openSwayHost
+      ? async (changed: () => void) => swayBackend(await openSwayHost(changed))
+      : undefined);
+  if (!openHost) throw new Error('openHostDisplays requires either backend or sway.');
   let choices = readChoices(store.load());
   let outputs: readonly SwayOutput[] = [];
-  /** Those that got their choices. Sway may refuse them, and is then not asked again. */
+  /** Those that got their choices. The host may refuse them, and is then not asked again. */
   let dressed = new Set<string>();
   const value = createValue<DisplaysState>({ displays: [] });
 
@@ -128,6 +151,9 @@ export async function openHostDisplays({
     const scales = mode
       ? SCALES.filter((each) => each === 1 || roomOf(mode, each, turn).width >= NARROWEST)
       : [];
+    const mergedScales = scales.some((each) => Math.abs(each - scale) < 1e-3)
+      ? scales.map((each) => (Math.abs(each - scale) < 1e-3 ? scale : each))
+      : [...scales, scale];
     return {
       id: name,
       ...(title === '' ? {} : { name: title }),
@@ -136,7 +162,7 @@ export async function openHostDisplays({
       turn,
       ...(mode ? { mode } : {}),
       modes,
-      scales: [...new Set([...scales, scale])].toSorted((a, b) => a - b),
+      scales: mergedScales.toSorted((a, b) => a - b),
     };
   };
   const publish = (): void => {
@@ -152,18 +178,18 @@ export async function openHostDisplays({
   const dress = async (): Promise<void> => {
     const come = outputs.filter(({ name }) => !dressed.has(name));
     dressed = new Set(outputs.map(({ name }) => name));
-    const commands = come.flatMap((output) => {
+    const updates: OutputApply[] = come.flatMap((output) => {
       const kept = choices.displays[output.identity];
       return kept && JSON.stringify(kept) !== JSON.stringify(keptOf(output))
-        ? [commandOf(output.name, kept)]
+        ? [{ name: output.name, ...kept }]
         : [];
     });
-    if (commands.length === 0) return;
-    await sway.run(commands.join('; ')).catch((error: unknown) => report(String(error)));
-    outputs = await sway.outputs();
+    if (updates.length === 0) return;
+    await host.apply(updates).catch((error: unknown) => report(String(error)));
+    outputs = await host.outputs();
   };
   const read = async (): Promise<void> => {
-    outputs = await sway.outputs();
+    outputs = await host.outputs();
     await dress();
     publish();
   };
@@ -203,16 +229,16 @@ export async function openHostDisplays({
       });
       if (wanted.length === 0) return;
       try {
-        await sway.run(wanted.map(({ output, kept }) => commandOf(output.name, kept)).join('; '));
+        await host.apply(wanted.map(({ output, kept }) => ({ name: output.name, ...kept })));
         const chosen = wanted.map(({ output, kept }) => [output.identity, kept] as const);
         keep({ ...choices, displays: { ...choices.displays, ...Object.fromEntries(chosen) } });
       } finally {
-        outputs = await sway.outputs();
+        outputs = await host.outputs();
         publish();
       }
     });
 
-  const sway = await open(() => void then(read));
+  const host = await openHost(() => void then(read));
   await then(read);
   return {
     port: {
@@ -243,7 +269,7 @@ export async function openHostDisplays({
     },
     stop: () => {
       stopped = true;
-      sway.close();
+      host.close();
     },
   };
 }

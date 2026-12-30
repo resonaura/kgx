@@ -1,13 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { readFile } from 'node:fs/promises';
-import {
-  EMPTY_REMINDERS,
-  firstReminders,
-  lost,
-  openKeptReminders,
-  type RemindersStore,
-} from '@kgx/desktop/data';
+import { EMPTY_REMINDERS, lost, openKeptReminders, type RemindersStore } from '@kgx/desktop/data';
 import {
   createOpenMeteoClient,
   followReminders,
@@ -33,7 +27,7 @@ const reasonOf = (error: unknown): string =>
 async function openStore(): Promise<RemindersStore> {
   try {
     const repository = await connectReminders({ file: remindersFile(process.env) });
-    return await openKeptReminders(repository, firstReminders);
+    return await openKeptReminders(repository);
   } catch (error) {
     report(error);
     return openKeptReminders(

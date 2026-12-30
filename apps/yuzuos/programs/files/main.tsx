@@ -18,6 +18,7 @@ import { PROGRAMS } from '../../src/host/names.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { appIdOf } from '../../src/programs/names.js';
 import { Chooser } from '../../src/programs/chooser.js';
+import { FileDrags } from '../../src/programs/drags.js';
 import { openComputer, type Computer } from '../../src/programs/computer.js';
 import { systemBus } from '../../src/services/bus.js';
 import {
@@ -27,6 +28,10 @@ import {
 } from '../../src/services/portal.js';
 import { openStore } from '../../src/services/store.js';
 import { byFolder, openReveal } from '../../src/services/reveal.js';
+import {
+  readWaylandFileClipboard,
+  writeWaylandFileClipboard,
+} from '../../src/services/system/clipboard.js';
 
 const report = (error: unknown): void => console.error(`Files: ${String(error)}`);
 const { env } = process;
@@ -92,6 +97,17 @@ export default defineProgram({
       report,
     });
     const { session: own, places } = computer;
+    const diskWithClipboard = {
+      ...computer.disk,
+      stageClipboard: (_type: 'copy' | 'move', entries: readonly { readonly id: string }[]) => {
+        const paths = entries.map((e) => e.id).filter((id) => id.startsWith('/'));
+        if (paths.length > 0) writeWaylandFileClipboard(paths, env, report);
+      },
+      readClipboard: async () => {
+        const ids = await readWaylandFileClipboard(env);
+        return ids.length > 0 ? { type: 'copy' as const, ids } : null;
+      },
+    };
     if (session)
       openChooserPortal({ bus: session, ask: choose(computer, windows), report }).catch(
         (error: unknown) => report(`The dialogs for other programs: ${String(error)}`),
@@ -104,6 +120,7 @@ export default defineProgram({
           .open(appIdOf('shortcuts'), [linkToRun(id, { files: paths })])
           .catch(report),
     };
+    const drags = new FileDrags();
     const show = (at?: string, chosen?: readonly string[]): void => {
       windows.open({
         render: (space) => (
@@ -111,7 +128,10 @@ export default defineProgram({
             window={space}
             {...computer}
             quick={quick}
+            disk={diskWithClipboard}
             onNewWindow={() => show()}
+            onDragOut={drags.out(space)}
+            ownDrag={drags.own}
             {...(at === undefined ? {} : { at })}
             {...(chosen === undefined ? {} : { chosen })}
             onCopy={(text) => void host.clipboard.writeText(text).catch(report)}

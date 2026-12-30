@@ -33,9 +33,11 @@ export {
   type ScreenCastSessionRecord,
 } from './portal.js';
 export {
+  createPwMonRelevanceFilter,
   openLinuxMediaPrivacyMonitor,
   parsePipeWireCaptureSessions,
   scanProcV4l2Openers,
+  scanProcV4l2OpenersAsync,
   type LinuxMediaPrivacyMonitor,
   type MediaMonitorDeps,
   type V4l2ProcessHit,

@@ -1,11 +1,20 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
-# Runs the shell, and runs it again when it asks for that: `yuzuos [--nested]`.
+# Runs the shell, and runs it again when it asks for that or falls: `yuzuos [--nested]`.
 here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
 export YUZU_RESTARTS=1
+# The shell says here that it wants to begin anew, for when it cannot end by itself.
+YUZU_AGAIN="${XDG_RUNTIME_DIR:-/tmp}/yuzuos-again-$$"
+export YUZU_AGAIN
+rm -f "$YUZU_AGAIN"
+ending=
+falls=0
+YUZU_FELL=
 # A signal is for the shell, which closes its programs; this waits for it.
-trap 'kill -TERM "$shell" 2>/dev/null' TERM INT HUP
+trap 'ending=1; kill -TERM "$shell" 2>/dev/null' TERM INT HUP
 while :; do
+  began=$(date +%s)
+  export YUZU_FELL
   ${YUZU_SHELL:-bun "$here/src/main.tsx"} "$@" &
   shell=$!
   wait "$shell"
@@ -15,5 +24,19 @@ while :; do
     wait "$shell"
     status=$?
   fi
-  [ "$status" -eq 75 ] || exit "$status"
+  [ -z "$ending" ] || exit "$status"
+  if [ "$status" -eq 75 ] || [ -e "$YUZU_AGAIN" ]; then
+    rm -f "$YUZU_AGAIN"
+    YUZU_FELL=
+    continue
+  fi
+  # A signal that nobody here has sent: it fell, and the person gets it back. One that falls right
+  # after its start, again and again, is left alone.
+  [ "$status" -gt 128 ] && [ "$status" -ne 143 ] || exit "$status"
+  if [ $(($(date +%s) - began)) -ge 60 ]; then falls=0; fi
+  falls=$((falls + 1))
+  # The next one tells the person.
+  YUZU_FELL=1
+  [ "$falls" -le 3 ] || exit "$status"
+  echo "yuzuos: the shell has fallen ($status) and starts again" >&2
 done

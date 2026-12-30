@@ -5,13 +5,7 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import type { AppHost } from '@kgx/app';
 import { EMPTY, lost, openKeptNotes, type NotesStore } from '@kgx/desktop/data';
-import {
-  dataBytes,
-  firstNotes,
-  type EditorDisk,
-  type NotesHost,
-  type OpenedFile,
-} from '@kgx/desktop/programs';
+import { dataBytes, type EditorDisk, type NotesHost, type OpenedFile } from '@kgx/desktop/programs';
 import { connectNotes } from '@kgx/yuzu-data/client';
 import { openersOf, openLink, type Openers } from '../services/links.js';
 
@@ -116,7 +110,7 @@ export async function openNotesOf(
       file: join(folder, 'notes/notes.db'),
       before: join(folder, 'notes.json'),
     });
-    return await openKeptNotes(repository, { first: firstNotes });
+    return await openKeptNotes(repository);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     report(`The notes do not open: ${reason}`);

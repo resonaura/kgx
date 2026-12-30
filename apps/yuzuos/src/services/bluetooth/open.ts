@@ -8,7 +8,8 @@ import type { Service } from '../bus.js';
 import { createHeadsets, type Headsets } from './headsets.js';
 import { linesBy, type OpenLine } from './line.js';
 import { openBluetooth } from './manager.js';
-import { playersOn } from './players.js';
+import { mediaControlOn, playersOn } from './players.js';
+export { mediaControlOn };
 import { offerHeadsets } from './shared.js';
 import { createWearer } from './wearer.js';
 

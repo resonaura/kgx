@@ -2,9 +2,9 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, extname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import {
-  EMPTY_CALENDAR,
+  CLEAN_CALENDAR,
   linkTo,
   lost,
   openKeptCalendar,
@@ -14,7 +14,6 @@ import {
   CalendarApp,
   calendarMenus,
   CalendarSession,
-  firstCalendar,
   followCalendar,
   splitLinks,
   type CalendarHost,
@@ -25,8 +24,10 @@ import type { Plain, YuzuHost } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { shareMenus } from '../../src/host/menus.js';
 import { calendarFile, remindersFile } from '../../src/apps/folders.js';
+import { createLinuxCalendarSyncHost } from '../../src/services/calendar/sync.js';
 import { openLink } from '../../src/services/links.js';
 import { guestsOfReminders } from '../../src/services/kept/reminders.js';
+import { openStore as openJsonStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Calendar: ${String(error)}`);
 const reasonOf = (error: unknown): string =>
@@ -43,10 +44,10 @@ const readFiles = (paths: readonly string[]) =>
 async function openStore(): Promise<CalendarStore> {
   try {
     const repository = await connectCalendar({ file: calendarFile(process.env) });
-    return await openKeptCalendar(repository, firstCalendar);
+    return await openKeptCalendar(repository, () => CLEAN_CALENDAR);
   } catch (error) {
     report(error);
-    return openKeptCalendar(lost(EMPTY_CALENDAR, `${reasonOf(error)} New events are not kept.`));
+    return openKeptCalendar(lost(CLEAN_CALENDAR, `${reasonOf(error)} New events are not kept.`));
   }
 }
 
@@ -63,12 +64,21 @@ const hostOf = ({ dialogs, associations, registry }: YuzuHost): CalendarHost => 
     if (path !== null) await writeFile(path, text);
   },
   openLink: (url) => openLink(url, report, { associations, registry }),
+  sync: createLinuxCalendarSyncHost({
+    pickLocalFolder: async () => {
+      const [picked] =
+        (await dialogs.openPaths({ directories: true, files: false, prompt: 'Choose' })) ?? [];
+      return picked ?? null;
+    },
+  }),
+  accountsStore: openJsonStore(join(dirname(calendarFile(process.env)), 'accounts.json'), report),
 });
 
 export default defineProgram({
   start: async ({ host, files }) => {
     const store = await openStore();
     const session = new CalendarSession(store, hostOf(host));
+    void session.refreshCalendars();
     const take = (given: readonly string[]): void => {
       const { links, files: paths } = splitLinks(given);
       followCalendar(session, links);
@@ -120,6 +130,7 @@ export default defineProgram({
         stopWidgetPush();
         widgets.dispose();
         stop();
+        await session.end();
         await store.close?.();
       },
     };

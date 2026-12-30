@@ -26,6 +26,7 @@ import { applyTimeLocale } from './locale.js';
 import { mailFile, systemFolder } from '../../src/apps/folders.js';
 import { appIdOf } from '../../src/programs/names.js';
 import { followAccounts } from '../../src/services/mail/here/accounts.js';
+import {borrowAudio} from '../../src/services/cast/shared.js'
 import { settingsFrom } from '../../src/host/settings.js';
 import { Service, systemBus } from '../../src/services/bus.js';
 import type { Headsets } from '../../src/services/bluetooth/headsets.js';
@@ -220,6 +221,7 @@ export default defineProgram({
         }
       },
     };
+    const audio=process.platform==='linux'?borrowAudio(host.ipc,report):undefined
     const wifi = follow('org.freedesktop.NetworkManager', (service) => openWifi(service, report));
     const bluetooth = follow('org.bluez', async (service) => {
       const headsets = await shellHeadsets();
@@ -238,6 +240,7 @@ export default defineProgram({
     return {
       render: (window) => (
         <Settings
+          audio={audio}
           wifi={wifi.port}
           bluetooth={bluetooth.port}
           displays={displays.port}
@@ -254,6 +257,7 @@ export default defineProgram({
       ),
       open,
       stop: () => {
+        audio?.stop();
         wifi.stop();
         bluetooth.stop();
         displays.stop();

@@ -76,8 +76,8 @@ export function openSpeech(command: string, voices: readonly Voice[], start: Spa
   };
 }
 
-/** Undefined where nothing speaks. */
-export async function speechOn(
+/** The voices of the computer. Undefined where it has none. */
+export async function voicesOn(
   env: Env,
   report: (error: unknown) => void,
 ): Promise<SpeechPort | undefined> {

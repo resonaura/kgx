@@ -34,6 +34,7 @@ import {
   userPlaces,
 } from './apps/folders.js';
 import { openAssociations } from './apps/mime.js';
+import { withTakers } from './apps/takers.js';
 import { ownerOf, createApps, programEnv } from './apps/port.js';
 import { openPrograms } from './apps/programs.js';
 import { openRecents } from './apps/recents.js';
@@ -43,10 +44,11 @@ import { plainOf } from './host/settings.js';
 import { appIdOf, FILES } from './programs/names.js';
 import { createPapers } from './programs/stickies.js';
 import { tellEnvironment } from './services/environment.js';
+import { offerAudioContext } from './services/audio/web.js';
 import { openRings } from './services/kept/rings.js';
 import { absent } from './services/absent.js';
 import { openShortcutsPort } from './services/shortcuts/shell.js';
-import { openRadio } from './services/bluetooth/open.js';
+import { mediaControlOn, openRadio } from './services/bluetooth/open.js';
 import { Service, systemBus } from './services/bus.js';
 import { openLink as openPage } from './services/links.js';
 import { lookOf } from './services/look.js';
@@ -56,14 +58,17 @@ import { openLookPortal } from './services/portal.js';
 import { openBattery } from './services/power.js';
 import { openSearch } from './services/search.js';
 import { openSecret } from './services/secret.js';
-import { openLocker } from './lock/session.js';
 import { openDisplay, openSession, withRestart } from './services/session.js';
 import { openLayeredConfigStore } from './services/system/config.js';
+import { createInputPort, openSessionLocker, resolveSessionPort } from './services/system/drm.js';
 import { followSettings, isChange } from './services/settings.js';
-import { openSound } from './services/sound.js';
+import { linuxCasting, offerAudio } from './services/cast/providers.js';
+import { openSound, unavailableSound } from './services/sound.js';
 import { readerOn } from './services/access/voiceover.js';
 import { openStore } from './services/store.js';
 import { openTahoePorts } from './services/system/shortcuts-config.js';
+import { readSystemAbout } from './services/system/about.js';
+import { openClipboardHistory } from './services/system/clipboard.js';
 import { openTrash } from './services/trash.js';
 import { openTexts } from './services/texts.js';
 import { syncBundledLinuxFonts, writeLinuxFontconfig } from './services/fonts.js';
@@ -170,7 +175,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const widgets = openWidgets({ env, bundles, hub, registry, report });
   stops.push(widgets.stop);
   const reveal = (p: string) => apps.open(FILES, [p]);
-  const tahoe = openTahoePorts({ env, places, revealInFiles: reveal, report });
+  const tahoe = openTahoePorts({ env, compositor, places, revealInFiles: reveal, report });
   // Before there is a shell there is nothing to tell, and its programs do not run yet.
   const settings = createValue<SettingsPort | null>(null);
   const asks = (app: string): readonly string[] =>
@@ -201,6 +206,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const privacyStack = await attempt('Privacy & Media FX', () =>
     openLinuxPrivacyStack({
       env,
+      compositor,
       sessionBus: session,
       modelsDir: here('../share/yuzuos/models/media-fx'),
       resolveAppName: (id) => registry.state().programs.find((p) => p.id === id)?.name ?? id,
@@ -221,8 +227,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     commands: here('../bin'),
     programs: bundles,
   });
-  if (system) stops.push(() => system.close());
-  if (session) stops.push(() => session.close());
+  for (const bus of [system, session]) if (bus) stops.push(() => bus.close());
   stops.push(apps.stop);
 
   const has = async (name: string): Promise<Service | undefined> =>
@@ -244,19 +249,23 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   );
   const login = (await attempt('logind', () => has('org.freedesktop.login1'))) ?? undefined;
   const ending = login && (await attempt('logind', () => openSession(login, leave, report)));
-  const locker =
-    ending && !options.nested && env.WAYLAND_DISPLAY && process.platform === 'linux'
-      ? await attempt('Session lock', async () =>
-          openLocker(
-            ending,
-            system ? new Service(system, 'org.freedesktop.Accounts') : undefined,
-            report,
-          ),
-        )
-      : null;
+  const locker = await attempt('Session lock', () =>
+    openSessionLocker({
+      compositor,
+      ending,
+      accounts: system ? new Service(system, 'org.freedesktop.Accounts') : undefined,
+      envWayland: env.WAYLAND_DISPLAY,
+      nested: options.nested,
+      report,
+    }),
+  );
   if (locker) stops.push(locker.stop);
   const display = await attempt('Backlight', () => openDisplay(login, report));
+  offerAudioContext(report);
   const sound = await start('Sound', () => openSound(report));
+  const cast = linuxCasting(sound ?? unavailableSound, report, compositor);
+  if (cast)
+    stops.push(offerAudio(hub.services('shell').ipc, cast, sound ?? unavailableSound, report));
   const bluetooth = await onSystem('org.bluez', (bluez) =>
     openRadio(bluez, { session, sound, report }),
   );
@@ -288,15 +297,16 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const notices =
     session && (await attempt('Notifications', () => openNotices(session, owner, clock)));
   if (notices) stops.push(notices.stop);
-  const notifications = notices?.port;
+  const clipboard = openClipboardHistory({ compositor, env, copy: options.copy, report });
+  stops.push(clipboard.stop);
+
   const shortcuts = openShortcutsPort({
     ipc: hub.services('shell').ipc,
     env,
     apps,
     dialogs: systemDialogs,
     clipboard: {
-      // The compositor does not tell yet what was copied.
-      read: () => null,
+      read: () => compositor.state().clipboard?.text ?? null,
       write: options.copy,
     },
     report,
@@ -357,7 +367,6 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   stops.push(() => void search.stop().catch((error: unknown) => report(String(error))));
 
   const voiceover = await readerOn({ env, session, compositor, report });
-
   const trash = openTrash(files, () => apps.open(FILES, ['Trash']));
   stops.push(trash.stop);
 
@@ -405,6 +414,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
             env,
             tell: notices.tell,
             open: apps.open,
+            wait: apps.wait,
             report,
             system: () => port.state().wishes.timeLocale,
           }),
@@ -435,7 +445,8 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       for (const stop of stops.toReversed()) stop();
     },
     ports: {
-      apps: withShortcuts(apps, shortcuts.port),
+      about: readSystemAbout(env),
+      apps: withShortcuts(withTakers(apps, opening), shortcuts.port),
       shortcuts: shortcuts.port,
       search: search.port,
       systemDialogs,
@@ -454,31 +465,24 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         ...absent({ available: false, level: 0, charging: false, plugged: true }),
         setLowPower: nothing,
       },
-      sound: sound ?? {
-        ...absent({ available: false, volume: 0, muted: false, outputs: [] }),
-        setVolume: nothing,
-        mute: nothing,
-        select: nothing,
-      },
+      cast,
+      ...(session ? { mediaControl: mediaControlOn(session, report) } : {}),
+      sound: sound ?? unavailableSound,
       ...(options.displays ? { displays: options.displays } : {}),
       display: display ?? { ...absent({}), setBrightness: nothing },
-      // The compositor has one layout, that of the system, and cannot change it yet.
-      input: { ...absent([]), select: nothing },
-      notifications: notifications ?? {
+      input: createInputPort(compositor),
+      notifications: notices?.port ?? {
         ...absent([]),
         open: nothing,
         dismiss: nothing,
         act: nothing,
       },
       session: withRestart(
-        locker?.port ??
-          ending ?? {
-            can: ['log-out'],
-            end: (how) => (how === 'log-out' ? leave() : undefined),
-          },
+        resolveSessionPort(locker?.port, ending, compositor, leave),
         options.restart,
       ),
       store: openLayeredConfigStore(env, report),
+      clipboard: clipboard.port,
       ...tahoe.ports,
       widgets: widgets.port,
       ...(privacyStack

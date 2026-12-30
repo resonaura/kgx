@@ -15,8 +15,19 @@ it('selects only known bundles, keeps clear alpha and applies the selected accen
   try {
     const layer = encodePngRgba(new Uint8Array(192 * 192 * 4), 192, 192);
     await writeFile(join(dir, 'org.mozilla.firefox.clear.light.png'), layer);
+    await writeFile(join(dir, 'com.tdesktop.Telegram.clear.light.png'), layer);
+    await writeFile(join(dir, 'com.tdesktop.Telegram.default.light.png'), layer);
     await writeFile(join(dir, 'com.google.Chrome.tinted.light.png'), layer);
     expect(await overlay('FireFox.desktop', clear, root)).toEqual(layer);
+    expect(await overlay('org.telegram.desktop', clear, root)).toEqual(layer);
+    expect(await overlay('org.telegram.desktop.desktop', clear, root)).toEqual(layer);
+    expect(
+      await overlay(
+        'org.telegram.desktop',
+        { appearance: 'default', tint: 'blue', dark: false },
+        root,
+      ),
+    ).toEqual(layer);
     expect(await overlay('org.mozilla.firefox', { ...clear, dark: true }, root)).toBeUndefined();
     for (const id of ['../firefox', 'com.apple.Safari', 'com.kazumigx.yuzuos.files', 'unknown']) {
       expect(await overlay(id, clear, root)).toBeUndefined();

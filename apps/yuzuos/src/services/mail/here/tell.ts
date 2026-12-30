@@ -20,7 +20,11 @@ export class Teller {
   private readonly told = new Map<number, Told['act']>();
 
   constructor(
-    private readonly program: { readonly id: string; readonly name: string },
+    private readonly program: {
+      readonly id: string;
+      readonly name: string;
+      readonly icon?: string;
+    },
     private readonly connect: () => Promise<DBusConnection> = () => DBusConnection.session(),
   ) {}
 
@@ -45,7 +49,8 @@ export class Teller {
       const words = ['default', '', ...actions.flatMap(({ id, label }) => [id, label])];
       const letters = body.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
       const hints = new Map([['desktop-entry', new Variant('s', this.program.id)]]);
-      const given = [this.program.name, 0, 'mail-unread', title, letters, words, hints, -1];
+      const { name, icon = 'mail-unread' } = this.program;
+      const given = [name, 0, icon, title, letters, words, hints, -1];
       const [id] = await service.call(PATH, `${NAME}.Notify`, 'susssasa{sv}i', given);
       this.told.set(number(id), act);
     } catch (error) {

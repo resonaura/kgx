@@ -6,7 +6,7 @@ import { Themed, type SettingsPort } from '@kgx/desktop';
 import { colorToken, insets, SolidMaterial, transparentColor } from '@kgx/ir';
 import { useWindowSize, type KgxWindow, type OpenWindowOptions } from '@kgx/react';
 import { KGX_CANVAS_HOST } from '@kgx/renderer-canvas/portable';
-import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
+import { KGX_CONTENT_HOST, provideFileReading } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
 import { Box, KgxUiProvider, SystemDialogHostProvider } from '@kgx/ui';
 import type { SystemDialogHost } from '@kgx/host';
@@ -17,6 +17,7 @@ import type {
   RunningProgram,
   ShownWindow,
   SpaceControls,
+  Space,
   SpaceRect,
   WindowWish,
 } from '@kgx/yuzu-host/program';
@@ -24,6 +25,7 @@ import type { Bundle } from '@kgx/yuzu-registry/node';
 import { provideCanvas } from './canvas.js';
 import { createNativeWindowDialogHost, type NativeWindowDialogHost } from './dialogs.js';
 import { loadProgram } from './load.js';
+import { readFileHere } from './dropped.js';
 import { settingsFrom } from './settings.js';
 
 const CONTENT_HOST = { ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST };
@@ -32,9 +34,17 @@ export type HostWindow = Pick<KgxWindow, 'render' | 'focus' | 'close' | 'onClose
   Partial<
     Pick<
       KgxWindow,
-      'minimize' | 'zoom' | 'toggleFullscreen' | 'startMove' | 'setBlurRegions' | 'resize'
+      | 'minimize'
+      | 'zoom'
+      | 'toggleFullscreen'
+      | 'startMove'
+      | 'dragFiles'
+      | 'setBlurRegions'
+      | 'resize'
     >
-  >;
+  > & {
+    readonly renderer?: { readonly isWindowActive?: () => boolean };
+  };
 
 export interface RunOptions<Window extends HostWindow> {
   readonly bundle: Bundle;
@@ -53,24 +63,57 @@ export interface RunOptions<Window extends HostWindow> {
   readonly report: (message: string) => void;
 }
 
+function useWindowActive(readActive: (() => boolean) | undefined): boolean {
+  const [active, setActive] = React.useState(() => {
+    try {
+      return readActive ? readActive() : true;
+    } catch {
+      return true;
+    }
+  });
+  React.useEffect(() => {
+    if (!readActive) return undefined;
+    const check = (): void => {
+      try {
+        const next = readActive();
+        setActive((prev) => (prev === next ? prev : next));
+      } catch {
+        // Window may already be closing; keep last state.
+      }
+    };
+    const timer = setInterval(check, 250);
+    return () => clearInterval(timer);
+  }, [readActive]);
+  return active;
+}
+
 /** The program in the colours that the person has chosen for the whole desktop. */
 function Frame({
   render,
   settings,
   dialogs,
   controls,
+  readActive,
   backdrop,
   resize,
+  dragFiles,
 }: {
   readonly render: WindowWish['render'];
   readonly settings: SettingsPort;
   readonly dialogs: SystemDialogHost;
   readonly controls?: SpaceControls;
+  readonly readActive?: () => boolean;
   readonly backdrop?: (parts: readonly SpaceRect[], look?: 'glass' | 'vibrancy') => void;
   readonly resize?: (size: { readonly width: number; readonly height: number }) => void;
+  readonly dragFiles?: Space['dragFiles'];
 }) {
   const { wishes } = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
   const { width, height } = useWindowSize();
+  const active = useWindowActive(readActive);
+  const liveControls = React.useMemo(
+    () => (controls ? { ...controls, active } : undefined),
+    [controls, active],
+  );
   const [hasBackdrop, setHasBackdrop] = React.useState(false);
   const handleBackdrop = React.useMemo(() => {
     if (!backdrop) return undefined;
@@ -83,11 +126,12 @@ function Frame({
     () => ({
       width,
       height,
-      ...(controls ? { controls } : {}),
+      ...(liveControls ? { controls: liveControls } : {}),
       ...(handleBackdrop ? { backdrop: handleBackdrop } : {}),
       ...(resize ? { resize } : {}),
+      ...(dragFiles ? { dragFiles } : {}),
     }),
-    [width, height, controls, handleBackdrop, resize],
+    [width, height, liveControls, handleBackdrop, resize, dragFiles],
   );
   return (
     <KgxUiProvider contentHost={CONTENT_HOST} design={mizu} mode={wishes.dark ? 'dark' : 'light'}>
@@ -156,7 +200,6 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
         ? {
             decorations: 'client',
             titlebarTransparent: true,
-            windowBackground: 'blurred',
           }
         : {}),
     });
@@ -177,6 +220,11 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
         ? ({ width, height }: { readonly width: number; readonly height: number }) =>
             window.resize?.(width, height)
         : undefined;
+    const dragFiles = window.dragFiles && ((paths: readonly string[]) => window.dragFiles?.(paths));
+    const readActive =
+      typeof window.renderer?.isWindowActive === 'function'
+        ? () => window.renderer!.isWindowActive!()
+        : undefined;
     let host: AppHost | undefined;
     const shown: Shown = {
       get host() {
@@ -193,8 +241,10 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
             settings={this.settings}
             dialogs={this.dialogs}
             {...(controls ? { controls } : {})}
+            {...(readActive ? { readActive } : {})}
             {...(backdrop ? { backdrop } : {})}
             {...(resize ? { resize } : {})}
+            {...(dragFiles ? { dragFiles } : {})}
           />,
         ),
     };
@@ -281,6 +331,7 @@ export async function runBundle<Window extends HostWindow>(
   if (link.app !== manifest.id)
     throw new Error(`The shell started this process for ${link.app}, not for ${manifest.id}.`);
   provideCanvas();
+  provideFileReading(readFileHere);
   // The program is read before there is a window, so one that is broken shows no empty one.
   const program = await loadProgram(bundle.main);
   const { desktop } = link;
@@ -307,6 +358,7 @@ export async function runBundle<Window extends HostWindow>(
       desktop,
       windows,
       files: manifest.many ? [] : files,
+      resources: bundle.resources,
     });
     const { render, search } = running;
     busy = running.busy;

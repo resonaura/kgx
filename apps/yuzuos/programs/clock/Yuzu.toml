@@ -9,6 +9,7 @@ keywords = ["time", "world clock", "alarm", "stopwatch", "timer", "часы", "�
 categories = ["Utility"]
 permissions = []
 single = true
+many = true
 
 [window]
 width = 860

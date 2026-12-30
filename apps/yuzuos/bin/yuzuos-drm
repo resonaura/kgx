@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+# Starts YuzuOS directly on bare-metal Linux DRM/KMS + GBM + libseat + libinput (no Sway).
+here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+unset SWAYSOCK I3SOCK WAYLAND_DISPLAY DISPLAY
+export KGX_SESSION=drm
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=YuzuOS
+export XDG_SESSION_DESKTOP=yuzuos
+exec "$here/bin/yuzuos" --drm "$@"

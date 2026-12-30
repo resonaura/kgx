@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { dirname } from 'node:path';
-import { phraseWords, say } from '@kgx/desktop/data';
+import { phraseWords } from '@kgx/desktop/data';
 import {
   dataBytes,
-  firstStickies,
   followStickies,
   intoNotes,
   openStickies,
@@ -41,9 +40,7 @@ export default defineProgram({
     const languages = (): readonly string[] =>
       settings.state().wishes.timeLocale.preferredLanguages;
     const session: StickiesSession = new StickiesSession(
-      openStickies(openStore(stickiesFile(process.env), report), () =>
-        firstStickies((text, values) => say(languages(), text, values)),
-      ),
+      openStickies(openStore(stickiesFile(process.env), report)),
       {
         ask: async (question) => (await host.systemDialogs.present(question)).action,
         open: async () => {

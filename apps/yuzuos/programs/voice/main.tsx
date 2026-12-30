@@ -1,14 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { basename, dirname, join } from 'node:path';
-import {
-  EMPTY_VOICE,
-  firstSound,
-  firstVoice,
-  lost,
-  openKeptVoice,
-  type VoiceStore,
-} from '@kgx/desktop/data';
+import { EMPTY_VOICE, lost, openKeptVoice, type VoiceStore } from '@kgx/desktop/data';
 import {
   followVoice,
   splitLinks,
@@ -38,7 +31,7 @@ const reasonOf = (error: unknown): string =>
 /** The recordings in the folder of data. Where they do not open, the program says why. */
 async function openStore(file: string): Promise<VoiceStore> {
   try {
-    return await openKeptVoice(await connectVoice({ file }), firstVoice);
+    return await openKeptVoice(await connectVoice({ file }));
   } catch (error) {
     report(error);
     return openKeptVoice(lost(EMPTY_VOICE, `${reasonOf(error)} New recordings are not kept.`));
@@ -49,7 +42,7 @@ async function hostOf({ dialogs, fs }: YuzuHost, file: string): Promise<VoiceHos
   const { env } = process;
   const [ffmpeg, speech] = await Promise.all([commandOf('ffmpeg', env), speechHere(env)]);
   return {
-    files: soundsIn(join(dirname(file), 'sounds'), firstSound),
+    files: soundsIn(join(dirname(file), 'sounds')),
     listen: async (rate, listener) =>
       (await askPermission('microphone', SELF, env)) ? listenHere(rate, listener, SELF) : null,
     play: (rate, pieces, ended) => playHere(rate, pieces, ended, SELF),

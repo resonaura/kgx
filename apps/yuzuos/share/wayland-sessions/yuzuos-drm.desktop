@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+# Install to /usr/share/wayland-sessions/yuzuos-drm.desktop for side-by-side DRM testing.
+[Desktop Entry]
+Name=YuzuOS (Direct DRM)
+Comment=KazumiGX / YuzuOS desktop session running directly on DRM/KMS without Sway
+Exec=/usr/local/bin/yuzuos-drm
+TryExec=/usr/local/bin/yuzuos-drm
+Type=Application
+DesktopNames=YuzuOS

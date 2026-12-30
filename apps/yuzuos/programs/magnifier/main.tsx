@@ -13,7 +13,7 @@ import { camerasHere } from '../../src/services/optics/cameras.js';
 import { signDrawer } from '../../src/services/optics/signs.js';
 import { askPermission } from '../../src/services/privacy/ask.js';
 import { startScreen } from '../../src/services/screen/start.js';
-import { speechOn } from '../../src/services/speech/dispatcher.js';
+import { speechOn } from '../../src/services/speech/index.js';
 import { openStore } from '../../src/services/store.js';
 import { commandOf } from '../../src/services/voice/run.js';
 

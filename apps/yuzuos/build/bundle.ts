@@ -14,6 +14,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderLayeredIcon } from '@kgx/icons';
 import { APP_ART } from '@kgx/desktop/programs';
 import { parseManifest, type Manifest } from '@kgx/yuzu-registry';
@@ -30,6 +31,11 @@ export interface BuildOptions {
   /** The host of `buildHost`, for a bundle that runs where there is none. */
   readonly host?: string;
 }
+
+/** What programs bring along besides their code, by the name of their folder. */
+const EXTRAS: Readonly<Record<string, { readonly from: string; readonly to: string }>> = {
+  clock: { from: '../../studio/public/sounds/alarms', to: 'Sounds' },
+};
 
 const xml = (text: string): string =>
   text.replace(/[&<>"']/g, (sign) => `&#${sign.codePointAt(0) ?? 0};`);
@@ -99,7 +105,7 @@ async function compile(source: string, file: string): Promise<void> {
   }
 }
 
-async function copyWidgetsFolder(sourceDir: string, targetDir: string): Promise<void> {
+async function copyFolder(sourceDir: string, targetDir: string): Promise<void> {
   const entries = await readdir(sourceDir, { withFileTypes: true }).catch(() => null);
   if (!entries || entries.length === 0) return;
   await mkdir(targetDir, { recursive: true });
@@ -109,7 +115,7 @@ async function copyWidgetsFolder(sourceDir: string, targetDir: string): Promise<
     const info = await lstat(src).catch(() => null);
     if (!info || info.isSymbolicLink()) continue;
     if (info.isDirectory()) {
-      await copyWidgetsFolder(src, dst);
+      await copyFolder(src, dst);
     } else if (info.isFile()) {
       await copyFile(src, dst);
     }
@@ -145,7 +151,13 @@ export async function buildBundle({ source, out, host }: BuildOptions): Promise<
     );
     await writeFile(join(contents, 'Linux/launch'), LAUNCH);
     await chmod(join(contents, 'Linux/launch'), 0o755);
-    await copyWidgetsFolder(join(source, 'Widgets'), join(contents, 'Widgets'));
+    await copyFolder(join(source, 'Widgets'), join(contents, 'Widgets'));
+    const extra = EXTRAS[manifest.id.split('.').at(-1) ?? ''];
+    if (extra)
+      await copyFolder(
+        fileURLToPath(new URL(extra.from, import.meta.url)),
+        join(resources, extra.to),
+      );
     if (host !== undefined) {
       const place = join(work, hostPlace());
       await mkdir(dirname(place), { recursive: true });

@@ -85,15 +85,18 @@ export function createSystemWindowsPort({
     },
     content: (window: number) => {
       const state = readWindows().windows.find(({ id }) => id === window);
+      const radius =
+        state?.fullscreen === true
+          ? 0
+          : Number((FRAME.radius * superellipseToContinuousRadiusRatio(1.4)).toFixed(2));
       return createElement(ClientWindow, {
         window,
         // Match `WindowFrame`'s `corners(FRAME.radius, 'superellipse', 1.4)` continuous radius
-        // exactly so the client surface clip hugs the 0.5px frame border with zero gap.
-        radius:
-          state?.wantsFrame === true || state?.fullscreen === true
-            ? 0
-            : Number((FRAME.radius * superellipseToContinuousRadiusRatio(1.4)).toFixed(2)),
+        // exactly so the client surface clip hugs the 0.5px frame border with zero gap and
+        // prunes the offscreen corner-clip layer on both bare and framed windows.
+        radius,
         smoothing: 1,
+        bottomOnly: state?.wantsFrame === true,
       });
     },
   };

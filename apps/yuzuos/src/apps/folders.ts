@@ -103,11 +103,20 @@ export const voiceFile = (env: Env): string => {
   return join(data, 'yuzuos/voice/voice.db');
 };
 
+/** The voice of the system, when the person has it. */
+export const speechFolder = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/speech/supertonic-3');
+};
+
 /** The mail of the person. The files that came with it are in `files` beside it. */
 export const mailFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);
   return join(data, 'yuzuos/mail/mail.db');
 };
+
+/** The alarms and timers: their program writes them, and the shell looks whether one is set. */
+export const clockFile = (env: Env): string => join(dirname(stateFile(env)), 'clock.json');
 
 /** The notes on the desktop, with their pictures in them. */
 export const stickiesFile = (env: Env): string => join(dirname(stateFile(env)), 'stickies.json');

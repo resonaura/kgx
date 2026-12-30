@@ -8,15 +8,19 @@ import type {
   PrivacyPort,
 } from '@kgx/desktop';
 import type { DBusConnection } from '@kgx/platform-desktop';
+import type { Compositor } from '@kgx/spaces';
 import { openLinuxAudioFx } from '../audiofx/index.js';
 import { openLinuxCameraFx } from '../camfx/index.js';
 import { openLinuxMediaPrivacyMonitor } from './monitor.js';
 import { openPrivacyPortal } from './portal.js';
+import { ScreenShares } from './shares.js';
 import { defaultUserTccDbPath } from './tcc-db.js';
 import { openTccDaemon } from './tccd.js';
 
 export interface LinuxPrivacyStackOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** Whose screens other programs may be shown. */
+  readonly compositor?: Compositor;
   readonly sessionBus?: DBusConnection | null;
   readonly modelsDir: string;
   readonly resolveAppName?: (appId: string) => string;
@@ -40,7 +44,15 @@ export interface LinuxPrivacyStack {
 export async function openLinuxPrivacyStack(
   options: LinuxPrivacyStackOptions,
 ): Promise<LinuxPrivacyStack> {
-  const { env, sessionBus, modelsDir, resolveAppName, onOpenCategoryInSettings, report } = options;
+  const {
+    env,
+    compositor,
+    sessionBus,
+    modelsDir,
+    resolveAppName,
+    onOpenCategoryInSettings,
+    report,
+  } = options;
   const stops: (() => void)[] = [];
 
   const tccd = await openTccDaemon({
@@ -62,6 +74,8 @@ export async function openLinuxPrivacyStack(
   stops.push(monitor.stop);
 
   if (sessionBus) {
+    const shares = compositor && new ScreenShares(compositor, report);
+    if (shares) stops.push(shares.stop);
     try {
       const stopPortal = await openPrivacyPortal({
         bus: sessionBus,
@@ -73,9 +87,13 @@ export async function openLinuxPrivacyStack(
             client: session.appId,
             appName: resolveAppName?.(session.appId) ?? session.appId,
           });
-          return null;
+          return shares?.open(session) ?? null;
         },
-        onScreenCastStop: (handle) => monitor.unregisterScreenCast(handle),
+        onScreenCastStop: (handle) => {
+          shares?.close(handle);
+          monitor.unregisterScreenCast(handle);
+        },
+        isOwnShare: (process) => shares?.isOwn(process) ?? false,
         report,
       });
       stops.push(stopPortal);

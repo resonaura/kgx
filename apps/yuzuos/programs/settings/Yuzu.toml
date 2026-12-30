@@ -7,7 +7,7 @@ host = 1
 icon = "icon.svg"
 keywords = ["preferences", "wallpaper", "icons", "dock", "настройки", "параметры", "налаштування", "обои", "шпалери"]
 categories = ["Settings"]
-permissions = ["desktop", "notifications"]
+permissions = ["desktop", "notifications", "ipc"]
 single = true
 
 [window]

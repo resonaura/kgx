@@ -26,6 +26,18 @@ export function batteryOf(device: Properties, profile: string | undefined): Batt
   const detail = charging
     ? timeLeft(number(device.TimeToFull), 'until full')
     : timeLeft(number(device.TimeToEmpty), 'left');
+  const health =
+    typeof device.Capacity === 'number' && device.Capacity > 0
+      ? Math.round(device.Capacity)
+      : undefined;
+  const cycles =
+    typeof device.ChargeCycles === 'number' && device.ChargeCycles >= 0
+      ? Math.round(device.ChargeCycles)
+      : undefined;
+  const watts =
+    typeof device.EnergyRate === 'number' && device.EnergyRate > 0 ? device.EnergyRate : undefined;
+  const condition =
+    health !== undefined ? (health >= 80 ? 'Normal' : 'Service Recommended') : undefined;
   return {
     available: device.IsPresent === true,
     level: Math.round(number(device.Percentage)),
@@ -33,6 +45,10 @@ export function batteryOf(device: Properties, profile: string | undefined): Batt
     plugged: charging || kind === FULL,
     ...(profile === undefined ? {} : { lowPower: profile === SAVER }),
     ...(detail === undefined ? {} : { detail }),
+    ...(condition === undefined ? {} : { condition }),
+    ...(health === undefined ? {} : { health }),
+    ...(cycles === undefined ? {} : { cycles }),
+    ...(watts === undefined ? {} : { watts }),
   };
 }
 

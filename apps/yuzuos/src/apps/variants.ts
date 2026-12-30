@@ -8,6 +8,12 @@ import { decodePngRgba, encodePngRgba } from '@kgx/icons/node';
 // Only these third-party bundles can supply an overlay. Never resolve a desktop entry as a path.
 export const variants = {
   'org.mozilla.firefox': ['firefox', 'firefox-esr', 'firefox_firefox'],
+  'com.tdesktop.Telegram': [
+    'org.telegram.desktop',
+    'telegram-desktop',
+    'telegram',
+    'telegramdesktop',
+  ],
   'com.google.Chrome': ['google-chrome', 'google-chrome-stable'],
   'com.spotify.client': ['spotify', 'spotify_spotify'],
   'org.m0k.transmission': ['transmission', 'transmission-gtk', 'com.transmissionbt.transmission'],
@@ -39,10 +45,11 @@ export async function overlay(
   root = cache(),
 ): Promise<Buffer | undefined> {
   const { appearance, dark, tint } = look;
-  if (appearance !== 'clear' && appearance !== 'tinted') return;
-  const bundle = bundles.get(id.toLowerCase().replace(/\.desktop$/, ''));
+  const lower = id.toLowerCase();
+  const bundle = bundles.get(lower) ?? bundles.get(lower.replace(/\.desktop$/, ''));
   if (!bundle) return;
-  const variation = dark ? 'dark' : 'light';
+  const variation =
+    appearance === 'default' ? 'light' : appearance === 'dark' ? 'dark' : dark ? 'dark' : 'light';
   const bytes = await readFile(new URL(`${bundle}.${appearance}.${variation}.png`, root)).catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
@@ -52,7 +59,7 @@ export async function overlay(
   if (!bytes) return;
   if (bytes.length > 256 * 1024 || bytes.readUInt32BE(16) !== 192 || bytes.readUInt32BE(20) !== 192)
     throw new Error('Invalid icon dimensions');
-  if (appearance === 'clear') return bytes;
+  if (appearance !== 'tinted') return bytes;
   const { rgba, width, height } = decodePngRgba(bytes);
   if (variation === 'dark') {
     // Exported `tinted-808080` dark overlays carry #808080-multiplied luminance (peak <= 127),

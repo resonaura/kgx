@@ -17,6 +17,8 @@ const PORTAL_PATH = '/org/freedesktop/portal/desktop';
 const REQUEST_IFACE = 'org.freedesktop.impl.portal.Request';
 const SESSION_IFACE = 'org.freedesktop.impl.portal.Session';
 
+/** The only kind of source that there is: a whole screen. */
+const MONITOR = 1;
 const RESPONSE = { ok: 0, cancelled: 1, other: 2 } as const;
 
 export interface ScreenCastSessionRecord {
@@ -24,7 +26,15 @@ export interface ScreenCastSessionRecord {
   readonly appId: string;
   readonly types: number;
   readonly started: boolean;
-  readonly nodeId?: number;
+  /** The program that asks, as the bus knows it. */
+  readonly process?: number | undefined;
+}
+
+/** A live picture in PipeWire. */
+export interface ScreenCastNode {
+  readonly id: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 export interface PrivacyPortalOptions {
@@ -33,7 +43,9 @@ export interface PrivacyPortalOptions {
   readonly resolveAppName?: (appId: string) => string;
   readonly onScreenCastStart?: (
     session: ScreenCastSessionRecord,
-  ) => Promise<number | null> | number | null;
+  ) => Promise<ScreenCastNode | null> | ScreenCastNode | null;
+  /** Whether the shell itself started this program to send the screen somewhere. */
+  readonly isOwnShare?: (process: number) => boolean;
   readonly onScreenCastStop?: (handle: string) => void;
   readonly onScreenshot?: (
     appId: string,
@@ -44,6 +56,23 @@ export interface PrivacyPortalOptions {
     signal: AbortSignal,
   ) => Promise<readonly [r: number, g: number, b: number] | null>;
   readonly report?: (message: string) => void;
+}
+
+/** The process behind a request: its path holds the name of its connection, `1_42` for `:1.42`. */
+async function asker(bus: DBusConnection, handle: string): Promise<number | undefined> {
+  const name = /\/request\/([^/]+)\//.exec(handle)?.[1];
+  if (!name) return undefined;
+  const [process] = await bus
+    .call({
+      destination: 'org.freedesktop.DBus',
+      path: '/org/freedesktop/DBus',
+      interface: 'org.freedesktop.DBus',
+      member: 'GetConnectionUnixProcessID',
+      signature: 's',
+      body: [`:${name.replaceAll('_', '.')}`],
+    })
+    .catch(() => []);
+  return typeof process === 'number' ? process : undefined;
 }
 
 /**
@@ -57,6 +86,7 @@ export async function openPrivacyPortal(options: PrivacyPortalOptions): Promise<
     privacy,
     resolveAppName = (id) => id,
     onScreenCastStart,
+    isOwnShare = () => false,
     onScreenCastStop,
     onScreenshot,
     onPickColor,
@@ -178,7 +208,7 @@ export async function openPrivacyPortal(options: PrivacyPortalOptions): Promise<
     bus.export(PORTAL_PATH, {
       name: 'org.freedesktop.impl.portal.ScreenCast',
       properties: {
-        AvailableSourceTypes: { signature: 'u', get: () => 3 },
+        AvailableSourceTypes: { signature: 'u', get: () => MONITOR },
         AvailableCursorModes: { signature: 'u', get: () => 7 },
         version: { signature: 'u', get: () => 4 },
       },
@@ -240,25 +270,27 @@ export async function openPrivacyPortal(options: PrivacyPortalOptions): Promise<
               const sHandle = text(sessionHandle);
               const entry = sessions.get(sHandle);
               const app = text(appId) || entry?.appId || 'unknown.client';
-              const ok = await ensureAuthorized('screen-recording', app);
+              const process = await asker(bus, text(handle));
+              const own = process !== undefined && isOwnShare(process);
+              const ok = own || (await ensureAuthorized('screen-recording', app));
               if (!ok || !entry) return [RESPONSE.cancelled, new Map()];
               entry.started = true;
-              const nodeId =
+              const node =
                 (await onScreenCastStart?.({
                   handle: sHandle,
                   appId: app,
                   types: entry.types,
                   started: true,
-                })) ?? 0;
-              const streams =
-                nodeId > 0
-                  ? [
-                      [
-                        nodeId,
-                        new Map<string, Variant>([['source_type', new Variant('u', entry.types)]]),
-                      ],
-                    ]
-                  : [];
+                  process,
+                })) ?? null;
+              // A stream that never comes would leave the program waiting for a picture.
+              if (!node) return [RESPONSE.other, new Map()];
+              const about = new Map<string, Variant>([
+                ['source_type', new Variant('u', MONITOR)],
+                ['size', new Variant('(ii)', [node.width, node.height])],
+                ['position', new Variant('(ii)', [0, 0])],
+              ]);
+              const streams = [[node.id, about]];
               return [
                 RESPONSE.ok,
                 new Map<string, Variant>([['streams', new Variant('a(ua{sv})', streams)]]),

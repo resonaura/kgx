@@ -17,6 +17,7 @@ import type { IconThemes } from './theme.js';
 import type { AppMenuService } from '../services/appmenu/index.js';
 import { buildBwrapCommand, type SandboxPolicy } from './sandbox.js';
 import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 export interface AppsOptions {
   readonly registry: Pick<Registry, 'state' | 'subscribe' | 'at' | 'trusts' | 'trust' | 'remove'>;
@@ -48,6 +49,8 @@ export interface Apps extends AppsPort {
   readonly open: (id: string, files: readonly string[]) => void;
   /** Starts the program of the desktop, without a window, and again whenever it ends. */
   readonly keepDesktop: () => void;
+  /** Starts a program that has something to do without a window. */
+  readonly wait: (id: string) => void;
   readonly stop: () => void;
 }
 
@@ -61,6 +64,8 @@ export function programEnv(env: Env, socket: string, display?: number): Record<s
   );
   const all: Record<string, string> = Object.fromEntries(own);
   delete all.DISPLAY;
+  // Child apps are Wayland/X11 clients of this shell, never nested DRM sessions.
+  delete all.KGX_SESSION;
   return {
     ...all,
     WAYLAND_DISPLAY: socket,
@@ -69,9 +74,23 @@ export function programEnv(env: Env, socket: string, display?: number): Record<s
     XDG_CURRENT_DESKTOP: 'YuzuOS',
     GDK_BACKEND: 'wayland,x11',
     QT_QPA_PLATFORM: 'wayland;xcb',
+    // They ask the desktop for a file instead of drawing a dialog of their own.
+    GTK_USE_PORTAL: '1',
+    GDK_DEBUG: 'portals',
+    QT_QPA_PLATFORMTHEME: 'xdgdesktopportal',
     MOZ_ENABLE_WAYLAND: '1',
     ELECTRON_OZONE_PLATFORM_HINT: 'auto',
   };
+}
+
+/**
+ * A launcher may choose another theme of Qt by `env`, and with that the dialogs of another desktop.
+ */
+export function withOurDialogs(words: readonly string[]): readonly string[] {
+  if (!/^(?:.*\/)?env$/.test(words[0] ?? '')) return words;
+  const theme = words.findIndex((word) => word.startsWith('QT_QPA_PLATFORMTHEME='));
+  const command = words.findIndex((word, at) => at > 0 && !/^-|^\w+=/.test(word));
+  return theme > 0 && theme < command ? words.toSpliced(theme, 1) : words;
 }
 
 /** A program that ends sooner than this after its start will not do better the next time. */
@@ -195,21 +214,30 @@ export function createApps(options: AppsOptions): Apps {
       report(`${entry.name} does not start: the shell has no socket for programs.`);
       return;
     }
-    const words = commandOf(entry, waits ? [WAIT, ...files] : files);
+    const words = withOurDialogs(commandOf(entry, waits ? [WAIT, ...files] : files));
     const foreign = entry.terminal ? inTerminal(env, words) : words;
     if (foreign === null) {
       open(TERMINAL, [entry.folder ?? env.HOME ?? '/', '--', ...words]);
       return;
     }
     const from = Date.now();
+    // Sandbox third-party `.app` bundles (`origin !== 'system'`); first-party OS utilities
+    // (Files, Terminal, Activity Monitor, Settings, Fonts, etc.) run with normal user access.
+    const roBinds: string[] = [];
+    if (commands) roBinds.push(dirname(commands));
+    if (env.HOME) {
+      roBinds.push(join(env.HOME, '.local', 'share', 'fonts'));
+      roBinds.push(join(env.HOME, '.config', 'fontconfig'));
+    }
     const effectiveCommand =
-      sandboxPolicy && entry.manifest && hasBwrap && !waits
+      sandboxPolicy && entry.manifest && entry.origin !== 'system' && hasBwrap && !waits
         ? buildBwrapCommand({
             appId: id,
             command: foreign,
             ...(env.HOME ? { home: env.HOME } : {}),
             ...(env.XDG_RUNTIME_DIR ? { runtimeDir: env.XDG_RUNTIME_DIR } : {}),
             ...(entry.folder ? { bundleDir: entry.folder } : {}),
+            roBinds,
             policy: sandboxPolicy,
           })
         : foreign;
@@ -302,6 +330,15 @@ export function createApps(options: AppsOptions): Apps {
     if (mine.length > 0 || bundled?.link.quit(id) === true) return;
     for (const child of children.get(id) ?? []) child.kill('SIGTERM');
   };
+  const forceQuit = (id: string): void => {
+    const mine = compositor.state().windows.filter((window) => owner(window) === id);
+    for (const window of mine) compositor.close(window.id);
+    bundled?.link.quit(id);
+    for (const child of children.get(id) ?? []) child.kill('SIGKILL');
+    if (id === FILES) {
+      wake();
+    }
+  };
   const remove = (id: string): void => {
     const program = find(id);
     if (!program) return;
@@ -333,6 +370,9 @@ export function createApps(options: AppsOptions): Apps {
       count();
       wake();
     },
+    wait: (id) => {
+      if (!children.has(id)) start(id, [], true);
+    },
     launch: (id) => open(id, []),
     open,
     ...(bundled || appMenu
@@ -356,6 +396,7 @@ export function createApps(options: AppsOptions): Apps {
     remove,
     // A program with windows is asked to close them: it may have something to save.
     quit,
+    forceQuit,
     icon: (id, look) => pictures.get(id, find(id)?.icon, look),
     stop: () => {
       keeping = false;

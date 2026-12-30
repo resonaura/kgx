@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.locator"
+name = "Locator"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["locator", "radar", "devices", "people", "items", "beacon", "gps", "map", "локатор", "устройства", "люди", "вещи", "карта", "радар", "маячок"]
+categories = ["Utility", "Network"]
+permissions = ["desktop", "ipc", "network"]
+single = true
+
+[window]
+width = 1080
+height = 700
+minWidth = 680
+minHeight = 460
+title = 52

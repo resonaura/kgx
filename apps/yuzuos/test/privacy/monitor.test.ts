@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  createPwMonRelevanceFilter,
   openLinuxMediaPrivacyMonitor,
   parsePipeWireCaptureSessions,
 } from '../../src/services/privacy/index.js';
@@ -105,6 +106,68 @@ describe('Linux MediaPrivacyMonitor (PipeWire + /dev/video* + ScreenCast)', () =
 
       monitor.unregisterScreenCast('sess-1');
       expect(monitor.port.state().active).toHaveLength(0);
+    } finally {
+      monitor.stop();
+    }
+  });
+
+  it('ignores transient PipeWire Client events from pw-dump and only triggers on Node/Link events', () => {
+    const isRelevant = createPwMonRelevanceFilter();
+    const clientChurn = [
+      'added:',
+      '\tid: 501',
+      '\ttype: PipeWire:Interface:Client (version 3)',
+      '\t\tapplication.name = "pw-dump"',
+      'removed:',
+      '\tid: 501',
+      '\ttype: PipeWire:Interface:Client (version 3)',
+      '\t\tapplication.name = "pw-dump"',
+      '',
+    ].join('\n');
+    expect(isRelevant(clientChurn)).toBe(false);
+
+    const nodeAdded = [
+      'added:',
+      '\tid: 77',
+      '\ttype: PipeWire:Interface:Node (version 3)',
+      '\t\tmedia.class = "Stream/Input/Audio"',
+      '',
+    ].join('\n');
+    expect(isRelevant(nodeAdded)).toBe(true);
+
+    // Removal of a tracked Node triggers even if pw-mon omits `type:` on removal.
+    expect(isRelevant('removed:\n\tid: 77\n')).toBe(true);
+    // Subsequent Client chatter still ignored.
+    expect(isRelevant(clientChurn)).toBe(false);
+  });
+
+  it('coalesces rapid PipeWire event bursts without overlapping concurrent pw-dump spawns', async () => {
+    let activeCalls = 0;
+    let maxConcurrent = 0;
+    let totalCalls = 0;
+    let fireWatch: (() => void) | null = null;
+    const monitor = openLinuxMediaPrivacyMonitor({
+      pwDump: async () => {
+        activeCalls += 1;
+        totalCalls += 1;
+        maxConcurrent = Math.max(maxConcurrent, activeCalls);
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        activeCalls -= 1;
+        return '[]';
+      },
+      pwDestroy: async () => undefined,
+      watchPipeWire: (onChange) => {
+        fireWatch = onChange;
+        return () => undefined;
+      },
+      scanV4l2: () => [],
+      pollV4l2Ms: 60_000,
+    });
+    try {
+      for (let i = 0; i < 20; i += 1) fireWatch?.();
+      await new Promise((resolve) => setTimeout(resolve, 90));
+      expect(maxConcurrent).toBe(1);
+      expect(totalCalls).toBeLessThanOrEqual(3);
     } finally {
       monitor.stop();
     }

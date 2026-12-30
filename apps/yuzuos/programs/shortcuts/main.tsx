@@ -2,9 +2,7 @@
 
 import { homedir } from 'node:os';
 import type { StorePort } from '@kgx/desktop';
-import { say } from '@kgx/desktop/data';
 import {
-  firstShortcuts,
   followShortcuts,
   openShortcuts,
   ShortcutsApp,
@@ -45,8 +43,6 @@ const whole = (path: string): string =>
 export default defineProgram({
   start: async ({ host, windows, desktop }) => {
     const settings = settingsFrom(desktop, report);
-    const languages = (): readonly string[] =>
-      settings.state().wishes.timeLocale.preferredLanguages;
     const shell = new ShellTalk(host.ipc, report, (id) => session.stop(id));
     const [node, voice, listed] = await Promise.all([
       commandOf('node', env),
@@ -75,54 +71,51 @@ export default defineProgram({
       if (windows.all().length === 0) show();
       return host.dialogs;
     };
-    const session: ShortcutsSession = new ShortcutsSession(
-      openShortcuts(store, () => firstShortcuts((text, values) => say(languages(), text, values))),
-      {
-        locale: () => settings.state().wishes.timeLocale,
-        order: shell.order,
-        ask: shell.ask,
-        clipboard: { read: shell.paste, write: shell.copy },
-        files: {
-          read: (path) => host.fs.read(whole(path)),
-          write: async (path, bytes) => {
-            const target = whole(path);
-            await host.fs.write(target, bytes);
-            return target;
-          },
-          pick: async (multiple) =>
-            (await dialogs().openPaths({ files: true, multiple, prompt: 'Open' })) ?? [],
-          save: async (name, bytes) => {
-            const path = await dialogs().savePath({
-              title: 'Save',
-              defaultName: name,
-              defaultDirectory: host.fs.places.documents,
-            });
-            if (path !== null) await host.fs.write(path, bytes);
-            return path;
-          },
+    const session: ShortcutsSession = new ShortcutsSession(openShortcuts(store), {
+      locale: () => settings.state().wishes.timeLocale,
+      order: shell.order,
+      ask: shell.ask,
+      clipboard: { read: shell.paste, write: shell.copy },
+      files: {
+        read: (path) => host.fs.read(whole(path)),
+        write: async (path, bytes) => {
+          const target = whole(path);
+          await host.fs.write(target, bytes);
+          return target;
         },
-        ...(voice === null
-          ? {}
-          : {
-              speak: async (text, language, signal) => {
-                const [short = 'en'] = language.split('-');
-                const args = ['--wait', '--language', short, '--', text];
-                await runText(voice, args, { input: '', signal, env: spoken, cwd: '/' });
-              },
-            }),
-        web: fetchHere,
-        ...(node === null ? {} : { javascript: scriptsWith(node) }),
-        command: commandsIn(home, env),
-        openLink: (url) => openLink(url, report, openersOf(host)),
-        print: ({ name, bytes }) => desk.printFile(name, bytes),
-        quote: stockQuote(stocksKey().read),
-        key: keyNamed('shortcuts/haus'),
-        apps: () => apps,
-        networks: () => lists.networks,
-        devices: () => lists.devices,
-        sounds: () => lists.sounds,
+        pick: async (multiple) =>
+          (await dialogs().openPaths({ files: true, multiple, prompt: 'Open' })) ?? [],
+        save: async (name, bytes) => {
+          const path = await dialogs().savePath({
+            title: 'Save',
+            defaultName: name,
+            defaultDirectory: host.fs.places.documents,
+          });
+          if (path !== null) await host.fs.write(path, bytes);
+          return path;
+        },
       },
-    );
+      ...(voice === null
+        ? {}
+        : {
+            speak: async (text, language, signal) => {
+              const [short = 'en'] = language.split('-');
+              const args = ['--wait', '--language', short, '--', text];
+              await runText(voice, args, { input: '', signal, env: spoken, cwd: '/' });
+            },
+          }),
+      web: fetchHere,
+      ...(node === null ? {} : { javascript: scriptsWith(node) }),
+      command: commandsIn(home, env),
+      openLink: (url) => openLink(url, report, openersOf(host)),
+      print: ({ name, bytes }) => desk.printFile(name, bytes),
+      quote: stockQuote(stocksKey().read),
+      key: keyNamed('shortcuts/haus'),
+      apps: () => apps,
+      networks: () => lists.networks,
+      devices: () => lists.devices,
+      sounds: () => lists.sounds,
+    });
     const seen = stateOfShortcuts(session);
     let later: ReturnType<typeof setTimeout> | undefined;
     let told = '[]';

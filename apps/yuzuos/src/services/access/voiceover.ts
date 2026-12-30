@@ -9,7 +9,7 @@ import type { Env } from '@kgx/yuzu-registry/node';
 import { cacheFolder, voiceoverFile } from '../../apps/folders.js';
 import { AtspiPrograms } from './programs.js';
 import { soundOf } from '../sound.js';
-import { speechOn } from '../speech/dispatcher.js';
+import { speechOn } from '../speech/index.js';
 import { openShared } from '../store.js';
 import { commandOf, run, spawn, type Spawn } from '../voice/run.js';
 
