@@ -751,6 +751,38 @@ vertex PolychromeSpriteVertexOutput polychrome_sprite_vertex(
       {clip_distance.x, clip_distance.y, clip_distance.z, clip_distance.w}};
 }
 
+// The same as `area_sample` of `kgx_wgpu/src/shaders.wgsl`: the mean of all that a pixel covers, so
+// that a picture drawn smaller than it is has smooth edges, and one of its own size stays sharp.
+constant float AREA_LIMIT = 640.0;
+constant float AREA_TEXELS = 9.0;
+
+float4 area_sample(float2 position, PolychromeSprite sprite,
+                   texture2d<float> atlas_texture) {
+  float2 least = float2(sprite.tile.bounds.origin.x, sprite.tile.bounds.origin.y);
+  float2 size = float2(sprite.tile.bounds.size.width, sprite.tile.bounds.size.height);
+  float2 drawn = float2(sprite.bounds.size.width, sprite.bounds.size.height);
+  float2 covered = max(size / max(drawn, float2(1.0)), float2(1.0));
+  float2 center =
+      position * float2(atlas_texture.get_width(), atlas_texture.get_height());
+  float2 from_edge = center - covered * 0.5;
+  float2 to_edge = center + covered * 0.5;
+  float2 first = floor(from_edge + 0.001);
+  float2 stride = max(float2(1.0), ceil((ceil(to_edge) - first) / AREA_TEXELS));
+  float4 sum = float4(0.0);
+  float weights = 0.0;
+  for (float y = first.y; y < to_edge.y - 0.001; y += stride.y) {
+    float high = min(to_edge.y, y + 1.0) - max(from_edge.y, y);
+    for (float x = first.x; x < to_edge.x - 0.001; x += stride.x) {
+      float weight = high * (min(to_edge.x, x + 1.0) - max(from_edge.x, x));
+      float2 at = clamp(float2(x, y), least, least + size - 1.0);
+      float4 texel = atlas_texture.read(uint2(at));
+      sum += float4(texel.rgb * texel.a, texel.a) * weight;
+      weights += weight;
+    }
+  }
+  return float4(sum.rgb / max(sum.a, 0.0001), sum.a / max(weights, 0.0001));
+}
+
 fragment float4 polychrome_sprite_fragment(
     PolychromeSpriteFragmentInput input [[stage_in]],
     constant PolychromeSprite *sprites [[buffer(SpriteInputIndex_Sprites)]],
@@ -762,6 +794,8 @@ fragment float4 polychrome_sprite_fragment(
   float4 sample = sprite.nearest_neighbor
                       ? atlas_texture.sample(nearest_neighbor_sampler,
                                              input.tile_position)
+                  : max(sprite.bounds.size.width, sprite.bounds.size.height) <= AREA_LIMIT
+                      ? area_sample(input.tile_position, sprite, atlas_texture)
                       : atlas_texture.sample(
                             linear_sampler,
                             inside_tile(input.tile_position, sprite.tile,

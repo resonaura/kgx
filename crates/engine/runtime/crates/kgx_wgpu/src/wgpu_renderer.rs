@@ -5238,6 +5238,8 @@ fn scissor(pass: &mut wgpu::RenderPass<'_>, [x, y, width, height]: [u32; 4]) {
 
 #[cfg(test)]
 mod damage_tests;
+#[cfg(test)]
+mod picture_tests;
 
 #[cfg(test)]
 mod tests {

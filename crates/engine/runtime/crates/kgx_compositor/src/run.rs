@@ -25,8 +25,10 @@ impl Compositor {
         std::thread::Builder::new()
             .name("wayland clients".into())
             .spawn(move || {
-                crate::priority::interactive();
+                let mut band = crate::priority::Held::new();
+                band.look();
                 while listening.recv().is_ok() && wait(&events, &end) {
+                    band.look();
                     if wake.send_blocking(()).is_err() {
                         break;
                     }

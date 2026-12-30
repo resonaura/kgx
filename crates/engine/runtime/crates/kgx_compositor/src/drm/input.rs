@@ -25,8 +25,8 @@ use super::repeat::{RepeatAction, should_repeat_keysym};
 use super::seat::{HardwareKeyAction, KillChord, hardware_key_action};
 use super::{KeyboardConfig, TouchpadConfig};
 
-const DOUBLE_CLICK_INTERVAL: Duration = Duration::from_millis(400);
-const DOUBLE_CLICK_DISTANCE: f32 = 5.0;
+const DOUBLE_CLICK_INTERVAL: Duration = Duration::from_millis(500);
+const DOUBLE_CLICK_DISTANCE: f32 = 8.0;
 
 /// Output of processing a single `libinput` event.
 pub(crate) enum InputOutcome {

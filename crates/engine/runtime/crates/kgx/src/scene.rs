@@ -499,6 +499,20 @@ impl Scene {
         }
     }
 
+    /// A clip that nothing touched is no layer, and holds the start of the time it was opened. What
+    /// is around it may have become a layer since and moved on, so it goes along: [`Self::filtered`]
+    /// looks for a layer by starts that never fall.
+    fn settle_empty_effects(&mut self) {
+        let mut reached = 0;
+        for effect in &mut self.effects {
+            if effect.end <= effect.start {
+                effect.start = effect.start.max(reached);
+                effect.end = effect.start;
+            }
+            reached = reached.max(effect.start);
+        }
+    }
+
     /// The innermost layer a primitive drawn at the given order belongs to, if any.
     pub fn filtered(&self, order: DrawOrder) -> Option<usize> {
         let after = self.effects.partition_point(|layer| layer.start <= order);
@@ -832,6 +846,7 @@ impl Scene {
             log::warn!("scene: a filtered layer was left open");
             self.effects[index].end = self.effects[index].start;
         }
+        self.settle_empty_effects();
         let bulk_len =
             self.quads.len() + self.monochrome_sprites.len() + self.polychrome_sprites.len();
         let quads = &mut self.quads;
@@ -2496,6 +2511,52 @@ mod layer_filter_tests {
         assert!(hit_scene.quads[0].order < eff.start);
         assert!(hit_scene.quads[1].order > eff.start && hit_scene.quads[1].order < eff.end);
         assert!(hit_scene.quads[2].order > hit_scene.quads[1].order && hit_scene.quads[2].order < eff.end);
+    }
+
+    #[test]
+    fn a_clip_that_nothing_touched_leaves_the_layers_around_it_alone() {
+        let everything = rect(0.0, 0.0, 400.0, 600.0);
+        let clip = |scene: &mut Scene, bounds: Bounds<ScaledPixels>| {
+            let filter = Filter {
+                clip_radii: Corners::all(ScaledPixels(16.0)),
+                ..Default::default()
+            };
+            scene.push_filter(bounds, bounds, bounds.center(), everything, filter);
+        };
+        let fill = |scene: &mut Scene, bounds: Bounds<ScaledPixels>| {
+            scene.insert_primitive(Quad {
+                bounds,
+                content_mask: ContentMask { bounds: everything },
+                ..Default::default()
+            });
+        };
+        let field = rect(40.0, 40.0, 320.0, 40.0);
+        let section = rect(40.0, 200.0, 320.0, 200.0);
+        let button = rect(240.0, 280.0, 80.0, 40.0);
+        let mut scene = Scene::default();
+        // A dialog with a field, a section with a button in it, and last its own edge.
+        clip(&mut scene, everything);
+        clip(&mut scene, field);
+        fill(&mut scene, field);
+        scene.pop_filter();
+        clip(&mut scene, section);
+        clip(&mut scene, button);
+        fill(&mut scene, button);
+        scene.pop_filter();
+        scene.pop_filter();
+        fill(&mut scene, everything);
+        scene.pop_filter();
+        scene.finish();
+
+        assert!(scene.effects.is_sorted_by_key(|effect| effect.start));
+        let chain = |bounds: Bounds<ScaledPixels>| {
+            let quad = scene.quads.iter().find(|quad| quad.bounds == bounds);
+            let layer = quad.and_then(|quad| scene.filtered(quad.order));
+            layer.map(|layer| scene.filter_chain(layer))
+        };
+        assert_eq!(chain(field), Some(vec![0, 1]));
+        assert_eq!(chain(button), Some(vec![0, 3]));
+        assert_eq!(chain(everything), Some(vec![0]));
     }
 
     #[test]

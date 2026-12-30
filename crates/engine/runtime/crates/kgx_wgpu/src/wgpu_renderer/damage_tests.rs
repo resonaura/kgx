@@ -119,8 +119,8 @@ fn scene(desk: Desk) -> Scene {
     scene
 }
 
-struct Bench {
-    renderer: WgpuRenderer,
+pub(super) struct Bench {
+    pub(super) renderer: WgpuRenderer,
     target: wgpu::Texture,
     held: Option<damage::Painted>,
     direct: bool,
@@ -128,7 +128,7 @@ struct Bench {
 }
 
 impl Bench {
-    fn new(context: &WgpuContext, direct: bool) -> Self {
+    pub(super) fn new(context: &WgpuContext, direct: bool) -> Self {
         let side = size(DevicePixels(SIDE as i32), DevicePixels(SIDE as i32));
         let renderer = WgpuRenderer::new_offscreen(context, side).expect("a renderer");
         let target = context.device.create_texture(&wgpu::TextureDescriptor {
@@ -147,7 +147,7 @@ impl Bench {
         Self { renderer, target, held: None, direct, drawn: 0. }
     }
 
-    fn draw(&mut self, scene: &Scene, keep: bool) -> Vec<u8> {
+    pub(super) fn draw(&mut self, scene: &Scene, keep: bool) -> Vec<u8> {
         let side = size(DevicePixels(SIDE as i32), DevicePixels(SIDE as i32));
         let renderer = &mut self.renderer;
         renderer.update_drawable_size(side);

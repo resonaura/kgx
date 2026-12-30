@@ -1247,10 +1247,46 @@ fn vs_poly_sprite(@builtin(vertex_index) vertex_id: u32, @builtin(instance_index
     return out;
 }
 
+// Larger pictures are photographs, which one sample is enough for.
+const AREA_LIMIT: f32 = 640.0;
+// The most texels that a pixel reads along one axis.
+const AREA_TEXELS: f32 = 9.0;
+
+// The mean of all that a pixel covers, each texel by how much of it is covered. One sample would
+// skip texels of a picture that is drawn smaller than it is, and its edges would be jagged. At its
+// own size this is the plain linear sample, so nothing is blurred. The colours are weighted by
+// their alpha: what is transparent has none to give, and would leave a dark line at the edge.
+fn area_sample(position: vec2<f32>, sprite: PolychromeSprite) -> vec4<f32> {
+    let least = vec2<f32>(sprite.tile.bounds.origin);
+    let size = vec2<f32>(sprite.tile.bounds.size);
+    let covered = max(size / max(sprite.bounds.size, vec2<f32>(1.0)), vec2<f32>(1.0));
+    let center = position * vec2<f32>(textureDimensions(t_sprite, 0));
+    let from_edge = center - covered * 0.5;
+    let to_edge = center + covered * 0.5;
+    let first = floor(from_edge + vec2<f32>(0.001));
+    let step = max(vec2<f32>(1.0), ceil((ceil(to_edge) - first) / AREA_TEXELS));
+    var sum = vec4<f32>(0.0);
+    var weights = 0.0;
+    for (var y = first.y; y < to_edge.y - 0.001; y += step.y) {
+        let high = min(to_edge.y, y + 1.0) - max(from_edge.y, y);
+        for (var x = first.x; x < to_edge.x - 0.001; x += step.x) {
+            let weight = high * (min(to_edge.x, x + 1.0) - max(from_edge.x, x));
+            let at = clamp(vec2<f32>(x, y), least, least + size - vec2<f32>(1.0));
+            let texel = textureLoad(t_sprite, vec2<i32>(at), 0);
+            sum += vec4<f32>(texel.rgb * texel.a, texel.a) * weight;
+            weights += weight;
+        }
+    }
+    return vec4<f32>(sum.rgb / max(sum.a, 0.0001), sum.a / max(weights, 0.0001));
+}
+
 @fragment
 fn fs_poly_sprite(input: PolySpriteVarying) -> @location(0) vec4<f32> {
     let sprite = load_poly_sprite(input.sprite_id);
     var sample = textureSample(t_sprite, s_sprite, inside_tile(input.tile_position, sprite.tile));
+    if (sprite.nearest_neighbor == 0u && all(sprite.bounds.size <= vec2<f32>(AREA_LIMIT))) {
+        sample = area_sample(input.tile_position, sprite);
+    }
     if (sprite.nearest_neighbor != 0u) {
         let dimensions = textureDimensions(t_sprite);
         let coordinates = min(vec2<i32>(input.tile_position * vec2<f32>(dimensions)), vec2<i32>(dimensions) - vec2<i32>(1));
