@@ -64,7 +64,7 @@ describe('the keys of the shell', () => {
 
   it('names only window commands that the model knows', () => {
     const own = new Set(
-      'lock overview app-windows launchpad search emoji-picker new-window another-window switch-app switch-app-back close quit louder quieter mute brighter dimmer'.split(
+      'lock overview app-windows launchpad search emoji-picker new-window another-window switch-app switch-app-back close quit louder quieter louder-fine quieter-fine mute brighter dimmer brighter-fine dimmer-fine kbd-brighter kbd-dimmer kbd-brighter-fine kbd-dimmer-fine'.split(
         ' ',
       ),
     );
@@ -81,7 +81,7 @@ describe('the keys of the shell', () => {
     );
     // These have nothing to act on here: one desktop, no snapped window and no tiles.
     for (const command of still) {
-      expect(command).toMatch(/^(space-|window-space-|back$|float$|focus:|move:|resize:)/);
+      expect(command).toMatch(/^(media-|space-|window-space-|back$|float$|focus:|move:|resize:)/);
     }
   });
 });

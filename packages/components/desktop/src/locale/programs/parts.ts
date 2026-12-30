@@ -194,4 +194,5 @@ export const parts = {
   'New notifications': ['New notifications', 'Новые уведомления'],
   'No Notifications': ['No Notifications', 'Уведомлений нет'],
   'Close Notification Center': ['Close Notification Center', 'Закрыть Центр уведомлений'],
+  Year: ['Year', 'Год'],
 } as const;

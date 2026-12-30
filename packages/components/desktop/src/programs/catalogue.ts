@@ -2,6 +2,7 @@
 
 import type { AppEntry } from '../core/ports.js';
 import { LOCATOR } from './locator/entry.js';
+import { MAPS } from './maps/entry.js';
 import { VOICEOVER } from './voiceover/entry.js';
 
 export interface Program extends AppEntry {
@@ -133,6 +134,7 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 500, minHeight: 420 },
   },
   LOCATOR,
+  MAPS,
   {
     id: 'calendar',
     categories: ['Office'],
@@ -440,7 +442,21 @@ export const PROGRAMS: readonly Program[] = [
     name: 'Audio & MIDI Setup',
     title: 'Audio & MIDI Setup',
     categories: ['Utility'],
-    keywords: ['sound', 'speaker', 'airplay', 'midi', 'аудио', 'звук', 'калибровка'],
+    keywords: [
+      'audio',
+      'midi',
+      'sound',
+      'speakers',
+      'airplay',
+      'chromecast',
+      'sync',
+      '3d',
+      'аудио',
+      'звук',
+      'динамики',
+      'миди',
+      'синхронизация',
+    ],
     width: 1010,
     height: 706,
     ownTitle: 52,

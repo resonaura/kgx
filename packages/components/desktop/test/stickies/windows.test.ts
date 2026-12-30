@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { reportRect } from '@kgx/spaces';
 import { DesktopShell } from '../../src/core/shell.js';
 import { createMockSystem } from '../../src/mocks/system.js';
 import { autolink } from '../../src/programs/notes/text/style.js';
@@ -55,7 +56,8 @@ describe('windows of notes', () => {
     compositor.change(b, { row: { turn: 5, at: 0 } });
     compositor.change(c, { row: { turn: 5, at: 1 } });
     expect([b, c, a].map(at)).toEqual([44, 276, 508]);
-    compositor.place(a, 700, 300);
+    // A hand reaches the model through the shell, which alone moves windows.
+    shell.act((desktop) => reportRect(desktop, a, { x: 700, y: 300, width: 260, height: 220 }));
     compositor.change(b, { title: 'Another' });
     expect(shell.state().desktop.windows[a]?.rect.x).toBe(700);
     // The same place for all keeps them in the order that they lie in.

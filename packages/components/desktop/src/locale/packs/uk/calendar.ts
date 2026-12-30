@@ -41,4 +41,10 @@ export const calendar = {
   'Every Year': 'Щороку',
   After: 'Після',
   'On Date': 'У день',
+  'Details…': 'Докладніше…',
+  'Lunch tomorrow at 1 pm': 'Обід завтра о 13:00',
+  'By Year': 'За роками',
+  'Previous Month': 'Попередній місяць',
+  'Next Month': 'Наступний місяць',
+  'Show in Maps': 'Показати на карті',
 };

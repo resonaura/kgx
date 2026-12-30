@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { insets, pct, px } from '@kgx/ir';
+import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
 import type { ShellIcon } from '@kgx/shell';
 import {
@@ -11,6 +11,7 @@ import {
   Row,
   SegmentedControl,
   Text,
+  useKgxUi,
   WindowControls,
   WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
@@ -230,6 +231,11 @@ export function MonitorApp({
   );
   const width = window.width > 0 ? window.width : 920;
   const height = window.height > 0 ? window.height : 600;
+  const { backdrop } = window;
+  const through = backdrop !== undefined && !useKgxUi().viewport.reducedTransparency;
+  React.useEffect(() => {
+    backdrop?.([{ x: 0, y: 0, width, height }], 'vibrancy');
+  }, [backdrop, width, height]);
   const { pids, anchor } = view.chosen;
   const empty = !derived || shown.length === 0;
   return (
@@ -242,6 +248,8 @@ export function MonitorApp({
       }}
       style={{
         ...BARE,
+        // What is behind shines through only a little: the lines of the table have to be read.
+        ...(through ? { material: new SolidMaterial(colorToken('surface', 0.55)) } : {}),
         layout: {
           ...column.layout,
           position: 'relative',

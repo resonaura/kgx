@@ -169,4 +169,5 @@ export const parts = {
   'New notifications': '새로운 알림',
   'No Notifications': '알림 없음',
   'Close Notification Center': '알림 센터 닫기',
+  Year: '연도',
 };

@@ -3,7 +3,6 @@
 export const explorer = {
   'No matching files': '일치하는 파일 없음',
   'File locations': '위치',
-  'Icon size': '아이콘 크기',
   'Save As:': '별도 저장:',
   'Save As': '별도 저장',
   'This folder is empty': '이 폴더는 비어 있음',

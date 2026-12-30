@@ -6,7 +6,7 @@ import { Box, Button, Text } from '@kgx/ui';
 import type { ComputerKind, SystemAboutInfo } from '../../core/ports.js';
 import { useTranslation } from '../../locale/i18n.js';
 import { usePort, usePortSelector, useShell } from '../../view/context.js';
-import { SystemWindow, useClosingKeys } from '../frame.js';
+import { SystemWindow } from '../frame.js';
 import { ComputerPicture } from './computer.js';
 
 const NAMES: Readonly<Record<ComputerKind, string>> = {
@@ -40,7 +40,6 @@ export function AboutComputer({ onClose }: { readonly onClose: () => void }): Re
   const battery = usePortSelector(shell.ports.battery, ({ available }) => available);
   const info = shell.ports.about ?? fallbackAbout(battery);
   const kind = info.kind ?? (battery ? 'laptop' : 'all-in-one');
-  useClosingKeys(onClose);
 
   const settingsApp = apps.installed.find(
     (entry) =>

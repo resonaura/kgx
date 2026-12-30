@@ -12,13 +12,7 @@ export {
   MOCK_HOME_COORD,
   MockLocatorProvider,
 } from './mock-provider.js';
-export {
-  AppleBridgeProvider,
-  GoogleBridgeProvider,
-  YuzuFinddProvider,
-  type AppleBridgeConfig,
-  type FinddRpcClient,
-} from './providers.js';
+export { GoogleBridgeProvider, YuzuFinddProvider, type FinddRpcClient } from './providers.js';
 export { distanceKm, estimateDriveMins, formatDistance, formatFreshness } from './geo.js';
 export type {
   BatteryState,

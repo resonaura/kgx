@@ -14,6 +14,7 @@ export const FIRST: Partial<Wishes> = {
       'notes',
       'calendar',
       'weather',
+      'maps',
       'locator',
       'photos',
       'viewer',

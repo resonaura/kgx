@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { LngLat } from '@kgx/maps';
+
 export type LocatorTab = 'people' | 'devices' | 'items' | 'me';
 export type MapStyle = 'explore' | 'satellite' | 'hybrid';
 export type LocatorProviderKind = 'yuzu-findd' | 'apple-bridge' | 'google-bridge';
@@ -132,6 +134,8 @@ export interface RoutePreview {
   readonly to: GeoCoord;
   readonly distanceKm: number;
   readonly etaMins: number;
+  /** The way over the streets, once it is known. */
+  readonly points?: readonly LngLat[];
 }
 
 export interface LocatorState {

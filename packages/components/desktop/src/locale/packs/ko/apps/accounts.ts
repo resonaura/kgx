@@ -39,4 +39,46 @@ export const accounts = {
     '저전력 모드는 에너지를 적게 사용하여 배터리가 더 오래가고 컴퓨터가 더 조용해집니다.',
   'Last 10 Days': '지난 10일',
   'Nothing was measured in this time.': '이 기간에 측정된 값이 없습니다.',
+  'Apple Account': 'Apple 계정',
+  'Email or Phone Number': '이메일 또는 전화번호',
+  'Sign In': '로그인',
+  'Sign Out': '로그아웃',
+  'Two-Factor Authentication': '이중 인증',
+  'Verification Code': '확인 코드',
+  'Send Again': '다시 보내기',
+  'Text {number}': '{number}(으)로 문자 보내기',
+  'Waiting for the keyring…': '키체인을 기다리는 중…',
+  'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
+    '암호는 읽을 수 없는 형태로 Apple에만 전송되며 저장되지 않습니다. 로그인 정보는 이 컴퓨터의 키체인에 보관됩니다.',
+  'Enter the code that came to your phone in a message.':
+    '휴대폰 메시지로 받은 코드를 입력하십시오.',
+  'Enter the code that is shown on your other Apple devices.':
+    '다른 Apple 기기에 표시된 코드를 입력하십시오.',
+  'The email address or the password is not right.': '이메일 주소 또는 암호가 올바르지 않습니다.',
+  'That code is not right. Try again.': '코드가 올바르지 않습니다. 다시 시도하십시오.',
+  'Apple has locked this account. Unlock it at iforgot.apple.com.':
+    'Apple이 이 계정을 잠갔습니다. iforgot.apple.com에서 잠금을 해제하십시오.',
+  'This account is protected by a security key, which is not supported yet.':
+    '이 계정은 보안 키로 보호되어 있으며 아직 지원되지 않습니다.',
+  'Apple wants you to confirm something first. Sign in once at icloud.com.':
+    'Apple에서 먼저 확인을 요청합니다. icloud.com에서 한 번 로그인하십시오.',
+  'The sign-in has run out. Sign in again.': '로그인이 만료되었습니다. 다시 로그인하십시오.',
+  'Apple asks to wait a little. Try again later.':
+    '잠시 기다려야 합니다. 나중에 다시 시도하십시오.',
+  'Apple cannot be reached. Check the connection.':
+    'Apple에 연결할 수 없습니다. 연결을 확인하십시오.',
+  'Apple did not answer as expected. Try again later.':
+    'Apple이 예상과 다르게 응답했습니다. 나중에 다시 시도하십시오.',
+  'Apple cannot be reached from here.': '여기에서는 Apple에 연결할 수 없습니다.',
+  'Notes: {count}': '메모: {count}',
+  'Show the photos and videos of iCloud in Photos.':
+    'iCloud의 사진과 비디오를 사진 앱에 표시합니다.',
+  'Bring the notes of iCloud to Notes. Changes made here stay here.':
+    'iCloud의 메모를 메모 앱으로 가져옵니다. 여기서 변경한 내용은 여기에만 남습니다.',
+  'Show the devices of an Apple Account and of its family in Locator.':
+    'Apple 계정과 가족의 기기를 로케이터에 표시합니다.',
+  'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.':
+    '고급 데이터 보호가 켜져 있으면 Apple은 사진과 메모를 Apple 기기에만 제공합니다. 사람과 AirTag는 다른 컴퓨터에 제공되지 않습니다.',
+  'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
+    'iCloud 메일과 캘린더는 account.apple.com에서 만든 앱 암호로 각 프로그램에서 추가합니다.',
 };

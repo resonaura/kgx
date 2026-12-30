@@ -172,4 +172,5 @@ export const parts = {
   'New notifications': 'Nuove notifiche',
   'No Notifications': 'Nessuna notifica',
   'Close Notification Center': 'Chiudi Centro Notifiche',
+  Year: 'Anno',
 };

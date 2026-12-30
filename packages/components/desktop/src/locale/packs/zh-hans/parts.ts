@@ -170,4 +170,5 @@ export const parts = {
   'New notifications': '新通知',
   'No Notifications': '没有通知',
   'Close Notification Center': '关闭通知中心',
+  Year: '年',
 };

@@ -104,7 +104,7 @@ export const locatorWords = {
   locNoItemsDesc: 'Tags an deinen Sachen erscheinen hier.',
   locNotYet: 'Noch nicht verfügbar',
   locNetOwn: 'Dieser Computer und die mit ihm gekoppelten Bluetooth-Geräte',
-  locNetApple: 'Geräte und Personen aus „Wo ist?“',
+  locNetApple: 'Geräte aus „Wo ist?“',
   locNetGoogle: 'Geräte aus Find Hub',
   locFormKeys: 'Schlüssel',
   locFormBackpack: 'Rucksack',

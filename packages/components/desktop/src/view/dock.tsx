@@ -28,7 +28,6 @@ interface BadgeCounts {
 const EMPTY_TRASH: TrashState = { count: 0 };
 const readEmptyTrash = (): TrashState => EMPTY_TRASH;
 const noopSubscribe = (): (() => void) => () => undefined;
-const SEP_RUNNING: DockItem = { id: 'sep:running', kind: 'separator', label: '' };
 const SEP_SHELF: DockItem = { id: 'sep:shelf', kind: 'separator', label: '' };
 const DOCK_STYLE = { pointerEvents: 'auto' } as const;
 
@@ -137,15 +136,10 @@ export const ScreenDock = React.memo(function ScreenDock({
     };
   };
 
-  // macOS Dock layout: [Files + Launchpad + Pinned] | [Unpinned Running] | [Minimized Windows + Trash].
+  // [Files + Launchpad + Pinned + Unpinned Running] | [Minimized Windows + Trash].
+  const shelf = minimized.length > 0 || hasTrash;
   const rawCount =
-    1 +
-    kept.length +
-    others.length +
-    minimized.length +
-    (hasTrash ? 1 : 0) +
-    (others.length > 0 ? 1 : 0) +
-    (minimized.length > 0 || hasTrash ? 1 : 0);
+    1 + kept.length + others.length + minimized.length + (hasTrash ? 1 : 0) + (shelf ? 1 : 0);
   const wide = rawCount * (DOCK.tile + DOCK.gap) + DOCK.paddingX * 2;
   const { side } = dock;
   // A dock at the side has the edge below the menu bar.
@@ -162,11 +156,8 @@ export const ScreenDock = React.memo(function ScreenDock({
   const sepWidth = DOCK.separator * part;
   const dockSlots: DockSlot[] = [
     ...[...first, LAUNCHPAD, ...rest].map((id) => ({ id, width: tile })),
-    ...(others.length > 0 ? [{ id: 'sep:running', width: sepWidth, fixed: true }] : []),
     ...others.map((id) => ({ id, width: tile })),
-    ...(minimized.length > 0 || hasTrash
-      ? [{ id: 'sep:shelf', width: sepWidth, fixed: true }]
-      : []),
+    ...(shelf ? [{ id: 'sep:shelf', width: sepWidth, fixed: true }] : []),
     ...minimized.map(({ id }) => ({ id: `${WINDOW}${id}`, width: tile })),
     ...(hasTrash ? [{ id: TRASH, width: tile }] : []),
   ];
@@ -283,9 +274,8 @@ export const ScreenDock = React.memo(function ScreenDock({
     ...first.map((id) => stableItem(toAppItem(id, false))),
     stableItem({ id: LAUNCHPAD, label: localize(appsName(appsView)), icon: launchpad }),
     ...rest.map((id) => stableItem(toAppItem(id, true))),
-    ...(others.length > 0 ? [SEP_RUNNING] : []),
     ...others.map((id) => stableItem(toAppItem(id, false))),
-    ...(minimized.length > 0 || hasTrash ? [SEP_SHELF] : []),
+    ...(shelf ? [SEP_SHELF] : []),
     ...minimized.map(({ id, title, app, width, height }): DockItem => {
       const { name, icon } = apps.of(app);
       return stableItem({

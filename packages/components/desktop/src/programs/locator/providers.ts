@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { AppleDevices, type AppleAccount } from '../sync/index.js';
+import { MockLocatorProvider } from './mock-provider.js';
 import type { LocatorProvider, LostModeConfig, ProviderHealth, ProviderSnapshot } from './types.js';
 
 export interface FinddRpcClient {
@@ -103,90 +105,6 @@ export class YuzuFinddProvider implements LocatorProvider {
   }
 }
 
-export interface AppleBridgeConfig {
-  readonly accountEmail?: string;
-  readonly anisetteUrl?: string;
-  readonly keyBundlePath?: string;
-  readonly idsPeopleEnabled?: boolean;
-}
-
-/**
- * Provider B: Optional Apple protocol bridge adapter.
- * Interfaces cleanly with external `fmipweb` (active devices with cached Anisette session),
- * `FindMy.py` + `rustpush` (offline tags/keys), and optional IDS/APNs People listeners without
- * vendoring any proprietary binaries or assets.
- */
-export class AppleBridgeProvider implements LocatorProvider {
-  readonly id = 'apple-bridge' as const;
-  readonly name = 'Apple Ecosystem Bridge';
-  private config: AppleBridgeConfig;
-
-  constructor(
-    private readonly rpc?: FinddRpcClient,
-    initial: AppleBridgeConfig = {},
-  ) {
-    this.config = initial;
-  }
-
-  async snapshot(): Promise<ProviderSnapshot> {
-    if (!this.rpc) {
-      return {
-        people: [],
-        devices: [],
-        items: [],
-        health: {
-          id: this.id,
-          name: this.name,
-          installed: false,
-          connected: false,
-          cachedSession: false,
-          detail: 'Optional external bridge (fmipweb + FindMy.py / rustpush).',
-          installHint: 'pipx install FindMy && cargo install rustpush',
-        },
-      };
-    }
-    try {
-      return await this.rpc.call<ProviderSnapshot>('apple.snapshot', { ...this.config });
-    } catch (error) {
-      return {
-        people: [],
-        devices: [],
-        items: [],
-        health: {
-          id: this.id,
-          name: this.name,
-          installed: true,
-          connected: false,
-          failed: true,
-          cachedSession: false,
-          detail: error instanceof Error ? error.message : 'Bridge helper offline.',
-          installHint: 'Sign in or import rustpush/plist keys in Connected Networks.',
-        },
-      };
-    }
-  }
-
-  async playSound(entityId: string): Promise<'playing' | 'pending'> {
-    if (!this.rpc) return 'pending';
-    const res = await this.rpc.call<{ readonly state: 'playing' | 'pending' }>('apple.playSound', {
-      entityId,
-    });
-    return res.state;
-  }
-
-  async setLostMode(entityId: string, config: LostModeConfig): Promise<void> {
-    await this.rpc?.call('apple.setLostMode', { entityId, ...config });
-  }
-
-  async configure(patch: Readonly<Record<string, unknown>>): Promise<ProviderHealth> {
-    this.config = { ...this.config, ...(patch as AppleBridgeConfig) };
-    if (this.rpc) {
-      return this.rpc.call<ProviderHealth>('apple.configure', { ...this.config });
-    }
-    return (await this.snapshot()).health;
-  }
-}
-
 /**
  * Provider C: Optional Google Find Hub / `GoogleFindMyTools` bridge adapter for Android devices,
  * earbuds, and Google-network trackers.
@@ -246,3 +164,10 @@ export class GoogleBridgeProvider implements LocatorProvider {
     return (await this.snapshot()).health;
   }
 }
+
+/** The devices of an empty desktop, and those of an Apple Account where there is one. */
+export const defaultProviders = (apple?: AppleAccount): readonly LocatorProvider[] => [
+  new MockLocatorProvider(),
+  ...(apple ? [new AppleDevices(apple)] : []),
+  new GoogleBridgeProvider(),
+];

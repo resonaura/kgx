@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { pageApple } from './guests/apple.js';
+import type { DesktopShell } from '../core/shell.js';
 import type { FileDialogFilter, FileDialogsPort } from '../core/dialogs.js';
 import type { CalendarHost } from '../programs/calendar/index.js';
 import { EDITOR_ACCEPT, type EditorDisk, type EditorHost } from '../programs/editor/index.js';
@@ -8,7 +10,7 @@ import type { WallpaperHostPort } from '../programs/host.js';
 import { mimeOf, type MediaBridge } from '../programs/media/types.js';
 import { dataBytes, type NotesHost, type OpenedFile } from '../programs/notes/index.js';
 import type { PrintDesk } from '../programs/print/index.js';
-import { createPageHost, decodeWallpaperBytes } from './page.js';
+import { createPageHost, decodeWallpaperBytes, openLinkFrom } from './page.js';
 
 /** Raw byte read/write access over the simulator's VFS (or in-memory mock disk). */
 export interface VfsBytes {
@@ -54,8 +56,10 @@ export function createVfsNotesHost(
   desk?: PrintDesk,
 ): NotesHost {
   const base = createPageHost();
+  const apple = pageApple();
   return {
     ...base,
+    ...(apple ? { apple } : {}),
     ...(desk ? { print: desk.askHtml } : {}),
     open: async (what) => {
       const filters: readonly FileDialogFilter[] =
@@ -147,8 +151,11 @@ export function createVfsEditorHost(
 }
 
 /** Calendar `.ics` import/export backed by the unified YuzuOS macOS File Picker and VFS. */
-export function createVfsCalendarHost(dialogs: FileDialogsPort, io: VfsBytes): CalendarHost {
-  const base = createPageHost();
+export function createVfsCalendarHost(
+  dialogs: FileDialogsPort,
+  io: VfsBytes,
+  shell: () => DesktopShell | null = () => null,
+): CalendarHost {
   return {
     open: async () => {
       const paths = await dialogs.openPaths({
@@ -175,7 +182,7 @@ export function createVfsCalendarHost(dialogs: FileDialogsPort, io: VfsBytes): C
       if (!target) return;
       await io.write(target, ENCODER.encode(text));
     },
-    openLink: base.openLink,
+    openLink: openLinkFrom(shell),
   };
 }
 

@@ -41,4 +41,10 @@ export const calendar = {
   'Every Year': '毎年',
   After: '回数を指定',
   'On Date': '日付を指定',
+  'Details…': '詳細…',
+  'Lunch tomorrow at 1 pm': '明日13時にランチ',
+  'By Year': '年表示',
+  'Previous Month': '前の月',
+  'Next Month': '次の月',
+  'Show in Maps': 'マップで表示',
 };

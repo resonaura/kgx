@@ -24,6 +24,7 @@ import { disk } from './apps/disk.js';
 import { consoles } from './apps/console.js';
 import { print } from './apps/print.js';
 import { sysinfo } from './apps/sysinfo.js';
+import { mapsWords } from './apps/maps.js';
 import { accounts } from './apps/accounts.js';
 import { panic } from './apps/panic.js';
 import { launcherWords } from './apps/launcher.js';
@@ -59,6 +60,7 @@ const words = {
   ...consoles,
   ...print,
   ...sysinfo,
+  ...mapsWords,
   ...accounts,
   ...panic,
   ...launcherWords,

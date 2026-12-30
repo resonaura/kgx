@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import type { HostMotionLayerHandle } from '@kgx/host';
+import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { insets, px, SolidMaterial, transparentColor } from '@kgx/ir';
-import { FRAME, WindowFrame, type FrameDrag } from '@kgx/shell';
+import { FRAME, focusNode, WindowFrame, type FrameDrag } from '@kgx/shell';
 import { mainScreen, type Rect } from '@kgx/spaces';
 import { Box, WindowTitleBar } from '@kgx/ui';
 import { useShell, useShellSelector } from '../view/context.js';
+import { BARE } from '../programs/files.js';
 import { useWindowMaterial } from '../view/material.js';
 
 const noFocus = (): void => undefined;
@@ -22,6 +23,8 @@ export function SystemWindow({
   height,
   untitled = false,
   onClose,
+  ownFocus = false,
+  onKeyDown,
   children,
 }: {
   readonly kind: string;
@@ -32,6 +35,10 @@ export function SystemWindow({
   /** Its title is only said, not shown. */
   readonly untitled?: boolean;
   readonly onClose: () => void;
+  /** Something inside of it takes the keys itself as soon as it is there. */
+  readonly ownFocus?: boolean;
+  /** Keys that nothing inside has taken. */
+  readonly onKeyDown?: (event: HostKeyEvent) => void;
   readonly children: React.ReactNode;
 }): React.ReactElement {
   const shell = useShell();
@@ -48,6 +55,18 @@ export function SystemWindow({
     width,
     height: height + FRAME.title,
   }));
+  const ground = React.useRef<unknown>(null);
+  React.useEffect(() => {
+    if (!ownFocus) focusNode(ground.current);
+  }, [ownFocus]);
+  const onKey = (event: HostKeyEvent): void => {
+    const closes = event.key.toLowerCase() === 'w' && (event.metaKey || event.ctrlKey);
+    if (event.key === 'Escape' || closes) {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    } else onKeyDown?.(event);
+  };
   const onDrag = ({ phase, from, to }: FrameDrag): void => {
     const x = to.x - from.x;
     // Its title never goes under the menu bar, where no hand could take it.
@@ -88,24 +107,15 @@ export function SystemWindow({
             material: new SolidMaterial(transparentColor),
           }}
         />
-        <Box style={{ layout: { height: px(height) } }}>{children}</Box>
+        <Box
+          boxRef={ground}
+          tabIndex={-1}
+          onKeyDown={onKey}
+          style={{ ...BARE, layout: { height: px(height) } }}
+        >
+          {children}
+        </Box>
       </WindowFrame>
     </Box>
   );
-}
-
-/** Escape and the keys that close a window close this one, and not a program behind it. */
-export function useClosingKeys(onClose: () => void): void {
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const onKey = (event: KeyboardEvent): void => {
-      const closes = event.key.toLowerCase() === 'w' && (event.metaKey || event.ctrlKey);
-      if (event.key !== 'Escape' && !closes) return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
 }

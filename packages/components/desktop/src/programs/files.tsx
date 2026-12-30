@@ -430,7 +430,6 @@ export function FilesApp({
             groupBy={wishes.groupBy}
             onGroupByChange={(groupBy) => session.change({ groupBy })}
             iconSize={wishes.iconSize}
-            onIconSizeChange={(iconSize) => session.change({ iconSize })}
             endings={wishes.endings}
             foldersFirst={wishes.foldersFirst}
             pathBar={wishes.pathBar}

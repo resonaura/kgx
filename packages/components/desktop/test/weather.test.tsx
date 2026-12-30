@@ -26,13 +26,7 @@ import {
   setCardBounds,
   setViewportBounds,
 } from '../src/programs/weather/scene.js';
-import {
-  arcgisDarkBaseTileUrl,
-  arcgisDarkRefTileUrl,
-  latLonToWorldPx,
-  visibleMapTiles,
-  worldPxToLatLon,
-} from '../src/programs/weather/tiles.js';
+import { latLonToWorldPx, worldPxToLatLon } from '../src/programs/weather/tiles.js';
 import { resolveTimelineBlend } from '../src/programs/weather/radar-draw.js';
 import { createMemoryStore, MockDesktop } from '../src/mocks/index.js';
 import { screen, type Screen } from './fixtures/screen.js';
@@ -295,19 +289,11 @@ describe('rain-bounce glass card collision physics and sky simulation', () => {
     expect(wrap.s1).toBe(0);
     expect(wrap.t).toBeCloseTo(0.5, 4);
 
-    // Web Mercator round-trip and keyless ArcGIS World Dark Gray Canvas tile layout around Vancouver.
+    // Web Mercator round-trip around Vancouver.
     const world = latLonToWorldPx(49.2827, -123.1207, 8);
     const back = worldPxToLatLon(world.x, world.y, 8);
     expect(back.lat).toBeCloseTo(49.2827, 4);
     expect(back.lon).toBeCloseTo(-123.1207, 4);
-    const tiles = visibleMapTiles(49.2827, -123.1207, 8, 340, 222);
-    expect(tiles.length).toBeGreaterThanOrEqual(4);
-    expect(arcgisDarkBaseTileUrl(tiles[0]!.z, tiles[0]!.x, tiles[0]!.y)).toBe(
-      `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/8/${tiles[0]!.y}/${tiles[0]!.x}`,
-    );
-    expect(arcgisDarkRefTileUrl(tiles[0]!.z, tiles[0]!.x, tiles[0]!.y)).toBe(
-      `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/8/${tiles[0]!.y}/${tiles[0]!.x}`,
-    );
   });
 });
 

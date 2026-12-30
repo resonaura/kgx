@@ -24,7 +24,7 @@ import { PhotosSession } from '../programs/photos/index.js';
 import { ViewerSession } from '../programs/viewer/index.js';
 import { openCalculator, type CalculatorHost } from '../programs/calculator/index.js';
 import { openWeather } from '../programs/weather/index.js';
-import { LocatorSession } from '../programs/locator/index.js';
+import { openPageLocator } from './guests/apple.js';
 import {
   openClock,
   type ClockNotificationSpec,
@@ -213,7 +213,7 @@ export function MockDesktop({
   const [events] = React.useState(
     () =>
       new CalendarSession(openCalendar(calendar ?? createMemoryStore(), firstCalendar), {
-        ...createVfsCalendarHost(fileDialogs, vfsIo),
+        ...createVfsCalendarHost(fileDialogs, vfsIo, () => shell.current),
         accountsStore: createPageStoreIfAny('yuzu.calendar.accounts.v1'),
       }),
   );
@@ -331,7 +331,7 @@ export function MockDesktop({
     };
   });
   const [power] = React.useState(() => createValue(NO_BATTERY));
-  const [locatorSession] = React.useState(() => new LocatorSession());
+  const [locatorSession] = React.useState(() => openPageLocator());
   React.useEffect(() => () => locatorSession.dispose(), [locatorSession]);
   React.useEffect(() => followBattery(power), [power]);
   const [system] = React.useState(() => {

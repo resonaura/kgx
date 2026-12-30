@@ -40,4 +40,44 @@ export const accounts = {
     'У режимі енергоощадження комп’ютер споживає менше енергії, тому довше працює від акумулятора й менше шумить.',
   'Last 10 Days': 'Останні 10 днів',
   'Nothing was measured in this time.': 'За цей час вимірювань немає.',
+  'Apple Account': 'Обліковий запис Apple',
+  'Email or Phone Number': 'Е-пошта або номер телефону',
+  'Sign In': 'Увійти',
+  'Sign Out': 'Вийти',
+  'Two-Factor Authentication': 'Двофакторна автентифікація',
+  'Verification Code': 'Код підтвердження',
+  'Send Again': 'Надіслати ще раз',
+  'Text {number}': 'SMS на {number}',
+  'Waiting for the keyring…': 'Очікування в’язки ключів…',
+  'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
+    'Пароль надсилається лише до Apple у нечитаному вигляді й не зберігається. Дані входу лежать у в’язці ключів цього комп’ютера.',
+  'Enter the code that came to your phone in a message.':
+    'Введіть код із повідомлення на вашому телефоні.',
+  'Enter the code that is shown on your other Apple devices.':
+    'Введіть код, показаний на інших ваших пристроях Apple.',
+  'The email address or the password is not right.': 'Неправильна адреса або пароль.',
+  'That code is not right. Try again.': 'Неправильний код. Спробуйте ще раз.',
+  'Apple has locked this account. Unlock it at iforgot.apple.com.':
+    'Apple заблокувала цей обліковий запис. Розблокуйте його на iforgot.apple.com.',
+  'This account is protected by a security key, which is not supported yet.':
+    'Цей обліковий запис захищено ключем безпеки, який поки не підтримується.',
+  'Apple wants you to confirm something first. Sign in once at icloud.com.':
+    'Apple просить спершу дещо підтвердити. Увійдіть один раз на icloud.com.',
+  'The sign-in has run out. Sign in again.': 'Термін входу минув. Увійдіть знову.',
+  'Apple asks to wait a little. Try again later.':
+    'Apple просить трохи зачекати. Спробуйте пізніше.',
+  'Apple cannot be reached. Check the connection.': 'Немає зв’язку з Apple. Перевірте підключення.',
+  'Apple did not answer as expected. Try again later.':
+    'Apple відповіла не так, як очікувалося. Спробуйте пізніше.',
+  'Apple cannot be reached from here.': 'Звідси зв’язатися з Apple не можна.',
+  'Notes: {count}': 'Нотаток: {count}',
+  'Show the photos and videos of iCloud in Photos.': 'Показувати фото й відео з iCloud у Фото.',
+  'Bring the notes of iCloud to Notes. Changes made here stay here.':
+    'Переносити нотатки з iCloud у Нотатки. Зміни, зроблені тут, лишаються тут.',
+  'Show the devices of an Apple Account and of its family in Locator.':
+    'Показувати в Локаторі пристрої облікового запису Apple та його родини.',
+  'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.':
+    'Якщо ввімкнено розширений захист даних, Apple віддає фото й нотатки лише вашим пристроям Apple. Людей та AirTag іншим комп’ютерам вона не показує ніколи.',
+  'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
+    'Пошта й календарі iCloud додаються у своїх програмах із паролем програми, який створюється на account.apple.com.',
 };

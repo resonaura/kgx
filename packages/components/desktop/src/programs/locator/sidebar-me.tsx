@@ -6,6 +6,7 @@ import { Box, Button, Input, KgxIcon, Pressable, Row, Stack, Text, Toggle } from
 import { useTranslation } from '../../locale/i18n.js';
 import type { LocatorSession, LocatorState } from './session.js';
 import { CardBadge } from './silhouettes.js';
+import { useAddress } from './map/places.js';
 import type { LocationLabelPreset } from './types.js';
 
 const LABEL_PRESETS: readonly LocationLabelPreset[] = [
@@ -58,6 +59,7 @@ export function MeTab({
   readonly onOpenNotifications: () => void;
 }): React.ReactElement {
   const t = useTranslation();
+  const address = useAddress(state.meKnown ? state.me.coord : undefined);
   // Without a source of people there is nobody to share with and nothing to tell about.
   const shares = state.adds.includes('person');
   const [editingLabel, setEditingLabel] = React.useState(false);
@@ -75,8 +77,7 @@ export function MeTab({
                 {t('locMyLocation')}
               </Text>
               <Text size={11.5} tone="secondary" style={{ typography: { truncate: true } }}>
-                {state.me.streetAddress ||
-                  (state.meKnown ? state.me.deviceName : t('locNoLocation'))}
+                {address || (state.meKnown ? state.me.deviceName : t('locNoLocation'))}
               </Text>
             </Stack>
           </Row>

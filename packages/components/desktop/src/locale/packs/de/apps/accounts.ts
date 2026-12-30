@@ -40,4 +40,46 @@ export const accounts = {
     'Der Stromsparmodus verbraucht weniger Energie. Die Batterie hält länger und der Computer ist leiser.',
   'Last 10 Days': 'Letzte 10 Tage',
   'Nothing was measured in this time.': 'In diesem Zeitraum wurde nichts gemessen.',
+  'Apple Account': 'Apple Account',
+  'Email or Phone Number': 'E-Mail oder Telefonnummer',
+  'Sign In': 'Anmelden',
+  'Sign Out': 'Abmelden',
+  'Two-Factor Authentication': 'Zwei-Faktor-Authentifizierung',
+  'Verification Code': 'Bestätigungscode',
+  'Send Again': 'Erneut senden',
+  'Text {number}': 'SMS an {number}',
+  'Waiting for the keyring…': 'Warten auf den Schlüsselbund …',
+  'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
+    'Das Passwort geht nur an Apple, in nicht lesbarer Form, und wird nicht gespeichert. Die Anmeldung liegt im Schlüsselbund dieses Computers.',
+  'Enter the code that came to your phone in a message.':
+    'Gib den Code aus der Nachricht auf deinem Telefon ein.',
+  'Enter the code that is shown on your other Apple devices.':
+    'Gib den Code ein, der auf deinen anderen Apple-Geräten erscheint.',
+  'The email address or the password is not right.': 'E-Mail-Adresse oder Passwort ist falsch.',
+  'That code is not right. Try again.': 'Der Code ist falsch. Versuche es erneut.',
+  'Apple has locked this account. Unlock it at iforgot.apple.com.':
+    'Apple hat diesen Account gesperrt. Entsperre ihn auf iforgot.apple.com.',
+  'This account is protected by a security key, which is not supported yet.':
+    'Dieser Account ist durch einen Sicherheitsschlüssel geschützt, der noch nicht unterstützt wird.',
+  'Apple wants you to confirm something first. Sign in once at icloud.com.':
+    'Apple möchte zuerst eine Bestätigung. Melde dich einmal auf icloud.com an.',
+  'The sign-in has run out. Sign in again.': 'Die Anmeldung ist abgelaufen. Melde dich erneut an.',
+  'Apple asks to wait a little. Try again later.':
+    'Apple bittet um etwas Geduld. Versuche es später erneut.',
+  'Apple cannot be reached. Check the connection.':
+    'Apple ist nicht erreichbar. Überprüfe die Verbindung.',
+  'Apple did not answer as expected. Try again later.':
+    'Apple hat nicht wie erwartet geantwortet. Versuche es später erneut.',
+  'Apple cannot be reached from here.': 'Von hier aus ist Apple nicht erreichbar.',
+  'Notes: {count}': 'Notizen: {count}',
+  'Show the photos and videos of iCloud in Photos.':
+    'Fotos und Videos aus iCloud in Fotos anzeigen.',
+  'Bring the notes of iCloud to Notes. Changes made here stay here.':
+    'Notizen aus iCloud in Notizen übernehmen. Änderungen von hier bleiben hier.',
+  'Show the devices of an Apple Account and of its family in Locator.':
+    'Geräte eines Apple Accounts und seiner Familie im Locator anzeigen.',
+  'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.':
+    'Mit erweitertem Datenschutz gibt Apple Fotos und Notizen nur an deine Apple-Geräte weiter. Personen und AirTags werden anderen Computern nie mitgeteilt.',
+  'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
+    'Mail und Kalender von iCloud fügst du in ihren Programmen mit einem app-spezifischen Passwort hinzu, das du auf account.apple.com erstellst.',
 };

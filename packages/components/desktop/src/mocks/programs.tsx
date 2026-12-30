@@ -25,6 +25,7 @@ import {
   TerminalWindow,
 } from '../programs/terminal/index.js';
 import { FontsApp, fontsMenus, type FontsSession } from '../programs/fonts/index.js';
+import { pageApple } from './guests/apple.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
 import { NotesApp, notesMenus, NotesSession } from '../programs/notes/index.js';
 import { PhotosApp, photosMenus, type PhotosSession } from '../programs/photos/index.js';
@@ -223,6 +224,7 @@ const Settings = React.memo(function Settings({
       copy={PAGE_HOST.copy}
       wallpapers={wallpapers}
       shortcuts={shell.shortcuts}
+      appleAccount={pageApple()}
     />
   );
 });

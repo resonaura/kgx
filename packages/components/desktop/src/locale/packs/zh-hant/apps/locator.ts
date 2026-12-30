@@ -104,7 +104,7 @@ export const locatorWords = {
   locNoItemsDesc: '你物品上的標籤會顯示在這裡。',
   locNotYet: '尚無法使用',
   locNetOwn: '這部電腦及與其配對的藍牙裝置',
-  locNetApple: '「尋找」中的裝置與聯絡人',
+  locNetApple: '「尋找」中的裝置',
   locNetGoogle: 'Find Hub 中的裝置',
   locFormKeys: '鑰匙',
   locFormBackpack: '背包',

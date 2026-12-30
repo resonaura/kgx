@@ -111,7 +111,8 @@ export class WindowBridge {
       if (client.focused && !was.focused && next.focused !== client.id) {
         next = focusWindow(next, client.id);
       }
-      const late = this.now() - known.at > ANSWER_MS;
+      // A dialog is as large as what is in it, and nobody else gives it a size.
+      const late = client.parent !== undefined || this.now() - known.at > ANSWER_MS;
       const posMoved = client.x !== was.x || client.y !== was.y;
       const sizeMoved = client.width !== was.width || client.height !== was.height;
       // Window position is compositor-owned (no async client configure round-trip), so a

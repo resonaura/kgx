@@ -7,7 +7,7 @@ import { BARE } from '../files.js';
 import type { ProgramWindow } from '../host.js';
 import { useWindowKeys } from '../keys.js';
 import { EntityDetailPopover } from './detail.js';
-import { LocatorMap } from './map.js';
+import { LocatorMap } from './map/view.js';
 import { LocatorModals, type LocatorModalKind } from './modals.js';
 import { LocatorSession } from './session.js';
 import { LOCATOR_SIDEBAR_WIDTH, LocatorSidebar } from './sidebar.js';

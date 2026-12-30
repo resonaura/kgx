@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import type { HostKeyEvent } from '@kgx/host';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { AppIcon } from '@kgx/shell';
 import { Box, Button, Pressable, ScrollView, Text, useKeyStyle } from '@kgx/ui';
 import { useTranslation } from '../locale/i18n.js';
-import { SystemWindow, useClosingKeys } from './frame.js';
+import { SystemWindow } from './frame.js';
+import { howOf, pick, type Picked, type PickHow } from './picked.js';
 import { useApps, useShell, useShellSelector } from '../view/context.js';
 
 /** macOS-style "Force Quit Applications" floating window (`⌥⌘⎋`). */
@@ -22,45 +24,39 @@ export function ForceQuitApplications({
   const desktopApp = shell.ports.apps.desktopApp;
 
   const entries = React.useMemo(() => runningIds.map((id) => apps.of(id)), [runningIds, apps]);
-  const [selectedId, setSelectedId] = React.useState<string | null>(() => entries[0]?.id ?? null);
+  const ids = entries.map(({ id }) => id);
+  const [chosen, setChosen] = React.useState<Picked>(() => ({
+    ids: new Set(ids.slice(0, 1)),
+    anchor: ids[0] ?? null,
+  }));
+  // Those that are gone meanwhile are not chosen any more.
+  const picked = ids.filter((id) => chosen.ids.has(id));
+  const choose = (id: string, how: PickHow): void =>
+    setChosen((before) => pick(before, ids, id, how));
 
-  const selected = entries.find((entry) => entry.id === selectedId)?.id ?? entries[0]?.id ?? null;
+  const forceQuit = (): void => {
+    const { quit, forceQuit: end = quit } = shell.ports.apps;
+    for (const id of picked) end(id);
+  };
 
-  const triggerForceQuit = React.useCallback(
-    (id: string | null) => {
-      if (!id) return;
-      if (shell.ports.apps.forceQuit) shell.ports.apps.forceQuit(id);
-      else shell.ports.apps.quit(id);
-    },
-    [shell],
-  );
+  /** The line that the arrows go on from. */
+  const [lead, setLead] = React.useState<string | null>(ids[0] ?? null);
+  const onKey = (event: HostKeyEvent): void => {
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    const all = event.key.toLowerCase() === 'a' && (event.metaKey || event.ctrlKey);
+    if (step !== 0) {
+      const at = lead === null ? -1 : ids.indexOf(lead);
+      const next = ids[Math.max(0, Math.min(ids.length - 1, at + step))];
+      if (next === undefined) return;
+      setLead(next);
+      choose(next, event.shiftKey ? 'range' : 'one');
+    } else if (all) setChosen({ ids: new Set(ids), anchor: ids[0] ?? null });
+    else if (event.key === 'Enter') forceQuit();
+    else return;
+    event.preventDefault();
+  };
 
-  useClosingKeys(onClose);
-
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const onKey = (event: KeyboardEvent): void => {
-      if (entries.length === 0) return;
-      const idx = Math.max(
-        0,
-        entries.findIndex((entry) => entry.id === selected),
-      );
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        setSelectedId(entries[Math.min(entries.length - 1, idx + 1)]?.id ?? null);
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        setSelectedId(entries[Math.max(0, idx - 1)]?.id ?? null);
-      } else if (event.key === 'Enter' && selected) {
-        event.preventDefault();
-        triggerForceQuit(selected);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [entries, selected, triggerForceQuit]);
-
-  const isDesktop = selected !== null && selected === desktopApp;
+  const isDesktop = picked.length === 1 && picked[0] === desktopApp;
 
   return (
     <SystemWindow
@@ -68,6 +64,7 @@ export function ForceQuitApplications({
       title={t('Force Quit Applications')}
       width={384}
       height={350}
+      onKeyDown={onKey}
       onClose={onClose}
     >
       <Box
@@ -102,6 +99,7 @@ export function ForceQuitApplications({
             <Box
               role="listbox"
               ariaLabel={t('Force Quit Applications')}
+              ariaMultiSelectable
               style={{
                 layout: {
                   display: 'flex',
@@ -111,13 +109,16 @@ export function ForceQuitApplications({
               }}
             >
               {entries.map((entry) => {
-                const active = entry.id === selected;
+                const active = chosen.ids.has(entry.id);
                 return (
                   <Pressable
                     key={entry.id}
                     role="option"
                     ariaSelected={active}
-                    onPress={() => setSelectedId(entry.id)}
+                    onPress={(event) => {
+                      setLead(entry.id);
+                      choose(entry.id, howOf(event));
+                    }}
                     style={{
                       layout: {
                         width: pct(100),
@@ -173,12 +174,7 @@ export function ForceQuitApplications({
               {t(keyStyle === 'control' ? 'forceQuitHintControl' : 'forceQuitHintCommand')}
             </Text>
           </Box>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={selected === null}
-            onClick={() => triggerForceQuit(selected)}
-          >
+          <Button variant="primary" size="sm" disabled={picked.length === 0} onClick={forceQuit}>
             {isDesktop ? t('Relaunch') : t('Force Quit')}
           </Button>
         </Box>

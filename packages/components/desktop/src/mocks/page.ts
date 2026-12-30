@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { pageApple } from './guests/apple.js';
+import type { DesktopShell } from '../core/shell.js';
 import { readSavedShell } from '../core/calm.js';
 import { readWishes } from '../core/wishes.js';
 import type { TimeLocale } from '../locale/state.js';
@@ -103,6 +105,12 @@ export const createPageClipboard = (): Pick<CalculatorHost, 'copy' | 'paste'> =>
 });
 
 /** Calendar files and links in the same way. */
+/** A place opens in the maps of the desktop, and anything else in the browser. */
+export const openLinkFrom =
+  (shell: () => DesktopShell | null) =>
+  (url: string): void =>
+    url.startsWith('geo:') ? shell()?.openWith('maps', [url]) : openLink(url);
+
 export const createPageCalendar = (): CalendarHost => ({
   open: async () =>
     Promise.all(
@@ -368,9 +376,11 @@ export const savedLocale = (store: StorePort | undefined): TimeLocale =>
 /** Where Photos keeps its book in a page, and who says whether a password is the right one. */
 export function libraryHost(
   lock: LockScreenController | undefined,
-): Pick<PhotosSessionOptions, 'store' | 'verify'> {
+): Pick<PhotosSessionOptions, 'apple' | 'store' | 'verify'> {
   const platform = lock?.platform;
+  const apple = pageApple();
   return {
+    ...(apple ? { apple } : {}),
     ...(typeof localStorage === 'undefined'
       ? {}
       : { store: createPageStore('yuzu.photos.library.v1') }),

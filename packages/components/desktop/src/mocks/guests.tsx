@@ -24,6 +24,7 @@ import { meterGuest } from './guests/meter.js';
 import { printGuest } from './guests/print.js';
 import { remindersGuest } from './guests/reminders.js';
 import { pageScreen, sharedScreen } from './guests/screen.js';
+import { mapsGuest } from './guests/maps.js';
 import { magnifierGuest } from './guests/magnifier.js';
 import { pageSpeech } from './guests/aloud.js';
 import { shortcutsGuest } from './guests/shortcuts.js';
@@ -115,6 +116,7 @@ export class Guests {
       told,
       disk,
       mail,
+      mapsGuest(home),
       print,
       reminders,
       shortcuts,

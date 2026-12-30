@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import type { HostKeyEvent } from '@kgx/host';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import {
   Box,
@@ -15,7 +16,7 @@ import {
 } from '@kgx/ui';
 import type { Port } from '../core/ports.js';
 import { useTranslation } from '../locale/i18n.js';
-import { SystemWindow, useClosingKeys } from '../system/frame.js';
+import { SystemWindow } from '../system/frame.js';
 import { usePortSelector, useShell } from '../view/context.js';
 import type { ClipboardHistoryEntry, ClipboardHistoryState, ClipboardItemKind } from './types.js';
 
@@ -87,30 +88,14 @@ export function ClipboardHistoryPicker({
     [port, onClose],
   );
 
-  useClosingKeys(onClose);
-
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const onKey = (event: KeyboardEvent): void => {
-      if (filtered.length === 0) return;
-      const idx = Math.max(
-        0,
-        filtered.findIndex((e) => e.id === selected?.id),
-      );
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        setSelectedId(filtered[Math.min(filtered.length - 1, idx + 1)]?.id ?? null);
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        setSelectedId(filtered[Math.max(0, idx - 1)]?.id ?? null);
-      } else if (event.key === 'Enter' && selected) {
-        event.preventDefault();
-        activate(selected);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [activate, filtered, selected]);
+  const onKey = (event: HostKeyEvent): void => {
+    const at = filtered.findIndex((entry) => entry.id === selected?.id);
+    if (event.key === 'ArrowDown') setSelectedId(filtered[at + 1]?.id ?? selected?.id ?? null);
+    else if (event.key === 'ArrowUp') setSelectedId(filtered[Math.max(0, at - 1)]?.id ?? null);
+    else if (event.key === 'Enter') activate(selected);
+    else return;
+    event.preventDefault();
+  };
 
   const filters: readonly { readonly id: FilterKind; readonly label: string }[] = [
     { id: 'all', label: t('All') },
@@ -125,6 +110,8 @@ export function ClipboardHistoryPicker({
       title={t('Clipboard History')}
       width={460}
       height={430}
+      ownFocus
+      onKeyDown={onKey}
       onClose={onClose}
     >
       <Box

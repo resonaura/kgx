@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { findRoutes, MapServiceError } from '@kgx/maps';
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
 import { newDevice, newItem, newPerson, readAdded } from './additions.js';
 import { distanceKm, estimateDriveMins, zoomFor } from './geo.js';
-import { createEmptyMe, createMockMe, MockLocatorProvider } from './mock-provider.js';
-import { AppleBridgeProvider, GoogleBridgeProvider } from './providers.js';
+import { createEmptyMe, createMockMe } from './mock-provider.js';
+import type { AppleAccount } from '../sync/index.js';
+import { defaultProviders } from './providers.js';
 import { playLocatorChime } from './sound.js';
 import type {
   BeaconKeyConfig,
@@ -38,16 +40,11 @@ interface PersistedLocator {
   readonly names?: Readonly<Record<string, string>>;
 }
 
-const defaultProviders = (): readonly LocatorProvider[] => [
-  new MockLocatorProvider(),
-  new AppleBridgeProvider(),
-  new GoogleBridgeProvider(),
-];
-
 export class LocatorSession {
   private readonly store: Value<LocatorState>;
   private readonly providers: readonly LocatorProvider[];
   private readonly storage?: StorePort;
+  private readonly routes: typeof findRoutes;
   private stopChime: (() => void) | null = null;
   private readonly added = new Set<string>();
   private readonly removed: Set<string>;
@@ -61,9 +58,15 @@ export class LocatorSession {
   constructor(options?: {
     readonly providers?: readonly LocatorProvider[];
     readonly storage?: StorePort;
+    readonly routes?: typeof findRoutes;
+    /** The Apple Account of the system, whose devices are shown here too. */
+    readonly apple?: AppleAccount;
   }) {
+    this.routes = options?.routes ?? findRoutes;
     const hasCustomProviders = Boolean(options?.providers?.length);
-    this.providers = hasCustomProviders ? (options?.providers ?? []) : defaultProviders();
+    this.providers = hasCustomProviders
+      ? (options?.providers ?? [])
+      : defaultProviders(options?.apple);
     this.storage = options?.storage;
 
     const saved = this.loadPersisted();
@@ -338,7 +341,33 @@ export class LocatorSession {
       flyZoom: zoom,
       flyToken: s.flyToken + 1,
     }));
+    void this.findWay(route);
     return route;
+  }
+
+  /** As the crow flies is known at once; the way over the streets has to be asked for. */
+  private async findWay(route: RoutePreview): Promise<void> {
+    const { from, to } = route;
+    try {
+      const [way] = await this.routes(
+        [
+          [from.lon, from.lat],
+          [to.lon, to.lat],
+        ],
+        'drive',
+      );
+      if (!way) return;
+      const found = {
+        ...route,
+        distanceKm: way.metres / 1000,
+        etaMins: Math.max(1, Math.round(way.seconds / 60)),
+        points: way.points,
+      };
+      this.store.set((s) => (s.route === route ? { ...s, route: found } : s));
+    } catch (error) {
+      // There is no road, or no network: the estimate stays.
+      if (!(error instanceof MapServiceError || error instanceof TypeError)) throw error;
+    }
   }
 
   clearRoute(): void {

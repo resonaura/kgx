@@ -41,4 +41,10 @@ export const calendar = {
   'Every Year': '매년',
   After: '횟수 지정',
   'On Date': '날짜 지정',
+  'Details…': '세부사항…',
+  'Lunch tomorrow at 1 pm': '내일 오후 1시 점심',
+  'By Year': '연도별',
+  'Previous Month': '이전 달',
+  'Next Month': '다음 달',
+  'Show in Maps': '지도에서 보기',
 };

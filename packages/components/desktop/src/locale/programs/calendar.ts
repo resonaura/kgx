@@ -116,4 +116,10 @@ export const calendar = {
     'Демо-режим браузера: заблокированные CORS серверы используют интерактивное превью. В нативной YuzuOS синхронизация идёт напрямую без ограничений CORS.',
   ],
   'Calendars count': ['{count} calendars', 'Календарей: {count}'],
+  'Details…': ['Details…', 'Подробнее…'],
+  'Lunch tomorrow at 1 pm': ['Lunch tomorrow at 1 pm', 'Обед завтра в 13:00'],
+  'By Year': ['By Year', 'По годам'],
+  'Previous Month': ['Previous Month', 'Предыдущий месяц'],
+  'Next Month': ['Next Month', 'Следующий месяц'],
+  'Show in Maps': ['Show in Maps', 'Показать на карте'],
 } as const;

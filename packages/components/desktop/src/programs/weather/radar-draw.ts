@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { canvasPxToLatLon, requestMapLabelTile, requestMapTile, visibleMapTiles } from './tiles.js';
+import { canvasPxToLatLon } from './tiles.js';
 import type { MapLayerKind, SpatialGrid, WeatherSnapshot } from './types.js';
 
 export interface StreamParticle {
@@ -11,26 +11,16 @@ export interface StreamParticle {
 }
 
 export interface RadarDrawCache {
-  key: string;
-  baseCanvas: HTMLCanvasElement | null;
-  labelCanvas: HTMLCanvasElement | null;
-  tilesDrawn: number;
   overlayCanvas: HTMLCanvasElement | null;
   overlayImg: ImageData | null;
 }
 
 export const RADAR_LOOP_END = 6.6;
 
-export function createRadarDrawCache(): RadarDrawCache {
-  return {
-    key: '',
-    baseCanvas: null,
-    labelCanvas: null,
-    tilesDrawn: 0,
-    overlayCanvas: null,
-    overlayImg: null,
-  };
-}
+export const createRadarDrawCache = (): RadarDrawCache => ({
+  overlayCanvas: null,
+  overlayImg: null,
+});
 
 export function createStreamParticles(count = 85): StreamParticle[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -129,138 +119,12 @@ function thermalRgba(tempC: number): readonly [number, number, number, number] {
   return [r, g, b, 104];
 }
 
-function drawProceduralTerrain(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  seed: number,
-  zoomScale: number,
-  marineBlue: boolean,
-): void {
-  ctx.fillStyle = marineBlue ? '#0d5496' : '#1b222c';
-  ctx.fillRect(0, 0, width, height);
-
-  ctx.save();
-  ctx.translate(width / 2, height / 2);
-  ctx.scale(zoomScale, zoomScale);
-  ctx.translate(-width / 2, -height / 2);
-
-  for (let island = 0; island < 3; island++) {
-    const cx = width * (0.24 + ((seed * 3.7 + island * 0.37) % 0.65));
-    const cy = height * (0.22 + ((seed * 5.3 + island * 0.31) % 0.62));
-    const radX = width * (0.22 + ((seed + island * 0.19) % 0.24));
-    const radY = height * (0.2 + ((seed * 2 + island * 0.23) % 0.22));
-    ctx.beginPath();
-    for (let i = 0; i <= 28; i++) {
-      const a = (i / 28) * Math.PI * 2;
-      const noise =
-        1 +
-        0.22 * Math.sin(a * 3 + seed * 9 + island) +
-        0.14 * Math.cos(a * 5 - seed * 6) +
-        0.08 * Math.sin(a * 8 + island * 2);
-      const px0 = cx + Math.cos(a) * radX * noise;
-      const py0 = cy + Math.sin(a) * radY * noise;
-      if (i === 0) ctx.moveTo(px0, py0);
-      else ctx.lineTo(px0, py0);
-    }
-    ctx.closePath();
-    ctx.fillStyle = marineBlue ? 'rgba(26, 114, 180, 0.52)' : 'rgba(46, 54, 66, 0.88)';
-    ctx.fill();
-    ctx.strokeStyle = marineBlue ? 'rgba(130, 210, 255, 0.34)' : 'rgba(150, 170, 192, 0.22)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
 function makeScratchCanvas(w: number, h: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return c;
-}
-
-function ensureCachedLayers(
-  cache: RadarDrawCache,
-  centerLat: number,
-  centerLon: number,
-  zoom: number,
-  width: number,
-  height: number,
-  dpr: number,
-  marineBlue: boolean,
-  tileTick: number,
-): void {
-  const pw = Math.max(1, Math.round(width * dpr));
-  const ph = Math.max(1, Math.round(height * dpr));
-  const key = `${centerLat.toFixed(4)}:${centerLon.toFixed(4)}:${zoom}:${pw}:${ph}:${marineBlue ? 1 : 0}:${tileTick}`;
-  if (cache.key === key && cache.baseCanvas) return;
-  cache.key = key;
-
-  if (!cache.baseCanvas) cache.baseCanvas = makeScratchCanvas(pw, ph);
-  if (!cache.labelCanvas) cache.labelCanvas = makeScratchCanvas(pw, ph);
-  if (!cache.baseCanvas || !cache.labelCanvas) return;
-
-  if (cache.baseCanvas.width !== pw) cache.baseCanvas.width = pw;
-  if (cache.baseCanvas.height !== ph) cache.baseCanvas.height = ph;
-  if (cache.labelCanvas.width !== pw) cache.labelCanvas.width = pw;
-  if (cache.labelCanvas.height !== ph) cache.labelCanvas.height = ph;
-
-  const bctx = cache.baseCanvas.getContext('2d');
-  const lctx = cache.labelCanvas.getContext('2d');
-  if (!bctx || !lctx) return;
-
-  bctx.save();
-  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  bctx.imageSmoothingEnabled = true;
-  bctx.imageSmoothingQuality = 'high';
-  const seed = Math.abs(Math.sin(centerLat * 12.9 + centerLon * 7.3));
-  drawProceduralTerrain(bctx, width, height, seed, Math.max(0.75, (zoom - 5) * 0.35), marineBlue);
-
-  const tiles = visibleMapTiles(centerLat, centerLon, zoom, width, height);
-  let drawn = 0;
-  for (const tile of tiles) {
-    const loaded = requestMapTile(tile.z, tile.x, tile.y);
-    if (!loaded) continue;
-    bctx.save();
-    if (loaded.needsDarkFilter && 'filter' in bctx) {
-      bctx.filter =
-        'invert(0.92) hue-rotate(196deg) saturate(0.45) brightness(0.84) contrast(1.06)';
-    }
-    bctx.drawImage(loaded.image, tile.drawX, tile.drawY, tile.size, tile.size);
-    bctx.restore();
-    drawn++;
-  }
-  if (drawn > 0) {
-    if (marineBlue) {
-      bctx.globalCompositeOperation = 'screen';
-      bctx.fillStyle = 'rgba(14, 82, 152, 0.66)';
-      bctx.fillRect(0, 0, width, height);
-      bctx.globalCompositeOperation = 'source-over';
-      bctx.fillStyle = 'rgba(8, 70, 142, 0.24)';
-      bctx.fillRect(0, 0, width, height);
-    } else {
-      bctx.fillStyle = 'rgba(14, 24, 38, 0.14)';
-      bctx.fillRect(0, 0, width, height);
-    }
-  }
-  bctx.restore();
-  cache.tilesDrawn = drawn;
-
-  lctx.save();
-  lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  lctx.clearRect(0, 0, width, height);
-  lctx.imageSmoothingEnabled = true;
-  lctx.imageSmoothingQuality = 'high';
-  if (drawn > 0) {
-    lctx.globalAlpha = 0.92;
-    for (const tile of tiles) {
-      const label = requestMapLabelTile(tile.z, tile.x, tile.y);
-      if (label) lctx.drawImage(label.image, tile.drawX, tile.drawY, tile.size, tile.size);
-    }
-  }
-  lctx.restore();
 }
 
 function gridUvAtCanvas(
@@ -373,50 +237,36 @@ function paintSmoothFieldOverlay(
   ctx.restore();
 }
 
-/** Paints one crisp Retina frame of the real dark-theme basemap + smoothly animated weather layer. */
+/** Paints one frame of the weather, which lies over the map. */
 export function drawWeatherMapFrame(
   ctx: CanvasRenderingContext2D,
   options: {
     readonly width: number;
     readonly height: number;
-    readonly dpr: number;
     readonly snapshot: WeatherSnapshot;
     readonly layer: MapLayerKind;
     readonly zoom: number;
     readonly progress: number;
     readonly dt: number;
-    readonly tileTick: number;
     readonly reducedMotion: boolean;
     readonly particles: StreamParticle[];
     readonly cache: RadarDrawCache;
   },
-): boolean {
+): void {
   const {
     width: w,
     height: h,
-    dpr,
     snapshot,
     layer,
     zoom,
     progress,
     dt,
-    tileTick,
     reducedMotion,
     particles,
     cache,
   } = options;
-  const { latitude: cLat, longitude: cLon } = snapshot.location;
-  const marineBlue = layer === 'wind';
   const { s0, s1, t, hourOffset } = resolveTimelineBlend(progress);
-
-  ensureCachedLayers(cache, cLat, cLon, zoom, w, h, dpr, marineBlue, tileTick);
-
-  if (cache.baseCanvas) {
-    ctx.drawImage(cache.baseCanvas, 0, 0, w, h);
-  } else {
-    const seed = Math.abs(Math.sin(cLat * 12.9 + cLon * 7.3));
-    drawProceduralTerrain(ctx, w, h, seed, Math.max(0.75, (zoom - 5) * 0.35), marineBlue);
-  }
+  ctx.clearRect(0, 0, w, h);
 
   if (layer === 'radar' || layer === 'temperature') {
     paintSmoothFieldOverlay(ctx, cache, snapshot, layer, zoom, w, h, s0, s1, t, hourOffset);
@@ -478,9 +328,4 @@ export function drawWeatherMapFrame(
       }
     }
   }
-
-  if (cache.labelCanvas && cache.tilesDrawn > 0) {
-    ctx.drawImage(cache.labelCanvas, 0, 0, w, h);
-  }
-  return cache.tilesDrawn > 0;
 }

@@ -3,7 +3,6 @@
 export const explorer = {
   'No matching files': 'Nessun file corrispondente',
   'File locations': 'Posizioni',
-  'Icon size': 'Dimensioni icone',
   'Save As:': 'Registra col nome:',
   'Save As': 'Registra col nome',
   'This folder is empty': 'Questa cartella è vuota',

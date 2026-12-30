@@ -40,4 +40,10 @@ export const calendar = {
   'Every Year': '每年',
   After: '次數達到',
   'On Date': '於日期',
+  'Details…': '詳細資訊…',
+  'Lunch tomorrow at 1 pm': '明天下午1點午餐',
+  'By Year': '依年',
+  'Previous Month': '上個月',
+  'Next Month': '下個月',
+  'Show in Maps': '在地圖中顯示',
 };

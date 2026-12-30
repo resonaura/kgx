@@ -74,4 +74,89 @@ export const accounts = {
     'Nothing was measured in this time.',
     'За это время измерений нет.',
   ],
+  'Apple Account': ['Apple Account', 'Аккаунт Apple'],
+  'Email or Phone Number': ['Email or Phone Number', 'Эл. почта или номер телефона'],
+  'Sign In': ['Sign In', 'Войти'],
+  'Sign Out': ['Sign Out', 'Выйти'],
+  'Two-Factor Authentication': ['Two-Factor Authentication', 'Двухфакторная аутентификация'],
+  'Verification Code': ['Verification Code', 'Код подтверждения'],
+  'Send Again': ['Send Again', 'Отправить ещё раз'],
+  'Text {number}': ['Text {number}', 'СМС на {number}'],
+  'Waiting for the keyring…': ['Waiting for the keyring…', 'Ожидание связки ключей…'],
+  'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
+    [
+      'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.',
+      'Пароль отправляется только в Apple в нечитаемом виде и не сохраняется. Данные входа лежат в связке ключей этого компьютера.',
+    ],
+  'Enter the code that came to your phone in a message.': [
+    'Enter the code that came to your phone in a message.',
+    'Введите код из сообщения на вашем телефоне.',
+  ],
+  'Enter the code that is shown on your other Apple devices.': [
+    'Enter the code that is shown on your other Apple devices.',
+    'Введите код, показанный на других ваших устройствах Apple.',
+  ],
+  'The email address or the password is not right.': [
+    'The email address or the password is not right.',
+    'Неверный адрес или пароль.',
+  ],
+  'That code is not right. Try again.': [
+    'That code is not right. Try again.',
+    'Неверный код. Попробуйте ещё раз.',
+  ],
+  'Apple has locked this account. Unlock it at iforgot.apple.com.': [
+    'Apple has locked this account. Unlock it at iforgot.apple.com.',
+    'Apple заблокировала этот аккаунт. Разблокируйте его на iforgot.apple.com.',
+  ],
+  'This account is protected by a security key, which is not supported yet.': [
+    'This account is protected by a security key, which is not supported yet.',
+    'Этот аккаунт защищён ключом безопасности, а он пока не поддерживается.',
+  ],
+  'Apple wants you to confirm something first. Sign in once at icloud.com.': [
+    'Apple wants you to confirm something first. Sign in once at icloud.com.',
+    'Apple просит сначала кое-что подтвердить. Войдите один раз на icloud.com.',
+  ],
+  'The sign-in has run out. Sign in again.': [
+    'The sign-in has run out. Sign in again.',
+    'Срок входа истёк. Войдите снова.',
+  ],
+  'Apple asks to wait a little. Try again later.': [
+    'Apple asks to wait a little. Try again later.',
+    'Apple просит немного подождать. Попробуйте позже.',
+  ],
+  'Apple cannot be reached. Check the connection.': [
+    'Apple cannot be reached. Check the connection.',
+    'Нет связи с Apple. Проверьте подключение.',
+  ],
+  'Apple did not answer as expected. Try again later.': [
+    'Apple did not answer as expected. Try again later.',
+    'Apple ответила не так, как ожидалось. Попробуйте позже.',
+  ],
+  'Apple cannot be reached from here.': [
+    'Apple cannot be reached from here.',
+    'Отсюда с Apple связаться нельзя.',
+  ],
+  'Notes: {count}': ['Notes: {count}', 'Заметок: {count}'],
+  'Show the photos and videos of iCloud in Photos.': [
+    'Show the photos and videos of iCloud in Photos.',
+    'Показывать фото и видео из iCloud в Фото.',
+  ],
+  'Bring the notes of iCloud to Notes. Changes made here stay here.': [
+    'Bring the notes of iCloud to Notes. Changes made here stay here.',
+    'Переносить заметки из iCloud в Заметки. Правки, сделанные здесь, остаются здесь.',
+  ],
+  'Show the devices of an Apple Account and of its family in Locator.': [
+    'Show the devices of an Apple Account and of its family in Locator.',
+    'Показывать в Локаторе устройства аккаунта Apple и его семьи.',
+  ],
+  'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.':
+    [
+      'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.',
+      'При включённой расширенной защите данных Apple отдаёт фото и заметки только вашим устройствам Apple. Людей и AirTag другим компьютерам она не показывает никогда.',
+    ],
+  'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
+    [
+      'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.',
+      'Почта и календари iCloud добавляются в своих программах с паролем приложения, который создаётся на account.apple.com.',
+    ],
 } as const;

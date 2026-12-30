@@ -35,7 +35,7 @@ export function createEmptyMe(): LocatorMeState {
 export function createMockMe(): LocatorMeState {
   return {
     coord: { ...MOCK_HOME_COORD },
-    streetAddress: '410 Clarke Rd, Coquitlam, BC',
+    streetAddress: '',
     deviceName: 'YuzuOS Workstation',
     shareMyLocation: true,
     labelPreset: 'Home',

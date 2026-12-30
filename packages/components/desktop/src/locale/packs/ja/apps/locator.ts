@@ -104,7 +104,7 @@ export const locatorWords = {
   locNoItemsDesc: '持ち物に付けたタグがここに表示されます。',
   locNotYet: 'まだ利用できません',
   locNetOwn: 'このコンピュータとペアリングしたBluetoothデバイス',
-  locNetApple: '「探す」のデバイスと人',
+  locNetApple: '「探す」のデバイス',
   locNetGoogle: 'Find Hubのデバイス',
   locFormKeys: '鍵',
   locFormBackpack: 'リュックサック',

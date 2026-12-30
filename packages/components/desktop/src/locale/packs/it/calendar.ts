@@ -41,4 +41,10 @@ export const calendar = {
   'Every Year': 'Ogni anno',
   After: 'Dopo',
   'On Date': 'In data',
+  'Details…': 'Dettagli…',
+  'Lunch tomorrow at 1 pm': 'Pranzo domani alle 13:00',
+  'By Year': 'Per anno',
+  'Previous Month': 'Mese precedente',
+  'Next Month': 'Mese successivo',
+  'Show in Maps': 'Mostra in Mappe',
 };

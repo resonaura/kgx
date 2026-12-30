@@ -63,6 +63,7 @@ import { AccountPage, PeoplePage } from '../settings/account/page.js';
 import type { PeoplePort, PeopleState } from '../settings/account/people.js';
 import { AppleIntegration } from '../settings/apple.js';
 import { BatteryPage } from '../settings/battery.js';
+import type { AppleAccount } from './sync/index.js';
 import { speaksWithApple } from '../system/apple.js';
 import { usePort } from '../view/context.js';
 import type { BatteryPort, DesktopPorts, DisplayPort } from '../core/ports.js';
@@ -123,6 +124,8 @@ type HostProps = SettingsHost & {
   display?: DisplayPort;
   privacy?: PrivacyPorts;
   people?: PeoplePort;
+  /** Left out where nothing reaches Apple. */
+  appleAccount?: AppleAccount;
 };
 export function SettingsApp(props: HostProps) {
   const state = React.useSyncExternalStore(
@@ -138,6 +141,7 @@ export function SettingsApp(props: HostProps) {
 }
 function SettingsWindow({
   window,
+  appleAccount,
   settings,
   notify,
   keepKey,
@@ -299,7 +303,12 @@ function SettingsWindow({
             <PeoplePage people={people} go={go} alone={extra !== undefined} />
           )}
           {page === 'Apple Integration' && (
-            <AppleIntegration apple={w.apple} change={settings.change} go={go} />
+            <AppleIntegration
+              account={appleAccount}
+              apple={w.apple}
+              change={settings.change}
+              go={go}
+            />
           )}
           {page === 'AirDrop & Handoff' && (
             <AirPlayReceiverPage

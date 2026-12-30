@@ -13,6 +13,7 @@ import {
 } from './detail-security.js';
 import { QuestionPanel } from '../../privacy/panel.js';
 import { HEADER } from '../tools.js';
+import { useAddress } from './map/places.js';
 import { useFreshness } from './rows.js';
 import type { LocatorSession, LocatorState } from './session.js';
 import { LOCATOR_SIDEBAR_WIDTH } from './sidebar.js';
@@ -38,6 +39,8 @@ export function EntityDetailPopover({
   React.useEffect(() => setPanel('none'), [entity.id]);
 
   const freshness = useFreshness()(entity.updatedAt);
+  const address = useAddress(entity.coord);
+  const place = address ?? entity.place;
   const km = entity.coord && state.meKnown ? distanceKm(state.me.coord, entity.coord) : null;
   const distLabel = km !== null ? formatDistance(locale, km, t('locNearby')) : t('locNoLocation');
   const etaMins = km !== null ? estimateDriveMins(km) : null;
@@ -85,7 +88,7 @@ export function EntityDetailPopover({
                   {entity.name}
                 </Text>
                 <Text size={11.5} tone="secondary" style={{ typography: { truncate: true } }}>
-                  {entity.place ? `${entity.place} · ${freshness}` : freshness}
+                  {place ? `${place} · ${freshness}` : freshness}
                 </Text>
               </Stack>
             </Row>

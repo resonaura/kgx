@@ -104,7 +104,7 @@ export const locatorWords = {
   locNoItemsDesc: 'Тут з’являться мітки на ваших речах.',
   locNotYet: 'Поки недоступно',
   locNetOwn: 'Цей комп’ютер і пов’язані з ним пристрої Bluetooth',
-  locNetApple: 'Пристрої та люди з «Локатора» Apple',
+  locNetApple: 'Пристрої з «Локатора» Apple',
   locNetGoogle: 'Пристрої з Find Hub',
   locFormKeys: 'Ключі',
   locFormBackpack: 'Рюкзак',

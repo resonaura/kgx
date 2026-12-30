@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { AppleAccount, AppleDevices } from '../../src/programs/sync/index.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TIME_LOCALE } from '../../src/locale/state.js';
 import {
-  AppleBridgeProvider,
   distanceKm,
   estimateDriveMins,
   formatDistance,
@@ -56,7 +56,11 @@ describe('LocatorSession multi-provider & state flows', () => {
 
   it('aggregates MockLocatorProvider alongside gracefully degraded Apple/Google bridges', async () => {
     const session = new LocatorSession({
-      providers: [new MockLocatorProvider(), new AppleBridgeProvider(), new GoogleBridgeProvider()],
+      providers: [
+        new MockLocatorProvider(),
+        new AppleDevices(new AppleAccount({ get: async () => null, set: async () => {} }, vi.fn())),
+        new GoogleBridgeProvider(),
+      ],
     });
     await session.refresh();
     const s = session.state();
@@ -65,14 +69,18 @@ describe('LocatorSession multi-provider & state flows', () => {
     expect(s.items.length).toBeGreaterThanOrEqual(4);
     expect(s.providers).toHaveLength(3);
     expect(s.providers.find((p) => p.id === 'yuzu-findd')?.connected).toBe(true);
-    expect(s.providers.find((p) => p.id === 'apple-bridge')?.installed).toBe(false);
+    expect(s.providers.find((p) => p.id === 'apple-bridge')?.connected).toBe(false);
     expect(s.providers.find((p) => p.id === 'google-bridge')?.installed).toBe(false);
     session.dispose();
   });
 
   it('handles Play Sound (online -> playing, offline -> pending) and Directions route preview', async () => {
     vi.useFakeTimers();
-    const session = new LocatorSession();
+    const points = [[-122.8, 49.2] as const, [-122.9, 49.25] as const];
+    const routes = vi.fn(async () => [
+      { id: 'a', mode: 'drive' as const, metres: 12_400, seconds: 1260, points, steps: [], by: '' },
+    ]);
+    const session = new LocatorSession({ routes });
     await session.refresh();
 
     // Online device transitions connecting -> playing
@@ -96,6 +104,9 @@ describe('LocatorSession multi-provider & state flows', () => {
     expect(route).not.toBeNull();
     expect(route!.distanceKm).toBeGreaterThan(5);
     expect(session.state().route?.targetId).toBe('item-luggage');
+    // The way over the streets takes the place of the one as the crow flies.
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.state().route).toMatchObject({ distanceKm: 12.4, etaMins: 21, points });
     session.clearRoute();
     expect(session.state().route).toBeNull();
     session.dispose();

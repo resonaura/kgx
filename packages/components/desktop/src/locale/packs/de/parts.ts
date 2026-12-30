@@ -170,4 +170,5 @@ export const parts = {
   'New notifications': 'Neue Mitteilungen',
   'No Notifications': 'Keine Mitteilungen',
   'Close Notification Center': 'Mitteilungszentrale schließen',
+  Year: 'Jahr',
 };

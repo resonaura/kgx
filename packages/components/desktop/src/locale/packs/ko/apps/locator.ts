@@ -104,7 +104,7 @@ export const locatorWords = {
   locNoItemsDesc: '소지품에 붙인 태그가 여기에 표시됩니다.',
   locNotYet: '아직 사용할 수 없음',
   locNetOwn: '이 컴퓨터와 페어링된 Bluetooth 기기',
-  locNetApple: '‘나의 찾기’의 기기와 사람',
+  locNetApple: '‘나의 찾기’의 기기',
   locNetGoogle: 'Find Hub의 기기',
   locFormKeys: '열쇠',
   locFormBackpack: '백팩',

@@ -4,7 +4,6 @@
 export const explorer = {
   'No matching files': ['No matching files', 'Подходящих файлов нет'],
   'File locations': ['File locations', 'Места'],
-  'Icon size': ['Icon size', 'Размер значков'],
   'Save As:': ['Save As:', 'Сохранить как:'],
   'Save As': ['Save As', 'Сохранить как'],
   'This folder is empty': ['This folder is empty', 'Папка пуста'],

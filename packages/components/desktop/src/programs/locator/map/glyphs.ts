@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { LocatorEntity } from './types.js';
+import type { LocatorEntity } from '../types.js';
 
 /** Draws crisp original vector device/item silhouettes or person initials inside a map pin. */
 export function drawPinGlyph(

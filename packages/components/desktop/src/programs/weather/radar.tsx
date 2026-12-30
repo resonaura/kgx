@@ -3,6 +3,7 @@
 import { useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
+import { MapView, type MapCamera, type MapStage } from '@kgx/maps';
 import {
   Box,
   CanvasSurface,
@@ -14,6 +15,7 @@ import {
   Text,
   useKgxUi,
 } from '@kgx/ui';
+import { mapLanguage } from '../maps/format.js';
 import { formatSpeedNumber, formatTemp, speedUnitLabel } from './codes.js';
 import {
   INK_MUTED,
@@ -33,7 +35,7 @@ import {
   type StreamParticle,
 } from './radar-draw.js';
 import { isCardSeen } from './scene.js';
-import { createRadarTimelineChannel, subscribeMapTiles } from './tiles.js';
+import { createRadarTimelineChannel } from './tiles.js';
 import type { MapLayerKind, TempUnit, WeatherSnapshot } from './types.js';
 import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
@@ -44,11 +46,15 @@ interface SurfaceCanvas extends HTMLCanvasElement {
 
 const MAP = 'weather-map';
 
-/**
- * Interactive Retina-crisp regional Precipitation Radar, Animated Wind Flow Streamline, and Thermal
- * map powered by keyless ArcGIS Dark Gray Canvas + Open-Meteo 5×5 spatial grid with smooth continuous
- * forecast animation.
- */
+/** The map counts squares of 512 points, one level less than the field of the weather. */
+const cameraOf = (latitude: number, longitude: number, zoom: number): MapCamera => ({
+  center: [longitude, latitude],
+  zoom: zoom - 1,
+  bearing: 0,
+  pitch: 0,
+});
+
+/** Rain, wind and warmth of the region over the map of the system, as they change by the hour. */
 export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   snapshot,
   layer,
@@ -63,6 +69,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   const t = useTranslation();
   const localize = useLocalize();
   const systemUnits = useSystemTimeLocale();
+  const language = mapLanguage(systemUnits.preferredLanguages[0]);
   const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
 
   const { viewport } = useKgxUi();
@@ -71,7 +78,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   const registry = React.useContext(WeatherSurfaceContext)?.registry;
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
   const [readyTick, setReadyTick] = React.useState(0);
-  const [tileTick, setTileTick] = React.useState(0);
+  const [stage, setStage] = React.useState<MapStage>();
   const [size, setSize] = React.useState({ width: 340, height: 260 });
   const [zoom, setZoom] = React.useState(8);
   const [playing, setPlaying] = React.useState(true);
@@ -99,7 +106,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
     layer,
     zoom,
     playing,
-    tileTick,
+    stage,
     reducedMotion: viewport.reducedMotion,
   });
   live.current = {
@@ -107,11 +114,24 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
     layer,
     zoom,
     playing,
-    tileTick,
+    stage,
     reducedMotion: viewport.reducedMotion,
   };
 
-  React.useEffect(() => subscribeMapTiles(() => setTileTick((n) => n + 1)), []);
+  const { latitude, longitude } = snapshot.location;
+  // Only the look at the start is asked for by the map itself.
+  const [start] = React.useState(() => cameraOf(latitude, longitude, zoom));
+  React.useEffect(
+    () => stage?.fly(cameraOf(latitude, longitude, zoom)),
+    [stage, latitude, longitude, zoom],
+  );
+  React.useEffect(
+    () =>
+      stage?.subscribe(() => {
+        if (!paused.current) paintRef.current?.(Date.now());
+      }),
+    [stage, paused],
+  );
 
   React.useEffect(() => {
     let lastMs = 0;
@@ -133,7 +153,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
         layer: curLayer,
         zoom: curZoom,
         playing: isPlaying,
-        tileTick: curTiles,
+        stage: ground,
         reducedMotion,
       } = live.current;
 
@@ -162,13 +182,12 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
       drawWeatherMapFrame(ctx, {
         width: size.width,
         height: size.height,
-        dpr,
         snapshot: snap,
         layer: curLayer,
-        zoom: curZoom,
+        // While the map comes closer, the weather comes with it.
+        zoom: ground ? ground.camera().zoom + 1 : curZoom,
         progress: progressRef.current,
         dt,
-        tileTick: curTiles,
         reducedMotion,
         particles: particlesRef.current!,
         cache: cacheRef.current!,
@@ -215,10 +234,10 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
     viewport.reducedMotion,
   ]);
 
-  // Repaint immediately (0ms) on city switch, layer switch, zoom, or new tile arrival even when paused.
+  // Repaint immediately (0ms) on city switch, layer switch, zoom, or even when paused.
   React.useEffect(() => {
     if (!paused.current) paintRef.current?.(Date.now());
-  }, [layer, paused, snapshot, tileTick, zoom]);
+  }, [layer, paused, snapshot, zoom]);
 
   const handleTogglePlay = React.useCallback(() => {
     targetRef.current = null;
@@ -284,6 +303,14 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
           border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.16) },
         }}
       >
+        <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
+          <MapView
+            ariaLabel={cardTitle}
+            look={{ ground: 'standard', depth: '2d', dark: true, language, places: false }}
+            start={start}
+            onStage={setStage}
+          />
+        </Box>
         <CanvasSurface
           canvasRef={canvasRef}
           onCanvasReady={() => setReadyTick((n) => n + 1)}
@@ -291,7 +318,10 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
           width={pixelWidth}
           height={pixelHeight}
           ariaLabel={`${cardTitle}: ${snapshot.location.name}`}
-          style={{ layout: { width: pct(100), height: pct(100) } }}
+          style={{
+            layout: { position: 'relative', width: pct(100), height: pct(100) },
+            pointerEvents: 'none',
+          }}
         />
 
         <Box
@@ -423,7 +453,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
               : t('Live 5×5 Open-Meteo precipitation mesh')}
         </Text>
         <Text size={10} style={{ typography: { color: INK_MUTED, whiteSpace: 'nowrap' } }}>
-          © Esri · OSM
+          OpenFreeMap · © OpenStreetMap
         </Text>
       </Row>
     </WeatherCard>

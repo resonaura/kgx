@@ -87,6 +87,7 @@ export * from './magnifier/index.js';
 export * from './meter/index.js';
 export * from './stocks/index.js';
 export * from './locator/index.js';
+export * from './maps/index.js';
 export * from './voiceover/index.js';
 export {
   photosMenus,

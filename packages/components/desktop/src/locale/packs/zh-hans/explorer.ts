@@ -3,7 +3,6 @@
 export const explorer = {
   'No matching files': '没有匹配的文件',
   'File locations': '位置',
-  'Icon size': '图标大小',
   'Save As:': '存储为：',
   'Save As': '存储为',
   'This folder is empty': '此文件夹为空',

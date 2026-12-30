@@ -39,4 +39,41 @@ export const accounts = {
     '低电量模式能耗更低，电池续航更久，电脑运行也更安静。',
   'Last 10 Days': '过去 10 天',
   'Nothing was measured in this time.': '这段时间没有测量数据。',
+  'Apple Account': 'Apple账户',
+  'Email or Phone Number': '电子邮件或电话号码',
+  'Sign In': '登录',
+  'Sign Out': '退出登录',
+  'Two-Factor Authentication': '双重认证',
+  'Verification Code': '验证码',
+  'Send Again': '重新发送',
+  'Text {number}': '发短信至 {number}',
+  'Waiting for the keyring…': '正在等待钥匙串…',
+  'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
+    '密码仅以无法读取的形式发送给 Apple，不会保存。登录信息保存在此电脑的钥匙串中。',
+  'Enter the code that came to your phone in a message.': '输入手机短信中的验证码。',
+  'Enter the code that is shown on your other Apple devices.':
+    '输入其他 Apple 设备上显示的验证码。',
+  'The email address or the password is not right.': '电子邮件地址或密码不正确。',
+  'That code is not right. Try again.': '验证码不正确，请重试。',
+  'Apple has locked this account. Unlock it at iforgot.apple.com.':
+    'Apple 已锁定此账户，请在 iforgot.apple.com 解锁。',
+  'This account is protected by a security key, which is not supported yet.':
+    '此账户受安全密钥保护，目前尚不支持。',
+  'Apple wants you to confirm something first. Sign in once at icloud.com.':
+    'Apple 需要你先确认一些内容，请在 icloud.com 登录一次。',
+  'The sign-in has run out. Sign in again.': '登录已过期，请重新登录。',
+  'Apple asks to wait a little. Try again later.': 'Apple 要求稍等片刻，请稍后再试。',
+  'Apple cannot be reached. Check the connection.': '无法连接 Apple，请检查网络连接。',
+  'Apple did not answer as expected. Try again later.': 'Apple 的响应异常，请稍后再试。',
+  'Apple cannot be reached from here.': '无法从此处连接 Apple。',
+  'Notes: {count}': '备忘录：{count}',
+  'Show the photos and videos of iCloud in Photos.': '在“照片”中显示 iCloud 的照片和视频。',
+  'Bring the notes of iCloud to Notes. Changes made here stay here.':
+    '将 iCloud 备忘录带入“备忘录”。在此处所做的更改仅保留在此处。',
+  'Show the devices of an Apple Account and of its family in Locator.':
+    '在定位器中显示 Apple 账户及其家人的设备。',
+  'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.':
+    '启用高级数据保护后，Apple 仅向你的 Apple 设备提供照片和备忘录。联系人位置和 AirTag 不会提供给其他电脑。',
+  'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.':
+    'iCloud 邮件和日历需在各自的程序中使用在 account.apple.com 创建的 App 专用密码添加。',
 };

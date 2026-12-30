@@ -125,7 +125,7 @@ export const locatorWords = {
     'This computer and the Bluetooth devices paired with it',
     'Этот компьютер и связанные с ним устройства Bluetooth',
   ],
-  locNetApple: ['Devices and people from Find My', 'Устройства и люди из «Локатора» Apple'],
+  locNetApple: ['Devices from Find My', 'Устройства из «Локатора» Apple'],
   locNetGoogle: ['Devices from Find Hub', 'Устройства из Find Hub'],
   locFormKeys: ['Keys', 'Ключи'],
   locFormBackpack: ['Backpack', 'Рюкзак'],
