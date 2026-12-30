@@ -46,7 +46,7 @@ function securityLabel(
     case 'wep':
       return 'WEP';
     case 'none':
-      return t('Open');
+      return t('Open Network');
     default:
       return undefined;
   }

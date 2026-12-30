@@ -53,7 +53,7 @@ export function BatteryPanel({
       {diagnostic && (
         <PanelMeta
           lines={[
-            condition && `${t('Condition')}: ${t(condition)}`,
+            condition && `${t('Battery Condition')}: ${t(condition)}`,
             health !== undefined && `${t('Maximum Capacity')}: ${Math.round(health)}%`,
             cycles !== undefined && `${t('Cycle Count')}: ${cycles}`,
             watts !== undefined && watts > 0 && `${t('Power Draw')}: ${watts.toFixed(1)} W`,
