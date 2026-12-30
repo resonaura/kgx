@@ -153,8 +153,8 @@ more passes over the whole screen. At rest the shell has almost none, and draws 
   CPU, where the blur filters of the first version took 13 s for the icons of one dock.
 
 `desktop.html` of the Studio is the shell on a page of its own, drawn by the engine through
-WebAssembly. Settings > Renderer changes that to the DOM; the page starts anew, since one engine
-owns the page while it is open.
+WebAssembly. While it is worked on, `?renderer=dom` in the address draws it with the elements of the
+browser, to compare the two.
 
 ## Why a tree of splits
 

@@ -13,6 +13,9 @@ allowBuilds:
   koffi: true
   '@swc/core': true
   '@parcel/watcher': false
+  # Its script only fetches the libraries for NVIDIA cards.
+  onnxruntime-node: false
+  protobufjs: false
 
 overrides:
   '@kgx/native': 'workspace:*'

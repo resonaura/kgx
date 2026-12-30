@@ -26,7 +26,7 @@ import {
 } from '@kgx/desktop';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
-import { Button, KgxUiProvider, Picker, Section } from '@kgx/ui';
+import { Button, KgxUiProvider, Section } from '@kgx/ui';
 import {
   APPLICATIONS,
   createFakeRecents,
@@ -46,43 +46,23 @@ import {
   textData,
 } from '@kgx/desktop/programs';
 import { openRates } from '@kgx/yuzu-search';
-import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
+import { parseRendererMode, STUDIO_RENDERER_PARAM } from './routes.js';
 import { pageSearch } from './search.js';
 import { DISKS, openSystem, SERVERS } from './system.js';
 import { startWasm } from './wasm.js';
 
 /** `?screens=2` puts two screens side by side, `?dark` begins in the dark where no settings are saved. */
 const wanted = new URLSearchParams(location.search);
-const RENDERER_KEY = 'kgx.desktop.renderer.v1';
 
 // Route browser sync requests (iCloud SRP/CloudKit, Immich, ResoMD) through Studio's Vite dev proxy.
 setDefaultSyncProxy(SYNC_PROXY_PATH);
 
-function saved(): string | null {
-  try {
-    return localStorage.getItem(RENDERER_KEY);
-  } catch {
-    // A page without storage has only its address to go by.
-    return null;
-  }
-}
-
-/** The address decides, then what the person chose, and the engine otherwise. */
-const renderer: Renderer =
-  parseRendererMode(wanted.get(STUDIO_RENDERER_PARAM)) ?? parseRendererMode(saved()) ?? 'wasm';
-
-/** One engine owns the page while it is open, so another renderer needs the page anew. */
-function choose(next: Renderer): void {
-  if (next === renderer) return;
-  const url = new URL(location.href);
-  url.searchParams.delete(STUDIO_RENDERER_PARAM);
-  try {
-    localStorage.setItem(RENDERER_KEY, next);
-  } catch {
-    url.searchParams.set(STUDIO_RENDERER_PARAM, next);
-  }
-  location.replace(url);
-}
+/**
+ * The shell is always drawn by the engine. Only while it is worked on can the address ask for the
+ * elements of the browser, to compare the two.
+ */
+const inElements =
+  import.meta.env.DEV && parseRendererMode(wanted.get(STUDIO_RENDERER_PARAM)) === 'dom';
 
 const platform = new WebPlatformLockAdapter(
   undefined,
@@ -111,7 +91,7 @@ function CaptureSetting(): React.ReactElement {
     ? 'In fullscreen, Chromium Keyboard Lock also captures OS/browser chords like Command/Alt+Tab, Cmd+W, and Escape.'
     : 'Browser shortcuts and trackpad swipes are intercepted; use fullscreen for maximum capture.';
   return (
-    <Section header="Input Capture" footer={lockNote}>
+    <Section footer={lockNote}>
       <Button
         onPress={() => {
           void (full ? capture.exitFullscreen() : capture.requestFullscreen());
@@ -139,25 +119,10 @@ const PAGES: readonly SettingsPage[] = [
   },
 
   {
-    id: 'Renderer',
-    label: 'Renderer',
-    icon: 'monitor',
-    content: (
-      <>
-        <Section footer="The desktop starts anew with the other renderer.">
-          <Picker<Renderer>
-            label="Drawn by"
-            selection={renderer}
-            options={[
-              { value: 'wasm', label: 'KazumiGX · WASM' },
-              { value: 'dom', label: 'Browser · DOM' },
-            ]}
-            onSelectionChange={choose}
-          />
-        </Section>
-        <CaptureSetting />
-      </>
-    ),
+    id: 'Input Capture',
+    label: 'Input Capture',
+    icon: 'keyboard',
+    content: <CaptureSetting />,
   },
 ];
 
@@ -184,15 +149,19 @@ const DISPLAYS =
         ],
         createPageStore('kgx.desktop.displays.v1'),
       )
-    : undefined;
+    : createPageDisplays([
+        {
+          id: 'main',
+          frame: { x: 0, y: 0, width: innerWidth, height: innerHeight },
+          scale: devicePixelRatio,
+        },
+      ]);
 
 function layout(): readonly ScreenLayout[] {
   const { innerWidth: width, innerHeight: height } = globalThis;
-  return (
-    DISPLAYS?.layout(width, height) ?? [
-      { id: 'main', frame: { x: 0, y: 0, width, height }, scale: devicePixelRatio },
-    ]
-  );
+  return DISPLAYS.port.state().displays.length > 1
+    ? DISPLAYS.layout(width, height)
+    : [{ id: 'main', frame: { x: 0, y: 0, width, height }, scale: devicePixelRatio }];
 }
 
 /** Whether the browser says that this computer is on a cable. Most of them do not say. */
@@ -347,7 +316,7 @@ async function screenshot(): Promise<void> {
 }
 
 const search = pageSearch({
-  ...(renderer === 'wasm' ? { screenshot } : {}),
+  ...(inElements ? {} : { screenshot }),
   fs,
   files: session,
   copy: page.copy,
@@ -463,18 +432,18 @@ function Page({
 const root = document.getElementById('root');
 if (!root) throw new Error('The root of the page is missing.');
 
-/** Says why there is no desktop and offers the renderer that every browser has. */
+/** Says why there is no desktop, and lets the person try once more. */
 function failed(place: HTMLElement, error: unknown): void {
   const text = document.createElement('p');
   text.textContent = `The KazumiGX engine did not start: ${error instanceof Error ? error.message : String(error)}`;
   const button = document.createElement('button');
-  button.textContent = 'Use the browser instead';
-  button.addEventListener('click', () => choose('dom'));
+  button.textContent = 'Try Again';
+  button.addEventListener('click', () => location.reload());
   place.replaceChildren(text, button);
   place.dataset.failed = '';
 }
 
-if (renderer === 'dom') {
+if (inElements) {
   createRoot(root).render(
     <React.StrictMode>
       <Page />

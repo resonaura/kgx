@@ -1182,8 +1182,14 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       Speech Dispatcher are tested against stand-ins, not on hardware. Checks: `test/voiceover`, `test/keys/lost`,
       `apps/yuzuos/test/access`, `renderers/{dom,native}/test/access*`, `react/src/__tests__/access`,
       architecture, oxlint, tsc.
-- [~] K11.39 Apps: the programs under a field for the search, as in macOS 26 and later, in place of the full screen,
+- [+] K11.39 Apps: the programs under a field for the search, as in macOS 26 and later, in place of the full screen,
       which stays as a choice in Settings; opened and led back by the same gesture; the icon goes with the choice.
+- [+] K11.40 A voice of the system on Linux: Supertonic 3 in a process of its own, got by the person from
+      VoiceOver Utility, which has the look of a settings window and a field to try the voice. No Chinese yet.
+- [~] K11.41 The shell on a bare screen: only what changed is drawn, endless motions have a step, what is not
+      displayed is not built, files are dragged between programs, the screen is cast live. A part that fails goes
+      away alone, a shell that fails shows a way out, and one that falls is started again. Open: the scheduler,
+      frames without a change, capture without a wait.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

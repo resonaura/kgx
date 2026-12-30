@@ -155,7 +155,7 @@ function BarStory() {
           {
             id: 'input',
             label: 'Input',
-            symbol: <InputBadge>UA</InputBadge>,
+            symbol: <InputBadge solid>UA</InputBadge>,
             panel: (
               <InputPanel
                 sources={[
