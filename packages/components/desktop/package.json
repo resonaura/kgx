@@ -51,6 +51,7 @@
     "@kgx/host": "workspace:*",
     "@kgx/icons": "workspace:*",
     "@kgx/ir": "workspace:*",
+    "@kgx/maps": "workspace:*",
     "@kgx/shell": "workspace:*",
     "@kgx/spaces": "workspace:*",
     "@kgx/theme-mizu": "workspace:*",

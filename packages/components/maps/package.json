@@ -1,0 +1,107 @@
+{
+  "name": "@kgx/maps",
+  "version": "0.1.0-alpha.0",
+  "license": "Apache-2.0",
+  "description": "Maps for KazumiGX without a key: MapLibre on every host of the engine, with styles, search and routes.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./web": {
+      "types": "./src/web.ts",
+      "development": "./src/web.ts",
+      "default": "./dist/web.js"
+    },
+    "./native": {
+      "types": "./src/native/host.ts",
+      "development": "./src/native/host.ts",
+      "default": "./dist/native/host.js"
+    },
+    "./native/library": {
+      "types": "./src/native/library.ts",
+      "development": "./src/native/library.ts",
+      "default": "./dist/native/library.js"
+    },
+    "./native/worker": {
+      "types": "./src/native/worker.ts",
+      "development": "./src/native/worker.ts",
+      "default": "./dist/native/worker.js"
+    },
+    "./native/page": {
+      "types": "./src/native/page.ts",
+      "development": "./src/native/page.ts",
+      "default": "./dist/native/page.js"
+    },
+    "./native/thread": {
+      "types": "./src/native/thread.ts",
+      "development": "./src/native/thread.ts",
+      "default": "./dist/native/thread.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "styles",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "styles": "node tools/styles.ts"
+  },
+  "dependencies": {
+    "@kgx/host": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/ui": "workspace:*",
+    "maplibre-gl": "^6.23.1",
+    "@types/geojson": "^7946.0.16"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "react": "^19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./web": {
+        "types": "./dist/web.d.ts",
+        "default": "./dist/web.js"
+      },
+      "./native": {
+        "types": "./dist/native/host.d.ts",
+        "default": "./dist/native/host.js"
+      },
+      "./native/library": {
+        "types": "./dist/native/library.d.ts",
+        "default": "./dist/native/library.js"
+      },
+      "./native/worker": {
+        "types": "./dist/native/worker.d.ts",
+        "default": "./dist/native/worker.js"
+      },
+      "./native/page": {
+        "types": "./dist/native/page.d.ts",
+        "default": "./dist/native/page.js"
+      },
+      "./native/thread": {
+        "types": "./dist/native/thread.d.ts",
+        "default": "./dist/native/thread.js"
+      }
+    }
+  }
+}

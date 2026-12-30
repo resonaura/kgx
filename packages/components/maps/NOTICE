@@ -1,0 +1,13 @@
+KazumiGX Maps
+Copyright 2026 Andrii Vynohradov
+
+The styles in `styles/` are made from the "Liberty" style of OpenFreeMap
+(https://github.com/openfreemap/styles), which is derived from OSM Liberty
+(https://github.com/maputnik/osm-liberty): the code under the BSD-3-Clause
+licence, the design under CC BY 4.0. Its colours, layers and signs were changed.
+
+Maps are drawn with MapLibre GL JS (https://github.com/maplibre/maplibre-gl-js),
+Copyright (c) 2023, MapLibre contributors, and Copyright (c) 2020, Mapbox,
+under the BSD-3-Clause licence.
+
+Map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap and OpenMapTiles.

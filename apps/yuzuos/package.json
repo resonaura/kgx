@@ -18,6 +18,7 @@
     "@kgx/host": "workspace:*",
     "@kgx/icons": "workspace:*",
     "@kgx/ir": "workspace:*",
+    "@kgx/maps": "workspace:*",
     "@kgx/platform-desktop": "workspace:*",
     "@kgx/react": "workspace:*",
     "@kgx/renderer-canvas": "workspace:*",
