@@ -7,7 +7,7 @@ import { Box, CanvasSurface, useKgxUi } from '@kgx/ui';
 import { useTranslation } from '../../../locale/i18n.js';
 import { wheelBy } from '../../calculator/view/zoom.js';
 import { asCanvasLike, presentCanvas } from '../../media/types.js';
-import type { MagnifierSession, Side } from '../session.js';
+import type { MagnifierSession, Painted, Side } from '../session.js';
 import { useDuo, useKept, useOptics, useView } from './hooks.js';
 
 /** What a lens shows changes this often, in milliseconds. */
@@ -41,6 +41,8 @@ export function Stage({
   ];
   // It is only ever painted once at a time, and once more when something changed meanwhile.
   const work = React.useRef({ busy: false, again: false });
+  /** What is on the canvas now: the camera sends less pictures than one asks for. */
+  const shown = React.useRef<Painted | null>(null);
   const paint = React.useRef((): void => undefined);
   paint.current = () => {
     if (work.current.busy) {
@@ -54,6 +56,12 @@ export function Stage({
         const node = asCanvasLike(canvas.current);
         const ctx = node?.getContext('2d');
         if (!node || !ctx) return;
+        const same = node.width === wide && node.height === high;
+        const last = shown.current;
+        if (same && painted && last?.picture === painted.picture) {
+          if (last.x === painted.x && last.y === painted.y) return;
+        }
+        shown.current = painted;
         if (node.width !== wide) node.width = wide;
         if (node.height !== high) node.height = high;
         ctx.clearRect(0, 0, wide, high);

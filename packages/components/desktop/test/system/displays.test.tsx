@@ -122,7 +122,8 @@ it('changes the picture of the chosen display where the host can', () => {
   const text = page.root.textContent ?? '';
   for (const shown of ['200%', '2000 × 1200, 59.94 Hz', 'Standard']) expect(text).toContain(shown);
   page.close();
-  const plain = screen(<DisplaysArrangement port={port} />);
+  const { change: _, ...fixed } = port;
+  const plain = screen(<DisplaysArrangement port={fixed} />);
   expect(plain.root.textContent).not.toContain('Rotation');
   plain.close();
 });

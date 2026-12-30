@@ -158,8 +158,19 @@ export interface SoundPort extends Port<SoundState> {
   readonly selectInput?: (input: string) => void;
 }
 
+/** How full the battery was. */
+export interface BatteryPoint {
+  /** In milliseconds since 1970. */
+  readonly at: number;
+  /** 0 to 100, or null from where on it is not known, as while the computer was off. */
+  readonly level: number | null;
+  readonly charging: boolean;
+}
+
 export interface BatteryPort extends Port<BatteryState> {
   readonly setLowPower: (on: boolean) => void;
+  /** What was measured in the last `seconds`, the oldest first. Left out where nobody notes it. */
+  readonly history?: (seconds: number) => Promise<readonly BatteryPoint[]>;
 }
 
 export interface DisplayPort extends Port<DisplayState> {

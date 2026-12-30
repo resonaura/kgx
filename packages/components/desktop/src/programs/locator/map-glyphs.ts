@@ -77,6 +77,22 @@ export function drawPinGlyph(
         ctx.lineTo(2, 7.8);
         ctx.stroke();
         break;
+      case 'headphones':
+        ctx.beginPath();
+        ctx.arc(0, 0.5, 6.2, Math.PI, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(-7.6, 0.6, 3.4, 6, 1.6);
+        ctx.roundRect(4.2, 0.6, 3.4, 6, 1.6);
+        ctx.fill();
+        break;
+      case 'accessory':
+        ctx.beginPath();
+        ctx.roundRect(-4.4, -7.2, 8.8, 14.4, 4.4);
+        ctx.moveTo(0, -4);
+        ctx.lineTo(0, -1.4);
+        ctx.stroke();
+        break;
       case 'earbud-left':
       case 'earbud-right': {
         const left = entity.form === 'earbud-left';

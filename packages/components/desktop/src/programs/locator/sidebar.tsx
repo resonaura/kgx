@@ -1,265 +1,106 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
-import {
-  Box,
-  Glass,
-  KgxIcon,
-  Pressable,
-  Row,
-  SegmentedControl,
-  Spinner,
-  Stack,
-  Text,
-  WindowControls,
-} from '@kgx/ui';
+import { colorToken, insets, pct, px } from '@kgx/ir';
+import { Box, Row, SegmentedControl, Stack, Text, WindowControls } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
-import { useSystemTimeLocale } from '../../locale/system.js';
+import { useWindowMaterial } from '../../view/material.js';
 import type { ProgramWindow } from '../host.js';
-import { distanceKm, formatDistance, formatFreshness } from './geo.js';
+import { HEADER, Tool, Tools } from '../tools.js';
+import { EntityRow } from './rows.js';
 import type { LocatorSession, LocatorState } from './session.js';
 import { MeTab } from './sidebar-me.js';
-import { EntityThumb } from './silhouettes.js';
-import type {
-  LocatorDevice,
-  LocatorEntity,
-  LocatorItem,
-  LocatorPerson,
-  LocatorProviderKind,
-  LocatorTab,
-} from './types.js';
+import { SIGNS } from './signs.js';
+import type { LocatorEntity, LocatorTab } from './types.js';
 
-export const LOCATOR_SIDEBAR_WIDTH = 344;
+export const LOCATOR_SIDEBAR_WIDTH = 320;
 
-const TABS: readonly LocatorTab[] = ['people', 'devices', 'items', 'me'];
+const TABS = [
+  ['people', 'locPeople'],
+  ['devices', 'locDevices'],
+  ['items', 'locItems'],
+  ['me', 'locMe'],
+] as const satisfies readonly (readonly [LocatorTab, string])[];
 
-function providerShortLabel(
-  kind: LocatorProviderKind,
-  t: ReturnType<typeof useTranslation>,
-): string {
-  if (kind === 'yuzu-findd') return t('locProviderYuzu');
-  if (kind === 'apple-bridge') return t('locProviderApple');
-  return t('locProviderGoogle');
-}
-
-function EntityRow({
-  entity,
-  selected,
-  refreshing,
-  subtitle,
-  extraLine,
-  rightText,
-  providerTag,
-  onSelect,
-}: {
-  readonly entity: LocatorEntity;
-  readonly selected: boolean;
-  readonly refreshing: boolean;
-  readonly subtitle: string;
-  readonly extraLine?: string;
-  readonly rightText: string;
-  readonly providerTag?: string;
-  readonly onSelect: () => void;
-}): React.ReactElement {
-  const [hovered, setHovered] = React.useState(false);
-  const titleColor = selected ? colorToken('accentForeground') : colorToken('textPrimary');
-  const subColor = selected ? colorToken('accentForeground', 0.84) : colorToken('textSecondary');
-
+function Heading({ children }: { readonly children: string }): React.ReactElement {
   return (
-    <Pressable
-      ariaLabel={entity.name}
-      ariaPressed={selected}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      onActivate={onSelect}
-      style={{
-        layout: { width: pct(100), padding: insets(8, 10) },
-        corners: corners(12, 'superellipse', 1.4),
-        material: new SolidMaterial(selected ? colorToken('accent') : transparentColor),
-        cursor: 'pointer',
-        states: selected
-          ? undefined
-          : { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
-      }}
+    <Text
+      size={11}
+      weight={600}
+      tone="secondary"
+      style={{ layout: { padding: insets(10, 10, 4, 10) } }}
     >
-      <Row gapPx={11} align="center" style={{ layout: { width: pct(100) } }}>
-        <EntityThumb entity={entity} size={38} selected={selected} />
-        <Stack gapPx={2} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
-          <Row gapPx={6} align="center">
-            <Text
-              size={13.5}
-              weight={600}
-              style={{ typography: { color: titleColor, truncate: true } }}
-            >
-              {entity.name}
-            </Text>
-            {providerTag && (hovered || selected) && (
-              <Box
-                style={{
-                  layout: { padding: insets(1, 5), flexShrink: 0 },
-                  corners: corners(5, 'round'),
-                  material: new SolidMaterial(
-                    selected
-                      ? colorToken('accentForeground', 0.2)
-                      : colorToken('surfaceElevated', 0.85),
-                  ),
-                }}
-              >
-                <Text
-                  size={9.5}
-                  weight={600}
-                  style={{
-                    typography: {
-                      color: selected
-                        ? colorToken('accentForeground')
-                        : colorToken('textSecondary'),
-                    },
-                  }}
-                >
-                  {providerTag}
-                </Text>
-              </Box>
-            )}
-          </Row>
-          <Text size={11.5} style={{ typography: { color: subColor, truncate: true } }}>
-            {subtitle}
-          </Text>
-          {extraLine && (
-            <Text size={10.5} style={{ typography: { color: subColor, truncate: true } }}>
-              {extraLine}
-            </Text>
-          )}
-        </Stack>
-        <Box style={{ layout: { flexShrink: 0 } }}>
-          {refreshing ? (
-            <Spinner size="sm" />
-          ) : (
-            <Text size={11.5} weight={500} style={{ typography: { color: subColor } }}>
-              {rightText}
-            </Text>
-          )}
-        </Box>
-      </Row>
-    </Pressable>
+      {children}
+    </Text>
   );
 }
 
+function Empty({
+  title,
+  detail,
+}: {
+  readonly title: string;
+  readonly detail: string;
+}): React.ReactElement {
+  return (
+    <Stack gapPx={4} align="center" style={{ layout: { padding: insets(48, 24) } }}>
+      <Text size={14} weight={600}>
+        {title}
+      </Text>
+      <Text size={12} tone="secondary" style={{ typography: { align: 'center' } }}>
+        {detail}
+      </Text>
+    </Stack>
+  );
+}
+
+/** The list on the left, up to the edges of the window; the map shines through it. */
 export function LocatorSidebar({
   window,
   session,
   state,
+  onInspect,
   onOpenAdd,
   onOpenProviders,
   onOpenNotifications,
-  onOpenHelpFriend,
 }: {
   readonly window: ProgramWindow;
   readonly session: LocatorSession;
   readonly state: LocatorState;
+  readonly onInspect: () => void;
   readonly onOpenAdd: () => void;
   readonly onOpenProviders: () => void;
   readonly onOpenNotifications: () => void;
-  readonly onOpenHelpFriend: () => void;
 }): React.ReactElement {
   const t = useTranslation();
-  const locale = useSystemTimeLocale();
-  const now = Date.now();
-
-  const fresh = (ts: number) =>
-    formatFreshness(ts, now, {
-      now: t('locNow'),
-      mins: (n) => t('locMinsAgo', { n }),
-      hrs: (n) => t('locHrsAgo', { n }),
-      days: (n) => t('locDaysAgo', { n }),
-      wks: (n) => t('locWksAgo', { n }),
-    });
-
-  const distOf = (entity: LocatorEntity): string =>
-    entity.coord
-      ? formatDistance(locale, distanceKm(state.me.coord, entity.coord), t('locNearby'))
-      : '';
-
-  const tabTitle =
-    state.tab === 'people'
-      ? t('locPeople')
-      : state.tab === 'devices'
-        ? t('locDevices')
-        : state.tab === 'items'
-          ? t('locItems')
-          : t('locMe');
-
-  const tabItems = TABS.map((value) => ({
-    value,
-    label:
-      value === 'people'
-        ? t('locPeople')
-        : value === 'devices'
-          ? t('locDevices')
-          : value === 'items'
-            ? t('locItems')
-            : t('locMe'),
-  }));
-
-  const myDevices = state.devices.filter((d) => d.group === 'mine');
-  const sharedDevices = state.devices.filter((d) => d.group === 'shared');
-  const myItems = state.items.filter((i) => i.group === 'mine');
-  const sharedItems = state.items.filter((i) => i.group === 'shared');
-
-  const renderPerson = (p: LocatorPerson) => (
+  const material = useWindowMaterial('vibrancy');
+  const title = t(TABS.find(([tab]) => tab === state.tab)?.[1] ?? 'locPeople');
+  const row = (entity: LocatorEntity) => (
     <EntityRow
-      key={p.id}
-      entity={p}
-      selected={state.selectedId === p.id}
-      refreshing={state.refreshing}
-      subtitle={`${p.place ?? t('locAddrUnavailable')} · ${fresh(p.updatedAt)}`}
-      rightText={distOf(p)}
-      providerTag={providerShortLabel(p.provider, t)}
-      onSelect={() => session.select(p.id)}
+      key={entity.id}
+      entity={entity}
+      session={session}
+      state={state}
+      onInspect={onInspect}
     />
   );
-
-  const renderDevice = (d: LocatorDevice) => (
-    <EntityRow
-      key={d.id}
-      entity={d}
-      selected={state.selectedId === d.id}
-      refreshing={state.refreshing || d.sound === 'connecting'}
-      subtitle={
-        !d.coord
-          ? t('locNoLocation')
-          : `${d.place ?? t('locAddrUnavailable')} · ${fresh(d.updatedAt)}`
-      }
-      extraLine={
-        d.lost.active
-          ? t('locLostActive')
-          : d.sound === 'pending'
-            ? t('locSoundPending')
-            : d.ownerName
-      }
-      rightText={d.coord ? distOf(d) : ''}
-      providerTag={providerShortLabel(d.provider, t)}
-      onSelect={() => session.select(d.id)}
-    />
-  );
-
-  const renderItem = (it: LocatorItem) => (
-    <EntityRow
-      key={it.id}
-      entity={it}
-      selected={state.selectedId === it.id}
-      refreshing={state.refreshing || it.sound === 'connecting'}
-      subtitle={
-        !it.coord
-          ? t('locNoLocation')
-          : `${it.place ?? t('locAddrUnavailable')} · ${fresh(it.updatedAt)}`
-      }
-      extraLine={it.sharedWith ? t('locSharedWith', { name: it.sharedWith }) : undefined}
-      rightText={it.coord ? distOf(it) : ''}
-      providerTag={providerShortLabel(it.provider, t)}
-      onSelect={() => session.select(it.id)}
-    />
-  );
+  const groups = (
+    list: readonly (LocatorEntity & { readonly group: 'mine' | 'shared' })[],
+    mine: string,
+    shared: string,
+  ) =>
+    [
+      [mine, list.filter((one) => one.group === 'mine')] as const,
+      [shared, list.filter((one) => one.group === 'shared')] as const,
+    ].map(
+      ([name, found]) =>
+        found.length > 0 && (
+          <React.Fragment key={name}>
+            <Heading>{name}</Heading>
+            {found.map(row)}
+          </React.Fragment>
+        ),
+    );
 
   return (
     <Box
@@ -267,170 +108,87 @@ export function LocatorSidebar({
       style={{
         layout: {
           position: 'absolute',
-          inset: { top: px(10), left: px(10), bottom: px(10) },
+          inset: { top: px(0), left: px(0), bottom: px(0) },
           width: px(LOCATOR_SIDEBAR_WIDTH),
+          display: 'flex',
+          direction: 'column',
+        },
+        material,
+        border: {
+          width: 0,
+          style: 'solid',
+          color: colorToken('borderSubtle'),
+          sides: { right: { width: 1, color: colorToken('borderSubtle') } },
         },
       }}
     >
-      <Glass paddingPx={12} radiusPx={18} style={{ layout: { width: pct(100), height: pct(100) } }}>
-        <Stack gapPx={10} style={{ layout: { width: pct(100), height: pct(100) } }}>
-          <Row
-            justify="between"
-            align="center"
-            style={{ layout: { height: px(28), flexShrink: 0 } }}
-          >
-            {window.controls ? <WindowControls {...window.controls} /> : <Box />}
-            <Pressable
-              ariaLabel={t('locRefresh')}
-              onActivate={() => void session.refresh()}
-              style={{
-                layout: {
-                  width: px(28),
-                  height: px(28),
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                },
-                corners: corners(14, 'round'),
-                material: new SolidMaterial(transparentColor),
-                cursor: 'pointer',
-                states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
-              }}
-            >
-              {state.refreshing ? (
-                <Spinner size="sm" />
-              ) : (
-                <KgxIcon name="refresh" size={14} color={colorToken('textSecondary')} />
-              )}
-            </Pressable>
-          </Row>
-
-          <SegmentedControl<LocatorTab>
-            size="sm"
-            aria-label={t('Locator')}
-            value={state.tab}
-            items={tabItems}
-            onChange={(next) => session.setTab(next)}
+      <Row
+        justify="between"
+        align="center"
+        style={{ layout: { height: px(HEADER), flexShrink: 0, padding: insets(0, 14) } }}
+      >
+        {window.controls ? <WindowControls {...window.controls} /> : <Box />}
+      </Row>
+      <Box style={{ layout: { flexShrink: 0, padding: insets(0, 16) } }}>
+        <SegmentedControl<LocatorTab>
+          aria-label={t('Locator')}
+          value={state.tab}
+          items={TABS.map(([value, label]) => ({ value, label: t(label) }))}
+          onChange={(next) => session.setTab(next)}
+        />
+      </Box>
+      <Row
+        justify="between"
+        align="center"
+        style={{ layout: { flexShrink: 0, height: px(56), padding: insets(0, 14, 0, 18) } }}
+      >
+        <Text size={22} weight={700}>
+          {title}
+        </Text>
+        {state.tab !== 'me' && state.adds.length > 0 && (
+          <Tools>
+            <Tool label={t('locAdd')} icon={SIGNS.add} action={onOpenAdd} />
+          </Tools>
+        )}
+      </Row>
+      <Box
+        style={{
+          layout: {
+            flexGrow: 1,
+            minHeight: px(0),
+            width: pct(100),
+            overflow: 'auto',
+            padding: insets(6, 6, 10, 6),
+          },
+          border: {
+            width: 0,
+            style: 'solid',
+            color: colorToken('borderSubtle'),
+            sides: { top: { width: 1, color: colorToken('borderSubtle') } },
+          },
+        }}
+      >
+        {state.tab === 'people' && state.people.map(row)}
+        {state.tab === 'people' && state.people.length === 0 && (
+          <Empty title={t('locNoPeople')} detail={t('locNoPeopleDesc')} />
+        )}
+        {state.tab === 'devices' && groups(state.devices, t('locMyDevices'), t('locSharedDevices'))}
+        {state.tab === 'devices' && state.devices.length === 0 && !state.refreshing && (
+          <Empty title={t('locNoDevices')} detail={t('locNoDevicesDesc')} />
+        )}
+        {state.tab === 'items' && groups(state.items, t('locMyItems'), t('locSharedItems'))}
+        {state.tab === 'items' && state.items.length === 0 && (
+          <Empty title={t('locNoItems')} detail={t('locNoItemsDesc')} />
+        )}
+        {state.tab === 'me' && (
+          <MeTab
+            session={session}
+            state={state}
+            onOpenProviders={onOpenProviders}
+            onOpenNotifications={onOpenNotifications}
           />
-
-          <Row
-            justify="between"
-            align="center"
-            style={{ layout: { padding: insets(2, 4, 0, 4), flexShrink: 0 } }}
-          >
-            <Stack gapPx={2} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
-              <Text size={22} weight={700}>
-                {tabTitle}
-              </Text>
-              {state.tab === 'me' && (
-                <Text size={12} tone="secondary" style={{ typography: { truncate: true } }}>
-                  {state.me.streetAddress}
-                </Text>
-              )}
-            </Stack>
-            <Pressable
-              ariaLabel={t('locAdd')}
-              onActivate={onOpenAdd}
-              style={{
-                layout: {
-                  width: px(30),
-                  height: px(30),
-                  flexShrink: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                },
-                corners: corners(15, 'round'),
-                material: new SolidMaterial(colorToken('surfaceSecondary', 0.85)),
-                border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
-                cursor: 'pointer',
-                states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
-              }}
-            >
-              <KgxIcon name="plus" size={16} color={colorToken('textPrimary')} />
-            </Pressable>
-          </Row>
-
-          <Stack
-            gapPx={6}
-            style={{
-              layout: {
-                flexGrow: 1,
-                minHeight: px(0),
-                width: pct(100),
-                overflow: 'auto',
-                padding: insets(2, 0, 4, 0),
-              },
-            }}
-          >
-            {state.tab === 'people' && state.people.map(renderPerson)}
-
-            {state.tab === 'devices' && (
-              <>
-                <Text
-                  size={11}
-                  weight={600}
-                  tone="secondary"
-                  style={{ layout: { padding: insets(4, 8, 2, 8) } }}
-                >
-                  {t('locMyDevices')}
-                </Text>
-                {myDevices.map(renderDevice)}
-                {sharedDevices.length > 0 && (
-                  <>
-                    <Text
-                      size={11}
-                      weight={600}
-                      tone="secondary"
-                      style={{ layout: { padding: insets(10, 8, 2, 8) } }}
-                    >
-                      {t('locSharedDevices')}
-                    </Text>
-                    {sharedDevices.map(renderDevice)}
-                  </>
-                )}
-              </>
-            )}
-
-            {state.tab === 'items' && (
-              <>
-                <Text
-                  size={11}
-                  weight={600}
-                  tone="secondary"
-                  style={{ layout: { padding: insets(4, 8, 2, 8) } }}
-                >
-                  {t('locMyItems')}
-                </Text>
-                {myItems.map(renderItem)}
-                {sharedItems.length > 0 && (
-                  <>
-                    <Text
-                      size={11}
-                      weight={600}
-                      tone="secondary"
-                      style={{ layout: { padding: insets(10, 8, 2, 8) } }}
-                    >
-                      {t('locSharedItems')}
-                    </Text>
-                    {sharedItems.map(renderItem)}
-                  </>
-                )}
-              </>
-            )}
-
-            {state.tab === 'me' && (
-              <MeTab
-                session={session}
-                state={state}
-                onOpenProviders={onOpenProviders}
-                onOpenNotifications={onOpenNotifications}
-                onOpenHelpFriend={onOpenHelpFriend}
-              />
-            )}
-          </Stack>
-        </Stack>
-      </Glass>
+        )}
+      </Box>
     </Box>
   );
 }

@@ -2,107 +2,9 @@
 
 import type { TimeLocale } from '../../locale/state.js';
 import { formatSystemNumber } from '../../locale/system.js';
-import {
-  latLonToWorldPx,
-  subscribeMapTiles,
-  visibleMapTiles,
-  worldPxToLatLon,
-  requestMapLabelTile,
-  requestMapTile,
-  type LoadedTile,
-} from '../weather/tiles.js';
-import type { GeoCoord, MapStyle } from './types.js';
-
-export { latLonToWorldPx, worldPxToLatLon, visibleMapTiles, subscribeMapTiles };
+import type { GeoCoord } from './types.js';
 
 const EARTH_RADIUS_KM = 6371;
-const MAX_SAT_CACHE = 96;
-
-interface SatEntry {
-  status: 'loading' | 'loaded' | 'failed';
-  image: HTMLImageElement | null;
-  lastUsed: number;
-}
-
-const satCache = new Map<string, SatEntry>();
-const satListeners = new Set<() => void>();
-let satClock = 0;
-
-/** Subscribe to satellite tile load completions. */
-export function subscribeLocatorTiles(listener: () => void): () => void {
-  const unsubBase = subscribeMapTiles(listener);
-  satListeners.add(listener);
-  return () => {
-    unsubBase();
-    satListeners.delete(listener);
-  };
-}
-
-function notifySat(): void {
-  for (const fn of satListeners) fn();
-}
-
-function pruneSatCache(): void {
-  if (satCache.size <= MAX_SAT_CACHE) return;
-  const oldest = [...satCache.entries()].sort((a, b) => a[1].lastUsed - b[1].lastUsed);
-  for (let i = 0; i < satCache.size - MAX_SAT_CACHE; i++) {
-    satCache.delete(oldest[i]![0]);
-  }
-}
-
-/** Keyless Esri World_Imagery satellite tile URL (CORS `*`). */
-export function esriSatelliteTileUrl(z: number, x: number, y: number): string {
-  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
-}
-
-export function requestLocatorBaseTile(
-  style: MapStyle,
-  z: number,
-  x: number,
-  y: number,
-): LoadedTile | null {
-  if (style === 'explore') return requestMapTile(z, x, y);
-  const key = `sat:${z}/${x}/${y}`;
-  const existing = satCache.get(key);
-  if (existing) {
-    existing.lastUsed = ++satClock;
-    if (existing.status === 'loaded' && existing.image && existing.image.naturalWidth > 0) {
-      return { image: existing.image, needsDarkFilter: false };
-    }
-    return null;
-  }
-  if (typeof window === 'undefined' || typeof window.Image !== 'function') return null;
-  const entry: SatEntry = { status: 'loading', image: null, lastUsed: ++satClock };
-  satCache.set(key, entry);
-  pruneSatCache();
-  const img = new window.Image();
-  img.crossOrigin = 'anonymous';
-  img.decoding = 'async';
-  img.onload = () => {
-    if (img.naturalWidth > 0) {
-      entry.status = 'loaded';
-      entry.image = img;
-      notifySat();
-    } else {
-      entry.status = 'failed';
-    }
-  };
-  img.onerror = () => {
-    entry.status = 'failed';
-  };
-  img.src = esriSatelliteTileUrl(z, x, y);
-  return null;
-}
-
-export function requestLocatorLabelTile(
-  style: MapStyle,
-  z: number,
-  x: number,
-  y: number,
-): LoadedTile | null {
-  if (style === 'satellite') return null;
-  return requestMapLabelTile(z, x, y);
-}
 
 /** Great-circle Haversine distance in kilometers. */
 export function distanceKm(a: GeoCoord, b: GeoCoord): number {
@@ -161,4 +63,10 @@ export function formatFreshness(
   const days = Math.floor(hrs / 24);
   if (days < 14) return labels.days(days);
   return labels.wks(Math.floor(days / 7));
+}
+
+/** How close to look at a place: closer than it is known would only pretend. */
+export function zoomFor({ accuracyM }: GeoCoord): number {
+  if (accuracyM === undefined || accuracyM < 1500) return 15;
+  return Math.max(6, 15 - Math.log2(accuracyM / 750));
 }

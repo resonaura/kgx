@@ -55,6 +55,7 @@ export function splitWishesConfig(wishes: Wishes): SplitSystemConfig {
       keyboard: wishes.keyboard,
       keys: wishes.keys,
       quiet: wishes.quiet,
+      apple: wishes.apple,
       search: wishes.search,
       timeLocale: wishes.timeLocale,
       menu: wishes.menu,

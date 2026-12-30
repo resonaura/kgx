@@ -4,6 +4,7 @@ import { MultiVendorGroupEngine } from '../audio/studio.js';
 import { CastSessions } from '../cast/session.js';
 import { CompanionBridge, WebDemoCastAdapter } from '../cast/web.js';
 
+import { noteBattery } from './battery.js';
 import { pageDisplay } from './colors.js';
 import type { ReactNode } from 'react';
 import type {
@@ -321,6 +322,7 @@ export function createMockSystem({
       ),
       battery: {
         ...battery,
+        history: noteBattery(battery),
         setLowPower: (lowPower) =>
           battery.set((state) => (state.lowPower === undefined ? state : { ...state, lowPower })),
       },

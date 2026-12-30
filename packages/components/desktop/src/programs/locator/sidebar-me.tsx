@@ -51,20 +51,20 @@ export function MeTab({
   state,
   onOpenProviders,
   onOpenNotifications,
-  onOpenHelpFriend,
 }: {
   readonly session: LocatorSession;
   readonly state: LocatorState;
   readonly onOpenProviders: () => void;
   readonly onOpenNotifications: () => void;
-  readonly onOpenHelpFriend: () => void;
 }): React.ReactElement {
   const t = useTranslation();
+  // Without a source of people there is nobody to share with and nothing to tell about.
+  const shares = state.adds.includes('person');
   const [editingLabel, setEditingLabel] = React.useState(false);
   const [customDraft, setCustomDraft] = React.useState(state.me.customLabel);
 
   return (
-    <Stack gapPx={10} style={{ layout: { width: pct(100) } }}>
+    <Stack gapPx={10} style={{ layout: { width: pct(100), padding: insets(6) } }}>
       {/* Card 1: My Location */}
       <GlassCard>
         <Stack gapPx={10}>
@@ -75,15 +75,18 @@ export function MeTab({
                 {t('locMyLocation')}
               </Text>
               <Text size={11.5} tone="secondary" style={{ typography: { truncate: true } }}>
-                {`${t('locSharedFrom')}: ${state.me.deviceName}`}
+                {state.me.streetAddress ||
+                  (state.meKnown ? state.me.deviceName : t('locNoLocation'))}
               </Text>
             </Stack>
           </Row>
-          <Toggle
-            label={t('locShareLocation')}
-            isOn={state.me.shareMyLocation}
-            onIsOnChange={(shareMyLocation) => session.updateMe({ shareMyLocation })}
-          />
+          {shares && (
+            <Toggle
+              label={t('locShareLocation')}
+              isOn={state.me.shareMyLocation}
+              onIsOnChange={(shareMyLocation) => session.updateMe({ shareMyLocation })}
+            />
+          )}
         </Stack>
       </GlassCard>
 
@@ -171,28 +174,32 @@ export function MeTab({
               {t('locSettings')}
             </Text>
           </Row>
-          <Toggle
-            label={t('locAllowFriends')}
-            isOn={state.me.allowFriendRequests}
-            onIsOnChange={(allowFriendRequests) => session.updateMe({ allowFriendRequests })}
-          />
-          <Pressable
-            ariaLabel={t('locCustomNotif')}
-            onActivate={onOpenNotifications}
-            style={{
-              layout: { width: pct(100), padding: insets(6, 4) },
-              corners: corners(8, 'round'),
-              cursor: 'pointer',
-              states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
-            }}
-          >
-            <Row justify="between" align="center" style={{ layout: { width: pct(100) } }}>
-              <Text size={12.5} tone="accent">
-                {t('locCustomNotif')}
-              </Text>
-              <KgxIcon name="chevron-right" size={14} color={colorToken('textSecondary')} />
-            </Row>
-          </Pressable>
+          {shares && (
+            <>
+              <Toggle
+                label={t('locAllowFriends')}
+                isOn={state.me.allowFriendRequests}
+                onIsOnChange={(allowFriendRequests) => session.updateMe({ allowFriendRequests })}
+              />
+              <Pressable
+                ariaLabel={t('locCustomNotif')}
+                onActivate={onOpenNotifications}
+                style={{
+                  layout: { width: pct(100), padding: insets(6, 4) },
+                  corners: corners(8, 'round'),
+                  cursor: 'pointer',
+                  states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
+                }}
+              >
+                <Row justify="between" align="center" style={{ layout: { width: pct(100) } }}>
+                  <Text size={12.5} tone="accent">
+                    {t('locCustomNotif')}
+                  </Text>
+                  <KgxIcon name="chevron-right" size={14} color={colorToken('textSecondary')} />
+                </Row>
+              </Pressable>
+            </>
+          )}
           <Pressable
             ariaLabel={t('locConnectedNetworks')}
             onActivate={onOpenProviders}
@@ -212,25 +219,6 @@ export function MeTab({
           </Pressable>
         </Stack>
       </GlassCard>
-
-      {/* Footer: Help a Friend */}
-      <Pressable
-        ariaLabel={t('locHelpFriend')}
-        onActivate={onOpenHelpFriend}
-        style={{
-          layout: { width: pct(100), padding: insets(8, 10) },
-          corners: corners(10, 'round'),
-          cursor: 'pointer',
-          states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
-        }}
-      >
-        <Row justify="center" align="center" gapPx={6}>
-          <KgxIcon name="external-link" size={13} color={colorToken('accent')} />
-          <Text size={12.5} weight={600} tone="accent">
-            {t('locHelpFriend')}
-          </Text>
-        </Row>
-      </Pressable>
     </Stack>
   );
 }

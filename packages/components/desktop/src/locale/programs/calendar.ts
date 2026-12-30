@@ -93,7 +93,7 @@ export const calendar = {
   'Every 15 minutes': ['Every 15 minutes', 'Каждые 15 минут'],
   'Every 30 minutes': ['Every 30 minutes', 'Каждые 30 минут'],
   'Every hour': ['Every hour', 'Каждый час'],
-  'Every day': ['Every day', 'Раз в день'],
+  'Every day': ['Every day', 'Каждый день'],
   Manually: ['Manually', 'Вручную'],
   Connect: ['Connect', 'Подключить'],
   'Connecting…': ['Connecting…', 'Подключение…'],

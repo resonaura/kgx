@@ -460,7 +460,12 @@ export function MockDesktop({
   );
   React.useEffect(() => guests.start(system), [guests, system]);
   const [first] = React.useState(() => initialDemoWishes(wishes));
-  const { root, setLook } = useDesktopBindings(system, parts.clock, keyboard, webLock);
+  const { root, setLook } = useDesktopBindings(
+    system,
+    { clock: parts.clock, locator: locatorSession },
+    keyboard,
+    webLock,
+  );
   const ready = React.useRef(onReady);
   const tell = React.useCallback(
     (next: DesktopShell) => {

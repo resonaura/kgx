@@ -51,6 +51,12 @@ export function locatorMenus(session: LocatorSession): readonly BarMenu[] {
           onSelect: () => session.setMapStyle('hybrid'),
         },
         'separator',
+        {
+          label: '3D',
+          shortcut: '⌘D',
+          checked: s.map3d,
+          onSelect: () => session.toggleMap3d(),
+        },
         { label: 'Center on Me', onSelect: () => session.centerOnMe() },
         { label: 'Refresh', shortcut: '⌘R', onSelect: () => void session.refresh() },
       ],

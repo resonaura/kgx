@@ -26,6 +26,7 @@ import { FACES } from './preferences.js';
 
 const groups = ['Emoji', 'Monogram', 'Photos', 'Camera', 'Suggestions', 'Animated'] as const;
 type Group = (typeof groups)[number];
+const WITHOUT_PAGE = groups.filter((group) => group !== 'Camera' && group !== 'Animated');
 type Picture = { src: string; image?: HTMLImageElement };
 const limit = (n: number) => Math.max(0, Math.min(1, n));
 
@@ -137,10 +138,13 @@ async function readPicture(file: File): Promise<Picture> {
 
 export function AvatarPickerModal({
   user,
+  pick: own,
   save,
   close,
 }: {
   user: Account;
+  /** Asks the system for a picture. Without it the page does so, and has the camera too. */
+  pick?: (() => Promise<string | undefined>) | undefined;
   save: (next: Account) => void;
   close: () => void;
 }) {
@@ -185,6 +189,20 @@ export function AvatarPickerModal({
   }, []);
   const capture = React.useCallback((src: string) => void upload(decode(src)), [upload]);
   function pick() {
+    if (own) {
+      wait(true);
+      own()
+        .then(
+          (src) => {
+            if (src === undefined) return;
+            reset();
+            show({ src });
+          },
+          () => fail(true),
+        )
+        .finally(() => wait(false));
+      return;
+    }
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/jpeg,image/png,image/webp,image/avif,image/gif,video/webm';
@@ -239,7 +257,7 @@ export function AvatarPickerModal({
       {/* One height for every kind, so that the window stays as it is when the kind changes. */}
       <Stack gapPx={14} style={{ layout: { height: px(384), flexShrink: 0 } }}>
         <Row gapPx={6} style={{ layout: { wrap: 'wrap' } }}>
-          {groups.map((g) => (
+          {(own ? WITHOUT_PAGE : groups).map((g) => (
             <Button
               key={g}
               size="sm"
@@ -260,6 +278,7 @@ export function AvatarPickerModal({
             <Box
               dataKind="avatar-preview"
               onFilesDrop={({ files }) => {
+                if (own) return;
                 void files().then(([file]) => (file ? upload(readPicture(file)) : undefined));
               }}
               onPointerDownEvent={(e) => {
@@ -343,16 +362,20 @@ export function AvatarPickerModal({
                 <Button loading={busy} onClick={pick}>
                   {t(group === 'Animated' ? 'animation' : 'upload')}
                 </Button>
-                <Button
-                  onClick={() => {
-                    tab('Camera');
-                    show(undefined);
-                    reset();
-                  }}
-                >
-                  {t('retake')}
-                </Button>
-                <Text tone="secondary">{t('dropPhoto')}</Text>
+                {!own && (
+                  <>
+                    <Button
+                      onClick={() => {
+                        tab('Camera');
+                        show(undefined);
+                        reset();
+                      }}
+                    >
+                      {t('retake')}
+                    </Button>
+                    <Text tone="secondary">{t('dropPhoto')}</Text>
+                  </>
+                )}
                 {avatar && (
                   <>
                     <Slider

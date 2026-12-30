@@ -3,9 +3,8 @@
 import { Mixer } from '../audio/mixer.js';
 import { AudioTargets, SendMedia } from '../cast/panels.js';
 import * as React from 'react';
-import { colorToken, px, corners, SolidMaterial } from '@kgx/ir';
-import { Box, Button, LabeledContent, Row, Section, Slider, Text, Toggle } from '@kgx/ui';
-import type { DesktopPorts } from '../core/ports.js';
+import { Button, LabeledContent, Section, Slider, Text, Toggle } from '@kgx/ui';
+import type { DesktopPorts, DisplayPort } from '../core/ports.js';
 import { WISHES } from '../core/wishes.js';
 import { usePort } from '../view/context.js';
 import { FIRST_UNLOCK } from '../lock/web.js';
@@ -27,79 +26,30 @@ function Info({ label, value }: { label: Message; value?: string }) {
     </LabeledContent>
   );
 }
-function Levels({ value }: { value: number }) {
-  const [samples, record] = React.useState([value]);
-  React.useEffect(() => {
-    record((prev) => [...prev.slice(-35), value]);
-  }, [value]);
+export function Brightness({ port }: { readonly port: DisplayPort }) {
+  const t = useTranslation();
+  const { brightness } = usePort(port);
+  if (brightness === undefined) return null;
   return (
-    <Row gapPx={3} align="end" style={{ layout: { height: px(74) } }}>
-      {samples.map((n, i) => (
-        <Box
-          key={i}
-          style={{
-            layout: { width: px(9), height: px(Math.max(1, n * 0.7)) },
-            material: new SolidMaterial(colorToken('success')),
-            corners: corners(3, 'round'),
-          }}
-        />
-      ))}
-    </Row>
+    <Section>
+      <Slider
+        label={t('brightness')}
+        min={0}
+        max={100}
+        value={brightness}
+        onChange={port.setBrightness}
+      />
+    </Section>
   );
 }
-export function DevicePage({ ports, page }: Props & { ports: DesktopPorts }) {
-  const t = useTranslation();
-  const battery = usePort(ports.battery),
-    display = usePort(ports.display);
-  if (page === 'Battery')
-    return battery.available ? (
-      <>
-        <Section header={t('history')}>
-          <Info label="battery" value={Math.round(battery.level) + '%'} />
-          <Info
-            label="powerSource"
-            value={t(battery.plugged || battery.charging ? 'powerAdapter' : 'battery')}
-          />
-          {(battery.plugged || battery.charging) && (
-            <Info
-              label="powerState"
-              value={t(
-                battery.charging ? 'charging' : battery.level >= 100 ? 'charged' : 'notCharging',
-              )}
-            />
-          )}
-          <Levels value={battery.level} />
-        </Section>
-        <Section>
-          <Toggle
-            label={t('lowPower')}
-            isOn={!!battery.lowPower}
-            isDisabled={battery.lowPower === undefined}
-            onIsOnChange={ports.battery.setLowPower}
-          />
-          <Info label="health" />
-        </Section>
-      </>
-    ) : (
-      <Text>{t('unavailable')}</Text>
-    );
-  if (page === 'Displays')
-    return (
-      <Section>
-        <Slider
-          label={t('brightness')}
-          min={0}
-          max={100}
-          value={display.brightness ?? 0}
-          onChange={ports.display.setBrightness}
-        />
-      </Section>
-    );
-  return <SoundPage ports={ports}/>
-}
-export type AudioPorts={sound:DesktopPorts['sound'];cast?:import('../cast/session.js').CastPort;studio?:DesktopPorts['studio']}
-export function SoundPage({ports}:{ports:AudioPorts}){
-const t=useTranslation(),sound=usePort(ports.sound)
+export type AudioPorts = {
+  sound: DesktopPorts['sound'];
+  cast?: import('../cast/session.js').CastPort;
+  studio?: DesktopPorts['studio'];
+};
+export function SoundPage({ ports }: { ports: AudioPorts }) {
+  const t = useTranslation(),
+    sound = usePort(ports.sound);
   return (
     <>
       <Section header={t('output')}>
@@ -278,7 +228,9 @@ export function Other({ page, state: { wishes: w }, change, go }: Props) {
     );
   return (
     <Section>
-      <Text>{t('unavailable')}</Text>
+      <Text size={13} tone="secondary">
+        {t('This computer has no fingerprint reader and no camera that tells faces apart.')}
+      </Text>
     </Section>
   );
 }

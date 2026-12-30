@@ -5,10 +5,12 @@ import type { SettingsPort } from '../core/settings.js';
 import type { LockScreenController } from '../lock/controller.js';
 import { bindKeyboard } from './keyboard.js';
 import type { MockSystem } from './system.js';
+import { speaksWithApple } from '../system/apple.js';
+import type { LocatorSession } from '../programs/locator/index.js';
 import type { ClockSession } from '../programs/clock/session.js';
 export function useDesktopBindings(
   system: MockSystem,
-  clock: ClockSession,
+  { clock, locator }: { readonly clock: ClockSession; readonly locator: LocatorSession },
   keyboard?: HTMLElement,
   webLock?: LockScreenController,
 ) {
@@ -39,5 +41,15 @@ export function useDesktopBindings(
     sync();
     return look.subscribe(sync);
   }, [clock, look]);
+  React.useEffect(() => {
+    if (!look) return;
+    const sync = () => {
+      const { apple } = look.state().wishes;
+      system.ports.cast?.useAirPlay?.(speaksWithApple(apple, 'airplay'));
+      locator.useApple(speaksWithApple(apple, 'findMy'));
+    };
+    sync();
+    return look.subscribe(sync);
+  }, [system, locator, look]);
   return { root, setLook };
 }

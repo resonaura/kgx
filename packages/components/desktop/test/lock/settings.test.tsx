@@ -5,7 +5,8 @@ import { act } from 'react';
 import { it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { MockDesktop, WebPlatformLockAdapter } from '../../src/mocks/index.js';
 import { LockScreenController, type DesktopShell } from '../../src/index.js';
-import { UserAvatarSettings } from '../../src/lock/profile.js';
+import { UserAccounts } from '../../src/lock/users.js';
+import { webPeople } from '../../src/settings/account/people.js';
 import { updateTimeLocale } from '../../src/locale/state.js';
 import { screen, type Screen } from '../fixtures/screen.js';
 let page: Screen;
@@ -47,8 +48,8 @@ beforeEach(() => {
           id: 'Users & Groups',
           label: 'Users & Groups',
           icon: 'users',
-          profile: platform.profile,
-          content: <UserAvatarSettings platform={platform} />,
+          people: webPeople(platform),
+          content: <UserAccounts platform={platform} />,
         },
       ]}
     />,
@@ -98,6 +99,7 @@ it('uses the actual glass button recipe in Appearance and follows system strengt
   expect(style()).not.toContain('blur(');
 });
 it('saves a palette emoji from the existing picker and uses it on both surfaces', () => {
+  click('Account');
   click('Choose an Avatar');
   click('Emoji');
   const picker = page.all('[aria-label="Emoji Picker"]')[0];
@@ -113,7 +115,8 @@ it('saves a palette emoji from the existing picker and uses it on both surfaces'
     art: { kind: 'emoji', text: emoji.textContent },
     color: 'hueBlue',
   });
-  expect(page.all('[data-art="emoji"][data-rim="true"]')).toHaveLength(1);
+  // The list has it small, and the page of the account large.
+  expect(page.all('[data-art="emoji"][data-rim="true"]')).toHaveLength(2);
   act(() => controller.lock());
   tick();
   expect(
@@ -128,7 +131,7 @@ it('changes the selected shared input port from the locked status menu', () => {
   tick();
   expect(shell.ports.input.state().map((x) => x.id)).toEqual(['us', 'ru']);
   const status = page.all('[data-kgx-kind="lock-status"]')[0];
-  click('Input', status);
+  click('Input Sources', status);
   click('Russian');
   expect(shell.ports.input.state().find((x) => x.selected)?.id).toBe('ru');
 });

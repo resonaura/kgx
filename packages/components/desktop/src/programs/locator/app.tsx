@@ -31,6 +31,8 @@ export function LocatorApp({
   const [modal, setModal] = React.useState<LocatorModalKind>('none');
   const ground = useWindowKeys(window);
   const selected = session.selectedEntity();
+  const [inspected, setInspected] = React.useState<string | null>(null);
+  const inspecting = selected !== null && inspected === selected.id;
 
   return (
     <Box
@@ -47,7 +49,11 @@ export function LocatorApp({
           void session.refresh();
         } else if (e.key === 'Escape') {
           if (modal !== 'none') setModal('none');
+          else if (inspecting) setInspected(null);
           else if (state.selectedId) session.select(null);
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+          e.preventDefault();
+          session.toggleMap3d();
         }
       }}
       style={{
@@ -61,28 +67,30 @@ export function LocatorApp({
         },
       }}
     >
-      {/* Full-bleed interactive dark map underneath the floating Liquid Glass sidebar */}
-      <LocatorMap session={session} state={state} sidebarInsetPx={LOCATOR_SIDEBAR_WIDTH + 10} />
+      <LocatorMap session={session} state={state} sidebarInsetPx={LOCATOR_SIDEBAR_WIDTH} />
 
-      {/* Floating Liquid Glass left sidebar */}
       <LocatorSidebar
         window={window}
         session={session}
         state={state}
+        onInspect={() => setInspected(inspecting ? null : state.selectedId)}
         onOpenAdd={() => setModal('add')}
         onOpenProviders={() => setModal('providers')}
         onOpenNotifications={() => setModal('notifications')}
-        onOpenHelpFriend={() => setModal('help-friend')}
       />
 
-      {/* Floating dark-glass Entity Detail Popover over the map */}
-      {selected && <EntityDetailPopover entity={selected} session={session} state={state} />}
+      {inspecting && (
+        <EntityDetailPopover
+          entity={selected}
+          session={session}
+          state={state}
+          onClose={() => setInspected(null)}
+        />
+      )}
 
-      {/* Interactive Add / Provider / Notification / Help a Friend modals */}
       <LocatorModals
         active={modal}
         onClose={() => setModal('none')}
-        onOpenProviders={() => setModal('providers')}
         session={session}
         state={state}
       />

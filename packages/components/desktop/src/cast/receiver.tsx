@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Input, Section, Text, Toggle } from '@kgx/ui';
 import { useTranslation } from '../locale/i18n.js';
 import { Choice } from '../settings/controls.js';
+import { NavRow } from '../settings/navigation.js';
 import { useCast } from './panels.js';
 import type { CastPort } from './session.js';
 import type { ReceiverPolicy } from './transport.js';
@@ -15,7 +16,14 @@ const POLICIES: readonly ReceiverPolicy[] = ['current_user', 'same_network', 'ev
  * Detects installed external receivers (`uxplay` / `airshow`) on Linux and works interactively
  * in Web/demo mode without vendoring any proprietary binaries.
  */
-export function AirPlayReceiverPage({ cast }: { readonly cast?: CastPort }): React.ReactElement {
+export function AirPlayReceiverPage({
+  cast,
+  off,
+}: {
+  readonly cast?: CastPort;
+  /** AirPlay is not wanted at all. This leads to where that is changed. */
+  readonly off?: ((id: string) => void) | undefined;
+}): React.ReactElement {
   const t = useTranslation();
   const state = useCast(cast);
   const { receiver } = state;
@@ -28,6 +36,12 @@ export function AirPlayReceiverPage({ cast }: { readonly cast?: CastPort }): Rea
         ? t('castSameNetwork')
         : t('castEveryone');
 
+  if (off)
+    return (
+      <Section footer={t('AirPlay is turned off for the whole system.')}>
+        <NavRow id="Apple Integration" go={off} />
+      </Section>
+    );
   return (
     <>
       <Section header={t('castReceiver')} footer={t('castReceiverDesc')}>

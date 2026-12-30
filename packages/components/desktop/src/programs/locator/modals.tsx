@@ -1,36 +1,28 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, SolidMaterial } from '@kgx/ir';
-import {
-  Box,
-  Button,
-  Input,
-  KgxIcon,
-  Modal,
-  Picker,
-  Row,
-  Section,
-  Stack,
-  Text,
-  Toggle,
-} from '@kgx/ui';
+import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
+import { Box, Button, Input, Modal, Picker, Row, Section, Stack, Text, Toggle } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
 import type { LocatorSession, LocatorState } from './session.js';
-import type { DeviceForm, ItemForm } from './types.js';
+import type { DeviceForm, ItemForm, LocatorProviderKind } from './types.js';
 
-export type LocatorModalKind = 'none' | 'add' | 'providers' | 'notifications' | 'help-friend';
+export type LocatorModalKind = 'none' | 'add' | 'providers' | 'notifications';
+
+const NETWORKS = {
+  'yuzu-findd': ['locProviderYuzu', 'locNetOwn'],
+  'apple-bridge': ['locProviderApple', 'locNetApple'],
+  'google-bridge': ['locProviderGoogle', 'locNetGoogle'],
+} as const satisfies Readonly<Record<LocatorProviderKind, readonly [string, string]>>;
 
 export function LocatorModals({
   active,
   onClose,
-  onOpenProviders,
   session,
   state,
 }: {
   readonly active: LocatorModalKind;
   readonly onClose: () => void;
-  readonly onOpenProviders: () => void;
   readonly session: LocatorSession;
   readonly state: LocatorState;
 }): React.ReactElement | null {
@@ -54,6 +46,7 @@ export function LocatorModals({
             <Button onClick={onClose}>{t('locClose')}</Button>
             <Button
               variant="filled"
+              disabled={name.trim() === ''}
               onClick={() => {
                 if (addMode === 'beacon') session.addBeaconItem(name, itemForm, secondary);
                 else if (addMode === 'linux') session.registerHausDevice(name, deviceForm);
@@ -91,9 +84,6 @@ export function LocatorModals({
             >
               {t('locAddFriend')}
             </Button>
-            <Button size="sm" variant="glass" onClick={onOpenProviders}>
-              {t('locAddProvider')}
-            </Button>
           </Row>
 
           {addMode === 'beacon' && (
@@ -108,11 +98,11 @@ export function LocatorModals({
                 label={t('locItems')}
                 selection={itemForm}
                 options={[
-                  { value: 'keys', label: 'Keys' },
-                  { value: 'backpack', label: 'Backpack' },
-                  { value: 'luggage', label: 'Luggage' },
-                  { value: 'wallet', label: 'Wallet' },
-                  { value: 'tag', label: 'BLE Tag' },
+                  { value: 'keys', label: t('locFormKeys') },
+                  { value: 'backpack', label: t('locFormBackpack') },
+                  { value: 'luggage', label: t('locFormLuggage') },
+                  { value: 'wallet', label: t('locFormWallet') },
+                  { value: 'tag', label: t('locFormTag') },
                 ]}
                 onSelectionChange={(v) => setItemForm(v as ItemForm)}
               />
@@ -137,10 +127,10 @@ export function LocatorModals({
                 label={t('locDevices')}
                 selection={deviceForm}
                 options={[
-                  { value: 'desktop', label: 'Linux Desktop' },
-                  { value: 'laptop', label: 'Linux Laptop' },
-                  { value: 'tablet', label: 'Tablet' },
-                  { value: 'phone', label: 'Phone' },
+                  { value: 'desktop', label: t('locFormDesktop') },
+                  { value: 'laptop', label: t('locFormLaptop') },
+                  { value: 'tablet', label: t('locFormTablet') },
+                  { value: 'phone', label: t('locFormPhone') },
                 ]}
                 onSelectionChange={(v) => setDeviceForm(v as DeviceForm)}
               />
@@ -187,83 +177,19 @@ export function LocatorModals({
                 border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
               }}
             >
-              <Stack gapPx={8}>
-                <Row justify="between" align="center">
-                  <Row gapPx={8} align="center">
-                    <KgxIcon
-                      name={p.id === 'yuzu-findd' ? 'radio' : 'globe'}
-                      size={16}
-                      color={colorToken(p.connected ? 'success' : 'textSecondary')}
-                    />
-                    <Text size={13.5} weight={600}>
-                      {p.name}
-                    </Text>
-                  </Row>
-                  <Text
-                    size={11.5}
-                    weight={600}
-                    style={{
-                      typography: {
-                        color: colorToken(
-                          p.connected ? 'success' : p.installed ? 'textSecondary' : 'warning',
-                        ),
-                      },
-                    }}
-                  >
-                    {p.connected
-                      ? t('locConnected')
-                      : p.installed
-                        ? t('locStandby')
-                        : t('locNotInstalled')}
+              <Row justify="between" align="center" gapPx={12}>
+                <Stack gapPx={2} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
+                  <Text size={13.5} weight={600}>
+                    {t(NETWORKS[p.id][0])}
                   </Text>
-                </Row>
-
-                {p.detail && (
                   <Text size={11.5} tone="secondary">
-                    {p.detail}
+                    {t(NETWORKS[p.id][1])}
                   </Text>
-                )}
-
-                {p.installHint && (
-                  <Text size={11} tone="secondary">
-                    {p.installHint}
-                  </Text>
-                )}
-
-                {p.id === 'yuzu-findd' && (
-                  <Toggle
-                    label={t('locOfflineBeacon')}
-                    isOn={p.offlineBeaconReady !== false}
-                    onIsOnChange={(offlineBeacon) =>
-                      void session.configureProvider('yuzu-findd', { offlineBeacon })
-                    }
-                  />
-                )}
-
-                {p.id === 'apple-bridge' && (
-                  <Stack gapPx={6}>
-                    <Toggle
-                      label={t('locExperimentalTitle')}
-                      isOn={p.experimentalEmulation === true}
-                      onIsOnChange={(experimentalEmulation) =>
-                        void session.configureProvider('apple-bridge', { experimentalEmulation })
-                      }
-                    />
-                    <Text size={10.5} tone="secondary">
-                      {t('locExperimentalWarn')}
-                    </Text>
-                  </Stack>
-                )}
-
-                {!p.connected && (
-                  <Button
-                    size="sm"
-                    onClick={() => void session.configureProvider(p.id, { connected: true })}
-                  >
-                    {t('locInstallConfigure')}
-                  </Button>
-                )}
-              </Stack>
+                </Stack>
+                <Text size={11.5} weight={500} tone={p.connected ? 'accent' : 'secondary'}>
+                  {p.off ? t('Off') : p.connected ? t('locConnected') : t('locNotYet')}
+                </Text>
+              </Row>
             </Box>
           ))}
         </Stack>
@@ -300,29 +226,5 @@ export function LocatorModals({
     );
   }
 
-  return (
-    <Modal
-      open
-      title={t('locHelpFriend')}
-      onOpenChange={onClose}
-      footer={<Button onClick={onClose}>{t('locClose')}</Button>}
-    >
-      <Stack gapPx={12}>
-        <Text size={12.5} tone="secondary">
-          {t('locHelpFriendDesc')}
-        </Text>
-        <Button
-          variant="filled"
-          onClick={() => {
-            if (typeof globalThis.open === 'function') {
-              globalThis.open('about:blank', '_blank', 'noopener,noreferrer');
-            }
-            onClose();
-          }}
-        >
-          {t('locOpenWebPortal')}
-        </Button>
-      </Stack>
-    </Modal>
-  );
+  return null;
 }

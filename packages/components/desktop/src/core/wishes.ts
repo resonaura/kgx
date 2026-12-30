@@ -43,6 +43,7 @@ import {
 } from '../settings/preferences.js';
 import { TIME_LOCALE, readTimeLocale, type TimeLocale } from '../locale/state.js';
 import { LOCK, readLock, type LockPreferences } from '../lock/preferences.js';
+import { APPLE, readAppleWishes, type AppleWishes } from '../system/apple.js';
 import { DESK, readDesk, type DeskWishes, DOCK_SIDES } from '../system/desk.js';
 import { readSight, SIGHT, type SightWishes } from '../system/sight.js';
 import { readWifiWishes, WIFI_WISHES, type WifiWishes } from '../wireless/wifi.js';
@@ -169,6 +170,7 @@ export interface Wishes {
   readonly keys: Readonly<Record<string, readonly string[]>>;
   /** No banners: they go to the Notification Center at once. */
   readonly quiet: boolean;
+  readonly apple: AppleWishes;
   /** Active system typography families (UI, Monospace, Emoji). */
   readonly fonts: FontRoles;
   readonly search: SearchWishes;
@@ -213,6 +215,7 @@ export const WISHES: Wishes = {
   keyboard: 'auto',
   keys: {},
   quiet: false,
+  apple: APPLE,
   fonts: DEFAULT_FONT_ROLES,
   search: { without: [], rates: false, address: '', model: '', notesTo: '' },
   timeLocale: TIME_LOCALE,
@@ -437,6 +440,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
       }),
     ),
     quiet: flag(value.quiet, or.quiet),
+    apple: readAppleWishes(value.apple, or.apple),
     fonts: {
       ui: text(fonts.ui, or.fonts.ui).trim() || or.fonts.ui,
       mono: text(fonts.mono, or.fonts.mono).trim() || or.fonts.mono,

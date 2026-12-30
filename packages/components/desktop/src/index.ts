@@ -132,6 +132,7 @@ export { TIME_LOCALE, readTimeLocale, updateTimeLocale, type TimeLocale } from '
 export { emojiArt, keepEmojiArtIn, SUGGESTED as SUGGESTED_EMOJI } from './lock/emoji.js';
 export { UserAvatar } from './lock/avatar.js';
 export { LockSurfaceView } from './lock/screen.js';
+export * from './system/apple.js';
 export * from './privacy/types.js';
 export * from './privacy/media-types.js';
 export type * from './privacy/ports.js';

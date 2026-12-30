@@ -2,16 +2,21 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, Button, Glass, KgxIcon, Pressable, Row, Spinner, Stack, Text, Toggle } from '@kgx/ui';
+import { Box, Button, KgxIcon, Pressable, Row, Spinner, Stack, Text, Toggle } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
 import { useSystemTimeLocale } from '../../locale/system.js';
-import { distanceKm, estimateDriveMins, formatDistance, formatFreshness } from './geo.js';
+import { distanceKm, estimateDriveMins, formatDistance } from './geo.js';
 import {
   DetailSectionBox,
   EntitySecurityAndSettings,
   type DetailSubPanel,
 } from './detail-security.js';
+import { QuestionPanel } from '../../privacy/panel.js';
+import { HEADER } from '../tools.js';
+import { useFreshness } from './rows.js';
 import type { LocatorSession, LocatorState } from './session.js';
+import { LOCATOR_SIDEBAR_WIDTH } from './sidebar.js';
+import { SIGNS } from './signs.js';
 import { BatteryGauge, EntityThumb } from './silhouettes.js';
 import type { LocatorDevice, LocatorEntity, LocatorItem, LocatorPerson } from './types.js';
 
@@ -19,10 +24,12 @@ export function EntityDetailPopover({
   entity,
   session,
   state,
+  onClose,
 }: {
   readonly entity: LocatorEntity;
   readonly session: LocatorSession;
   readonly state: LocatorState;
+  readonly onClose: () => void;
 }): React.ReactElement {
   const t = useTranslation();
   const locale = useSystemTimeLocale();
@@ -30,16 +37,8 @@ export function EntityDetailPopover({
 
   React.useEffect(() => setPanel('none'), [entity.id]);
 
-  const now = Date.now();
-  const freshness = formatFreshness(entity.updatedAt, now, {
-    now: t('locNow'),
-    mins: (n) => t('locMinsAgo', { n }),
-    hrs: (n) => t('locHrsAgo', { n }),
-    days: (n) => t('locDaysAgo', { n }),
-    wks: (n) => t('locWksAgo', { n }),
-  });
-
-  const km = entity.coord ? distanceKm(state.me.coord, entity.coord) : null;
+  const freshness = useFreshness()(entity.updatedAt);
+  const km = entity.coord && state.meKnown ? distanceKm(state.me.coord, entity.coord) : null;
   const distLabel = km !== null ? formatDistance(locale, km, t('locNearby')) : t('locNoLocation');
   const etaMins = km !== null ? estimateDriveMins(km) : null;
 
@@ -55,16 +54,27 @@ export function EntityDetailPopover({
       style={{
         layout: {
           position: 'absolute',
-          inset: { top: px(14), right: px(66) },
+          inset: { top: px(HEADER + 10), left: px(LOCATOR_SIDEBAR_WIDTH + 10), bottom: px(24) },
           width: px(312),
-          maxHeight: px(580),
+          display: 'flex',
+          direction: 'column',
         },
       }}
     >
-      <Glass paddingPx={13} radiusPx={18} style={{ layout: { width: pct(100) } }}>
+      <QuestionPanel
+        radiusPx={18}
+        style={{
+          layout: {
+            width: pct(100),
+            maxHeight: pct(100),
+            padding: insets(13),
+            alignItems: 'stretch',
+          },
+        }}
+      >
         <Stack
           gapPx={10}
-          style={{ layout: { width: pct(100), maxHeight: px(552), overflow: 'auto' } }}
+          style={{ layout: { width: pct(100), minHeight: px(0), overflow: 'auto' } }}
         >
           {/* Header: thumb + title + circular X close button */}
           <Row gapPx={10} align="center" justify="between">
@@ -81,7 +91,7 @@ export function EntityDetailPopover({
             </Row>
             <Pressable
               ariaLabel={t('locClose')}
-              onActivate={() => session.select(null)}
+              onActivate={onClose}
               style={{
                 layout: {
                   width: px(28),
@@ -253,14 +263,14 @@ export function EntityDetailPopover({
 
               <Pressable
                 ariaLabel={t('locDirections')}
-                disabled={!tracked.coord}
+                disabled={km === null}
                 onActivate={() => session.showDirections(tracked.id)}
                 style={{
                   layout: { flexGrow: 1, width: px(0), padding: insets(11, 10) },
                   corners: corners(13, 'superellipse', 1.4),
                   material: new SolidMaterial(colorToken('surfaceSecondary', 0.78)),
                   border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
-                  opacity: tracked.coord ? 1 : 0.45,
+                  opacity: km === null ? 0.45 : 1,
                   cursor: tracked.coord ? 'pointer' : 'default',
                   states: tracked.coord
                     ? { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } }
@@ -268,7 +278,7 @@ export function EntityDetailPopover({
                 }}
               >
                 <Stack gapPx={4} align="center">
-                  <KgxIcon name="compass" size={18} color={colorToken('info')} />
+                  <KgxIcon icon={SIGNS.car} size={20} color={colorToken('info')} />
                   <Text size={12} weight={600}>
                     {t('locDirections')}
                   </Text>
@@ -295,10 +305,7 @@ export function EntityDetailPopover({
                       {person.handle}
                     </Text>
                   </Row>
-                  <Button
-                    disabled={!person.coord}
-                    onClick={() => session.showDirections(person.id)}
-                  >
+                  <Button disabled={km === null} onClick={() => session.showDirections(person.id)}>
                     {etaMins !== null
                       ? `${t('locDirections')} · ${t('locEta', { dist: distLabel, mins: etaMins })}`
                       : t('locDirections')}
@@ -346,11 +353,12 @@ export function EntityDetailPopover({
           <EntitySecurityAndSettings
             entity={entity}
             session={session}
+            notifies={state.adds.length > 0}
             panel={panel}
             setPanel={setPanel}
           />
         </Stack>
-      </Glass>
+      </QuestionPanel>
     </Box>
   );
 }

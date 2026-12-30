@@ -15,50 +15,115 @@ export function cutPicture(
   width: number,
   height: number,
 ): ScreenPicture {
-  const { pixels } = picture;
+  if (
+    area.x === 0 &&
+    area.y === 0 &&
+    [area.width, width].every((one) => one === picture.width) &&
+    [area.height, height].every((one) => one === picture.height)
+  )
+    return picture;
   const out = new Uint8ClampedArray(width * height * 4);
   const [sx, sy] = [area.width / width, area.height / height];
-  const columns = Array.from({ length: width }, (_, x) => area.x + (x + 0.5) * sx - 0.5);
   const [reachX, reachY] = [Math.max(1, Math.round(sx)), Math.max(1, Math.round(sy))];
-  const shrinks = reachX > 1 || reachY > 1;
-  const [right, bottom] = [picture.width - 1, picture.height - 1];
-  for (let y = 0; y < height; y += 1) {
-    const fy = area.y + (y + 0.5) * sy - 0.5;
-    for (let x = 0; x < width; x += 1) {
-      const to = (y * width + x) * 4;
-      const fx = columns[x] ?? 0;
-      if (shrinks) {
-        const [x0, y0] = [Math.round(fx - (reachX - 1) / 2), Math.round(fy - (reachY - 1) / 2)];
-        let [r, g, b, a, n] = [0, 0, 0, 0, 0];
-        for (let py = Math.max(0, y0); py < y0 + reachY && py <= bottom; py += 1)
-          for (let px = Math.max(0, x0); px < x0 + reachX && px <= right; px += 1) {
-            const at = (py * picture.width + px) * 4;
-            r += pixels[at] ?? 0;
-            g += pixels[at + 1] ?? 0;
-            b += pixels[at + 2] ?? 0;
-            a += pixels[at + 3] ?? 0;
-            n += 1;
-          }
-        if (n === 0) continue;
-        out[to] = r / n;
-        out[to + 1] = g / n;
-        out[to + 2] = b / n;
-        out[to + 3] = a / n;
-        continue;
-      }
-      const [x0, y0] = [Math.floor(fx), Math.floor(fy)];
-      const [u, v] = [fx - x0, fy - y0];
-      const [l, t] = [clamp(x0, 0, right), clamp(y0, 0, bottom) * picture.width];
-      const [e, d] = [clamp(x0 + 1, 0, right), clamp(y0 + 1, 0, bottom) * picture.width];
-      const [lt, rt, lb, rb] = [(t + l) * 4, (t + e) * 4, (d + l) * 4, (d + e) * 4];
-      for (let part = 0; part < 4; part += 1) {
-        const top = (pixels[lt + part] ?? 0) * (1 - u) + (pixels[rt + part] ?? 0) * u;
-        const low = (pixels[lb + part] ?? 0) * (1 - u) + (pixels[rb + part] ?? 0) * u;
-        out[to + part] = top * (1 - v) + low * v;
+  if (reachX > 1 || reachY > 1) shrink(picture, area, out, width, height, reachX, reachY);
+  else {
+    // A row of the picture is spread once, and then goes into all rows that lie by it.
+    const spread = rowSpreader(picture, area.x, sx, width);
+    const bottom = picture.height - 1;
+    for (let y = 0; y < height; y += 1) {
+      const fy = area.y + (y + 0.5) * sy - 0.5;
+      const y0 = Math.floor(fy);
+      const v = fy - y0;
+      const top = spread(clamp(y0, 0, bottom));
+      const low = spread(clamp(y0 + 1, 0, bottom));
+      const from = y * width * 4;
+      for (let at = 0; at < width * 4; at += 1) {
+        const above = top[at] ?? 0;
+        out[from + at] = above + ((low[at] ?? 0) - above) * v;
       }
     }
   }
   return { width, height, pixels: out };
+}
+
+/** Gives rows of a picture in another width, and keeps the last two. */
+function rowSpreader(
+  { pixels, width: wide }: ScreenPicture,
+  from: number,
+  step: number,
+  width: number,
+): (row: number) => Float32Array {
+  const lefts = new Int32Array(width);
+  const rights = new Int32Array(width);
+  const parts = new Float32Array(width);
+  for (let x = 0; x < width; x += 1) {
+    const fx = from + (x + 0.5) * step - 0.5;
+    const left = Math.floor(fx);
+    lefts[x] = clamp(left, 0, wide - 1) * 4;
+    rights[x] = clamp(left + 1, 0, wide - 1) * 4;
+    parts[x] = fx - left;
+  }
+  const kept = [0, 1].map(() => ({ row: -1, line: new Float32Array(width * 4) }));
+  return (row) => {
+    const there = kept.find((one) => one.row === row);
+    if (there) return there.line;
+    const free = kept.shift() ?? { row: -1, line: new Float32Array(width * 4) };
+    kept.push(free);
+    free.row = row;
+    const { line } = free;
+    const base = row * wide * 4;
+    for (let x = 0; x < width; x += 1) {
+      const l = base + (lefts[x] ?? 0);
+      const r = base + (rights[x] ?? 0);
+      const u = parts[x] ?? 0;
+      const to = x * 4;
+      for (let part = 0; part < 4; part += 1) {
+        const near = pixels[l + part] ?? 0;
+        line[to + part] = near + ((pixels[r + part] ?? 0) - near) * u;
+      }
+    }
+    return line;
+  };
+}
+
+function shrink(
+  picture: ScreenPicture,
+  area: PixelArea,
+  out: Uint8ClampedArray,
+  width: number,
+  height: number,
+  reachX: number,
+  reachY: number,
+): void {
+  const { pixels } = picture;
+  const [sx, sy] = [area.width / width, area.height / height];
+  const [right, bottom] = [picture.width - 1, picture.height - 1];
+  for (let y = 0; y < height; y += 1) {
+    const y0 = Math.round(area.y + (y + 0.5) * sy - 0.5 - (reachY - 1) / 2);
+    const [top, end] = [Math.max(0, y0), Math.min(bottom, y0 + reachY - 1)];
+    for (let x = 0; x < width; x += 1) {
+      const x0 = Math.round(area.x + (x + 0.5) * sx - 0.5 - (reachX - 1) / 2);
+      const [left, last] = [Math.max(0, x0), Math.min(right, x0 + reachX - 1)];
+      const n = (end - top + 1) * (last - left + 1);
+      if (end < top || last < left) continue;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      for (let py = top; py <= end; py += 1)
+        for (let at = (py * picture.width + left) * 4, px = left; px <= last; px += 1, at += 4) {
+          r += pixels[at] ?? 0;
+          g += pixels[at + 1] ?? 0;
+          b += pixels[at + 2] ?? 0;
+          a += pixels[at + 3] ?? 0;
+        }
+      const to = (y * width + x) * 4;
+      out[to] = r / n;
+      out[to + 1] = g / n;
+      out[to + 2] = b / n;
+      out[to + 3] = a / n;
+    }
+  }
 }
 
 /** Turns a picture by quarters, clockwise. */

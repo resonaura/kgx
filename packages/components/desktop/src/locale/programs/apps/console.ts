@@ -64,7 +64,7 @@ export const consoles = {
   ],
   'Only your own messages are shown: this account may not read those of the system.': [
     'Only your own messages are shown: this account may not read those of the system.',
-    'Показаны только ваши сообщения: у этой учетной записи нет права читать сообщения системы.',
+    'Показаны только ваши сообщения: у этой учётной записи нет права читать сообщения системы.',
   ],
   'The stream of messages ended.': ['The stream of messages ended.', 'Поток сообщений прервался.'],
 } as const;

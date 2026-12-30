@@ -193,7 +193,7 @@ describe('Weather', () => {
     expect(session.state.state().selectedId).toBe(other.id);
   });
 
-  it('draws half as often behind another window, and not at all after its end', () => {
+  it('draws about once a second behind another window, and not at all after its end', () => {
     vi.stubGlobal('requestAnimationFrame', undefined);
     const lively = { current: true };
     const draw = vi.fn(() => 58);
@@ -203,8 +203,8 @@ describe('Weather', () => {
     lively.current = false;
     vi.advanceTimersByTime(50);
     draw.mockClear();
-    vi.advanceTimersByTime(545);
-    expect(draw).toHaveBeenCalledTimes(5);
+    vi.advanceTimersByTime(1600);
+    expect(draw).toHaveBeenCalledTimes(2);
     stop();
     draw.mockClear();
     vi.advanceTimersByTime(500);

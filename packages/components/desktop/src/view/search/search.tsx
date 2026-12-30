@@ -6,6 +6,7 @@ import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, Spotlight, useKgxUi, useThemedPresence } from '@kgx/ui';
 import type { HostKeyEvent } from '@kgx/host';
 import { useWindowMaterial } from '../material.js';
+import { SEARCH_CARET } from './caret.js';
 import { Actions, Footer, FOOTER } from './actions.js';
 import { listHeight, Results } from './list.js';
 import { Preview } from './preview.js';
@@ -85,6 +86,7 @@ export function Search({
       >
         <Spotlight
           autoFocus
+          caret={SEARCH_CARET}
           aria-label={t('Search')}
           placeholder={t('Search')}
           style={{ layout: { width: pct(100), maxWidth: px(whole) } }}

@@ -272,7 +272,7 @@ export function useStatus(
       input !== undefined &&
         visible('input', locked || sources.length > 1) && {
           id: 'input',
-          label: t('Input'),
+          label: t('Input Sources'),
           symbol: <InputBadge solid={isSolidInputBadge(input)}>{input.short}</InputBadge>,
           panel:
             open === 'input' ? (

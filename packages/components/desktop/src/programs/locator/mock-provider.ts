@@ -402,6 +402,7 @@ export function createMockItems(now = Date.now()): LocatorItem[] {
 
 /** Browser testbench provider delivering full interactive multi-provider mock telemetry. */
 export class MockLocatorProvider implements LocatorProvider {
+  readonly adds = ['person', 'item', 'device'] as const;
   readonly id = 'yuzu-findd' as const;
   readonly name = 'YuzuOS Demo Telemetry';
   private people: LocatorPerson[];

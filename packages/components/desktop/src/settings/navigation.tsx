@@ -17,7 +17,7 @@ export const groups = [
   ['General', 'Accessibility', 'Appearance', 'Dock', 'Displays', 'Menu Bar', 'Search', 'Wallpaper'],
   ['Notifications', 'Sound', 'Focus'],
   ['Lock Screen', 'Privacy', 'Biometrics', 'Users & Groups'],
-  ['Internet Accounts'],
+  ['Internet Accounts', 'Apple Integration'],
   ['Keyboard'],
 ] as const;
 export const general = [
@@ -35,7 +35,9 @@ export const nested = [
   'clockAppearance',
   'screenSaver',
 ] as const;
-export const routes = [...groups.flat(), ...general.flat(), ...nested];
+/** Opened from the picture of the person, above the list. */
+export const alone = ['Account'] as const;
+export const routes = [...groups.flat(), ...general.flat(), ...nested, ...alone];
 export type Route = (typeof routes)[number];
 export const isRoute = (id: string): id is Route => routes.some((r) => r === id);
 export function parent(id: string) {
@@ -67,6 +69,8 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   Biometrics: ['unlock', 'hueRose'],
   'Users & Groups': ['users', 'textMuted'],
   'Internet Accounts': ['mail', 'hueBlue'],
+  'Apple Integration': ['link', 'hueViolet'],
+  Account: ['user', 'hueBlue'],
   Keyboard: ['keyboard', 'textMuted'],
   About: ['laptop', 'textMuted'],
   Storage: ['hard-drive', 'textMuted'],
@@ -94,6 +98,9 @@ const synonyms: Partial<Record<Route, string>> = {
   'Users & Groups':
     'avatar profile password emoji user picture аватар пароль фото эмодзи имя профиль',
   'Internet Accounts': 'mail email imap jmap почта аккаунт учётная запись',
+  Account: 'profile name password avatar picture аккаунт профиль имя пароль аватар',
+  'Apple Integration':
+    'airplay airpods beats find my icloud apple tv homepod эпл аирплей наушники локатор',
   Biometrics: 'fingerprint face unlock отпечаток лицо биометрия камера',
   input: 'keyboard layout раскладка клавиатура',
   clockOptions: 'clock time am pm seconds часы секунды',
@@ -121,8 +128,9 @@ export function matches(id: Route, q: string, languages: readonly string[] = [])
     .split(/\s+/)
     .every((part) => terms.includes(part));
 }
-export function Tile({ id, size = 20 }: { id: Route; size?: number }) {
-  const [name, tone] = icons[id];
+type TileIcon = readonly [SemanticIconName, SemanticColorToken];
+export function Tile({ id, icon, size = 20 }: { id?: Route; icon?: TileIcon; size?: number }) {
+  const [name, tone] = icon ?? icons[id ?? 'General'];
   return (
     <Box
       style={{
@@ -148,24 +156,47 @@ export function Tile({ id, size = 20 }: { id: Route; size?: number }) {
     </Box>
   );
 }
-export function NavRow({ id, go }: { id: Route; go: (id: string) => void }) {
+/** A row that opens something: another page, or a sheet. */
+export function LinkRow({
+  id,
+  icon,
+  label,
+  value,
+  onActivate,
+}: {
+  readonly id?: Route;
+  readonly icon?: TileIcon;
+  /** The name of the page, when it is not given. */
+  readonly label?: string;
+  readonly value?: string;
+  readonly onActivate: () => void;
+}) {
   const t = useTranslation();
+  const name = label ?? (id === undefined ? '' : t(id));
   return (
     <Pressable
-      ariaLabel={t(id)}
-      onActivate={() => go(id)}
+      ariaLabel={name}
+      onActivate={onActivate}
       style={{ layout: { padding: insets(6, 0) } }}
     >
       <Row gapPx={10}>
-        <Tile id={id} size={23} />
-        <Box style={{ layout: { flexGrow: 1 } }}>
-          <Text size={13}>{t(id)}</Text>
+        <Tile id={id} icon={icon} size={23} />
+        <Box style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
+          <Text size={13}>{name}</Text>
         </Box>
+        {value !== undefined && (
+          <Text size={13} tone="secondary" style={{ typography: { truncate: true } }}>
+            {value}
+          </Text>
+        )}
         <KgxIcon name="chevron-right" size={14} color={colorToken('textMuted')} />
       </Row>
     </Pressable>
   );
 }
+export const NavRow = ({ id, go }: { id: Route; go: (id: string) => void }) => (
+  <LinkRow id={id} onActivate={() => go(id)} />
+);
 export function General({ go }: { go: (id: string) => void }) {
   const t = useTranslation();
   return (

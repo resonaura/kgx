@@ -52,23 +52,28 @@ import { DisplaysArrangement } from '../displays/page.js';
 import { BluetoothPage } from '../bluetooth/page.js';
 import { NetworkPage } from '../wireless/network.js';
 import { WifiPage } from '../wireless/page.js';
-import { DevicePage, Other, SoundPage, type AudioPorts } from '../settings/devices.js';
-import { PrivacySecurityPage } from '../settings/privacy/index.js';
+import { Brightness, Other, SoundPage, type AudioPorts } from '../settings/devices.js';
+import { PrivacySecurityPage, type PrivacyPorts } from '../settings/privacy/index.js';
 import { useTranslation, isMessage } from '../locale/i18n.js';
 import { SystemTimeLocaleProvider } from '../locale/system.js';
 import { ClockAppearanceCustomizer, useTimeLabel } from '../lock/settings.js';
 import { TIMES } from '../lock/preferences.js';
 import { UserAvatar } from '../lock/avatar.js';
-import { AvatarPickerModal } from '../lock/picker.js';
-import type { Account, UserProfileAdapter } from '../lock/ports.js';
-import type { DesktopPorts } from '../core/ports.js';
+import { AccountPage, PeoplePage } from '../settings/account/page.js';
+import type { PeoplePort, PeopleState } from '../settings/account/people.js';
+import { AppleIntegration } from '../settings/apple.js';
+import { BatteryPage } from '../settings/battery.js';
+import { speaksWithApple } from '../system/apple.js';
+import { usePort } from '../view/context.js';
+import type { BatteryPort, DesktopPorts, DisplayPort } from '../core/ports.js';
 export const FIRST_PAGE = 'General';
 export interface SettingsPage {
   readonly id: string;
   readonly label: string;
   readonly icon: SemanticIconName;
   readonly content: React.ReactNode;
-  readonly profile?: UserProfileAdapter;
+  /** The page that has it stands for the people of the computer too. */
+  readonly people?: PeoplePort;
 }
 export interface PageProps {
   readonly state: SettingsState;
@@ -76,57 +81,36 @@ export interface PageProps {
   readonly applyTimeLocale?: SettingsPort['applyTimeLocale'];
 }
 
-function Profile({ profile, go }: { profile?: UserProfileAdapter; go: (id: string) => void }) {
+const NOBODY: PeoplePort = {
+  ...createValue<PeopleState>({ me: { name: 'Yuzu', id: 'yuzu' }, others: [] }),
+  rename: async () => undefined,
+  setPicture: async () => undefined,
+  changePassword: async () => undefined,
+  verify: async () => false,
+};
+function Profile({ people, go }: { people?: PeoplePort; go: (id: string) => void }) {
   const t = useTranslation();
-  const [editing, edit] = React.useState(false),
-    [error, fail] = React.useState(false);
-  const account = React.useSyncExternalStore(
-    profile?.subscribe ?? noSubscribe,
-    profile?.state ?? defaultAccount,
-    profile?.state ?? defaultAccount,
-  );
+  const { me } = usePort(people ?? NOBODY);
   return (
-    <>
-      <Pressable
-        ariaLabel={t('chooseAvatar')}
-        onActivate={() => (profile?.update ? edit(true) : go('Users & Groups'))}
-        style={{ layout: { padding: insets(6, 5) } }}
-      >
-        <Row gapPx={8}>
-          <UserAvatar account={account} size="profile" />
-          <Stack gapPx={1} style={{ layout: { flexShrink: 1, minWidth: px(0) } }}>
-            <Text weight={600} size={13} style={{ typography: { truncate: true } }}>
-              {account.name}
-            </Text>
-            <Text tone="secondary" size={11}>
-              {t('account')}
-            </Text>
-          </Stack>
-        </Row>
-      </Pressable>
-      {editing && (
-        <AvatarPickerModal
-          user={account}
-          close={() => edit(false)}
-          save={(next) => {
-            try {
-              profile?.update?.(next);
-              fail(false);
-              edit(false);
-            } catch {
-              fail(true);
-              edit(false);
-            }
-          }}
-        />
-      )}
-      {error && <Text role="alert">{t('unavailable')}</Text>}
-    </>
+    <Pressable
+      ariaLabel={t('Account')}
+      onActivate={() => go(people ? 'Account' : 'Users & Groups')}
+      style={{ layout: { padding: insets(6, 5) } }}
+    >
+      <Row gapPx={8}>
+        <UserAvatar account={me} size="profile" />
+        <Stack gapPx={1} style={{ layout: { flexShrink: 1, minWidth: px(0) } }}>
+          <Text weight={600} size={13} style={{ typography: { truncate: true } }}>
+            {me.name}
+          </Text>
+          <Text tone="secondary" size={11}>
+            {t('account')}
+          </Text>
+        </Stack>
+      </Row>
+    </Pressable>
   );
 }
-const noSubscribe = () => () => undefined;
-const yuzu: Account = { name: 'Yuzu', id: 'yuzu' };
-const defaultAccount = () => yuzu;
 
 type HostProps = SettingsHost & {
   window: ProgramWindow;
@@ -134,6 +118,11 @@ type HostProps = SettingsHost & {
   more?: readonly SettingsPage[];
   ports?: DesktopPorts;
   audio?: AudioPorts;
+  /** `null` where the computer has none, and nothing while that is not known. */
+  battery?: BatteryPort | null;
+  display?: DisplayPort;
+  privacy?: PrivacyPorts;
+  people?: PeoplePort;
 };
 export function SettingsApp(props: HostProps) {
   const state = React.useSyncExternalStore(
@@ -162,6 +151,10 @@ function SettingsWindow({
   wifi = ports?.wifi,
   bluetooth = ports?.bluetooth,
   displays = ports?.displays,
+  battery = ports?.battery,
+  display = ports?.display,
+  privacy = ports?.privacy ? { ...ports, privacy: ports.privacy } : undefined,
+  people = more.find((p) => p.people)?.people,
   state,
 }: HostProps & { state: SettingsState }) {
   const t = useTranslation();
@@ -230,7 +223,6 @@ function SettingsWindow({
   const update = (patch: Partial<typeof lock>) =>
     settings.change({ wishes: { lock: { ...lock, ...patch } } });
   const preview = state.canLock ? () => settings.change({ previewLock: true }) : undefined;
-  const device = ['Battery', 'Sound', 'Displays'].includes(page);
   return (
     <SidebarLayout
       style={BARE}
@@ -252,7 +244,7 @@ function SettingsWindow({
               }}
             />
             {!query.trim() ? (
-              <Profile profile={more.find((p) => p.profile)?.profile} go={go} />
+              <Profile people={people} go={go} />
             ) : !results.length ? (
               <Text tone="secondary">{t('noResults')}</Text>
             ) : null}
@@ -302,7 +294,19 @@ function SettingsWindow({
       >
         <Form formStyle="grouped" style={{ layout: { width: pct(100), gap: px(10) } }}>
           {page === 'General' && <General go={go} />}
-          {page === 'AirDrop & Handoff' && <AirPlayReceiverPage cast={audio?.cast} />}
+          {page === 'Account' && people && <AccountPage people={people} go={go} />}
+          {page === 'Users & Groups' && people && (
+            <PeoplePage people={people} go={go} alone={extra !== undefined} />
+          )}
+          {page === 'Apple Integration' && (
+            <AppleIntegration apple={w.apple} change={settings.change} go={go} />
+          )}
+          {page === 'AirDrop & Handoff' && (
+            <AirPlayReceiverPage
+              cast={audio?.cast}
+              off={speaksWithApple(w.apple, 'airplay') ? undefined : go}
+            />
+          )}
           {page === 'Date & Time' && <DateTime {...props} />}
           {page === 'Language & Region' && <LanguageRegion {...props} />}
           {active === 'Menu Bar' && (
@@ -375,7 +379,9 @@ function SettingsWindow({
             </>
           )}
           {page === 'Displays' && audio?.cast && <AddDisplay cast={audio.cast} />}
-          {page === 'Sound' && !ports && audio && <SoundPage ports={audio} />}
+          {page === 'Sound' && audio && <SoundPage ports={audio} />}
+          {page === 'Battery' && battery !== undefined && <BatteryPage port={battery} />}
+          {page === 'Displays' && display && <Brightness port={display} />}
           {page === 'Transfer or Reset' && ports?.cast && <DemoNetwork cast={ports.cast} />}
           {page === 'Displays' && displays && <DisplaysArrangement port={displays} />}
           {page === 'Displays' && <NightShift {...props} can={state.canColor === true} />}
@@ -386,25 +392,21 @@ function SettingsWindow({
           {page === 'Windows' && <Windows {...props} />}
           {page === 'Notifications' && <Notifications {...props} notify={notify} />}
           {page === 'Search' && <SearchPage {...props} keepKey={keepKey} />}
-          {page === 'Privacy' && ports?.privacy && <PrivacySecurityPage ports={ports} go={go} />}
-          {device && ports && <DevicePage {...details} ports={ports} />}
+          {page === 'Privacy' && privacy && (
+            <PrivacySecurityPage
+              ports={{ verify: people?.verify, ...privacy }}
+              bench={ports}
+              go={go}
+            />
+          )}
           {page === 'Bluetooth' && bluetooth && <BluetoothPage port={bluetooth} alone={!ports} />}
           {page === 'Network' && wifi && <NetworkPage port={wifi} />}
           {page === 'Wi-Fi' && wifi && (
             <WifiPage {...props} port={wifi} copy={copy} alone={!ports} />
           )}
-          {((device &&
-            !ports &&
-            !(page === 'Sound' && audio) &&
-            !(page === 'Displays' && (displays || audio?.cast))) ||
-            (page === 'Privacy' && !ports?.privacy) ||
-            [
-              'Appearance',
-              'Accessibility',
-              'Focus',
-              'Transfer or Reset',
-            ].includes(page) ||
-            (!extra && ['About', 'Biometrics', 'Storage', 'Users & Groups'].includes(page))) && (
+          {((page === 'Privacy' && !privacy) ||
+            ['Appearance', 'Accessibility', 'Focus', 'Transfer or Reset'].includes(page) ||
+            (!extra && ['About', 'Biometrics', 'Storage'].includes(page))) && (
             <Other {...details} />
           )}
           {extra?.content}

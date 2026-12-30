@@ -58,6 +58,7 @@ export class YuzuFinddProvider implements LocatorProvider {
           name: this.name,
           installed: true,
           connected: false,
+          failed: true,
           detail: error instanceof Error ? error.message : 'Unable to reach yuzu-findd.',
           installHint: 'Check yuzu-findd IPC socket or ~/haus WebSocket bridge.',
         },
@@ -107,8 +108,6 @@ export interface AppleBridgeConfig {
   readonly anisetteUrl?: string;
   readonly keyBundlePath?: string;
   readonly idsPeopleEnabled?: boolean;
-  /** Strictly opt-in experimental SMBIOS identity config (disabled by default). */
-  readonly experimentalEmulation?: boolean;
 }
 
 /**
@@ -141,7 +140,6 @@ export class AppleBridgeProvider implements LocatorProvider {
           installed: false,
           connected: false,
           cachedSession: false,
-          experimentalEmulation: this.config.experimentalEmulation === true,
           detail: 'Optional external bridge (fmipweb + FindMy.py / rustpush).',
           installHint: 'pipx install FindMy && cargo install rustpush',
         },
@@ -159,8 +157,8 @@ export class AppleBridgeProvider implements LocatorProvider {
           name: this.name,
           installed: true,
           connected: false,
+          failed: true,
           cachedSession: false,
-          experimentalEmulation: this.config.experimentalEmulation === true,
           detail: error instanceof Error ? error.message : 'Bridge helper offline.',
           installHint: 'Sign in or import rustpush/plist keys in Connected Networks.',
         },
@@ -227,6 +225,7 @@ export class GoogleBridgeProvider implements LocatorProvider {
           name: this.name,
           installed: true,
           connected: false,
+          failed: true,
           detail: error instanceof Error ? error.message : 'Google bridge unreachable.',
           installHint: 'Reconnect GoogleFindMyTools credentials in Provider Settings.',
         },

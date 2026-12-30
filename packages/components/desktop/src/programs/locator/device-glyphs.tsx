@@ -161,6 +161,54 @@ export function DeviceSilhouette({
           ]}
         />
       );
+    case 'headphones':
+      return (
+        <VectorGraphic
+          viewWidth={24}
+          viewHeight={24}
+          width={size}
+          height={size}
+          fill="none"
+          paths={[
+            {
+              d: 'M4.4 15.5V12A7.6 7.6 0 0 1 19.6 12V15.5',
+              fill: 'none',
+              stroke: ink,
+              strokeWidth: 1.8,
+              strokeLinecap: 'round',
+            },
+          ]}
+          rects={[
+            { x: 3.4, y: 13.2, width: 4.2, height: 7, rx: 1.9, fill: ink },
+            { x: 16.4, y: 13.2, width: 4.2, height: 7, rx: 1.9, fill: ink },
+          ]}
+        />
+      );
+    case 'accessory':
+      return (
+        <VectorGraphic
+          viewWidth={24}
+          viewHeight={24}
+          width={size}
+          height={size}
+          fill="none"
+          rects={[
+            {
+              x: 6.8,
+              y: 3.4,
+              width: 10.4,
+              height: 17.2,
+              rx: 5.2,
+              fill: 'none',
+              stroke: ink,
+              strokeWidth: 1.7,
+            },
+          ]}
+          paths={[
+            { d: 'M12 7V10', fill: 'none', stroke: ink, strokeWidth: 1.7, strokeLinecap: 'round' },
+          ]}
+        />
+      );
     case 'earbud-left':
     case 'earbud-right': {
       const left = form === 'earbud-left';

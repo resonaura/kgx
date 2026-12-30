@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
 import { Box, KgxIcon, Pressable, Row, Section, Stack, Text } from '@kgx/ui';
-import type { DesktopPorts } from '../../core/ports.js';
+import type { AppsPort, DesktopPorts } from '../../core/ports.js';
+import type { MediaPrivacyPort, PrivacyPort } from '../../privacy/ports.js';
 import {
   isEntryAllowed,
   PRIVACY_CATEGORIES,
@@ -17,8 +18,28 @@ import { PrivacyCategoryDetail } from './detail.js';
 import { PrivacyTestbenchSection } from './testbench.js';
 import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
+export type PrivacyApps = Pick<AppsPort, 'state' | 'subscribe' | 'quit' | 'launch'>;
+/** What the pages need. Settings may be a program of its own, to which the shell lends this. */
+export interface PrivacyPorts {
+  readonly privacy: Pick<
+    PrivacyPort,
+    | 'state'
+    | 'subscribe'
+    | 'setPermission'
+    | 'removePermission'
+    | 'setIndicatorsOnExternalDisplays'
+    | 'authenticate'
+  >;
+  readonly apps: PrivacyApps;
+  readonly mediaPrivacy?: MediaPrivacyPort;
+  /** Whether it is the password of the person. */
+  readonly verify?: ((password: string) => Promise<boolean>) | undefined;
+}
+
 export interface PrivacySecurityPageProps {
-  readonly ports: DesktopPorts;
+  readonly ports: PrivacyPorts;
+  /** There to try the questions out, where that is possible. */
+  readonly bench?: DesktopPorts;
   readonly go: (page: string) => void;
 }
 
@@ -96,9 +117,13 @@ function CategoryRow({
 /**
  * Full macOS Sequoia `Settings -> Privacy & Security` grouped list & category detail view.
  */
-export function PrivacySecurityPage({ ports, go }: PrivacySecurityPageProps): React.ReactElement {
+export function PrivacySecurityPage({
+  ports,
+  bench,
+  go,
+}: PrivacySecurityPageProps): React.ReactElement {
   const t = useTranslation();
-  const privacy = ports.privacy!;
+  const { privacy } = ports;
   const state = usePort(privacy);
   const [selected, setSelected] = React.useState<PrivacyCategoryId | null>(
     () => state.focusTarget?.category ?? null,
@@ -159,7 +184,7 @@ export function PrivacySecurityPage({ ports, go }: PrivacySecurityPageProps): Re
       <Section header={t('Security')}>
         <NavRow id="Biometrics" go={go} />
       </Section>
-      <PrivacyTestbenchSection ports={ports} />
+      {bench && <PrivacyTestbenchSection ports={bench} />}
     </>
   );
 }

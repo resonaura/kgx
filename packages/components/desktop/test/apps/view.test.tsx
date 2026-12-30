@@ -5,6 +5,7 @@ import * as React from 'react';
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { DesktopShell } from '../../src/index.js';
+import { travelOf } from '../../src/gestures/travel.js';
 import { MockDesktop } from '../../src/mocks/index.js';
 import { screen } from '../fixtures/screen.js';
 
@@ -101,5 +102,26 @@ it('filters programs when a category tab is activated', () => {
   expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
   expect(items().length).toBeGreaterThan(0);
   expect(items().length).toBeLessThan(allCount);
+  page.close();
+});
+
+it('lets nothing be pressed while the fingers still lead it', () => {
+  const { page, shell } = open();
+  const shield = () => document.querySelector('[data-kgx-kind="apps-shield"]');
+  const travel = travelOf(shell);
+  wait(5000);
+  act(() => {
+    travel.receive({ type: 'begin' });
+    travel.receive({ type: 'pinch', scale: 0.7 });
+  });
+  expect(shell.state().view).toBe('launchpad');
+  expect(shield()).not.toBeNull();
+  act(() => {
+    travel.receive({ type: 'pinch', scale: 0.5 });
+    travel.receive({ type: 'end' });
+  });
+  wait(1500);
+  expect(shell.state().view).toBe('launchpad');
+  expect(shield()).toBeNull();
   page.close();
 });

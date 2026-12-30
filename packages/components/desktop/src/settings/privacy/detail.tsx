@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
 import { Box, Button, KgxIcon, Pressable, Row, Section, Stack, Text, Toggle } from '@kgx/ui';
-import type { DesktopPorts } from '../../core/ports.js';
+import type { PrivacyPorts } from './index.js';
 import { AddPrivacyAppModal } from './add-modal.js';
 import { SensitiveAuthSheet } from '../../privacy/auth-gate.js';
 import { QuitAndReopenSheet } from '../../privacy/prompt.js';
@@ -26,7 +26,7 @@ import { formatSystemDate, useSystemTimeLocale } from '../../locale/system.js';
 export interface PrivacyCategoryDetailProps {
   readonly categoryId: PrivacyCategoryId;
   readonly highlightClient?: string;
-  readonly ports: DesktopPorts;
+  readonly ports: PrivacyPorts;
   readonly onBack: () => void;
 }
 
@@ -54,7 +54,7 @@ export function PrivacyCategoryDetail({
 }: PrivacyCategoryDetailProps): React.ReactElement {
   const t = useTranslation();
   const localize = useLocalize();
-  const privacy = ports.privacy!;
+  const { privacy } = ports;
   const state = usePort(privacy);
   const appsState = usePort(ports.apps);
   const spec = CATEGORY_BY_ID[categoryId];
@@ -470,6 +470,7 @@ export function PrivacyCategoryDetail({
       <SensitiveAuthSheet
         open={authAction !== null}
         reason={authAction?.reason ?? ''}
+        verify={ports.verify}
         onCancel={() => setAuthAction(null)}
         onAuthenticated={() => {
           const action = authAction;

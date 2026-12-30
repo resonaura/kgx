@@ -101,7 +101,7 @@ describe('LocatorSession multi-provider & state flows', () => {
     session.dispose();
   });
 
-  it('enforces Lost Mode, double-confirmed Erase, adding beacons/friends, and opt-in experimental toggle', async () => {
+  it('enforces Lost Mode, double-confirmed Erase, and what a person adds stays, without a made up place', async () => {
     let savedJson: string | null = null;
     const storage = {
       load: () => savedJson,
@@ -132,19 +132,60 @@ describe('LocatorSession multi-provider & state flows', () => {
     const addedFriend = session.shareWithFriend('Alex Rivera', 'alex@yuzu.local');
     expect(session.state().people.some((p) => p.id === addedFriend.id)).toBe(true);
 
-    // Experimental emulation defaults to false and persists when opted in
-    expect(
-      session.state().providers.find((p) => p.id === 'apple-bridge')?.experimentalEmulation,
-    ).toBeFalsy();
-    await session.configureProvider('apple-bridge', { experimentalEmulation: true });
-    expect(
-      session.state().providers.find((p) => p.id === 'apple-bridge')?.experimentalEmulation,
-    ).toBe(true);
-
     session.setLocationLabel('Work');
     expect(session.state().me.labelPreset).toBe('Work');
     session.removeEntity(addedBeacon.id);
     expect(session.state().items.some((i) => i.id === addedBeacon.id)).toBe(false);
+    session.rename('dev-laptop', 'Travel laptop');
+    session.removeEntity('dev-watch');
+    session.dispose();
+
+    const again = new LocatorSession({ storage });
+    expect(again.state().devices.map((one) => one.id)).toEqual([addedLinux.id]);
+    expect(again.state().people[0]?.coord).toBeUndefined();
+    await again.refresh();
+    const { devices, people } = again.state();
+    expect(devices.find((one) => one.id === 'dev-laptop')?.name).toBe('Travel laptop');
+    expect(devices.some((one) => one.id === 'dev-watch')).toBe(false);
+    expect(people.some((one) => one.id === addedFriend.id)).toBe(true);
+    again.dispose();
+  });
+
+  it('takes the place of this computer from where it was found, not from the last time', async () => {
+    let coord = { lat: 10, lon: 20, accuracyM: 30 };
+    const storage = {
+      load: () => JSON.stringify({ me: { coord: { lat: 1, lon: 2 } } }),
+      save: vi.fn(),
+    };
+    const session = new LocatorSession({
+      storage,
+      providers: [
+        {
+          id: 'yuzu-findd',
+          name: 'Here',
+          snapshot: async () => ({
+            people: [],
+            devices: [],
+            items: [],
+            me: { coord },
+            health: {
+              id: 'yuzu-findd',
+              name: 'Here',
+              installed: true,
+              connected: true,
+              detail: '',
+            },
+          }),
+          playSound: async () => 'pending',
+        },
+      ],
+    });
+    expect(session.state().meKnown).toBe(false);
+    await session.refresh();
+    expect(session.state()).toMatchObject({ meKnown: true, me: { coord }, flyTarget: coord });
+    coord = { lat: 11, lon: 21, accuracyM: 30 };
+    await session.refresh();
+    expect(session.state().me.coord).toEqual(coord);
     session.dispose();
   });
 

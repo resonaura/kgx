@@ -7,6 +7,7 @@ import { Box, KgxIcon, Pressable, ScrollView, Spotlight, Text } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
 import { useShell, useShellSelector } from '../context.js';
 import { useWindowMaterial } from '../material.js';
+import { SEARCH_CARET } from '../search/caret.js';
 import type { GroupId } from './groups.js';
 import { Haze } from './haze.js';
 import { AppItem, TALL } from './item.js';
@@ -123,6 +124,7 @@ export const AppsPanel = React.memo(function AppsPanel({
         <Spotlight
           inputRef={input}
           autoFocus
+          caret={SEARCH_CARET}
           aria-label={t('appsSearch')}
           placeholder={t('Apps')}
           leading={<KgxIcon icon={SIGN} size={20} color={colorToken('textSecondary')} />}

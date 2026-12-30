@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { BatteryState } from '@kgx/shell';
+import type { BatteryPoint, BatteryPort } from '../core/ports.js';
 import type { Value } from '../core/value.js';
 
 export const NO_BATTERY: BatteryState = {
@@ -68,5 +69,31 @@ export function followBattery(
   return () => {
     stopped = true;
     leave();
+  };
+}
+
+/** More points than this are of no use to a graph. */
+const POINTS = 2000;
+
+/** Notes how full the battery is from now on: a page is not told what was before it. */
+export function noteBattery({
+  state,
+  subscribe,
+}: Pick<Value<BatteryState>, 'state' | 'subscribe'>): NonNullable<BatteryPort['history']> {
+  const points: BatteryPoint[] = [];
+  const note = (): void => {
+    const { available, level, charging } = state();
+    const last = points.at(-1);
+    if (!available || (last?.level === level && last.charging === charging)) return;
+    points.push({ at: Date.now(), level, charging });
+    if (points.length > POINTS) points.shift();
+  };
+  note();
+  subscribe(note);
+  return async (seconds) => {
+    const from = Date.now() - seconds * 1000;
+    // What held when the time begins was measured before it.
+    const first = points.findLastIndex(({ at }) => at <= from);
+    return points.slice(Math.max(0, first));
   };
 }

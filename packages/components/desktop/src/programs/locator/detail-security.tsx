@@ -32,11 +32,14 @@ export function DetailSectionBox({
 export function EntitySecurityAndSettings({
   entity,
   session,
+  notifies,
   panel,
   setPanel,
 }: {
   readonly entity: LocatorEntity;
   readonly session: LocatorSession;
+  /** Set when something here watches and would tell the person. */
+  readonly notifies: boolean;
   readonly panel: DetailSubPanel;
   readonly setPanel: (next: DetailSubPanel) => void;
 }): React.ReactElement {
@@ -49,37 +52,39 @@ export function EntitySecurityAndSettings({
   const [lostMsg, setLostMsg] = React.useState(t('locLostDefaultMsg'));
   const [eraseText, setEraseText] = React.useState('');
   const [renameDraft, setRenameDraft] = React.useState(entity.name);
-  const [beaconKeyDraft, setBeaconKeyDraft] = React.useState(tracked?.beacon?.publicKeyHex ?? '');
 
   React.useEffect(() => {
     setEraseText('');
     setRenameDraft(entity.name);
-    setBeaconKeyDraft(tracked?.beacon?.publicKeyHex ?? '');
-  }, [entity.id, entity.name, tracked?.beacon?.publicKeyHex]);
+  }, [entity.id, entity.name]);
 
   return (
     <>
-      {tracked && (
+      {tracked && (notifies || !device || device.canLock || device.canErase) && (
         <DetailSectionBox>
           <Stack gapPx={8}>
-            <Toggle
-              label={t('locNotifyFound')}
-              isOn={tracked.notifyFound}
-              onIsOnChange={(notifyFound) =>
-                device
-                  ? session.patchDevice(device.id, { notifyFound })
-                  : session.patchItem(tracked.id, { notifyFound })
-              }
-            />
-            <Toggle
-              label={t('locNotifyLeftBehind')}
-              isOn={tracked.notifyLeftBehind}
-              onIsOnChange={(notifyLeftBehind) =>
-                device
-                  ? session.patchDevice(device.id, { notifyLeftBehind })
-                  : session.patchItem(tracked.id, { notifyLeftBehind })
-              }
-            />
+            {notifies && (
+              <>
+                <Toggle
+                  label={t('locNotifyFound')}
+                  isOn={tracked.notifyFound}
+                  onIsOnChange={(notifyFound) =>
+                    device
+                      ? session.patchDevice(device.id, { notifyFound })
+                      : session.patchItem(tracked.id, { notifyFound })
+                  }
+                />
+                <Toggle
+                  label={t('locNotifyLeftBehind')}
+                  isOn={tracked.notifyLeftBehind}
+                  onIsOnChange={(notifyLeftBehind) =>
+                    device
+                      ? session.patchDevice(device.id, { notifyLeftBehind })
+                      : session.patchItem(tracked.id, { notifyLeftBehind })
+                  }
+                />
+              </>
+            )}
             {(!device || device.canLock) && (
               <Pressable
                 ariaLabel={t('locLostMode')}
@@ -206,7 +211,7 @@ export function EntitySecurityAndSettings({
           {tracked && (
             <>
               <Pressable
-                ariaLabel={t('locSettings')}
+                ariaLabel={t('locRename')}
                 onActivate={() => setPanel(panel === 'settings' ? 'none' : 'settings')}
                 style={{
                   layout: { width: pct(100), padding: insets(6, 4) },
@@ -219,7 +224,7 @@ export function EntitySecurityAndSettings({
                   <Row gapPx={8} align="center">
                     <KgxIcon name="settings" size={14} color={colorToken('textSecondary')} />
                     <Text size={12.5} weight={500}>
-                      {t('locSettings')}
+                      {t('locRename')}
                     </Text>
                   </Row>
                   <KgxIcon name="chevron-right" size={13} color={colorToken('textSecondary')} />
@@ -233,39 +238,10 @@ export function EntitySecurityAndSettings({
                     value={renameDraft}
                     onChange={setRenameDraft}
                   />
-                  <Toggle
-                    label={t('locOfflineBeacon')}
-                    isOn={tracked.beacon?.offlineFallback === true}
-                    onIsOnChange={(offlineFallback) =>
-                      session.updateBeacon(tracked.id, {
-                        enabled: offlineFallback,
-                        offlineFallback,
-                        publicKeyHex: beaconKeyDraft,
-                        format: tracked.beacon?.format ?? 'openhaystack',
-                      })
-                    }
-                  />
-                  <Input
-                    aria-label={t('locBeaconKey')}
-                    placeholder={t('locBeaconKey')}
-                    value={beaconKeyDraft}
-                    onChange={setBeaconKeyDraft}
-                  />
                   <Button
                     size="sm"
                     onClick={() => {
-                      if (device)
-                        session.patchDevice(device.id, { name: renameDraft.trim() || device.name });
-                      else if (item)
-                        session.patchItem(item.id, { name: renameDraft.trim() || item.name });
-                      if (beaconKeyDraft.trim()) {
-                        session.updateBeacon(tracked.id, {
-                          enabled: true,
-                          offlineFallback: tracked.beacon?.offlineFallback ?? true,
-                          publicKeyHex: beaconKeyDraft.trim(),
-                          format: tracked.beacon?.format ?? 'openhaystack',
-                        });
-                      }
+                      session.rename(tracked.id, renameDraft);
                       setPanel('none');
                     }}
                   >

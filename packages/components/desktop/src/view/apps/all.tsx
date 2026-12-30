@@ -27,13 +27,35 @@ export function AllPrograms(props: AllProps): React.ReactElement {
   return view === 'apps' ? <Panel {...props} /> : <Whole {...props} />;
 }
 
+/** Over everything while the fingers, or what they have let go, still move it: nothing is pressed. */
+function Shield(): React.ReactElement {
+  return (
+    <Box
+      ariaHidden
+      dataKind="apps-shield"
+      stopPropagation
+      style={{
+        layout: { position: 'absolute', inset: insets(0), zIndex: 9000 },
+        pointerEvents: 'auto',
+      }}
+    />
+  );
+}
+
+/** Whether a gesture leads it now. */
+function useLed(): boolean {
+  const travel = travelOf(useShell());
+  return React.useSyncExternalStore(travel.subscribe, travel.panel, travel.panel) === 'launchpad';
+}
+
 function Whole({ screen: { frame }, open }: AllProps): React.ReactElement {
+  const led = useLed();
   return (
     <Box
       {...useLaunchpadLayer(open)}
       style={{
         layout: { position: 'absolute', inset: insets(0), zIndex: 5500 },
-        pointerEvents: open ? 'auto' : 'none',
+        pointerEvents: open || led ? 'auto' : 'none',
       }}
     >
       <ScreenLaunchpad
@@ -43,6 +65,7 @@ function Whole({ screen: { frame }, open }: AllProps): React.ReactElement {
         height={frame.height}
         bottom={0}
       />
+      {led && <Shield />}
     </Box>
   );
 }
@@ -76,9 +99,8 @@ function useGone(open: boolean): boolean {
 
 /** Under the dock, which stays as the menu bar does. */
 function Panel({ screen: { frame, insets: taken }, open }: AllProps): React.ReactElement {
-  const travel = travelOf(useShell());
-  const panel = React.useSyncExternalStore(travel.subscribe, travel.panel, travel.panel);
-  const shown = open || panel === 'launchpad';
+  const led = useLed();
+  const shown = open || led;
   const there = useThere(shown);
   const gone = useGone(shown);
   return (
@@ -94,7 +116,7 @@ function Panel({ screen: { frame, insets: taken }, open }: AllProps): React.Reac
           height: px(frame.height),
           zIndex: 4900,
         },
-        pointerEvents: open ? 'auto' : 'none',
+        pointerEvents: shown ? 'auto' : 'none',
       }}
     >
       {there && (
@@ -106,6 +128,7 @@ function Panel({ screen: { frame, insets: taken }, open }: AllProps): React.Reac
           bottom={taken.bottom}
         />
       )}
+      {led && <Shield />}
     </Box>
   );
 }

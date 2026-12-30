@@ -2,8 +2,10 @@
 
 import { createValue } from '../core/value.js';
 import type { Port, SoundPort } from '../core/ports.js';
+import type { ServiceRecord } from './discovery.js';
 import {
   CastDeviceRegistry,
+  parseService,
   type Protocol,
   type Purpose,
   type UnifiedCastDevice,
@@ -67,9 +69,13 @@ export interface CastPort
   pin(code?: string): void;
   group(id: string): void;
   setReceiver(change: Partial<ReceiverState>): void;
+  /** Whether receivers of AirPlay are there at all. */
+  useAirPlay?(on: boolean): void;
   demoNetwork?(on: boolean): void;
   toggleExtraDemo?(on: boolean): void;
 }
+type Found = Parameters<Parameters<CastAdapter['watch']>[0]>[0];
+const isAirPlay = (record: ServiceRecord) => parseService(record).protocol === 'airplay';
 type Active = {
   request: Connection;
   abort: AbortController;
@@ -82,6 +88,8 @@ export class CastSessions implements CastPort {
   readonly subscribe = this.store.subscribe;
   private registry = new CastDeviceRegistry();
   private connections = new Set<Active>();
+  private found?: Found;
+  private airplay = true;
   private patch(change: Partial<CastState>) {
     const state = { ...this.state(), ...change };
     state.devices = state.devices.map((d) => {
@@ -110,32 +118,41 @@ export class CastSessions implements CastPort {
     private virtual?: (device?: UnifiedCastDevice) => void,
   ) {}
   start() {
-    const leave = this.adapter.watch(
-      ({ source, scanning, records, missing = [], receiverBackends }) => {
-        const devices = this.registry.ingest(records).map((d) => {
-          const old = this.device(d.id);
-          return { ...d, volume: old?.volume ?? 0.55, isMuted: old?.isMuted ?? false };
-        });
-        const present = (s: Connection) =>
-          devices.some((d) => d.id === s.id && d.endpoints[s.protocol]);
-        for (const c of this.connections) if (!present(c.request)) this.drop(c);
-        const { pairing, error, receiver } = this.state();
-        this.patch({
-          devices,
-          source,
-          scanning,
-          missing,
-          ...(receiverBackends ? { receiver: { ...receiver, backends: receiverBackends } } : {}),
-          pairing: pairing && present(pairing) ? pairing : undefined,
-          error: devices.some((d) => d.id === error) ? error : undefined,
-        });
-      },
-    );
+    const leave = this.adapter.watch((found) => {
+      this.found = found;
+      this.take(found);
+    });
     return () => {
       leave();
       for (const c of this.connections) this.drop(c);
       this.patch({ pairing: undefined });
     };
+  }
+  useAirPlay(on: boolean) {
+    if (this.airplay === on) return;
+    this.airplay = on;
+    if (this.found) this.take(this.found);
+    if (!on && this.state().receiver.airplayEnabled) this.setReceiver({ airplayEnabled: false });
+  }
+  private take({ source, scanning, records, missing = [], receiverBackends }: Found) {
+    const wanted = this.airplay ? records : records.filter((r) => !isAirPlay(r));
+    const devices = this.registry.ingest(wanted).map((d) => {
+      const old = this.device(d.id);
+      return { ...d, volume: old?.volume ?? 0.55, isMuted: old?.isMuted ?? false };
+    });
+    const present = (s: Connection) =>
+      devices.some((d) => d.id === s.id && d.endpoints[s.protocol]);
+    for (const c of this.connections) if (!present(c.request)) this.drop(c);
+    const { pairing, error, receiver } = this.state();
+    this.patch({
+      devices,
+      source,
+      scanning,
+      missing,
+      ...(receiverBackends ? { receiver: { ...receiver, backends: receiverBackends } } : {}),
+      pairing: pairing && present(pairing) ? pairing : undefined,
+      error: devices.some((d) => d.id === error) ? error : undefined,
+    });
   }
   private device(id: string) {
     return this.state().devices.find((d) => d.id === id);

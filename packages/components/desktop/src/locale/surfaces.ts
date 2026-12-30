@@ -96,7 +96,6 @@ export const surfaces = {
     'Обои высокого разрешения',
   ],
   'Control Center': ['Control Center', 'Пункт управления'],
-  Input: ['Input', 'Источники ввода'],
   'About YuzuOS': ['About YuzuOS', 'Об YuzuOS'],
   'Hide Others': ['Hide Others', 'Скрыть остальные'],
   'Show All': ['Show All', 'Показать все'],

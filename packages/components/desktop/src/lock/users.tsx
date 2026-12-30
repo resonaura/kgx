@@ -10,7 +10,12 @@ type Action =
   | { kind: 'userAdded' }
   | { kind: 'autoLogin'; value: boolean }
   | { kind: 'removeUser' | 'switchLogin'; id: string };
-export function UserList({ platform: p }: { platform: WebPlatformLockAdapter }) {
+/** Another person is another list: what was typed for the last one is gone. */
+export function UserAccounts({ platform }: { platform: WebPlatformLockAdapter }) {
+  const { id } = React.useSyncExternalStore(platform.profile.subscribe, platform.profile.state);
+  return <UserList key={id} platform={platform} />;
+}
+function UserList({ platform: p }: { platform: WebPlatformLockAdapter }) {
   const t = useTranslation();
   const accounts = React.useSyncExternalStore(p.accounts.subscribe, p.accounts.state);
   const automatic = React.useSyncExternalStore(p.automatic.subscribe, p.automatic.state);

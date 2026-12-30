@@ -5,7 +5,15 @@ export type MapStyle = 'explore' | 'satellite' | 'hybrid';
 export type LocatorProviderKind = 'yuzu-findd' | 'apple-bridge' | 'google-bridge';
 
 export type DeviceForm =
-  'laptop' | 'phone' | 'earbud-left' | 'earbud-right' | 'watch' | 'tablet' | 'desktop';
+  | 'laptop'
+  | 'phone'
+  | 'earbud-left'
+  | 'earbud-right'
+  | 'watch'
+  | 'tablet'
+  | 'desktop'
+  | 'headphones'
+  | 'accessory';
 
 export type ItemForm = 'luggage' | 'backpack' | 'wallet' | 'keys' | 'tag';
 
@@ -139,6 +147,10 @@ export interface LocatorState {
   readonly devices: readonly LocatorDevice[];
   readonly items: readonly LocatorItem[];
   readonly me: LocatorMeState;
+  /** Set once this computer has found out where it is. */
+  readonly meKnown: boolean;
+  /** What a person can add; empty when nothing here could do anything with it. */
+  readonly adds: readonly LocatorEntity['kind'][];
   readonly providers: readonly ProviderHealth[];
   readonly route: RoutePreview | null;
   readonly activeChimeId: string | null;
@@ -150,9 +162,12 @@ export interface ProviderHealth {
   readonly installed: boolean;
   readonly connected: boolean;
   readonly detail: string;
+  /** Turned off by the person in the settings of the system. */
+  readonly off?: boolean;
+  /** It was asked and did not answer. */
+  readonly failed?: boolean;
   readonly installHint?: string;
   readonly cachedSession?: boolean;
-  readonly experimentalEmulation?: boolean;
   readonly offlineBeaconReady?: boolean;
 }
 
@@ -167,6 +182,8 @@ export interface ProviderSnapshot {
 export interface LocatorProvider {
   readonly id: LocatorProviderKind;
   readonly name: string;
+  /** Kinds a person may add by hand, because this source then does look for them. */
+  readonly adds?: readonly LocatorEntity['kind'][];
   snapshot(): Promise<ProviderSnapshot>;
   playSound(entityId: string): Promise<'playing' | 'pending'>;
   stopSound?(entityId: string): Promise<void>;

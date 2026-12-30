@@ -11,6 +11,8 @@ export interface SensitiveAuthSheetProps {
   readonly open: boolean;
   readonly reason: string;
   readonly platform?: LockPlatform;
+  /** Checks the password where there is no such platform. */
+  readonly verify?: ((password: string) => Promise<boolean>) | undefined;
   readonly onAuthenticated: () => void;
   readonly onCancel: () => void;
 }
@@ -24,6 +26,7 @@ export function SensitiveAuthSheet({
   open,
   reason,
   platform,
+  verify,
   onAuthenticated,
   onCancel,
 }: SensitiveAuthSheetProps): React.ReactElement | null {
@@ -62,11 +65,8 @@ export function SensitiveAuthSheet({
         setError(t('Incorrect password. Try again.'));
         return;
       }
-      if (password.trim().length > 0) {
-        onAuthenticated();
-      } else {
-        setError(t('Enter your password or use Touch ID to authorize.'));
-      }
+      if (verify && (await verify(password))) onAuthenticated();
+      else setError(t(verify ? 'Incorrect password. Try again.' : 'Authentication failed.'));
     } catch {
       setError(t('Authentication failed.'));
     } finally {

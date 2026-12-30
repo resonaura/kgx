@@ -165,3 +165,28 @@ it('pairs, changes modes, routes multiple speakers, overrides protocol and tears
   end();
   expect(vi.getTimerCount()).toBe(0);
 });
+it('knows no receiver of AirPlay while it is turned off, and ends what is shown on one', async () => {
+  vi.useFakeTimers();
+  const local = {
+    ...createValue<SoundState>({ available: true, outputs: [], volume: 50, muted: false }),
+    select: vi.fn(),
+    mute: vi.fn(),
+    setVolume: vi.fn(),
+  };
+  const s = new CastSessions(new WebDemoCastAdapter(), local);
+  const end = s.start();
+  const studio = s.state().devices.find((d) => d.name === 'Studio HomePod');
+  if (!studio) throw new Error('no speaker');
+  s.audio(studio.id);
+  await vi.advanceTimersByTimeAsync(300);
+  expect(s.state().audio).toHaveLength(1);
+  s.setReceiver({ airplayEnabled: true });
+  s.useAirPlay(false);
+  expect(s.state().devices.every((d) => !d.endpoints.airplay)).toBe(true);
+  expect(s.state().devices.length).toBeGreaterThan(0);
+  expect(s.state().audio).toHaveLength(0);
+  expect(s.state().receiver.airplayEnabled).toBe(false);
+  s.useAirPlay(true);
+  expect(s.state().devices.some((d) => d.id === studio.id)).toBe(true);
+  end();
+});
