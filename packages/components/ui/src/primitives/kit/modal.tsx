@@ -328,7 +328,9 @@ function ModalRoot({
               direction: 'column',
               width: pct(100),
               maxWidth: px(maxWidthPx),
-              maxHeight: pct(88),
+              // The frame around it has the limit; a share of a share would cut every dialog.
+              flexShrink: 1,
+              minHeight: px(0),
               overflow: 'hidden',
             },
             opacity: Math.min(1, progress / 0.6),
@@ -382,7 +384,9 @@ function ModalRoot({
                           display: 'flex',
                           direction: 'column',
                           width: pct(100),
-                          ...(!independent ? { maxWidth: px(maxWidthPx), maxHeight: pct(88) } : {}),
+                          ...(!independent
+                            ? { maxWidth: px(maxWidthPx), flexShrink: 1, minHeight: px(0) }
+                            : {}),
                           overflow: 'hidden',
                         },
                         corners: panelCorners,

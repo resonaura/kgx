@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { AppEntry } from '../core/ports.js';
+import { AUDIO } from '../audio/entry.js';
 import { LOCATOR } from './locator/entry.js';
 import { MAPS } from './maps/entry.js';
 import { VOICEOVER } from './voiceover/entry.js';
@@ -437,31 +438,7 @@ export const PROGRAMS: readonly Program[] = [
     ownTitle: 42,
     limits: { minWidth: 360, minHeight: 200 },
   },
-  {
-    id: 'audio',
-    name: 'Audio & MIDI Setup',
-    title: 'Audio & MIDI Setup',
-    categories: ['Utility'],
-    keywords: [
-      'audio',
-      'midi',
-      'sound',
-      'speakers',
-      'airplay',
-      'chromecast',
-      'sync',
-      '3d',
-      'аудио',
-      'звук',
-      'динамики',
-      'миди',
-      'синхронизация',
-    ],
-    width: 1010,
-    height: 706,
-    ownTitle: 52,
-    limits: { minWidth: 880, minHeight: 480 },
-  },
+  AUDIO,
   {
     id: 'monitor',
     categories: ['System', 'Utility'],
