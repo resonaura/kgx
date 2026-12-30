@@ -6,7 +6,7 @@ import { Box, Glass, KgxIcon, Text, useKgxUi, useSay } from '@kgx/ui';
 import { VolumeIcon } from '../symbols.js';
 
 export interface LevelDisplayProps {
-  readonly kind: 'volume' | 'brightness';
+  readonly kind: 'volume' | 'brightness' | 'keyboard-brightness';
   /** 0 to 100. */
   readonly value: number;
   readonly muted?: boolean;
@@ -26,7 +26,13 @@ export function LevelDisplay({
   const t = useSay();
   const still = useKgxUi().viewport.reducedMotion;
   const level = muted ? 0 : Math.max(0, Math.min(100, value));
-  const name = t(kind === 'volume' ? 'Volume' : 'Brightness');
+  const name = t(
+    kind === 'volume'
+      ? 'Volume'
+      : kind === 'keyboard-brightness'
+        ? 'Keyboard Brightness'
+        : 'Brightness',
+  );
   return (
     <Box
       role="status"
@@ -60,7 +66,7 @@ export function LevelDisplay({
           {kind === 'volume' ? (
             <VolumeIcon level={level} size={18} />
           ) : (
-            <KgxIcon name="sun" size={17} />
+            <KgxIcon name={kind === 'keyboard-brightness' ? 'keyboard' : 'sun'} size={17} />
           )}
           <Box
             style={{

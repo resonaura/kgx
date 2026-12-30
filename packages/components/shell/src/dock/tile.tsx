@@ -165,7 +165,7 @@ export const Tile = React.memo(function Tile({
   const handleFocus = React.useCallback(() => onFocus(id), [onFocus, id]);
   return (
     <Box
-      motionLayer={{ x: 0, y: 0, scale: 1 / max }}
+      motionLayer={{ x: 0, y: 0, scale: 1, scaleDivisor: max }}
       motionLayerRef={layerRef}
       style={{
         layout: {

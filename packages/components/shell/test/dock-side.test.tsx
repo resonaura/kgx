@@ -45,7 +45,7 @@ describe('the geometry of a dock at a side', () => {
     const slots = [{ id: 'a', width: 48 }];
     motion.update({ side: 'left', slots, tile: 48, gap: 4, paddingX: 10, max: 2, drawn: 2 });
     motion.point(24);
-    expect(tile.mock.lastCall?.[0]).toMatchObject({ x: 24, scale: 1 });
+    expect(tile.mock.lastCall?.[0]).toMatchObject({ x: 24, scale: 2 });
     expect(tray.mock.lastCall?.[0]).toEqual({ y: expect.any(Number), height: 116 });
     motion.dispose();
   });

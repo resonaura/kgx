@@ -46,7 +46,7 @@ export function Separator({
   return (
     <Box
       role="separator"
-      motionLayer={{ x: 0, y: 0, scale: 1 / drawn }}
+      motionLayer={{ x: 0, y: 0, scale: 1, scaleDivisor: drawn }}
       motionLayerRef={layerRef}
       {...(handlers ?? {})}
       style={{

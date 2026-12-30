@@ -331,3 +331,29 @@ export function useMeasure(source: FileSystemAdapter, entry: FileEntry): string 
   const text = `${formatSize(found.bytes, language)}, ${itemCount(found.items, language)}`;
   return found.whole ? text : `${text}…`;
 }
+
+/** Runs paste from local staged entries or falls back to the external OS clipboard adapter. */
+export function pasteEntries(params: {
+  readonly destination: string | undefined;
+  readonly clipboard:
+    { readonly type: 'copy' | 'move'; readonly entries: readonly FileEntry[] } | undefined;
+  readonly source: FileSystemAdapter;
+  readonly can: (type: 'copy' | 'move') => boolean;
+  readonly carry: (type: 'move' | 'copy', ids: readonly string[], parentId: string) => void;
+  readonly clear: () => void;
+}): void {
+  const { destination, clipboard, source, can, carry, clear } = params;
+  if (!destination) return;
+  if (clipboard && can(clipboard.type)) {
+    carry(
+      clipboard.type,
+      clipboard.entries.map((e) => e.id),
+      destination,
+    );
+    if (clipboard.type === 'move') clear();
+  } else if (!clipboard && source.readClipboard) {
+    void source.readClipboard().then((ext) => {
+      if (ext && ext.ids.length > 0 && can(ext.type)) carry(ext.type, ext.ids, destination);
+    });
+  }
+}

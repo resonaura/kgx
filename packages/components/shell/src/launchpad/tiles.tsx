@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { corners, px, rgba, SolidMaterial } from '@kgx/ir';
+import { corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
 import {
   Box,
   ContextMenu,
@@ -14,7 +14,17 @@ import {
   useSay,
 } from '@kgx/ui';
 import type { HostMotionLayerHandle } from '@kgx/host';
-import { AppIcon, ICON_TILE, iconCorner, type ShellIcon } from '../parts.js';
+import {
+  AppIcon,
+  ICON_TILE,
+  IconGlass,
+  iconCorner,
+  type IconPicture,
+  type ShellIcon,
+} from '../parts.js';
+import { cellCorner, type LaunchpadGrid } from './grid.js';
+import { cellId, isFolder, type LaunchpadCell } from './layout.js';
+import { rubberBandPage } from './paging.js';
 
 export interface LaunchpadApp {
   readonly id: string;
@@ -103,12 +113,91 @@ export interface CellProps {
   readonly children: React.ReactNode;
 }
 
-/** One cell, which slides to its place when the others change. */
+/** Deterministic top offset of an icon inside a Launchpad cell, shared with batched plates. */
+export const cellIconTop = (cellHeight: number, icon: number): number =>
+  Math.max(8, Math.round((cellHeight - 24 - icon) / 2));
+
+/** Deterministic horizontal offset of an icon inside a Launchpad cell. */
+export const cellIconLeft = (cellWidth: number, icon: number): number => (cellWidth - icon) / 2;
+
+export function isGlassPicture(icon: ShellIcon | undefined): icon is IconPicture {
+  return typeof icon === 'object' && icon !== null && 'src' in icon && icon.glass === true;
+}
+
+/**
+ * Adjacent `IconGlass` plates painted in one flat layer before all cell artwork so KGX merges
+ * every glass icon on a Launchpad page into a single shader batch and backdrop cache entry.
+ */
+export const LaunchpadPlates = React.memo(function LaunchpadPlates({
+  items,
+  byId,
+  grid,
+  excluded,
+}: {
+  readonly items: readonly LaunchpadCell[];
+  readonly byId: ReadonlyMap<string, LaunchpadApp>;
+  readonly grid: LaunchpadGrid;
+  readonly excluded: ReadonlySet<string>;
+}): React.ReactElement | null {
+  const iconTop = cellIconTop(grid.cellHeight, grid.icon);
+  const iconLeft = cellIconLeft(grid.cellWidth, grid.icon);
+  const plates: React.ReactElement[] = [];
+  for (let index = 0; index < items.length; index += 1) {
+    const cell = items[index]!;
+    if (isFolder(cell)) continue;
+    const id = cellId(cell);
+    if (excluded.has(id)) continue;
+    const app = byId.get(id);
+    if (!app || !isGlassPicture(app.icon)) continue;
+    const { x, y } = cellCorner(grid, index);
+    plates.push(
+      <IconGlass
+        key={id}
+        size={grid.icon}
+        left={x + iconLeft}
+        top={y + iconTop}
+        shape={app.icon.glassShape}
+      />,
+    );
+  }
+  return plates.length > 0 ? <>{plates}</> : null;
+});
+
+/** One cell, laid out at its exact slot and FLIP-animated only when its slot changes. */
 export const Cell = React.memo(function Cell(props: CellProps): React.ReactElement {
   const t = useSay();
   const { icon, width, height, x, y, still, target, name, editing = false, menu } = props;
-  const wide = Math.min(width, icon + 28);
+  const wide = Math.min(width, Math.max(icon + 28, width - 12));
+  const iconTop = cellIconTop(height, icon);
   const shakes = editing && !still;
+
+  const prevPos = React.useRef({ x, y });
+  const movedRef = React.useRef(false);
+  const slideLayer = React.useRef<HostMotionLayerHandle | null>(null);
+  React.useLayoutEffect(() => {
+    const dx = prevPos.current.x - x;
+    const dy = prevPos.current.y - y;
+    prevPos.current = { x, y };
+    if (still || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) {
+      if (movedRef.current) {
+        slideLayer.current?.set({ x: 0, y: 0 });
+        movedRef.current = false;
+      }
+      return;
+    }
+    movedRef.current = true;
+    const spring = createSpring(0, 320, 34, (p) => {
+      const rem = 1 - p;
+      const nx = Math.abs(dx * rem) < 0.05 ? 0 : dx * rem;
+      const ny = Math.abs(dy * rem) < 0.05 ? 0 : dy * rem;
+      slideLayer.current?.set({ x: nx, y: ny });
+      if (nx === 0 && ny === 0) movedRef.current = false;
+    });
+    slideLayer.current?.set({ x: dx, y: dy });
+    spring.set(1);
+    return () => spring.stop();
+  }, [x, y, still]);
+
   const cell = (
     <Box
       id={props.id}
@@ -124,7 +213,8 @@ export const Cell = React.memo(function Cell(props: CellProps): React.ReactEleme
           display: 'flex',
           direction: 'column',
           alignItems: 'center',
-          gap: px(4),
+          gap: px(6),
+          padding: insets(6, 4),
           width: px(wide),
         },
         corners: corners(18, 'superellipse', 1.4),
@@ -150,9 +240,13 @@ export const Cell = React.memo(function Cell(props: CellProps): React.ReactEleme
         style={{
           layout: { position: 'relative' },
           corners: corners(icon * 0.25, 'superellipse', 1.5),
-          transitionMs: still ? 0 : 140,
-          ...(shakes ? {} : { transform: { scale: target ? 1.12 : 1 } }),
-          ...(target ? { material: new SolidMaterial(rgba(255, 255, 255, 0.24)) } : {}),
+          ...(target && !shakes
+            ? {
+                transitionMs: still ? 0 : 140,
+                transform: { scale: 1.12 },
+                material: new SolidMaterial(rgba(255, 255, 255, 0.24)),
+              }
+            : {}),
         }}
       >
         {props.children}
@@ -185,7 +279,14 @@ export const Cell = React.memo(function Cell(props: CellProps): React.ReactEleme
       <Text
         style={{
           layout: { maxWidth: px(wide - 8) },
-          typography: { size: 13, weight: 500, color: WHITE, truncate: true, align: 'center' },
+          typography: {
+            size: 13,
+            weight: 500,
+            lineHeight: 1.25,
+            color: WHITE,
+            truncate: true,
+            align: 'center',
+          },
         }}
       >
         {name}
@@ -194,22 +295,18 @@ export const Cell = React.memo(function Cell(props: CellProps): React.ReactEleme
   );
   return (
     <Box
-      motion={{
-        initial: false,
-        animate: { x, y },
-        durationMs: still ? 0 : 280,
-        ease: [0.25, 0.1, 0.1, 1],
-      }}
+      motionLayer={{ x: 0, y: 0 }}
+      motionLayerRef={slideLayer}
       style={{
         layout: {
           position: 'absolute',
-          inset: { left: px(0), top: px(0) },
+          inset: { left: px(x), top: px(y) },
           width: px(width),
           height: px(height),
+          padding: insets(Math.max(0, iconTop - 6), 0, 0, 0),
           display: 'flex',
           direction: 'column',
           alignItems: 'center',
-          justifyContent: 'center',
         },
       }}
     >
@@ -309,31 +406,38 @@ export function PageDots({
   );
 }
 
-/** Moves the strip of pages: a spring to a page, and the hand of the person in between. */
-export function usePageStrip(page: number, width: number) {
+/** Moves the strip of pages via layout `left` (no offscreen clip layer in KGX; GPU translate3d on DOM). */
+export function usePageStrip(page: number, pageCount: number, width: number) {
   const { viewport } = useKgxUi();
   const still = React.useRef(viewport.reducedMotion);
   const layer = React.useRef<HostMotionLayerHandle | null>(null);
   const size = React.useRef(width);
+  const count = React.useRef(pageCount);
   const [spring] = React.useState(() =>
     createSpring(
       page,
       260,
       30,
-      (value) => layer.current?.set({ x: -value * size.current }),
+      (value) => layer.current?.set({ left: -value * size.current }),
       () => still.current,
     ),
   );
   React.useLayoutEffect(() => {
     still.current = viewport.reducedMotion;
     size.current = width;
+    count.current = pageCount;
     spring.paint();
-  }, [spring, viewport.reducedMotion, width]);
+  }, [spring, viewport.reducedMotion, width, pageCount]);
   React.useEffect(() => spring.set(page), [page, spring]);
   React.useEffect(() => () => spring.set(spring.value, true), [spring]);
-  return {
-    layerRef: layer,
-    pull: (from: number, moved: number) => spring.set(from - moved / Math.max(1, width), true),
-    settle: (to: number) => spring.set(to),
-  };
+  return React.useMemo(
+    () => ({
+      layerRef: layer,
+      pull: (from: number, moved: number) =>
+        spring.set(rubberBandPage(from, count.current, moved, size.current), true),
+      pullValue: (value: number) => spring.set(value, true),
+      settle: (to: number) => spring.set(to),
+    }),
+    [spring],
+  );
 }

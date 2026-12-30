@@ -311,6 +311,18 @@ export const WindowFrame = React.memo(function WindowFrame(
             style={{
               layout: { flexShrink: 0 },
               selectNone: true,
+              ...(full
+                ? {}
+                : {
+                    corners: {
+                      topLeft: FRAME.radius,
+                      topRight: FRAME.radius,
+                      bottomLeft: 0,
+                      bottomRight: 0,
+                      shape: 'superellipse' as const,
+                      exponent: 1.4,
+                    },
+                  }),
               ...(backdrop.length === 0 ? {} : { material: SURFACE }),
               ...(active ? {} : { opacity: 0.6 }),
             }}
@@ -330,24 +342,47 @@ export const WindowFrame = React.memo(function WindowFrame(
             layout: { position: 'relative', flexGrow: 1, minHeight: px(0), overflow: 'hidden' },
           }}
         >
-          {backdrop.map((part) => (
-            <Box
-              key={`${part.x} ${part.y}`}
-              ariaHidden
-              dataKind="window-backdrop"
-              style={{
-                layout: {
-                  position: 'absolute',
-                  inset: { left: px(part.x), top: px(part.y) },
-                  width: px(part.width),
-                  height: px(part.height),
-                  zIndex: 0,
-                },
-                material: props.material,
-                pointerEvents: 'none',
-              }}
-            />
-          ))}
+          {backdrop.map((part) => {
+            const r = full ? 0 : FRAME.radius;
+            const touchesLeft = part.x <= 0.5;
+            const touchesTop = part.y <= 0.5;
+            const touchesRight = part.x + part.width >= rect.width - 0.5;
+            const touchesBottom = part.y + part.height >= rect.height - 0.5;
+            const cr = {
+              topLeft: touchesLeft && touchesTop ? r : 0,
+              topRight: touchesRight && touchesTop ? r : 0,
+              bottomRight: touchesRight && touchesBottom ? r : 0,
+              bottomLeft: touchesLeft && touchesBottom ? r : 0,
+            };
+            const hasCorners =
+              cr.topLeft > 0 || cr.topRight > 0 || cr.bottomRight > 0 || cr.bottomLeft > 0;
+            return (
+              <Box
+                key={`${part.x} ${part.y}`}
+                ariaHidden
+                dataKind="window-backdrop"
+                style={{
+                  layout: {
+                    position: 'absolute',
+                    inset: {
+                      left: px(part.x),
+                      top: px(part.y),
+                      ...(touchesRight ? { right: px(0) } : {}),
+                      ...(touchesBottom ? { bottom: px(0) } : {}),
+                    },
+                    ...(touchesRight ? {} : { width: px(part.width) }),
+                    ...(touchesBottom ? {} : { height: px(part.height) }),
+                    zIndex: 0,
+                  },
+                  ...(hasCorners
+                    ? { corners: { ...cr, shape: 'superellipse' as const, exponent: 1.4 } }
+                    : {}),
+                  material: props.material,
+                  pointerEvents: 'none',
+                }}
+              />
+            );
+          })}
           <Box
             style={{
               layout: {

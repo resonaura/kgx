@@ -119,6 +119,13 @@ export interface FileSystemAdapter {
   setAccess?(entry: FileEntry, rights: FileRights, inside: boolean): Promise<void>;
   /** Takes entries that were let go on a place at the side; false where that place is a folder. */
   dropped?(entries: readonly FileEntry[], place: string): boolean;
+  /** Mirrors file copy/cut staging to the system clipboard (e.g. Wayland `text/uri-list`). */
+  stageClipboard?(type: 'copy' | 'move', entries: readonly FileEntry[]): void;
+  /** Reads externally copied file paths from the system clipboard when nothing is staged locally. */
+  readClipboard?(): Promise<{
+    readonly type: 'copy' | 'move';
+    readonly ids: readonly string[];
+  } | null>;
   /** Notify the view when another client changes the volume. */
   subscribe?(invalidate: () => void): () => void;
 }

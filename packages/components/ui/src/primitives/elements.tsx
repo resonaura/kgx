@@ -17,6 +17,7 @@ import type {
   HostBoxSemantic,
   HostDataAttrs,
   HostKeyEvent,
+  HostFileDrops,
   HostMirrorSource,
   HostMotionLayerHandle,
   HostPointerEvent,
@@ -34,7 +35,7 @@ import { withHapticFeedback } from './activation.js';
 import { ForegroundContext, useStableForegroundColor } from './text/foreground.js';
 export * from './media.js';
 
-export interface BoxProps extends HostMirrorSource {
+export interface BoxProps extends HostMirrorSource, HostFileDrops {
   readonly onBoundsChange?: (bounds: HostBounds) => void;
   readonly id?: string;
   readonly className?: string;

@@ -18,6 +18,28 @@ export interface WifiNetwork {
   readonly detail?: string;
 }
 
+/** Detailed radio & IP diagnostics shown when Option-clicking Wi-Fi in the menu bar. */
+export interface WifiDiagnostics {
+  readonly interfaceName?: string;
+  readonly ip?: string;
+  readonly router?: string;
+  readonly macAddress?: string;
+  readonly bssid?: string;
+  readonly channel?: string;
+  readonly countryCode?: string;
+  /** Signal strength in dBm (e.g. `-47`). */
+  readonly rssi?: number;
+  /** Noise floor in dBm (e.g. `-92`). */
+  readonly noise?: number;
+  /** Transmit rate in Mb/s (e.g. `700`). */
+  readonly txRate?: number;
+  /** PHY standard (e.g. `802.11ax`). */
+  readonly phyMode?: string;
+  readonly mcsIndex?: number;
+  readonly nss?: number;
+  readonly logging?: boolean;
+}
+
 export interface WifiState {
   readonly available: boolean;
   readonly enabled: boolean;
@@ -31,6 +53,8 @@ export interface WifiState {
   readonly cable?: CableLink;
   /** A network that waits for its password. */
   readonly asking?: { readonly network: WifiNetwork; readonly wrong: boolean };
+  /** Detailed connection & interface diagnostics shown on Option-click. */
+  readonly diagnostics?: WifiDiagnostics;
 }
 
 export interface CableLink {
@@ -136,6 +160,11 @@ export interface BluetoothState {
   /** The name that others find this computer by, while they can. */
   readonly visible?: string;
   readonly asking?: PairQuestion;
+  /** Local adapter diagnostics shown on Option-click. */
+  readonly adapterName?: string;
+  readonly address?: string;
+  readonly version?: string;
+  readonly discoverable?: boolean;
 }
 
 export interface SoundOutput {
@@ -144,12 +173,21 @@ export interface SoundOutput {
   readonly selected?: boolean;
 }
 
+export interface SoundInput {
+  readonly id: string;
+  readonly name: string;
+  readonly selected?: boolean;
+  readonly kind?: 'builtin' | 'usb' | 'bluetooth' | 'virtual';
+}
+
 export interface SoundState {
   readonly available: boolean;
   /** 0 to 100. */
   readonly volume: number;
   readonly muted: boolean;
   readonly outputs: readonly SoundOutput[];
+  /** Audio input devices shown when Option-clicking Sound in the menu bar. */
+  readonly inputs?: readonly SoundInput[];
 }
 
 export interface BatteryState {
@@ -164,6 +202,13 @@ export interface BatteryState {
   readonly detail?: string;
   /** The same as a number, where it is known: until it is full, or until it is empty. */
   readonly minutes?: number;
+  /** Battery health diagnostics shown on Option-click. */
+  readonly condition?: string;
+  /** Maximum capacity percentage (0 to 100). */
+  readonly health?: number;
+  readonly cycles?: number;
+  /** Live power rate in watts. */
+  readonly watts?: number;
 }
 
 export interface InputSource {
@@ -177,6 +222,8 @@ export interface InputSource {
 export interface DisplayState {
   /** 0 to 100, or `undefined` for a screen that does not tell. */
   readonly brightness?: number;
+  /** 0 to 100 keyboard backlight level, or `undefined` when unavailable. */
+  readonly keyboardBrightness?: number;
 }
 
 /** One entry for each name, with the best of its access points: connected, known, then strongest. */

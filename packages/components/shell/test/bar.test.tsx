@@ -7,9 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BatteryIcon,
   BatteryPanel,
+  BluetoothPanel,
   clockLabel,
   ControlPanel,
   FocusPanel,
+  InputBadge,
   InputPanel,
   mergeNetworks,
   MenuBar,
@@ -278,5 +280,174 @@ describe('the panels', () => {
     const criticalFill = fills()[1];
     expect(criticalFill).not.toBe(lowPowerFill);
     expect(criticalFill).not.toBe(normalFill);
+  });
+
+  it('forwards Option-click on status items and triggers onOptionActivate when provided', () => {
+    const onOpenChange = vi.fn();
+    const onOptionActivate = vi.fn();
+    shown = screen(
+      <MenuBar
+        open={null}
+        onOpenChange={onOpenChange}
+        menus={[]}
+        status={[
+          { id: 'wifi', label: 'Wi-Fi', panel: 'networks' },
+          { id: 'clock', label: 'Clock', panel: 'notices', onOptionActivate },
+        ]}
+      />,
+    );
+    const wifiBtn = shown.all('[data-bar-id="wifi"]')[0];
+    const clockBtn = shown.all('[data-bar-id="clock"]')[0];
+    if (!wifiBtn || !clockBtn) throw new Error('missing buttons');
+    act(() => {
+      wifiBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }));
+    });
+    expect(onOpenChange).toHaveBeenLastCalledWith('wifi', { alt: true });
+
+    act(() => {
+      wifiBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: false }));
+    });
+    expect(onOpenChange).toHaveBeenLastCalledWith('wifi', undefined);
+
+    act(() => {
+      clockBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }));
+    });
+    expect(onOptionActivate).toHaveBeenCalledOnce();
+  });
+
+  it('renders diagnostic Wi-Fi, Bluetooth, Sound, and Battery details when diagnostic is true', () => {
+    const onInput = vi.fn();
+    const onToggleLogging = vi.fn();
+    const onCopyDiagnostics = vi.fn();
+    shown = screen(
+      <>
+        <WifiPanel
+          diagnostic
+          state={{
+            ...WIFI,
+            address: 'a0:78:17:9f:7a:e9',
+            diagnostics: {
+              interfaceName: 'en0',
+              ip: '192.168.1.25',
+              router: '192.168.1.1',
+              bssid: 'b4:b9:e6:92:6c:05',
+              channel: 'DFS, 60 (5 GHz, 80 MHz)',
+              countryCode: 'CA',
+              rssi: -47,
+              noise: -92,
+              txRate: 700,
+              phyMode: '802.11ax',
+              mcsIndex: 6,
+              nss: 2,
+            },
+          }}
+          onToggle={vi.fn()}
+          onSelect={vi.fn()}
+          onToggleLogging={onToggleLogging}
+          onCopyDiagnostics={onCopyDiagnostics}
+        />
+        <BluetoothPanel
+          diagnostic
+          state={{
+            available: true,
+            enabled: true,
+            adapterName: 'MacBook Andrii',
+            address: 'A0:78:17:9F:C1:62',
+            version: '24.1.548.4083',
+            discoverable: false,
+            devices: [
+              {
+                id: 'pods',
+                name: 'AirPods Pro',
+                kind: 'earbuds',
+                address: '2C:76:00:74:36:1C',
+                version: '6F21',
+              },
+            ],
+          }}
+          onToggle={vi.fn()}
+          onSelect={vi.fn()}
+        />
+        <SoundPanel
+          diagnostic
+          visible={1}
+          state={{
+            ...SOUND,
+            inputs: [
+              { id: 'mic-1', name: 'Built-in Microphone', kind: 'builtin', selected: true },
+              { id: 'mic-2', name: 'Studio USB Mic', kind: 'usb' },
+            ],
+          }}
+          onVolume={vi.fn()}
+          onOutput={vi.fn()}
+          onInput={onInput}
+        />
+        <BatteryPanel
+          diagnostic
+          state={{
+            available: true,
+            level: 85,
+            charging: false,
+            plugged: false,
+            condition: 'Normal',
+            health: 96,
+            cycles: 42,
+            watts: 8.5,
+          }}
+        />
+      </>,
+    );
+    const text = shown.root.textContent ?? '';
+    expect(text).toContain('Interface Name: en0');
+    expect(text).toContain('Hardware Address: a0:78:17:9f:7a:e9');
+    expect(text).toContain('IP Address: 192.168.1.25');
+    expect(text).toContain('BSSID: b4:b9:e6:92:6c:05');
+    expect(text).toContain('Tx Rate: 700 Mb/s');
+    expect(text).toContain('PHY Mode: 802.11ax');
+    expect(text).toContain('Discoverable: Off');
+    expect(text).toContain('Name: MacBook Andrii');
+    expect(text).toContain('Address: 2C:76:00:74:36:1C');
+    expect(text).toContain('Firmware Version: 6F21');
+    // Sound diagnostic shows all outputs without truncation AND lists Input devices.
+    expect(text).toContain('Display');
+    expect(text).not.toContain('Show More');
+    expect(text).toContain('Built-in Microphone');
+    expect(text).toContain('Studio USB Mic');
+    expect(text).toContain('Condition: Normal');
+    expect(text).toContain('Maximum Capacity: 96%');
+    expect(text).toContain('Cycle Count: 42');
+    expect(text).toContain('Power Draw: 8.5 W');
+
+    shown.click(shown.named('Enable Wi-Fi Logging'));
+    shown.click(shown.named('Create Diagnostics Report…'));
+    shown.click(shown.named('Studio USB Mic'));
+    expect(onToggleLogging).toHaveBeenCalledOnce();
+    expect(onCopyDiagnostics).toHaveBeenCalledOnce();
+    expect(onInput).toHaveBeenCalledWith(expect.objectContaining({ id: 'mic-2' }));
+  });
+
+  it('supports outline and solid InputBadge styles and renders all InputPanel badges solid', () => {
+    shown = screen(
+      <>
+        <InputBadge>DE</InputBadge>
+        <InputBadge solid>UA</InputBadge>
+        <InputPanel
+          sources={[
+            { id: 'us', name: 'ABC', short: 'A', selected: true },
+            { id: 'de', name: 'German', short: 'DE' },
+            { id: 'ua', name: 'Ukrainian', short: 'UA' },
+          ]}
+          onSelect={vi.fn()}
+        />
+      </>,
+    );
+    const badges = shown.all('[data-kgx-kind="input-badge"]');
+    expect(badges.map((el) => el.getAttribute('data-badge-style'))).toEqual([
+      'outline',
+      'solid',
+      'solid',
+      'solid',
+      'solid',
+    ]);
   });
 });

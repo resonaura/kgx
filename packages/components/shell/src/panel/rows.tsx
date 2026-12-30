@@ -97,6 +97,33 @@ export function PanelNote({ children }: { readonly children: string }): React.Re
   );
 }
 
+/** Compact secondary diagnostic lines shown when Option-clicking menu bar panels. */
+export function PanelMeta({
+  lines,
+  indent = false,
+}: {
+  readonly lines: readonly (string | false | undefined)[];
+  readonly indent?: boolean;
+}): React.ReactElement | null {
+  const shown = lines.filter((line): line is string => typeof line === 'string' && line !== '');
+  if (shown.length === 0) return null;
+  const left = indent ? PANEL.inset + PANEL.circle + PANEL.inset : PANEL.inset;
+  return (
+    <Stack gapPx={2} style={{ layout: { padding: insets(2, PANEL.inset, 4, left) } }}>
+      {shown.map((line, index) => (
+        <Text
+          key={`${index}:${line}`}
+          tone="secondary"
+          size={11.5}
+          style={{ typography: { lineHeight: 1.35, truncate: true } }}
+        >
+          {line}
+        </Text>
+      ))}
+    </Stack>
+  );
+}
+
 export function PanelLine(): React.ReactElement {
   return (
     <Box
@@ -145,6 +172,8 @@ export interface PanelRowProps {
   readonly detail?: string;
   /** A symbol on a disc that shows whether the row is on. */
   readonly symbol?: React.ReactNode;
+  /** An inline badge placed immediately before the label without a round disc (e.g. input source). */
+  readonly badge?: React.ReactNode;
   readonly on?: boolean;
   readonly checked?: boolean;
   readonly trailing?: React.ReactNode;
@@ -159,6 +188,7 @@ export function PanelRow({
   label,
   detail,
   symbol,
+  badge,
   on,
   checked,
   trailing,
@@ -202,6 +232,7 @@ export function PanelRow({
           {checked && <KgxIcon name="check" size={13} strokeWidth={2.4} />}
         </Box>
       )}
+      {badge}
       {symbol !== undefined && <Disc on={on === true}>{symbol}</Disc>}
       <Stack gapPx={0} style={{ layout: { flexGrow: 1, minWidth: px(0), alignItems: 'start' } }}>
         <Text

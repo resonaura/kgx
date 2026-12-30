@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import type { HostKeyEvent, HostSurfaceWheelEvent } from '@kgx/host';
+import type { HostKeyEvent } from '@kgx/host';
 import { colorToken, insets, px, rgba, SolidMaterial, BackdropMaterial } from '@kgx/ir';
 import { Box, Glass, KgxIcon, Text, TextInput, useKgxUi, type MenuEntry, useSay } from '@kgx/ui';
-import { AppIcon, focusNode } from '../parts.js';
+import { focusNode } from '../parts.js';
 import { useLaunchpadDrag } from './drag.js';
 import { FolderView, folderColumns } from './folder.js';
-import { cellCorner, launchpadGrid } from './grid.js';
+import { launchpadGrid } from './grid.js';
 import {
   cellId,
   findCell,
@@ -22,7 +22,9 @@ import {
   type LaunchpadCell,
   type LaunchpadPages,
 } from './layout.js';
-import { Cell, FolderIcon, Held, PageDots, usePageStrip, type LaunchpadApp } from './tiles.js';
+import { LaunchpadPage } from './page.js';
+import { useLaunchpadPaging, type LaunchpadSwipeHandler } from './paging.js';
+import { Held, PageDots, usePageStrip, type LaunchpadApp } from './tiles.js';
 
 export interface LaunchpadProps {
   readonly open: boolean;
@@ -47,6 +49,10 @@ export interface LaunchpadProps {
   readonly onRemove?: (id: string) => void;
   /** What a second button on a program shows. */
   readonly menuOf?: (id: string) => readonly MenuEntry[];
+  /** Forwards pinch-to-zoom wheel gestures so Launchpad does not swallow pinch-to-close. */
+  readonly onZoom?: (deltaY: number) => boolean;
+  /** Binds compositor 3/4-finger horizontal swipes to continuous Launchpad page panning. */
+  readonly bindSwipe?: (handler: LaunchpadSwipeHandler) => () => void;
   readonly 'aria-label'?: string;
 }
 
@@ -88,6 +94,8 @@ function LaunchpadScreen({
   folderName = 'Folder',
   onRemove,
   menuOf,
+  onZoom,
+  bindSwipe,
   'aria-label': ownAriaLabel,
 }: LaunchpadProps): React.ReactElement {
   const t = useSay();
@@ -101,23 +109,30 @@ function LaunchpadScreen({
   const [chosen, setChosen] = React.useState<string | null>(null);
   const [opened, setOpened] = React.useState<string | null>(null);
 
-  const grid = launchpadGrid(width, height, { columns, rows, bottom });
+  const grid = React.useMemo(
+    () => launchpadGrid(width, height, { columns, rows, bottom }),
+    [width, height, columns, rows, bottom],
+  );
   const perPage = grid.columns * grid.rows;
-  const byId = new Map(apps.map((app) => [app.id, app]));
+  const byId = React.useMemo(() => new Map(apps.map((app) => [app.id, app])), [apps]);
   const sought = query.trim() !== '';
-  const base = sought
-    ? reconcile(
-        [],
-        searchApps(apps, query).map(({ id }) => id),
-        perPage,
-      )
-    : reconcile(
-        saved,
-        apps.map(({ id }) => id),
-        perPage,
-      );
+  const base = React.useMemo(
+    () =>
+      sought
+        ? reconcile(
+            [],
+            searchApps(apps, query).map(({ id }) => id),
+            perPage,
+          )
+        : reconcile(
+            saved,
+            apps.map(({ id }) => id),
+            perPage,
+          ),
+    [sought, apps, query, saved, perPage],
+  );
   const page = Math.max(0, Math.min(wanted, base.length - 1));
-  const strip = usePageStrip(page, width);
+  const strip = usePageStrip(page, base.length, width);
   /** The icons shake and can be removed, after one was held for a while. */
   const [editing, setEditing] = React.useState(false);
   const [alt, setAlt] = React.useState(false);
@@ -226,9 +241,24 @@ function LaunchpadScreen({
     event.preventDefault();
   };
 
-  const wheel = useWheelPaging((by) => {
-    if (!folder) go(page + by);
+  const wheel = useLaunchpadPaging({
+    page,
+    pageCount: pages.length,
+    width,
+    disabled: folder !== undefined,
+    strip,
+    onPage: go,
+    onZoom,
+    bindSwipe,
   });
+  const canBatchPlates = !editing && !alt && drag.pages === null;
+  const plateExcluded = React.useMemo(() => {
+    const out = new Set<string>();
+    if (drag.id !== null) out.add(drag.id);
+    if (drag.target !== null) out.add(drag.target);
+    if (opened !== null) out.add(opened);
+    return out;
+  }, [drag.id, drag.target, opened]);
   const held = drag.id === null ? undefined : cells.find((cell) => cellId(cell) === drag.id);
   const dark = rgba(18, 20, 28, 0.97);
 
@@ -330,67 +360,44 @@ function LaunchpadScreen({
         id={`${baseId}-grid`}
         role="listbox"
         ariaLabel={ariaLabel}
-        motionLayer={{ x: -page * width }}
+        motionLayer={{ left: -page * width }}
         motionLayerRef={strip.layerRef}
         style={{ layout: { position: 'absolute', inset: { left: px(0), top: px(0) } } }}
       >
-        {pages.map((items, number) => (
-          <Box
-            // A page has no name of its own.
-            key={number}
-            role="group"
-            ariaLabel={t('Page {number} of {count}', { number: number + 1, count: pages.length })}
-            inert={number !== page || folder !== undefined}
-            style={{
-              layout: {
-                position: 'absolute',
-                inset: { left: px(number * width), top: px(0) },
-                width: px(width),
-                height: px(height - bottom),
-              },
-            }}
-          >
-            {items.map((cell, index) => {
-              const id = cellId(cell);
-              const app = isFolder(cell) ? undefined : byId.get(cell);
-              const { x, y } = cellCorner(grid, index);
-              return (
-                <Cell
-                  key={id}
-                  id={domId(id)}
-                  name={nameOf(cell)}
-                  icon={grid.icon}
-                  width={grid.cellWidth}
-                  height={grid.cellHeight}
-                  x={x}
-                  y={y}
-                  selected={id === selected}
-                  target={id === drag.target}
-                  absent={id === drag.id || id === opened}
-                  folder={isFolder(cell)}
-                  still={still}
-                  editing={editing || alt}
-                  menu={isFolder(cell) ? undefined : menuOf?.(id)}
-                  onRemove={remover(id)}
-                  onActivate={() => {
-                    if (drag.swallowed()) return;
-                    // Among icons that shake a press opens folders and starts nothing.
-                    if (!editing || isFolder(cell)) activate(id);
-                  }}
-                >
-                  {isFolder(cell) ? (
-                    <FolderIcon
-                      apps={cell.apps.flatMap((entry) => byId.get(entry) ?? [])}
-                      size={grid.icon}
-                    />
-                  ) : (
-                    <AppIcon icon={app?.icon} name={nameOf(cell)} size={grid.icon} />
-                  )}
-                </Cell>
-              );
-            })}
-          </Box>
-        ))}
+        {pages.map((items, number) => {
+          if (Math.abs(number - page) > 1) return null;
+          return (
+            <LaunchpadPage
+              // A page has no name of its own.
+              key={number}
+              items={items}
+              number={number}
+              count={pages.length}
+              active={number === page && folder === undefined}
+              width={width}
+              height={height - bottom}
+              grid={grid}
+              byId={byId}
+              selected={selected}
+              dragId={drag.id}
+              dragTarget={drag.target}
+              opened={opened}
+              still={still}
+              editing={editing || alt}
+              canBatchPlates={canBatchPlates}
+              plateExcluded={plateExcluded}
+              domId={domId}
+              nameOf={nameOf}
+              menuOf={menuOf}
+              remover={remover}
+              onActivate={(cell) => {
+                if (drag.swallowed()) return;
+                // Among icons that shake a press opens folders and starts nothing.
+                if (!editing || isFolder(cell)) activate(cellId(cell));
+              }}
+            />
+          );
+        })}
       </Box>
       {cells.length === 0 && (
         <Box
@@ -466,24 +473,4 @@ function LaunchpadScreen({
       )}
     </Box>
   );
-}
-
-/** One page for each push of the wheel or the touchpad, whose tail does not turn another one. */
-function useWheelPaging(turn: (by: 1 | -1) => void): (event: HostSurfaceWheelEvent) => void {
-  const push = React.useRef({ way: 0, until: 0 });
-  return (event) => {
-    if (event.zooms) return;
-    const now = performance.now();
-    const by = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    const state = push.current;
-    if (now < state.until) {
-      state.until = Math.max(state.until, now + 90);
-      return;
-    }
-    state.way += by;
-    if (Math.abs(state.way) < 40) return;
-    const way = state.way > 0 ? 1 : -1;
-    push.current = { way: 0, until: now + 320 };
-    turn(way);
-  };
 }

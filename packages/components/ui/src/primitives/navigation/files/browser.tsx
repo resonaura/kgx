@@ -55,6 +55,7 @@ export interface FileBrowserProps extends Pick<
   | 'onRename'
   | 'onDropItems'
   | 'onDragOut'
+  | 'onFilesDrop'
   | 'onDragChange'
   | 'foldersFirst'
   | 'endings'
@@ -284,6 +285,7 @@ export function FileBrowser(props: FileBrowserProps) {
       onRename={props.onRename}
       onDropItems={props.onDropItems}
       onDragOut={props.onDragOut}
+      onFilesDrop={props.onFilesDrop}
       onDragChange={(active) => {
         if (active) {
           targets.current.clear();

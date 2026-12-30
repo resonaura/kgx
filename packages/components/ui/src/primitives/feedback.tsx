@@ -209,6 +209,7 @@ const BARE: UiStyleSpec = {
 
 export interface KgxPopoverProps {
   readonly viewportLayer?: boolean;
+  readonly viewportEdge?: 'end';
   readonly id?: string;
   readonly open: boolean;
   readonly closing?: boolean;
@@ -231,6 +232,7 @@ export interface KgxPopoverProps {
 
 export function KgxPopover({
   viewportLayer,
+  viewportEdge,
   id,
   open: wanted,
   closing = false,
@@ -275,6 +277,7 @@ export function KgxPopover({
         align,
         className,
         viewportLayer,
+        viewportEdge,
         portal: ctx.portal,
         onOpenChange,
         onResolvedPlacementChange,

@@ -105,7 +105,7 @@ export function DockPlates(props: Props) {
       <Box
         key={id}
         ariaHidden
-        motionLayer={{ x: 0, y: 0, scale: 1 / drawn }}
+        motionLayer={{ x: 0, y: 0, scale: 1, scaleDivisor: drawn }}
         motionLayerRef={motion.layer(`plate:${id}`)}
         style={{
           layout: {

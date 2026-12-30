@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import type { HostSurfacePointerEvent } from '@kgx/host';
+import type { HostDroppedFiles, HostSurfacePointerEvent } from '@kgx/host';
 import {
   colorToken,
   corners,
@@ -150,8 +150,9 @@ export function Field({
       return;
     }
     const client = { x: event.clientX, y: event.clientY };
-    if (view.onDragOut?.(state.ids, client, false))
-      return set({ ...state, at: client, over: null });
+    const outside = view.onDragOut?.(state.ids, client, false);
+    if (outside === 'away') return set(null);
+    if (outside) return set({ ...state, at: client, over: null });
     const under = places.find((place) => holds(place, at))?.item;
     const inside = under?.children && !state.ids.includes(under.id) ? under.id : null;
     const within =
@@ -164,6 +165,17 @@ export function Field({
       at: client,
       over: inside ?? view.dropAt?.(client.x, client.y) ?? (within ? (view.sprung ?? null) : null),
     });
+  };
+
+  const { onFilesDrop } = view;
+  /** The corner of the field, for what tells only of places in the window. */
+  const corner = React.useRef<Point>({ x: 0, y: 0 });
+  const take = ({ paths, x, y }: HostDroppedFiles): void => {
+    if (!paths) return;
+    const at = { x: x - corner.current.x, y: y - corner.current.y };
+    const under = places.find((place) => holds(place, at))?.item;
+    const inside = under?.children && !paths.includes(under.id) ? under.id : null;
+    onFilesDrop?.(paths, inside ?? view.dropAt?.(x, y) ?? undefined);
   };
 
   const up = (event: HostSurfacePointerEvent): void => {
@@ -238,6 +250,14 @@ export function Field({
   return (
     <Box
       dataKind="file-field"
+      {...(onFilesDrop
+        ? {
+            onFilesDrop: take,
+            onBoundsChange: ({ x, y }: Point) => {
+              corner.current = { x, y };
+            },
+          }
+        : {})}
       onPointerDownEvent={(event) => {
         if (event.button !== 0 || event.pointerType === 'touch') return;
         const from = inField(event);

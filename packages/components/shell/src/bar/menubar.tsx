@@ -42,6 +42,11 @@ export interface BarMenu {
   readonly items: readonly MenuEntry[];
 }
 
+export interface MenuBarOpenOptions {
+  /** True when opened while holding Option (Alt) to show extended diagnostics. */
+  readonly alt?: boolean;
+}
+
 export interface BarStatus {
   readonly id: string;
   readonly label: string;
@@ -54,6 +59,8 @@ export interface BarStatus {
   readonly items?: readonly MenuEntry[];
   /** For an item that opens something of its own, such as Spotlight. */
   readonly onActivate?: () => void;
+  /** Called instead of opening the panel when activated while holding Option (Alt). */
+  readonly onOptionActivate?: () => void;
 }
 
 export interface MenuBarProps {
@@ -61,7 +68,7 @@ export interface MenuBarProps {
   readonly status: readonly BarStatus[];
   /** The menu or panel that is open. */
   readonly open: string | null;
-  readonly onOpenChange: (id: string | null) => void;
+  readonly onOpenChange: (id: string | null, options?: MenuBarOpenOptions) => void;
   /** A bar without a surface lies on the wallpaper; one with it covers a window. */
   readonly surface?: 'none' | 'glass' | 'solid';
   readonly 'aria-label'?: string;
@@ -112,6 +119,7 @@ function StatusPanelPopover({
   return (
     <KgxPopover
       viewportLayer
+      viewportEdge={floating ? 'end' : undefined}
       bare={floating}
       open={shown}
       closing={!open}
@@ -143,13 +151,19 @@ export const MenuBar = React.memo(function MenuBar({
 }: MenuBarProps): React.ReactElement {
   const [nodes] = React.useState(() => new NodeMap());
   const [current, setCurrent] = React.useState<string | null>(null);
+  const altRef = React.useRef(false);
   const ids = [...menus, ...status].map(({ id }) => id);
   const stop = current !== null && ids.includes(current) ? current : ids[0];
   const walking = menus.some(({ id }) => id === open);
 
-  const toggle = (id: string, next: boolean): void => {
-    if (next) onOpenChange(id);
+  const toggle = (id: string, next: boolean, alt = false): void => {
+    if (next) onOpenChange(id, alt ? { alt: true } : undefined);
     else if (open === id) onOpenChange(null);
+  };
+  const consumeAlt = (): boolean => {
+    const alt = altRef.current;
+    altRef.current = false;
+    return alt;
   };
   const step = (from: string, event: HostKeyEvent): void => {
     if (prevented(event)) return;
@@ -186,13 +200,18 @@ export const MenuBar = React.memo(function MenuBar({
       ariaLabel={label || undefined}
       {...(popup ? { ariaHasPopup: popup, ariaExpanded: open === id } : {})}
       tabIndex={id === stop ? 0 : -1}
+      onPress={(event) => {
+        if (event.detail > 0 || event.altKey) altRef.current = event.altKey === true;
+      }}
       onActivate={activate}
       onPointerEnter={enter}
       onFocus={() => setCurrent(id)}
       onKeyDown={(event) => {
+        altRef.current = event.altKey === true;
         if (event.key !== 'ArrowDown' || popup === undefined || open === id) return;
         event.preventDefault();
-        onOpenChange(id);
+        const alt = consumeAlt();
+        onOpenChange(id, alt ? { alt: true } : undefined);
       }}
       style={{
         layout: {
@@ -227,7 +246,14 @@ export const MenuBar = React.memo(function MenuBar({
   );
 
   const slot = (id: string, children: React.ReactNode): React.ReactElement => (
-    <Box key={id} onKeyDown={(event) => step(id, event)} style={{ layout: { flexShrink: 0 } }}>
+    <Box
+      key={id}
+      onPointerDownEvent={(event) => {
+        altRef.current = event.altKey === true;
+      }}
+      onKeyDown={(event) => step(id, event)}
+      style={{ layout: { flexShrink: 0 } }}
+    >
       {children}
     </Box>
   );
@@ -303,14 +329,29 @@ export const MenuBar = React.memo(function MenuBar({
           if (entry.panel === undefined)
             return slot(
               entry.id,
-              button(entry, undefined, () => entry.onActivate?.()),
+              button(entry, undefined, () => {
+                const alt = consumeAlt();
+                if (alt && entry.onOptionActivate) entry.onOptionActivate();
+                else entry.onActivate?.();
+              }),
             );
           return slot(
             entry.id,
             <StatusPanelPopover
               open={open === entry.id}
-              onOpenChange={(next) => toggle(entry.id, next)}
-              trigger={button(entry, 'dialog', () => toggle(entry.id, open !== entry.id))}
+              onOpenChange={(next) => {
+                altRef.current = false;
+                toggle(entry.id, next);
+              }}
+              trigger={button(entry, 'dialog', () => {
+                const alt = consumeAlt();
+                if (alt && entry.onOptionActivate) {
+                  if (open === entry.id) onOpenChange(null);
+                  entry.onOptionActivate();
+                  return;
+                }
+                toggle(entry.id, open !== entry.id, alt);
+              })}
               panel={entry.panel}
               floating={entry.floating === true}
             />,

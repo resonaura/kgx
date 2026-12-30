@@ -97,13 +97,19 @@ export interface FileViewProps {
   readonly sprung?: string | null;
   /**
    * What is dragged is at this point of the page, or `null` when the drag has ended elsewhere. True
-   * where something beside the files takes it, and with `dropped` has taken it.
+   * where something beside the files takes it, and with `dropped` has taken it. `away` when the
+   * drag has left the window and goes on without it.
    */
   readonly onDragOut?: (
     ids: readonly string[],
     at: { readonly x: number; readonly y: number } | null,
     dropped: boolean,
-  ) => boolean;
+  ) => boolean | 'away';
+  /**
+   * Files of another program, or of another window, were let go here: into this folder, or into
+   * the one that is shown.
+   */
+  readonly onFilesDrop?: (paths: readonly string[], folder?: string) => void;
   /** A place outside of the view under this point of the window. */
   readonly dropAt?: (x: number, y: number) => string | null;
   readonly foldersFirst?: boolean;
@@ -222,3 +228,10 @@ export function fileCount(
   });
   return known ? `${count}, ${formatSize(size, language)}` : count;
 }
+
+type Tail<List extends readonly unknown[]> = List extends readonly [unknown, ...infer Rest]
+  ? Rest
+  : never;
+
+/** What `onDragOut` tells beside the entries. */
+export type DragOutRest = Tail<Parameters<NonNullable<FileViewProps['onDragOut']>>>;

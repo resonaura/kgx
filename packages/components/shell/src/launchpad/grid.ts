@@ -13,8 +13,8 @@ export interface LaunchpadGrid {
 }
 
 /** Room above the cells for the search, and below them for the dots of the pages. */
-const HEAD = 96;
-const FOOT = 56;
+const HEAD = 104;
+const FOOT = 64;
 
 export function launchpadGrid(
   width: number,
@@ -24,10 +24,10 @@ export function launchpadGrid(
   const across = Math.max(1, Math.min(columns, Math.floor(width / 88)));
   const free = Math.max(1, height - HEAD - FOOT - bottom);
   const down = Math.max(1, Math.min(rows, Math.floor(free / 92)));
-  const side = Math.max(16, width * 0.07);
+  const side = Math.max(16, width * 0.1);
   const cellWidth = (width - side * 2) / across;
   const cellHeight = free / down;
-  const icon = Math.round(Math.max(40, Math.min(112, cellWidth * 0.66, cellHeight - 44)));
+  const icon = Math.round(Math.max(40, Math.min(72, cellWidth * 0.44, cellHeight - 52)));
   return { columns: across, rows: down, icon, cellWidth, cellHeight, left: side, top: HEAD };
 }
 

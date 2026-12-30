@@ -80,7 +80,7 @@ describe('the row of a dock', () => {
       expect(set.mock.lastCall?.[0]).toEqual({
         x: plate?.x,
         y: plate?.y,
-        scale: (plate?.size ?? 0) / 96,
+        scale: (plate?.size ?? 0) / 48,
       });
       changed.mockClear();
       set.mockClear();

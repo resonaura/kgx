@@ -258,7 +258,7 @@ export function fileCommands(ctx: FileCommands, entries: readonly FileEntry[]): 
           {
             label: pasted,
             shortcut: '⌘V',
-            disabled: !clipboard || !can(clipboard.type),
+            disabled: clipboard ? !can(clipboard.type) : !source.readClipboard,
             onSelect: ctx.paste,
           },
         ]

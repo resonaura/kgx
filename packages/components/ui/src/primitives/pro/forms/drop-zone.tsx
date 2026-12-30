@@ -108,16 +108,12 @@ function DropZoneRoot(props: DropZoneProps): React.ReactElement {
         gapPx={10}
         className={className}
         dataKind="drop-zone"
-        onDragOver={(ev) => {
-          ev.preventDefault();
-          if (!isDisabled) setIsDragging(true);
-        }}
-        onDrop={(ev) => {
-          ev.preventDefault();
-          setIsDragging(false);
+        onFilesOver={(over) => setIsDragging(over && !isDisabled)}
+        onFilesDrop={({ files }) => {
           if (isDisabled) return;
-          const dropped = Array.from(ev.dataTransfer?.files ?? []);
-          handleFiles(multiple ? dropped : dropped.slice(0, 1));
+          void files().then((dropped) =>
+            handleFiles(multiple ? [...dropped] : dropped.slice(0, 1)),
+          );
         }}
         style={composeStyles({ layout: { width: pct(100) } }, style)}
       >

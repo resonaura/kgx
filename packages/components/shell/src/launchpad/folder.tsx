@@ -56,9 +56,15 @@ export function FolderView(props: FolderViewProps): React.ReactElement {
   const { swallow, swallowed } = useSwallow(() => press.current?.moving === true);
 
   const columns = folderColumns(apps.length, grid.columns);
-  const rows = Math.ceil(apps.length / columns);
-  const cellWidth = Math.min(grid.cellWidth, grid.icon + 48);
-  const cellHeight = grid.icon + 44;
+  const rows = Math.max(1, Math.ceil(apps.length / columns));
+  const maxBodyH = Math.max(120, height - PADDING * 2 - TITLE - 32);
+  const cellHeight = Math.min(grid.icon + 44, Math.floor(maxBodyH / rows));
+  const iconSize = Math.max(36, Math.min(grid.icon, cellHeight - 36));
+  const cellWidth = Math.min(
+    grid.cellWidth,
+    iconSize + 48,
+    Math.floor(Math.max(160, width - PADDING * 2 - 32) / columns),
+  );
   const wide = columns * cellWidth + PADDING * 2;
   const high = rows * cellHeight + PADDING * 2 + TITLE;
   const left = (width - wide) / 2;
@@ -206,7 +212,7 @@ export function FolderView(props: FolderViewProps): React.ReactElement {
                 key={app.id}
                 id={props.cellId(app.id)}
                 name={app.name}
-                icon={grid.icon}
+                icon={iconSize}
                 width={cellWidth}
                 height={cellHeight}
                 x={(index % columns) * cellWidth}
@@ -223,7 +229,7 @@ export function FolderView(props: FolderViewProps): React.ReactElement {
                   if (!swallowed()) props.onLaunch(app.id);
                 }}
               >
-                <AppIcon icon={app.icon} name={app.name} size={grid.icon} />
+                <AppIcon icon={app.icon} name={app.name} size={iconSize} />
               </Cell>
             ))}
           </Box>

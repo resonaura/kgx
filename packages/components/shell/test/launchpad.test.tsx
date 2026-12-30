@@ -267,4 +267,41 @@ describe('Launchpad', () => {
     act(() => vi.advanceTimersByTime(250));
     expect(shown.all('[role="dialog"]')).toHaveLength(0);
   });
+
+  it('pans pages on 2-finger wheel and 3-finger swipe and forwards pinch zoom', () => {
+    const onZoom = vi.fn(() => true);
+    let swipeHandler: { pan: (dx: number) => void; finish: (cancelled: boolean) => void } | null =
+      null;
+    const { root, order } = open({
+      onZoom,
+      bindSwipe: (handler) => {
+        swipeHandler = handler;
+        return () => {
+          swipeHandler = null;
+        };
+      },
+    });
+    expect(order()[0]).toBe('Mail');
+    // Trackpad 2-finger swipe left turns to page 2.
+    act(() => {
+      root.dispatchEvent(new WheelEvent('wheel', { deltaX: 360, deltaY: 0, bubbles: true }));
+      vi.advanceTimersByTime(150);
+    });
+    expect(order()).toEqual(['Clock']);
+    // 3/4-finger swipe right returns to page 1.
+    act(() => {
+      swipeHandler?.pan(400);
+      swipeHandler?.finish(false);
+    });
+    expect(order()[0]).toBe('Mail');
+    // Pinch-to-zoom wheel is forwarded instead of being swallowed.
+    act(() => {
+      const pinchWheel = Object.assign(
+        new WheelEvent('wheel', { deltaX: 0, deltaY: -40, bubbles: true, cancelable: true }),
+        { ctrlKey: true },
+      );
+      root.dispatchEvent(pinchWheel);
+    });
+    expect(onZoom).toHaveBeenCalledWith(-40);
+  });
 });

@@ -153,7 +153,7 @@ export const NotificationCard = React.memo(function NotificationCard({
         paddingPx={0}
         radiusPx={20}
         style={{
-          shadows: [{ offsetX: 0, offsetY: 8, blurRadius: 30, color: colorToken('shadow') }],
+          shadows: [{ offsetX: 0, offsetY: 4, blurRadius: 14, color: colorToken('shadow', 0.36) }],
         }}
       >
         <Pressable
@@ -333,16 +333,16 @@ export function NotificationCenter({
     >
       {/* Variable feathered halo blur starting outside the notification column (never covering Menu Bar) */}
       <VariableBlur
-        maxRadius={34}
-        spread={108}
-        cornerRadius={34}
-        bleed={{ left: 108, top: 6, right: 12, bottom: 108 }}
-        scrimOpacity={dark ? 0.14 : 0.07}
-        saturation={1.12}
+        maxRadius={22}
+        spread={60}
+        cornerRadius={86}
+        bleed={{ left: 60, top: 6, right: 8, bottom: 60 }}
+        scrimOpacity={dark ? 0.08 : 0.04}
+        saturation={1.08}
         style={{
           layout: {
             position: 'absolute',
-            inset: { left: px(-108), top: px(-6), right: px(-12), bottom: px(-108) },
+            inset: { left: px(-60), top: px(-6), right: px(-8), bottom: px(-60) },
           },
         }}
       />

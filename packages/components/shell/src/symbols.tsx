@@ -54,6 +54,7 @@ export function Layers({
       dataKind={kind}
       style={{
         layout: { position: 'relative', width: px(wide), height: px(size), flexShrink: 0 },
+        ...(color ? { typography: { color } } : {}),
         pointerEvents: 'none',
       }}
     >

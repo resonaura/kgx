@@ -5,7 +5,7 @@ import { Row, Stack, Text, Box } from '../../elements.js';
 import { Button } from '../../kit/button.js';
 import { useControllable } from '../../kit/controllable.js';
 import { FileBrowser, type FileBrowserProps } from './browser.js';
-import type { FileItem, FileViewMode } from './model.js';
+import type { DragOutRest, FileItem, FileViewMode } from './model.js';
 import { useDirectory } from './directory.js';
 import {
   FileEditor,
@@ -17,7 +17,7 @@ import {
   type FileCommands,
 } from './commands.js';
 import { ConflictDialog, DeleteDialog, InfoDialog } from './dialogs.js';
-import { freeName, useChosen, useOpeners, useSpace, useWork } from './work.js';
+import { freeName, pasteEntries, useChosen, useOpeners, useSpace, useWork } from './work.js';
 import { fileKey } from './keys.js';
 import type { FileEntry, FileOperation, FileSystemAdapter } from './filesystem.js';
 import { useSay } from '../../provider/language.js';
@@ -76,15 +76,10 @@ export interface FileManagerProps extends Pick<
   readonly onError?: (error: unknown) => void;
   readonly onOperation?: (operation: FileOperation, result: FileEntry | null) => void;
   /** As `onDragOut` of a view, with the entries themselves. */
-  readonly onDragOut?: (
-    entries: readonly FileEntry[],
-    ...rest: Tail<Parameters<NonNullable<FileBrowserProps['onDragOut']>>>
-  ) => boolean;
+  readonly onDragOut?: (entries: readonly FileEntry[], ...rest: DragOutRest) => boolean | 'away';
+  /** Files are taken from other programs, by their paths; true moves them, and false copies. */
+  readonly ownDrag?: (paths: readonly string[]) => boolean;
 }
-
-type Tail<List extends readonly unknown[]> = List extends readonly [unknown, ...infer Rest]
-  ? Rest
-  : never;
 
 /** Commands always address stable ids. The host owns permissions, file content and external launches. */
 export function FileManager({
@@ -93,6 +88,7 @@ export function FileManager({
   onOperation,
   onError,
   onDragOut,
+  ownDrag,
   handle,
   confirmEmpty = true,
   returnKey = 'open',
@@ -186,11 +182,18 @@ export function FileManager({
     choose(ids);
     rename(ids[0] ?? null, true);
   };
-  const create = (type: 'createDirectory' | 'createFile') => {
-    if (!destination) return;
-    const name = type === 'createFile' ? free(t('New File'), '.txt') : free(t('New Folder'));
-    perform([{ type, parentId: destination, name }], begin);
-  };
+  const create = (type: 'createDirectory' | 'createFile') =>
+    destination &&
+    perform(
+      [
+        {
+          type,
+          parentId: destination,
+          name: type === 'createFile' ? free(t('New File'), '.txt') : free(t('New Folder')),
+        },
+      ],
+      begin,
+    );
   const gather = () => {
     if (!destination) return;
     const moved = entries;
@@ -216,22 +219,16 @@ export function FileManager({
         return [{ type, id, parentId }];
       }),
     );
-  const paste = () => {
-    if (!destination || !clipboard || !can(clipboard.type)) return;
-    carry(
-      clipboard.type,
-      clipboard.entries.map(({ id }) => id),
-      destination,
-    );
-    if (clipboard.type === 'move') stage(undefined);
-  };
+  const paste = () =>
+    pasteEntries({ destination, clipboard, source, can, carry, clear: () => stage(undefined) });
   const onTags = (name: string, list: readonly FileEntry[] = entries) => {
     const all = list.every(({ tags }) => tags?.includes(name));
     perform(
-      list.map(({ id, tags = [] }) => {
-        const rest = tags.filter((tag) => tag !== name);
-        return { type: 'setTags', id, tags: all ? rest : [name, ...rest] };
-      }),
+      list.map(({ id, tags = [] }) => ({
+        type: 'setTags',
+        id,
+        tags: all ? tags.filter((tag) => tag !== name) : [name, ...tags],
+      })),
     );
   };
   const drop = (ids: readonly string[], to: string, copy: boolean) => {
@@ -250,13 +247,13 @@ export function FileManager({
     if (source.open) void work.run(async (signal) => source.open?.(entry, signal, opener));
     else inspect(entry);
   };
-  const always = (entry: FileEntry | undefined) => (opener: string) => {
-    if (!entry) return;
+  const always = (entry: FileEntry | undefined) => (opener: string) =>
     void work.run(async () => {
-      await source.setOpener?.(entry, opener);
-      again();
+      if (entry) {
+        await source.setOpener?.(entry, opener);
+        again();
+      }
     });
-  };
   const commands: FileCommands = {
     say: t,
     source,
@@ -268,24 +265,22 @@ export function FileManager({
     gather,
     paste,
     rename: () => rename(selection),
-    compress: () => {
-      if (destination)
-        perform([{ type: 'compress', ids: entries.map(({ id }) => id), parentId: destination }]);
-    },
-    extract: () => {
-      if (destination)
-        perform(entries.map(({ id }) => ({ type: 'extract', id, parentId: destination })));
-    },
+    compress: () =>
+      destination &&
+      perform([{ type: 'compress', ids: entries.map(({ id }) => id), parentId: destination }]),
+    extract: () =>
+      destination &&
+      perform(entries.map(({ id }) => ({ type: 'extract', id, parentId: destination }))),
     apply: each,
-    discard: (what) => {
-      if (what === 'trash' && !confirmEmpty) perform([{ type: 'emptyTrash' }]);
-      else discard(what);
+    discard: (what) =>
+      what === 'trash' && !confirmEmpty ? perform([{ type: 'emptyTrash' }]) : discard(what),
+    stage: (type) => {
+      stage({ type, entries });
+      source.stageClipboard?.(type, entries);
     },
-    stage: (type) => stage({ type, entries }),
     onTags,
-    openWith: (opener) => {
-      for (const entry of entries) open({ ...entry, children: undefined }, opener);
-    },
+    openWith: (opener) =>
+      entries.forEach((entry) => open({ ...entry, children: undefined }, opener)),
     setOpener: always(lead),
     inspect: () => inspect(lead ?? current ?? null),
     quickView:
@@ -369,12 +364,15 @@ export function FileManager({
         onDropItems={can('move') ? drop : undefined}
         onDragOut={
           onDragOut &&
-          ((ids, at, dropped) =>
+          ((ids, ...rest) =>
             onDragOut(
               ids.flatMap((id) => entryOf(id) ?? []),
-              at,
-              dropped,
+              ...rest,
             ))
+        }
+        onFilesDrop={
+          ownDrag &&
+          ((ids, to = destination) => to && carry(ownDrag(ids) ? 'move' : 'copy', ids, to))
         }
         onDragChange={(active) => {
           if (active) carried.current = index;

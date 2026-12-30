@@ -293,7 +293,7 @@ export class DockMotion {
       if (!large && this.hovered !== null) this.hover(null);
       this.onLarge(large);
     }
-    const { side = 'bottom', slots, tile, drawn, paddingX, gap } = this.shape;
+    const { side = 'bottom', slots, tile, paddingX, gap } = this.shape;
     const layout = this.places();
     this.last = layout;
     const { places, left, right } = layout;
@@ -311,7 +311,7 @@ export class DockMotion {
         : place.x - rest + (this.shifts.get(id)?.spring.value ?? 0);
       const { x, y } = turned(side, along, held ? held.y : ((1 - place.scale) * tile) / 2);
       const size = tile * place.scale;
-      const transform = { x, y, scale: place.scale / drawn };
+      const transform = { x, y, scale: place.scale };
       this.writeLayer(id, transform);
       this.writeLayer(`plate:${id}`, transform);
       const watched = this.shape.watchPlace;

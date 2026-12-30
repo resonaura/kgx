@@ -89,7 +89,7 @@ export const SCRIPT_SAMPLES: readonly ScriptSample[] = [
   {
     id: 'Emoji',
     label: 'Emoji',
-    text: '😀🥳🚀🌈🔥✨🦊🍣🏔️🎸🇺🇦🇨🇦🇯🇵',
+    text: '😀🥳🚀🌈🔥✨🦊🍣🏔️🎸🇨🇦',
   },
 ];
 

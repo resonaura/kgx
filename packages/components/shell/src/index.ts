@@ -32,6 +32,7 @@ export {
   PanelGroup,
   PanelHeader,
   PanelLine,
+  PanelMeta,
   PanelNote,
   PanelRow,
   type PanelRowProps,
@@ -64,10 +65,12 @@ export {
   type BarStatus,
   clockLabel,
   MenuBar,
+  type MenuBarOpenOptions,
   type MenuBarProps,
   useClock,
 } from './bar/menubar.js';
 export { Launchpad, type LaunchpadProps } from './launchpad/launchpad.js';
+export type { LaunchpadSwipeHandler } from './launchpad/paging.js';
 export type { LaunchpadApp } from './launchpad/tiles.js';
 export { launchpadGrid, type LaunchpadGrid } from './launchpad/grid.js';
 export * from './launchpad/layout.js';

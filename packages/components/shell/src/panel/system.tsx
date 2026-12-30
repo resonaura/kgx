@@ -12,6 +12,7 @@ import {
   PanelGroup,
   PanelHeader,
   PanelLine,
+  PanelMeta,
   PanelNote,
   PanelRow,
   PanelSection,
@@ -28,14 +29,20 @@ import type {
 
 export interface BatteryPanelProps {
   readonly state: BatteryState;
+  readonly diagnostic?: boolean;
   readonly onLowPower?: (enabled: boolean) => void;
   readonly onSettings?: () => void;
 }
 
-export function BatteryPanel({ state, onLowPower, onSettings }: BatteryPanelProps) {
+export function BatteryPanel({
+  state,
+  diagnostic = false,
+  onLowPower,
+  onSettings,
+}: BatteryPanelProps) {
   const t = useSay();
 
-  const { level, plugged, charging, lowPower, detail } = state;
+  const { level, plugged, charging, lowPower, detail, condition, health, cycles, watts } = state;
   return (
     <Panel label={t('Battery')}>
       <PanelHeader title={t('Battery')} detail={`${Math.round(level)}%`} />
@@ -43,6 +50,16 @@ export function BatteryPanel({ state, onLowPower, onSettings }: BatteryPanelProp
         {t('Power Source') + ' · ' + (plugged || charging ? t('Power Adapter') : t('Battery'))}
       </PanelNote>
       {detail !== undefined && <PanelNote>{detail}</PanelNote>}
+      {diagnostic && (
+        <PanelMeta
+          lines={[
+            condition && `${t('Condition')}: ${t(condition)}`,
+            health !== undefined && `${t('Maximum Capacity')}: ${Math.round(health)}%`,
+            cycles !== undefined && `${t('Cycle Count')}: ${cycles}`,
+            watts !== undefined && watts > 0 && `${t('Power Draw')}: ${watts.toFixed(1)} W`,
+          ]}
+        />
+      )}
       {lowPower !== undefined && (
         <>
           <PanelLine />
@@ -87,7 +104,7 @@ export function InputPanel({
           key={source.id}
           label={source.name}
           checked={source.selected === true}
-          trailing={<InputBadge>{source.short}</InputBadge>}
+          badge={<InputBadge solid>{source.short}</InputBadge>}
           onActivate={() => onSelect(source)}
         />
       ))}

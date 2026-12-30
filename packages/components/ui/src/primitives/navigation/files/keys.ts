@@ -49,7 +49,11 @@ export function fileKey(
         () => commands.create('createDirectory'),
       );
     case 'v':
-      return act(destination !== undefined && clipboard !== undefined, commands.paste);
+      return act(
+        destination !== undefined &&
+          (clipboard !== undefined || commands.source.readClipboard !== undefined),
+        commands.paste,
+      );
     case 'c':
       // With this key it means the path, which is for the program to copy.
       if (event.altKey) return false;

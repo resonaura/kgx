@@ -168,7 +168,7 @@ export function Glass({
         <Box
           ariaHidden
           style={{
-            layout: { position: 'absolute', inset: insets(0), zIndex: -1, overflow: 'hidden' },
+            layout: { position: 'absolute', inset: insets(0), zIndex: -1 },
             corners: resolvedStyle.corners,
             material: backdropMaterial,
             pointerEvents: 'none',
