@@ -27,6 +27,8 @@ struct ClientWindowElement {
     /// Of the corners that are cut from the picture of the client.
     radius: f32,
     smoothing: f32,
+    /// When true, round only the bottom corners (e.g. below a server-drawn title bar).
+    bottom_only: bool,
 }
 
 impl CustomElement for ClientWindowElement {
@@ -40,9 +42,14 @@ impl CustomElement for ClientWindowElement {
         let shown = self.window.zip(super::session::compositor());
         surface
             .children(shown.map(|(id, compositor)| {
-                client_window(&compositor, WindowId::from_raw(id))
-                    .rounded(kgx::px(self.radius))
-                    .corner_smoothing(self.smoothing)
+                let el = client_window(&compositor, WindowId::from_raw(id));
+                let el = if self.bottom_only {
+                    el.rounded_bl(kgx::px(self.radius))
+                        .rounded_br(kgx::px(self.radius))
+                } else {
+                    el.rounded(kgx::px(self.radius))
+                };
+                el.corner_smoothing(self.smoothing)
             }))
             .into_any_element()
     }
@@ -53,12 +60,13 @@ impl CustomElement for ClientWindowElement {
             "window" => self.window = value.as_u64(),
             "radius" => self.radius = number.unwrap_or(0.0).clamp(0.0, 512.0) as f32,
             "smoothing" => self.smoothing = number.unwrap_or(0.0).clamp(0.0, 1.0) as f32,
+            "bottomOnly" => self.bottom_only = value.as_bool().unwrap_or(false),
             _ => {}
         }
     }
 
     fn supported_props(&self) -> &'static [&'static str] {
-        &["window", "radius", "smoothing"]
+        &["window", "radius", "smoothing", "bottomOnly"]
     }
 
     fn supported_events(&self) -> &'static [&'static str] {

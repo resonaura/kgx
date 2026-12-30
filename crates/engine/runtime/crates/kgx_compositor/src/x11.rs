@@ -12,20 +12,13 @@ use smithay::input::Seat;
 use smithay::reexports::wayland_server::Client;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, Rectangle};
-use smithay::wayland::selection::data_device::{
-    clear_data_device_selection, current_data_device_selection_userdata,
-    request_data_device_client_selection, set_data_device_selection,
-};
-use smithay::wayland::selection::primary_selection::{
-    clear_primary_selection, current_primary_selection_userdata, request_primary_client_selection,
-    set_primary_selection,
-};
 use smithay::wayland::selection::{SelectionHandler, SelectionSource, SelectionTarget};
 use smithay::wayland::xwayland_shell::{XWaylandShellHandler, XWaylandShellState};
 use smithay::xwayland::xwm::{Reorder, ResizeEdge, WmWindowProperty, X11Window, XwmId};
 use smithay::xwayland::{X11Surface, X11Wm, XWayland, XWaylandEvent, XwmHandler};
 
 use crate::compositor::Compositor;
+use crate::clipboard::SelectionOrigin;
 use crate::state::State;
 use crate::toplevel::Toplevel;
 use crate::windows::{Edges, Fill, Window, WindowId};
@@ -41,10 +34,6 @@ pub(crate) struct X11 {
     /// Menus, tooltips and the like. Their programs place them, from the back to the front.
     popups: Vec<(X11Surface, WlSurface)>,
 }
-
-/// The selection belongs to a program of X11.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct FromX11;
 
 impl Compositor {
     /// Starts XWayland, for programs of X11. [`x11_display`](Self::x11_display) says when it is
@@ -217,7 +206,7 @@ impl State {
 
     fn fill_x11(&mut self, window: &X11Surface, fill: Fill, on: bool) {
         if let Some(id) = self.x11_window(window).map(|window| window.id) {
-            self.fill_screen(id, fill, on);
+            self.fill_asked(id, fill, on);
         }
     }
 }
@@ -391,43 +380,15 @@ impl XwmHandler for State {
     }
 
     fn send_selection(&mut self, _: XwmId, target: SelectionTarget, kind: String, to: OwnedFd) {
-        let result = match target {
-            SelectionTarget::Clipboard => {
-                request_data_device_client_selection(&self.seat, kind, to)
-                    .map_err(|error| error.to_string())
-            }
-            SelectionTarget::Primary => request_primary_client_selection(&self.seat, kind, to)
-                .map_err(|error| error.to_string()),
-        };
-        if let Err(error) = result {
-            log::debug!("a program of X11 does not get the clipboard: {error}");
-        }
+        self.send_selection_to_x11(target, kind, to);
     }
 
     fn new_selection(&mut self, _: XwmId, target: SelectionTarget, kinds: Vec<String>) {
-        match target {
-            SelectionTarget::Clipboard => {
-                set_data_device_selection(&self.display, &self.seat, kinds, FromX11);
-            }
-            SelectionTarget::Primary => {
-                set_primary_selection(&self.display, &self.seat, kinds, FromX11);
-            }
-        }
+        self.on_x11_selection(target, kinds);
     }
 
     fn cleared_selection(&mut self, _: XwmId, target: SelectionTarget) {
-        match target {
-            SelectionTarget::Clipboard => {
-                if current_data_device_selection_userdata(&self.seat).is_some() {
-                    clear_data_device_selection(&self.display, &self.seat);
-                }
-            }
-            SelectionTarget::Primary => {
-                if current_primary_selection_userdata(&self.seat).is_some() {
-                    clear_primary_selection(&self.display, &self.seat);
-                }
-            }
-        }
+        self.on_x11_cleared_selection(target);
     }
 
     /// XWayland has ended with its last program, or has crashed. The next program finds a new one.
@@ -458,40 +419,28 @@ impl XwmHandler for State {
 }
 
 impl SelectionHandler for State {
-    type SelectionUserData = FromX11;
+    type SelectionUserData = SelectionOrigin;
 
-    /// A client of Wayland has copied something.
+    /// A client of Wayland has copied something or cleared its selection.
     fn new_selection(
         &mut self,
         target: SelectionTarget,
         source: Option<SelectionSource>,
         _: Seat<Self>,
     ) {
-        let manager = self.x11.as_mut().and_then(|x11| x11.manager.as_mut());
-        if let Some(manager) = manager
-            && let Err(error) =
-                manager.new_selection(target, source.map(|source| source.mime_types()))
-        {
-            log::debug!("the programs of X11 do not see the clipboard: {error}");
-        }
+        self.on_wayland_selection(target, source);
     }
 
-    /// A client of Wayland pastes what a program of X11 has copied.
+    /// A client of Wayland pastes what X11 or the compositor cache holds.
     fn send_selection(
         &mut self,
         target: SelectionTarget,
         kind: String,
         to: OwnedFd,
         _: Seat<Self>,
-        _: &FromX11,
+        origin: &SelectionOrigin,
     ) {
-        let events = self.events.clone();
-        let manager = self.x11.as_mut().and_then(|x11| x11.manager.as_mut());
-        if let Some(manager) = manager
-            && let Err(error) = manager.send_selection(target, kind, to, events)
-        {
-            log::debug!("the clipboard of X11 is not read: {error}");
-        }
+        self.send_server_selection(target, kind, to, origin);
     }
 }
 

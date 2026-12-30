@@ -2,13 +2,15 @@
 
 //! The pixels of one surface, and how they lie on those of the screen.
 
+use std::sync::Arc;
+
 use kgx::{
     Bounds, ContentMask, PaintSurface, Pixels, Point, ScaledPixels, Scene, Size, SurfaceCorners,
     SurfaceTexture, Window, point, px, size,
 };
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::Logical;
-use smithay::wayland::compositor::{SurfaceData, with_states};
+use smithay::wayland::compositor::{RectangleKind, SurfaceAttributes, SurfaceData, with_states};
 use smithay::wayland::fractional_scale::{
     FractionalScaleHandler, FractionalScaleManagerState, with_fractional_scale,
 };
@@ -26,9 +28,21 @@ pub(crate) struct Shown {
     /// How many of its own units the client sees where the others see one.
     pub(crate) density: f64,
     pub(crate) viewport: ViewportCachedState,
+    /// Client declared via `wl_surface.set_opaque_region` that the entire surface is opaque.
+    pub(crate) opaque_region_full: bool,
+    /// Partial surface-local opaque rectangles (in logical pixels) when `opaque_region` covers
+    /// part of an alpha-channel surface (e.g. frosted sidebars or CSD client areas).
+    pub(crate) opaque_rects: Option<Arc<[Bounds<Pixels>]>>,
 }
 
 impl Shown {
+    pub(crate) fn effective_alpha(&self) -> kgx::SurfaceAlpha {
+        if self.opaque_region_full {
+            kgx::SurfaceAlpha::Opaque
+        } else {
+            self.content.alpha
+        }
+    }
     /// The whole buffer, in the coordinates its viewport cuts.
     fn whole(&self) -> (f32, f32) {
         let texture = &self.content.texture;
@@ -65,10 +79,15 @@ impl Shown {
             let size = size(px(whole_width * across), px(whole_height * down));
             Bounds::new(corner - before, size)
         });
+        let mut texture = self.content.texture();
+        texture.alpha = self.effective_alpha();
+        if self.viewport.src.is_none() && texture.alpha != kgx::SurfaceAlpha::Opaque {
+            texture.opaque_rects = self.opaque_rects.clone();
+        }
         Picture {
             area,
             whole,
-            texture: self.content.texture(),
+            texture,
         }
     }
 }
@@ -120,6 +139,14 @@ impl Picture {
         );
         surface.alpha = self.texture.alpha;
         surface.version = self.texture.version;
+        surface.tile_versions = self.texture.tile_versions;
+        surface.opaque_rects = self.texture.opaque_rects.map(|rects| {
+            rects
+                .iter()
+                .map(|rect| on_pixels(*rect + self.area.origin, None, scale).map(ScaledPixels))
+                .collect::<Vec<_>>()
+                .into()
+        });
         scene.insert_primitive(surface);
     }
 }
@@ -147,10 +174,11 @@ impl State {
         FractionalScaleManagerState::new::<Self>(display);
     }
 
-    /// Tells a client how large to draw a surface.
+    /// Tells a client how large to draw a surface, using the scale of the monitor it lives on.
     pub(crate) fn prefer_scale(&self, surface: &WlSurface) {
+        let scale = self.scale_for_surface(surface);
         with_states(surface, |states| {
-            with_fractional_scale(states, |wanted| wanted.set_preferred_scale(self.scale()));
+            with_fractional_scale(states, |wanted| wanted.set_preferred_scale(scale));
         });
     }
 }
@@ -163,6 +191,125 @@ pub(crate) fn take_viewport(shown: &mut Shown, states: &SurfaceData) {
     if !ensure_viewport_valid(states, (width as i32, height as i32).into()) {
         shown.viewport = ViewportCachedState::default();
     }
+    let (sw, sh) = shown.size();
+    let req_w = (sw * shown.density as f32).ceil() as i32;
+    let req_h = (sh * shown.density as f32).ceil() as i32;
+    let (full, rects) = extract_opaque_region(states, req_w, req_h, shown.density as f32);
+    shown.opaque_region_full = full;
+    shown.opaque_rects = rects;
+}
+
+const MAX_OPAQUE_REGION_RECTS: usize = 8;
+const MIN_OPAQUE_REGION_SIDE: i32 = 16;
+
+fn extract_opaque_region(
+    states: &SurfaceData,
+    width: i32,
+    height: i32,
+    density: f32,
+) -> (bool, Option<Arc<[Bounds<Pixels>]>>) {
+    if width <= 0 || height <= 0 {
+        return (false, None);
+    }
+    let mut cached = states.cached_state.get::<SurfaceAttributes>();
+    let Some(region) = cached.current().opaque_region.as_ref() else {
+        return (false, None);
+    };
+    resolve_opaque_region_ops(&region.rects, width, height, density)
+}
+
+fn resolve_opaque_region_ops(
+    ops: &[(RectangleKind, smithay::utils::Rectangle<i32, Logical>)],
+    width: i32,
+    height: i32,
+    density: f32,
+) -> (bool, Option<Arc<[Bounds<Pixels>]>>) {
+    let mut rects: Vec<[i32; 4]> = Vec::new();
+    for (kind, rect) in ops {
+        let l = rect.loc.x.clamp(0, width);
+        let t = rect.loc.y.clamp(0, height);
+        let r = rect.loc.x.saturating_add(rect.size.w).clamp(0, width);
+        let b = rect.loc.y.saturating_add(rect.size.h).clamp(0, height);
+        if r <= l || b <= t {
+            continue;
+        }
+        match kind {
+            RectangleKind::Add => {
+                if l == 0 && t == 0 && r == width && b == height {
+                    rects.clear();
+                    rects.push([0, 0, width, height]);
+                } else if rects.len() < 16 {
+                    rects.push([l, t, r, b]);
+                }
+            }
+            RectangleKind::Subtract => {
+                let mut next = Vec::with_capacity(rects.len());
+                for [al, at, ar, ab] in rects.drain(..) {
+                    let ix1 = al.max(l);
+                    let iy1 = at.max(t);
+                    let ix2 = ar.min(r);
+                    let iy2 = ab.min(b);
+                    if ix1 >= ix2 || iy1 >= iy2 {
+                        next.push([al, at, ar, ab]);
+                        continue;
+                    }
+                    let mut push = |piece: [i32; 4]| {
+                        if next.len() < 24 {
+                            next.push(piece);
+                        }
+                    };
+                    if iy1 > at {
+                        push([al, at, ar, iy1]);
+                    }
+                    if iy2 < ab {
+                        push([al, iy2, ar, ab]);
+                    }
+                    if ix1 > al {
+                        push([al, iy1, ix1, iy2]);
+                    }
+                    if ix2 < ar {
+                        push([ix2, iy1, ar, iy2]);
+                    }
+                }
+                rects = next;
+            }
+        }
+    }
+    if rects.iter().any(|&r| r == [0, 0, width, height]) {
+        return (true, None);
+    }
+    rects.retain(|&[l, t, r, b]| {
+        (r - l) >= MIN_OPAQUE_REGION_SIDE && (b - t) >= MIN_OPAQUE_REGION_SIDE
+    });
+    if rects.is_empty() {
+        return (false, None);
+    }
+    rects.sort_unstable_by(|a, b| {
+        let area_a = i64::from(a[2] - a[0]) * i64::from(a[3] - a[1]);
+        let area_b = i64::from(b[2] - b[0]) * i64::from(b[3] - b[1]);
+        area_b.cmp(&area_a)
+    });
+    let mut kept: Vec<[i32; 4]> = Vec::with_capacity(rects.len().min(MAX_OPAQUE_REGION_RECTS));
+    for r in rects {
+        if kept.iter().any(|k| r[0] >= k[0] && r[1] >= k[1] && r[2] <= k[2] && r[3] <= k[3]) {
+            continue;
+        }
+        kept.push(r);
+        if kept.len() >= MAX_OPAQUE_REGION_RECTS {
+            break;
+        }
+    }
+    let scale = density.max(0.01);
+    let logical: Vec<Bounds<Pixels>> = kept
+        .into_iter()
+        .map(|[l, t, r, b]| {
+            Bounds::new(
+                point(px(l as f32 / scale), px(t as f32 / scale)),
+                size(px((r - l) as f32 / scale), px((b - t) as f32 / scale)),
+            )
+        })
+        .collect();
+    (false, Some(Arc::from(logical)))
 }
 
 impl FractionalScaleHandler for State {
@@ -173,3 +320,37 @@ impl FractionalScaleHandler for State {
 
 delegate_viewporter!(State);
 delegate_fractional_scale!(State);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use smithay::utils::Rectangle;
+
+    #[test]
+    fn opaque_region_handles_full_csd_inset_and_frosted_sidebar_subtraction() {
+        let full_ops = [(RectangleKind::Add, Rectangle::new((0, 0).into(), (800, 600).into()))];
+        let (full, partial) = resolve_opaque_region_ops(&full_ops, 800, 600, 1.0);
+        assert!(full && partial.is_none());
+
+        // CSD client (e.g. Firefox): inset opaque box inside shadow/rounded border.
+        let csd_ops = [(RectangleKind::Add, Rectangle::new((12, 12).into(), (776, 576).into()))];
+        let (full, partial) = resolve_opaque_region_ops(&csd_ops, 800, 600, 2.0);
+        assert!(!full);
+        let rects = partial.expect("partial opaque rects");
+        assert_eq!(rects.len(), 1);
+        assert_eq!(f32::from(rects[0].origin.x), 6.0);
+        assert_eq!(f32::from(rects[0].size.width), 388.0);
+
+        // Frosted sidebar carved out via Subtract: leaves opaque right content pane intact.
+        let sidebar_ops = [
+            (RectangleKind::Add, Rectangle::new((0, 0).into(), (800, 600).into())),
+            (RectangleKind::Subtract, Rectangle::new((0, 0).into(), (240, 600).into())),
+        ];
+        let (full, partial) = resolve_opaque_region_ops(&sidebar_ops, 800, 600, 1.0);
+        assert!(!full);
+        let rects = partial.expect("right opaque pane");
+        assert_eq!(rects.len(), 1);
+        assert_eq!(f32::from(rects[0].origin.x), 240.0);
+        assert_eq!(f32::from(rects[0].size.width), 560.0);
+    }
+}

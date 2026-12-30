@@ -2,6 +2,7 @@
 #![cfg_attr(windows, allow(dead_code))]
 
 mod grow;
+mod project;
 mod shift;
 mod sort;
 mod view;
@@ -1609,7 +1610,36 @@ impl Scene {
             for surface in &self.surfaces[..surfaces_end] {
                 if touches_clip(surface.bounds, surface.content_mask.bounds, effective_clip) {
                     surface.order.hash(&mut hasher);
-                    surface.version.hash(&mut hasher);
+                    if let (Some(tiles), Some(region)) = (surface.tile_versions, effective_clip) {
+                        let clipped = surface.bounds.intersect(&surface.content_mask.bounds);
+                        let overlap = clipped.intersect(&region);
+                        let w = surface.bounds.size.width.0.max(1.0);
+                        let h = surface.bounds.size.height.0.max(1.0);
+                        let col = |x: f32| -> usize {
+                            (((x - surface.bounds.origin.x.0) / w) * 4.0)
+                                .floor()
+                                .clamp(0.0, 3.0) as usize
+                        };
+                        let row = |y: f32| -> usize {
+                            (((y - surface.bounds.origin.y.0) / h) * 4.0)
+                                .floor()
+                                .clamp(0.0, 3.0) as usize
+                        };
+                        let c0 = col(overlap.left().0);
+                        let c1 = col((overlap.right().0 - 0.001).max(overlap.left().0));
+                        let r0 = row(overlap.top().0);
+                        let r1 = row((overlap.bottom().0 - 0.001).max(overlap.top().0));
+                        1u8.hash(&mut hasher);
+                        (c0, c1, r0, r1).hash(&mut hasher);
+                        for r in r0..=r1 {
+                            for c in c0..=c1 {
+                                tiles[r * 4 + c].hash(&mut hasher);
+                            }
+                        }
+                    } else {
+                        0u8.hash(&mut hasher);
+                        surface.version.hash(&mut hasher);
+                    }
                     (surface.alpha as u32).hash(&mut hasher);
                     hash_f32(&mut hasher, surface.opacity);
                     hash_bounds_sp(&mut hasher, surface.bounds);
@@ -1963,17 +1993,19 @@ impl Filter {
 
     /// Whether the layer applies a non-identity 2D scale.
     pub fn scales(&self) -> bool {
-        self.scale_x != 1.0 || self.scale_y != 1.0
+        (self.scale_x - 1.0).abs() > 1e-4 || (self.scale_y - 1.0).abs() > 1e-4
     }
 
     /// Whether the layer applies rotation or skew.
     pub fn rotates_or_skews(&self) -> bool {
-        self.rotate_rad != 0.0 || self.skew_x_rad != 0.0 || self.skew_y_rad != 0.0
+        self.rotate_rad.abs() > 1e-4
+            || self.skew_x_rad.abs() > 1e-4
+            || self.skew_y_rad.abs() > 1e-4
     }
 
     /// Whether the layer is translated while it is composited.
     pub fn translates(&self) -> bool {
-        self.translate != Point::default()
+        self.translate.x.0.abs() > 0.01 || self.translate.y.0.abs() > 0.01
     }
 
     /// Whether the layer is transformed while it is composited.
@@ -2210,6 +2242,15 @@ fn primitive_needs_corner_clip(
             b.bounds,
             b.corner_radii,
             b.corner_smoothing,
+            clip_bounds,
+            clip_radii,
+            clip_smoothing,
+        ),
+        #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+        Primitive::Surface(s) => !self_rounded_inside_clip(
+            s.corner_bounds,
+            s.corner_radii,
+            s.corner_smoothing,
             clip_bounds,
             clip_radii,
             clip_smoothing,
@@ -2734,6 +2775,62 @@ mod layer_filter_tests {
                 .is_none()
         );
         crate::set_incremental_rendering_enabled(None);
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[test]
+    fn backdrop_digest_uses_spatial_surface_tile_versions() {
+        use std::num::NonZeroU64;
+        use std::sync::Arc;
+
+        let build = |tiles: [u64; 16], global_ver: u64| {
+            let mut scene = Scene::default();
+            let surf_bounds = Bounds::new(
+                point(ScaledPixels(0.0), ScaledPixels(0.0)),
+                size(ScaledPixels(400.0), ScaledPixels(400.0)),
+            );
+            let mut surface = PaintSurface::new(
+                surf_bounds,
+                ContentMask { bounds: surf_bounds },
+                Arc::new(()),
+                size(crate::DevicePixels(400), crate::DevicePixels(400)),
+            );
+            surface.version = NonZeroU64::new(global_ver);
+            surface.tile_versions = Some(tiles);
+            scene.insert_primitive(surface);
+
+            let bd_bounds = Bounds::new(
+                point(ScaledPixels(300.0), ScaledPixels(300.0)),
+                size(ScaledPixels(80.0), ScaledPixels(80.0)),
+            );
+            scene.insert_primitive(Backdrop {
+                order: 0,
+                corner_smoothing: 0.0,
+                blur: 8.0,
+                tone: Default::default(),
+                opacity: 1.0,
+                bounds: bd_bounds,
+                content_mask: ContentMask { bounds: bd_bounds },
+                corner_radii: Corners::default(),
+            });
+            scene.finish();
+            scene
+                .backdrop_underneath_digest_for_backdrops(0, Some(bd_bounds), &[], 0, |_, _| 0)
+                .expect("digest enabled")
+        };
+
+        let base_tiles = [1u64; 16];
+        let d_base = build(base_tiles, 1);
+
+        // Damage in top-left quadrant (tile 0) must NOT invalidate a backdrop in bottom-right (tile 15).
+        let mut far_tiles = base_tiles;
+        far_tiles[0] = 2;
+        assert_eq!(d_base, build(far_tiles, 2));
+
+        // Damage in bottom-right quadrant (tile 15) MUST invalidate the backdrop digest.
+        let mut near_tiles = base_tiles;
+        near_tiles[15] = 3;
+        assert_ne!(d_base, build(near_tiles, 3));
     }
 }
 
@@ -3649,6 +3746,14 @@ pub struct PaintSurface {
     /// the number changes. Without one, the pixels count as new in every frame.
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     pub version: Option<std::num::NonZeroU64>,
+    /// Optional 4x4 grid of per-tile pixel versions so partial surface damage outside a backdrop's
+    /// source region does not invalidate unrelated cached blurs.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub tile_versions: Option<[u64; 16]>,
+    /// Optional screen-space opaque rectangles (in scaled pixels) for partial opaque occlusion
+    /// culling when the full surface carries an alpha channel (e.g. CSD or frosted sidebars).
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub opaque_rects: Option<std::sync::Arc<[Bounds<ScaledPixels>]>>,
 }
 
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
@@ -3672,6 +3777,8 @@ impl PaintSurface {
             corner_radii: Corners::default(),
             corner_smoothing: 0.,
             version: None,
+            tile_versions: None,
+            opaque_rects: None,
         }
     }
 }

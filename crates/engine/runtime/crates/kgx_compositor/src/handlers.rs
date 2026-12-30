@@ -51,6 +51,9 @@ impl CompositorHandler for State {
 
     fn commit(&mut self, surface: &WlSurface) {
         let unmapped = self.take_commit(surface);
+        if self.lock_surface_committed(surface) {
+            return;
+        }
         if !self.window_committed(surface, unmapped) {
             self.popup_committed(surface, unmapped);
         }
@@ -209,7 +212,7 @@ impl XdgShellHandler for State {
 impl State {
     fn fill(&mut self, surface: &ToplevelSurface, fill: Fill, on: bool) {
         if let Some(window) = self.window_of(surface.wl_surface()) {
-            self.fill_screen(window.id, fill, on);
+            self.fill_asked(window.id, fill, on);
         }
     }
 }

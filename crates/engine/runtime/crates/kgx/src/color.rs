@@ -823,6 +823,19 @@ impl Default for Background {
     }
 }
 
+impl Background {
+    /// Returns whether this background covers every pixel opaquely (alpha >= 1.0 across its area).
+    pub fn is_opaque(&self) -> bool {
+        match self.tag {
+            BackgroundTag::Solid => self.solid.a >= 0.9999,
+            BackgroundTag::LinearGradient => {
+                self.colors[0].color.a >= 0.9999 && self.colors[1].color.a >= 0.9999
+            }
+            BackgroundTag::PatternSlash | BackgroundTag::Checkerboard => false,
+        }
+    }
+}
+
 /// Creates a hash pattern background
 pub fn pattern_slash(color: impl Into<Hsla>, width: f32, interval: f32) -> Background {
     let width_scaled = (width * 255.0) as u32;

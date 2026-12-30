@@ -89,6 +89,7 @@ use crate::linux::{
     wayland::{
         clipboard::{Clipboard, DataOffer, FILE_LIST_MIME_TYPE, TEXT_MIME_TYPES},
         cursor::Cursor,
+        drag_icon::DragIcon,
         serial::{Serial, SerialKind, SerialTracker},
         to_shape,
         window::WaylandWindow,
@@ -311,6 +312,7 @@ pub struct Output {
 }
 
 pub(crate) struct WaylandClientState {
+    connection: Connection,
     serial_tracker: SerialTracker,
     globals: Globals,
     pub gpu_context: GpuContext,
@@ -389,6 +391,8 @@ pub(crate) struct ExternalDrag {
     source: wl_data_source::WlDataSource,
     bytes: Vec<u8>,
     window: WaylandWindowStatePtr,
+    /// Goes with the drag.
+    _icon: Option<DragIcon>,
 }
 
 fn file_uri_list(paths: &FileDragPaths) -> String {
@@ -523,12 +527,21 @@ impl WaylandClientStatePtr {
             data_device_manager.create_data_source(&state.globals.qh, DataSourceKind::Drag);
         source.offer(FILE_LIST_MIME_TYPE.to_string());
         source.set_actions(DndAction::Copy | DndAction::Move);
-        data_device.start_drag(Some(&source), surface, None, serial.as_raw());
+        let icon = DragIcon::new(&state.globals, paths.entries().len())
+            .inspect_err(|error| log::warn!("dragged files have no picture: {error:#}"))
+            .ok();
+        let picture = icon.as_ref().map(|icon| &icon.surface);
+        data_device.start_drag(Some(&source), surface, picture, serial.as_raw());
+        // It has to be the picture of a drag before it shows anything.
+        if let Some(picture) = picture {
+            picture.commit();
+        }
 
         state.external_drag = Some(ExternalDrag {
             source,
             bytes: uri_list.into_bytes(),
             window,
+            _icon: icon,
         });
         true
     }
@@ -621,10 +634,22 @@ impl WaylandClientStatePtr {
         }
     }
 
+    pub fn flush(&self) {
+        if let Some(client) = self.0.upgrade()
+            && let Ok(state) = client.try_borrow()
+        {
+            let _ = state.connection.flush();
+        }
+    }
+
     pub fn drop_window(&self, surface_id: &ObjectId) {
-        let client = self.get_client();
+        let Some(client) = self.0.upgrade() else {
+            return;
+        };
         let mut state = client.borrow_mut();
-        let closed_window = state.windows.remove(surface_id).unwrap();
+        let Some(closed_window) = state.windows.remove(surface_id) else {
+            return;
+        };
         if let Some(window) = state.mouse_focused_window.take()
             && !window.ptr_eq(&closed_window)
         {
@@ -731,6 +756,7 @@ impl Drop for WaylandClient {
         if let Some(text_input) = &state.text_input {
             text_input.destroy();
         }
+        let _ = state.connection.flush();
     }
 }
 
@@ -984,6 +1010,7 @@ impl WaylandClient {
             cursor_style: None,
             cursor_hidden_window: None,
             clipboard: Clipboard::new(conn.clone(), handle.clone()),
+            connection: conn.clone(),
             data_offers: Vec::new(),
             primary_data_offer: None,
             cursor,
@@ -1230,6 +1257,15 @@ impl LinuxClient for WaylandClient {
                 |_| {},
             )
             .log_err();
+
+        // Flush any queued surface/toplevel destructions (e.g. from the last window closing
+        // right before `cx.quit()`) and release window state held by long-lived processes.
+        let mut state = self.0.borrow_mut();
+        state.windows.clear();
+        state.mouse_focused_window = None;
+        state.keyboard_focused_window = None;
+        state.cursor_hidden_window = None;
+        let _ = state.connection.flush();
     }
 
     fn write_to_primary(&self, item: kgx::ClipboardItem) {
@@ -2361,7 +2397,9 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                 let scroll_delta = state
                     .continuous_scroll_delta
                     .get_or_insert(point(px(0.0), px(0.0)));
-                let modifier = 3.0;
+                // Wayland `wl_pointer::axis` already reports surface-local logical pixels for
+                // touchpad/continuous sources (matching Firefox, Chromium, GTK, and kgx_compositor).
+                let modifier = 1.0;
                 match axis {
                     wl_pointer::Axis::VerticalScroll => {
                         scroll_delta.y += px(value as f32 * modifier * axis_modifier);

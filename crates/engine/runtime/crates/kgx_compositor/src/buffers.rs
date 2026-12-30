@@ -89,8 +89,10 @@ pub(crate) struct Content {
     pub(crate) alpha: SurfaceAlpha,
     /// Another one for every commit of a buffer, of any surface.
     version: NonZeroU64,
+    /// Per-tile (4x4 grid) pixel versions updated from Wayland commit damage rects.
+    tile_versions: [u64; 16],
     /// The dma-buf the texture lives in. The client may not touch it until it is released.
-    held: Option<WlBuffer>,
+    pub(crate) held: Option<WlBuffer>,
 }
 
 impl Content {
@@ -104,8 +106,47 @@ impl Content {
             ),
             alpha: self.alpha,
             version: Some(self.version),
+            tile_versions: Some(self.tile_versions),
+            opaque_rects: None,
         }
     }
+}
+
+/// Computes the 4x4 spatial tile version grid for a newly committed buffer.
+///
+/// On a same-size commit with explicit `damage`, only the cells overlapping `damage` receive the
+/// new `version`, allowing backdrops that overlap unaffected quadrants to stay cached.
+pub(crate) fn next_tile_versions(
+    previous: Option<([u64; 16], (u32, u32))>,
+    buffer_size: (u32, u32),
+    damage: Option<PixelRect>,
+    version: u64,
+) -> [u64; 16] {
+    let Some((mut tiles, prev_size)) = previous else {
+        return [version; 16];
+    };
+    if prev_size != buffer_size || buffer_size.0 == 0 || buffer_size.1 == 0 {
+        return [version; 16];
+    }
+    let Some(rect) = damage else {
+        return [version; 16];
+    };
+    let rect = rect.clamped(buffer_size);
+    if rect.width == 0 || rect.height == 0 {
+        return tiles;
+    }
+    let w = u64::from(buffer_size.0);
+    let h = u64::from(buffer_size.1);
+    let c0 = ((u64::from(rect.x) * 4) / w).min(3) as usize;
+    let c1 = (((u64::from(rect.x) + u64::from(rect.width) - 1) * 4) / w).min(3) as usize;
+    let r0 = ((u64::from(rect.y) * 4) / h).min(3) as usize;
+    let r1 = (((u64::from(rect.y) + u64::from(rect.height) - 1) * 4) / h).min(3) as usize;
+    for r in r0..=r1 {
+        for c in c0..=c1 {
+            tiles[r * 4 + c] = version;
+        }
+    }
+    tiles
 }
 
 fn next_version() -> NonZeroU64 {
@@ -120,6 +161,9 @@ struct Imported {
     holds: usize,
 }
 
+/// Safety cap on unpolled GPU release batches before falling back to a blocking wait.
+const MAX_PENDING_RELEASE_BATCHES: usize = 16;
+
 pub(crate) struct Buffers {
     device: Arc<wgpu::Device>,
     queue: Arc<wgpu::Queue>,
@@ -127,6 +171,10 @@ pub(crate) struct Buffers {
     imported: HashMap<ObjectId, Imported>,
     /// dma-bufs no surface shows any more, waiting for the end of the frame.
     retired: Vec<WlBuffer>,
+    /// dma-bufs whose GPU handover barrier was submitted, awaiting non-blocking completion.
+    pending_release: Vec<(u64, Vec<WlBuffer>)>,
+    release_epoch: u64,
+    completed_epoch: Arc<AtomicU64>,
 }
 
 impl Buffers {
@@ -137,6 +185,9 @@ impl Buffers {
             importer,
             imported: HashMap::new(),
             retired: Vec::new(),
+            pending_release: Vec::new(),
+            release_epoch: 0,
+            completed_epoch: Arc::new(AtomicU64::new(0)),
         }
     }
 
@@ -175,8 +226,14 @@ impl Buffers {
         previous: Option<Content>,
         damage: Option<PixelRect>,
     ) -> anyhow::Result<Content> {
+        let prev_tiles = previous.as_ref().map(|content| {
+            (
+                content.tile_versions,
+                (content.texture.width(), content.texture.height()),
+            )
+        });
         if get_dmabuf(&buffer).is_ok() {
-            let content = self.hold(buffer);
+            let content = self.hold(buffer, prev_tiles, damage);
             if let Some(previous) = previous {
                 self.retire(previous);
             }
@@ -195,15 +252,28 @@ impl Buffers {
             self.retire(previous);
         }
         let (texture, format) = uploaded?;
+        let version = next_version();
+        let tile_versions = next_tile_versions(
+            prev_tiles,
+            (texture.width(), texture.height()),
+            damage,
+            version.get(),
+        );
         Ok(Content {
             texture,
             alpha: format.alpha,
-            version: next_version(),
+            version,
+            tile_versions,
             held: None,
         })
     }
 
-    fn hold(&mut self, buffer: WlBuffer) -> anyhow::Result<Content> {
+    fn hold(
+        &mut self,
+        buffer: WlBuffer,
+        prev_tiles: Option<([u64; 16], (u32, u32))>,
+        damage: Option<PixelRect>,
+    ) -> anyhow::Result<Content> {
         let imported = self
             .imported
             .get_mut(&buffer.id())
@@ -214,10 +284,18 @@ impl Buffers {
             importer.acquire(&imported.texture)?;
         }
         imported.holds += 1;
+        let version = next_version();
+        let tile_versions = next_tile_versions(
+            prev_tiles,
+            (imported.texture.width(), imported.texture.height()),
+            damage,
+            version.get(),
+        );
         Ok(Content {
             texture: Arc::clone(&imported.texture),
             alpha: imported.alpha,
-            version: next_version(),
+            version,
+            tile_versions,
             held: Some(buffer),
         })
     }
@@ -227,9 +305,10 @@ impl Buffers {
         self.retired.extend(content.held);
     }
 
-    /// Gives the retired dma-bufs back to their clients. Called when the GPU has finished the last
-    /// frame that shows them.
-    pub(crate) fn release_retired(&mut self) -> anyhow::Result<()> {
+    /// Non-blocking release of retired dma-bufs: submits handover barriers onto the GPU queue
+    /// and notifies clients once `queue.on_submitted_work_done` retires each batch, avoiding
+    /// main-thread `wait_indefinitely()` stalls inside frame paint.
+    pub(crate) fn release_retired_async(&mut self) -> anyhow::Result<bool> {
         let mut free = Vec::new();
         for buffer in self.retired.drain(..) {
             // A destroyed buffer has nobody to give it back to.
@@ -245,13 +324,58 @@ impl Buffers {
             }
         }
         if !free.is_empty() {
-            // The buffers carry no fence of ours, so the client may only write after this.
+            self.release_epoch = self.release_epoch.wrapping_add(1);
+            let epoch = self.release_epoch;
+            self.pending_release.push((epoch, free));
+            let completed = Arc::clone(&self.completed_epoch);
+            self.queue.on_submitted_work_done(move || {
+                completed.fetch_max(epoch, Ordering::Release);
+            });
+        }
+        if self.pending_release.len() > MAX_PENDING_RELEASE_BATCHES {
+            self.device
+                .poll(wgpu::PollType::wait_indefinitely())
+                .context("waiting for the GPU to drain excess retired client buffers")?;
+        }
+        Ok(self.poll_released())
+    }
+
+    /// Polls GPU work without blocking and releases any retired client dma-bufs whose handover
+    /// barrier has finished on the GPU.
+    pub(crate) fn poll_released(&mut self) -> bool {
+        if self.pending_release.is_empty() {
+            return false;
+        }
+        let _ = self.device.poll(wgpu::PollType::Poll);
+        let done = self.completed_epoch.load(Ordering::Acquire);
+        let mut released_any = false;
+        let mut remaining = Vec::with_capacity(self.pending_release.len());
+        for (epoch, batch) in self.pending_release.drain(..) {
+            if epoch <= done {
+                for buffer in batch {
+                    buffer.release();
+                    released_any = true;
+                }
+            } else {
+                remaining.push((epoch, batch));
+            }
+        }
+        self.pending_release = remaining;
+        released_any
+    }
+
+    /// Synchronous release of all retired dma-bufs (used by headless offscreen `render()`).
+    pub(crate) fn release_retired(&mut self) -> anyhow::Result<()> {
+        self.release_retired_async()?;
+        if !self.pending_release.is_empty() {
             self.device
                 .poll(wgpu::PollType::wait_indefinitely())
                 .context("waiting for the GPU to let go of client buffers")?;
-        }
-        for buffer in free {
-            buffer.release();
+            for (_, batch) in self.pending_release.drain(..) {
+                for buffer in batch {
+                    buffer.release();
+                }
+            }
         }
         Ok(())
     }
@@ -286,5 +410,38 @@ mod tests {
         let outside = Damage::Buffer(Rectangle::new((50, 50).into(), (5, 5).into()));
         let clamped = PixelRect::around(&[outside], Some(1)).map(|rect| rect.clamped((10, 10)));
         assert_eq!(clamped.map(|rect| (rect.width, rect.height)), Some((0, 0)));
+    }
+
+    #[test]
+    fn partial_damage_bumps_only_overlapping_tile_versions() {
+        let initial = next_tile_versions(None, (400, 400), None, 1);
+        assert_eq!(initial, [1; 16]);
+        // Damage strictly inside top-left quadrant (0..100, 0..100) only updates cell 0.
+        let top_left = Some(PixelRect {
+            x: 10,
+            y: 10,
+            width: 40,
+            height: 40,
+        });
+        let updated = next_tile_versions(Some((initial, (400, 400))), (400, 400), top_left, 2);
+        assert_eq!(updated[0], 2);
+        for &cell in &updated[1..] {
+            assert_eq!(cell, 1);
+        }
+        // Empty damage keeps all cells untouched; resize bumps all 16.
+        let empty = Some(PixelRect {
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+        });
+        assert_eq!(
+            next_tile_versions(Some((updated, (400, 400))), (400, 400), empty, 3),
+            updated
+        );
+        assert_eq!(
+            next_tile_versions(Some((updated, (400, 400))), (800, 400), top_left, 4),
+            [4; 16]
+        );
     }
 }

@@ -3,6 +3,10 @@
 //! The windows: their order, their places, their states and which of them has the keyboard.
 
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+/// Safety timeout before sending another resize configure when a slow client has not yet acked.
+const RESIZE_CONFIGURE_TIMEOUT: Duration = Duration::from_millis(120);
 
 use smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode;
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
@@ -88,6 +92,12 @@ pub(crate) struct Window {
     /// Its place and size before it filled the screen.
     pub(crate) restore: Option<(Point<i32, Logical>, Option<Size<i32, Logical>>)>,
     pub(crate) resize: Option<Resize>,
+    /// Last time `wl_surface.frame` callbacks were released for this window (for load pacing).
+    pub(crate) last_frame_sent: Option<Instant>,
+    /// In-flight resize configure awaiting client ack so rapid drags never flood the client.
+    pending_configure: Option<(Option<Serial>, Size<i32, Logical>, Instant)>,
+    /// Latest coalesced resize size waiting for the client to ack `pending_configure`.
+    queued_size: Option<Size<i32, Logical>>,
 }
 
 /// The user drags an edge of a window.
@@ -166,6 +176,9 @@ impl State {
             mapped: false,
             restore: None,
             resize: None,
+            last_frame_sent: None,
+            pending_configure: None,
+            queued_size: None,
         });
     }
 
@@ -217,7 +230,7 @@ impl State {
         infos.collect()
     }
 
-    fn window_backdrop(&self, window: &Window) -> Vec<(i32, i32, i32, i32)> {
+    pub(crate) fn window_backdrop(&self, window: &Window) -> Vec<(i32, i32, i32, i32)> {
         let Some(size) = self.window_size(window) else {
             return Vec::new();
         };
@@ -254,8 +267,11 @@ impl State {
         if unmapped {
             if let Some(window) = self.window_mut(id) {
                 window.mapped = false;
+                window.pending_configure = None;
+                window.queued_size = None;
                 window.toplevel.restart();
             }
+            self.changed = true;
             self.focus_front_if_lost();
         } else if !window.toplevel.has_started() {
             // The commit after the one that unmaps a window starts it again, with a configure.
@@ -264,9 +280,11 @@ impl State {
             if let Some(window) = self.window_mut(id) {
                 window.mapped = true;
             }
+            self.changed = true;
             self.focus(id);
         }
         self.follow_resize(id);
+        self.flush_queued_size(id);
         true
     }
 
@@ -290,7 +308,7 @@ impl State {
     }
 
     /// After the window with the keyboard went away, the front one of the others gets it.
-    fn focus_front_if_lost(&mut self) {
+    pub(crate) fn focus_front_if_lost(&mut self) {
         let has_focus = |window: &Window| self.focused == Some(window.id) && window.is_visible();
         if self.focused.is_none() || self.windows.iter().any(has_focus) {
             return;
@@ -323,15 +341,48 @@ impl State {
         true
     }
 
-    /// Asks the client for another size of its window.
+    /// Asks the client for another size of its window, coalescing rapid resize updates while a
+    /// previous configure is still unacked so slow clients never accumulate configure backlogs.
     pub(crate) fn ask_size(&mut self, id: WindowId, size: Size<i32, Logical>) -> bool {
-        let Some(window) = self.window(id) else {
+        let Some(window) = self.window_mut(id) else {
             return false;
         };
         let size = window.toplevel.within_limits(size);
+        if let Some((serial, pending_size, sent_at)) = window.pending_configure {
+            let answered = window.toplevel.has_answered(serial, pending_size);
+            if !answered && sent_at.elapsed() < RESIZE_CONFIGURE_TIMEOUT {
+                if pending_size != size {
+                    window.queued_size = Some(size);
+                }
+                return true;
+            }
+            window.pending_configure = None;
+        }
+        window.queued_size = None;
         window.toplevel.set_size(Some(size));
-        window.toplevel.tell();
+        if let Some(serial) = window.toplevel.tell() {
+            window.pending_configure = Some((Some(serial), size, Instant::now()));
+        }
         true
+    }
+
+    fn flush_queued_size(&mut self, id: WindowId) {
+        let next_size = {
+            let Some(window) = self.window_mut(id) else {
+                return;
+            };
+            if let Some((serial, pending_size, sent_at)) = window.pending_configure {
+                let answered = window.toplevel.has_answered(serial, pending_size);
+                if !answered && sent_at.elapsed() < RESIZE_CONFIGURE_TIMEOUT {
+                    return;
+                }
+                window.pending_configure = None;
+            }
+            window.queued_size.take()
+        };
+        if let Some(size) = next_size {
+            self.ask_size(id, size);
+        }
     }
 
     /// The one window the pointer can be on.
@@ -398,6 +449,10 @@ impl State {
         let Some(window) = self.window_mut(id) else {
             return;
         };
+        if let Some(queued) = window.queued_size.take() {
+            window.toplevel.set_size(Some(queued));
+        }
+        window.pending_configure = None;
         window.toplevel.set_resizing(false);
         if let Some(resize) = &mut window.resize {
             resize.last = Some(window.toplevel.tell_again());

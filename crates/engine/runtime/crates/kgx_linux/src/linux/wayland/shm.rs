@@ -30,14 +30,14 @@ const MAX_BUFFERS: usize = 3;
 const MAX_STALE: usize = 32;
 
 /// Memory both sides see.
-struct Shared {
+pub(super) struct Shared {
     start: NonNull<u8>,
     len: usize,
-    file: File,
+    pub(super) file: File,
 }
 
 impl Shared {
-    fn new(len: usize) -> anyhow::Result<Self> {
+    pub(super) fn new(len: usize) -> anyhow::Result<Self> {
         // SAFETY: the name is a C string, and the result is checked before it is used.
         let fd = unsafe { libc::memfd_create(c"kgx-frame".as_ptr(), libc::MFD_CLOEXEC) };
         if fd < 0 {
@@ -64,7 +64,7 @@ impl Shared {
         Ok(Self { start, len, file })
     }
 
-    fn bytes(&mut self) -> &mut [u8] {
+    pub(super) fn bytes(&mut self) -> &mut [u8] {
         // SAFETY: the mapping has `len` bytes for as long as `self` lives. The compositor only
         // reads them, and not while the buffer is ours.
         unsafe { std::slice::from_raw_parts_mut(self.start.as_ptr(), self.len) }

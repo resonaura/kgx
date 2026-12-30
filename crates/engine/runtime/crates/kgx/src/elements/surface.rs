@@ -42,6 +42,11 @@ pub struct SurfaceTexture {
     pub alpha: crate::SurfaceAlpha,
     /// See [`PaintSurface::version`](crate::PaintSurface::version).
     pub version: Option<std::num::NonZeroU64>,
+    /// Optional 4x4 spatial damage tile versions for localized backdrop cache invalidation.
+    pub tile_versions: Option<[u64; 16]>,
+    /// Optional surface-local opaque rectangles (in logical pixels) from Wayland
+    /// `wl_surface.set_opaque_region` for partial opaque occlusion culling.
+    pub opaque_rects: Option<Arc<[Bounds<Pixels>]>>,
 }
 
 /// The box whose corners cut a texture that is painted in it.

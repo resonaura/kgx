@@ -7,7 +7,7 @@ use std::io::{ErrorKind, Read as _};
 use std::os::fd::{AsFd as _, OwnedFd};
 
 use kgx::{IntoElement as _, ParentElement as _, Styled as _, div, px};
-use kgx_compositor::client_window;
+use kgx_compositor::{HoldPhase, Wish, client_window};
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use wayland_client::protocol::wl_data_device::WlDataDevice;
 use wayland_client::protocol::wl_data_device_manager::{DndAction, WlDataDeviceManager};
@@ -21,6 +21,7 @@ use crate::x11::{Stage, wait};
 use crate::{BLUE, GREEN, NOTHING, RED, colour, desktop, place};
 
 pub const TEXT: &str = "text/plain;charset=utf-8";
+const FILES: &str = "text/uri-list";
 
 pub struct Side {
     pub client: Client,
@@ -56,7 +57,12 @@ impl Side {
 
     /// Begins to drag a text out of its window, with a blue square beside the pointer.
     pub fn drag(&mut self, text: &str, desktop: &mut dyn Turn) {
+        self.drag_as(TEXT, text, desktop);
+    }
+
+    fn drag_as(&mut self, kind: &str, text: &str, desktop: &mut dyn Turn) {
         let source = self.source(text);
+        source.offer(kind.into());
         source.set_actions(DndAction::Copy);
         let handle = self.client.handle();
         let icon = self.client.compositor.create_surface(&handle, ());
@@ -187,6 +193,68 @@ fn data_is_dragged_from_one_client_to_another() {
     assert_eq!(colour(&frame, 76, 8), [0, 255, 0], "the icon is gone");
     assert_eq!(colour(&frame, 100, 60), NOTHING);
     drop(from.seat);
+}
+
+/// The files that the shell has heard of since the last call: the step, where, and how many.
+fn files_over(shell: &mut Shell) -> Vec<(HoldPhase, (f32, f32), Vec<String>)> {
+    let compositor = shell.compositor.clone();
+    let wishes = shell
+        .cx
+        .update(|cx| compositor.update(cx, |compositor, _| compositor.take_wishes()));
+    let files = wishes.into_iter().filter_map(|wish| match wish {
+        Wish::Files(files) => Some((files.phase, files.at, files.paths)),
+        _ => None,
+    });
+    files.collect()
+}
+
+#[test]
+fn files_are_dragged_from_a_client_to_the_shell() {
+    let mut shell = Shell::new((160, 80), |compositor, cx| {
+        let windows = [("from", 10.), ("to", 80.)].map(|(title, left)| {
+            named(compositor, title, cx).map(|id| {
+                let place = div().absolute().left(px(left)).top(px(10.));
+                place.child(client_window(compositor, id))
+            })
+        });
+        let [from, to] = windows;
+        div()
+            .size_full()
+            .children(to)
+            .children(from)
+            .into_any_element()
+    });
+    let compositor = shell.compositor.clone();
+    shell.cx.update(|cx| {
+        compositor.update(cx, |compositor, _| compositor.leave_holds_to_shell(true));
+    });
+    let mut from = Side::new(shell.connect(), "from", RED, &mut shell);
+    let mut to = Side::new(shell.connect(), "to", GREEN, &mut shell);
+    shell.picture();
+    shell.press(20., 20.);
+    from.client.settle(&mut shell);
+    from.drag_as(FILES, "file:///tmp/a%20b.txt\r\n", &mut shell);
+    // The names come through a pipe.
+    for _ in 0..4 {
+        from.client.settle(&mut shell);
+    }
+    assert_eq!(files_over(&mut shell), [], "a client is under the pointer");
+
+    let paths = vec!["/tmp/a b.txt".to_owned()];
+    shell.point(60., 70.);
+    shell.point(62., 70.);
+    assert_eq!(
+        files_over(&mut shell),
+        [(HoldPhase::Move, (62., 70.), paths.clone())]
+    );
+    shell.point(90., 20.);
+    to.client.heard(&mut shell);
+    let over: Vec<_> = files_over(&mut shell).into_iter().map(|step| step.0).collect();
+    assert_eq!(over.last(), Some(&HoldPhase::Cancel), "{over:?}");
+    shell.point(60., 72.);
+    files_over(&mut shell);
+    shell.release(60., 72.);
+    assert_eq!(files_over(&mut shell), [(HoldPhase::End, (60., 72.), paths)]);
 }
 
 #[test]

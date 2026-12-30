@@ -98,6 +98,15 @@ export class MotionValue {
   }
 }
 
+function removeMotionValue(renderer: NativeRenderer | null | undefined, mvId: string): void {
+  if (!renderer?.configureMotionValue || renderer.isWindowOpen?.() === false) return
+  try {
+    renderer.configureMotionValue(mvId, '{"kind":"remove"}')
+  } catch {
+    // Window closed mid-unmount; nothing left on the UI thread to remove.
+  }
+}
+
 export function useMotionValue(initial: number): MotionValue {
   const autoId = useId()
   const mvId = `kazumigx-mv-${autoId}`
@@ -121,7 +130,7 @@ export function useMotionValue(initial: number): MotionValue {
     }
     return () => {
       configuredRef.current = false
-      renderer?.configureMotionValue?.(mvId, JSON.stringify({ kind: "remove" }))
+      removeMotionValue(renderer, mvId)
     }
   }, [mvId, renderer])
 
@@ -184,7 +193,7 @@ export function useSpring(
 
   useEffect(() => {
     return () => {
-      renderer?.configureMotionValue?.(mvId, JSON.stringify({ kind: "remove" }))
+      removeMotionValue(renderer, mvId)
     }
   }, [mvId, renderer])
 
@@ -229,7 +238,7 @@ export function useTransform(
       })
     )
     return () => {
-      renderer?.configureMotionValue?.(mvId, JSON.stringify({ kind: "remove" }))
+      removeMotionValue(renderer, mvId)
     }
   }, [mvId, renderer, rangeKey])
 

@@ -2,12 +2,14 @@
 
 //! Windows that are moved, resized, spread over the screen and put away.
 
-use kgx_compositor::{Compositor, WindowInfo};
+use kgx::{IntoElement as _, ParentElement as _, Styled as _, div, px};
+use kgx_compositor::{Compositor, Hold, HoldPhase, WindowInfo, Wish, client_window};
 use wayland_protocols::xdg::decoration::zv1::client::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1;
 use wayland_protocols::xdg::decoration::zv1::client::zxdg_toplevel_decoration_v1::Mode;
 use wayland_protocols::xdg::shell::client::xdg_toplevel::{ResizeEdge, State};
 
 use crate::seat::{point, press, release};
+use crate::shell::{Shell, named as named_in};
 use crate::support::Client;
 use crate::{GREEN, NOTHING, RED, colour, desktop, named, place};
 
@@ -181,4 +183,86 @@ fn the_shell_frames_the_windows_that_ask_for_it() {
     client.draw(&window.surface, (16, 16), RED);
     client.settle(&mut desktop);
     assert!(!info(&desktop).wants_frame);
+}
+
+/// The drags that the shell has heard of since the last call.
+fn holds(shell: &mut Shell) -> Vec<Hold> {
+    let compositor = shell.compositor.clone();
+    let wishes = shell
+        .cx
+        .update(|cx| compositor.update(cx, |compositor, _| compositor.take_wishes()));
+    let holds = wishes.into_iter().filter_map(|wish| match wish {
+        Wish::Hold(hold) => Some(hold),
+        _ => None,
+    });
+    holds.collect()
+}
+
+#[test]
+fn the_shell_carries_out_the_drags_of_a_client() {
+    let mut shell = Shell::new((160, 80), |compositor, cx| {
+        let window = named_in(compositor, "window", cx).map(|id| {
+            let place = div().absolute().left(px(10.)).top(px(10.));
+            place.child(client_window(compositor, id))
+        });
+        div().size_full().children(window).into_any_element()
+    });
+    let compositor = shell.compositor.clone();
+    shell.cx.update(|cx| {
+        compositor.update(cx, |compositor, _| compositor.leave_holds_to_shell(true));
+    });
+    let mut client = shell.connect();
+    let seat = client.seat(&mut shell);
+    let window = client.window("window", &mut shell);
+    client.draw(&window.surface, (32, 32), RED);
+    client.settle(&mut shell);
+    shell.picture();
+    let before = shell.cx.update(|cx| info(compositor.read(cx)).position);
+
+    shell.press(20., 20.);
+    client.settle(&mut shell);
+    window.toplevel._move(&seat.seat, client.events.user.serial);
+    client.settle(&mut shell);
+    shell.point(30., 25.);
+    shell.point(60., 45.);
+    let heard = holds(&mut shell);
+    let steps: Vec<_> = heard.iter().map(|hold| (hold.phase, hold.to)).collect();
+    let expected = [
+        (HoldPhase::Start, (20., 20.)),
+        (HoldPhase::Move, (60., 45.)),
+    ];
+    assert_eq!(steps, expected, "steps that nobody has read are one");
+    assert!(heard.iter().all(|hold| hold.from == (20., 20.)));
+    assert!(heard.iter().all(|hold| hold.edges == [false; 4]));
+    let now = shell.cx.update(|cx| info(compositor.read(cx)).position);
+    assert_eq!(now, before, "only the shell moves it");
+    shell.release(60., 45.);
+    let heard = holds(&mut shell);
+    assert_eq!(heard.last().map(|hold| hold.phase), Some(HoldPhase::End));
+    shell.point(70., 45.);
+    assert_eq!(holds(&mut shell), [], "let go");
+
+    // A window that goes while it is held is let go of, too.
+    shell.press(20., 20.);
+    client.settle(&mut shell);
+    let serial = client.events.user.serial;
+    window
+        .toplevel
+        .resize(&seat.seat, serial, ResizeEdge::BottomRight);
+    client.settle(&mut shell);
+    let heard = holds(&mut shell);
+    assert_eq!(
+        heard.first().map(|hold| hold.edges),
+        Some([false, true, false, true])
+    );
+    window.toplevel.destroy();
+    window.shell.destroy();
+    window.surface.destroy();
+    client.settle(&mut shell);
+    shell.release(20., 20.);
+    let last = holds(&mut shell).last().map(|hold| hold.phase);
+    assert!(
+        matches!(last, Some(HoldPhase::Cancel | HoldPhase::End)),
+        "{last:?}"
+    );
 }

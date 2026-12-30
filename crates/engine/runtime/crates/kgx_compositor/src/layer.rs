@@ -131,14 +131,23 @@ impl Element for LayerElement {
     ) {
         let corner = self.window_corner(bounds);
         // What the client draws around its window, a shadow mostly, is not for corners the shell
-        // has cut.
+        // has cut. Intersect with the enclosing clip (e.g. a 0.5pt-bordered WindowFrame) so the
+        // surface shader's corner SDF matches the frame's interior and avoids an offscreen pass.
         let cut = self.corners.filter(|corners| !corners.is_square());
+        let mask_bounds = window.content_mask().bounds;
+        let corner_bounds = if !mask_bounds.is_empty() {
+            bounds.intersect(&mask_bounds)
+        } else {
+            bounds
+        };
         let corners = cut.map_or_else(SurfaceCorners::default, |corners| SurfaceCorners {
-            bounds,
+            bounds: corner_bounds,
             radii: corners.radii,
             smoothing: corners.smoothing,
         });
-        let mask = cut.map(|_| ContentMask { bounds });
+        let mask = cut.map(|_| ContentMask {
+            bounds: corner_bounds,
+        });
         window.with_content_mask(mask, |window| {
             for picture in self.layer.pictures.drain(..) {
                 picture.paint(corner, corners, window);

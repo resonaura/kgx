@@ -118,6 +118,11 @@ export declare class KazumiGXRenderer {
   /** Begin an interactive compositor-managed window move (Wayland/X11 CSD). */
   startWindowMove(): void;
   /**
+   * Drags files out of the window to other programs, while the button of the pointer is held.
+   * Paths have to be absolute.
+   */
+  startFileDrag(paths: Array<string>): void;
+  /**
    * Begin an interactive compositor-managed window resize from the named edge
    * (`n`, `s`, `e`, `w`, `ne`, `nw`, `se`, `sw`).
    */
@@ -1159,6 +1164,12 @@ export interface WindowOptions {
    * to the `KAZUMIGX_TERMINAL=1` environment variable.
    */
   terminal?: boolean;
+  /**
+   * Launch directly on bare-metal Linux DRM/KMS + GBM + libseat + libinput instead of a
+   * nested Wayland/X11 window. Defaults to `KGX_SESSION=drm`, or auto-selects when neither
+   * `WAYLAND_DISPLAY` nor `DISPLAY` is set in builds with `drm-backend`.
+   */
+  drm?: boolean;
 }
 
 export interface WindowRect {

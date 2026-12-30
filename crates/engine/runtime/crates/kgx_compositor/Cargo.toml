@@ -11,15 +11,34 @@ workspace = true
 [lib]
 path = "src/kgx_compositor.rs"
 
+[features]
+default = []
+drm-backend = [
+    "smithay/backend_drm",
+    "smithay/backend_gbm",
+    "smithay/backend_libinput",
+    "smithay/backend_session_libseat",
+    "smithay/backend_udev",
+    "kgx_wgpu/font-kit",
+    "dep:resvg",
+    "dep:usvg",
+]
+
 [target.'cfg(target_os = "linux")'.dependencies]
 anyhow.workspace = true
 ash = "0.38"
 async-channel.workspace = true
+futures.workspace = true
 kgx.workspace = true
 kgx_wgpu.workspace = true
 libc.workspace = true
 log.workspace = true
+parking_lot.workspace = true
+raw-window-handle.workspace = true
+resvg = { workspace = true, optional = true }
 smithay = { version = "0.7.1", default-features = false, features = ["desktop", "wayland_frontend", "xwayland"] }
+usvg = { workspace = true, optional = true }
+uuid.workspace = true
 wayland-client = "0.31.11"
 wayland-protocols-plasma = { version = "0.3.12", features = ["server"] }
 wgpu = { workspace = true, features = ["vulkan"] }

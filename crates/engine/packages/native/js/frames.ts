@@ -9,6 +9,9 @@ import { createLogger } from "@kgx/log"
 
 const log = createLogger("kgx")
 const DEFAULT_FRAME_MS = 4
+// On Linux/Windows the native UI runs on its own thread and JS `tick()` only checks whether
+// that thread exited; polling at 20 Hz avoids 250 Hz idle wakeups across every process.
+const DEFAULT_THREADED_POLL_MS = 50
 const FRAME_WAKE_FALLBACK_MS = 100
 
 export interface FrameLoop {
@@ -153,7 +156,7 @@ export function startFrameLoop(renderer: FrameRenderer, options: FrameLoopOption
   const starting = timer === undefined && !pumping
   live.add(entry)
   if (starting) {
-    frameMs = options.frameMs ?? DEFAULT_FRAME_MS
+    frameMs = options.frameMs ?? (sharedApp ? DEFAULT_FRAME_MS : DEFAULT_THREADED_POLL_MS)
     if (options.frameMs === undefined && renderer.setFrameWakeCallback?.(pump) === true) {
       wakeOwner = renderer
     }

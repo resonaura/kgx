@@ -105,6 +105,7 @@ pub struct WaylandWindowState {
     appearance: WindowAppearance,
     blur: Option<org_kde_kwin_blur::OrgKdeKwinBlur>,
     blur_regions: Option<Vec<Bounds<Pixels>>>,
+    last_opaque_rects: Vec<[i32; 4]>,
     viewport: Option<wp_viewport::WpViewport>,
     outputs: HashMap<ObjectId, Output>,
     display: Option<(ObjectId, Output)>,
@@ -617,6 +618,7 @@ impl WaylandWindowState {
             app_id: options.app_id,
             blur: None,
             blur_regions: None,
+            last_opaque_rects: Vec::new(),
             viewport,
             globals,
             outputs: HashMap::default(),
@@ -805,6 +807,7 @@ impl Drop for WaylandWindow {
         state.surface.destroy();
 
         let state_ptr = self.0.clone();
+        let flush_client = client.clone();
         state
             .globals
             .executor
@@ -814,6 +817,9 @@ impl Drop for WaylandWindow {
             })
             .detach();
         drop(state);
+        // Flush immediately so `xdg_toplevel.destroy` and `wl_surface.destroy` reach the
+        // compositor even when `cx.quit()` stops the calloop event loop right after drop.
+        flush_client.flush();
     }
 }
 
@@ -1941,6 +1947,7 @@ impl PlatformWindow for WaylandWindow {
 
         // Surface state changed during this KGX tick is included in this presentation.
         state.redraw_requested = false;
+        sync_scene_opaque_region(&mut state, scene);
         if state.pending_frame_callback.is_none() {
             let callback = state.surface.frame(&state.globals.qh, state.surface.id());
             state.pending_frame_callback = Some(callback);
@@ -2227,8 +2234,10 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
         // contains no transparent pixels. This allows the compositor to skip
         // updating whatever is behind the surface for better performance.
         state.surface.set_opaque_region(Some(&region));
+        state.last_opaque_rects.clear();
     } else {
         state.surface.set_opaque_region(None);
+        state.last_opaque_rects.clear();
     }
 
     let state = &mut *state;
@@ -2358,4 +2367,148 @@ fn inset_by_tiling(mut bounds: Bounds<Pixels>, inset: Pixels, tiling: Tiling) ->
     }
 
     bounds
+}
+
+/// Derives conservative surface-local opaque rectangles from the root-level opaque quads of
+/// `scene` for transparent/blurred Wayland windows (such as frosted-sidebar apps), excluding any
+/// declared `blur_regions` and corner arcs, and updates `wl_surface.set_opaque_region` only when
+/// the resulting rectangle set changes.
+fn sync_scene_opaque_region(state: &mut WaylandWindowState, scene: &Scene) {
+    if state.background_appearance == WindowBackgroundAppearance::Opaque
+        && state.decorations == WindowDecorations::Server
+    {
+        return;
+    }
+    let scale = state.scale.max(0.5);
+    let win_w = f32::from(state.window_bounds.size.width).floor().max(0.0) as i32;
+    let win_h = f32::from(state.window_bounds.size.height).floor().max(0.0) as i32;
+    if win_w <= 0 || win_h <= 0 {
+        return;
+    }
+    let mut rects: Vec<[i32; 4]> = Vec::new();
+    for q in &scene.quads {
+        if !q.background.is_opaque() || scene.filtered(q.order).is_some() {
+            continue;
+        }
+        let clipped = q.bounds.intersect(&q.content_mask.bounds);
+        let bl = q.bounds.origin.x.0;
+        let bt = q.bounds.origin.y.0;
+        let br = bl + q.bounds.size.width.0;
+        let bb = bt + q.bounds.size.height.0;
+        let cl = clipped.origin.x.0;
+        let ct = clipped.origin.y.0;
+        let cr = cl + clipped.size.width.0;
+        let cb = ct + clipped.size.height.0;
+        if cr <= cl || cb <= ct {
+            continue;
+        }
+        let r = q
+            .corner_radii
+            .top_left
+            .0
+            .max(q.corner_radii.top_right.0)
+            .max(q.corner_radii.bottom_right.0)
+            .max(q.corner_radii.bottom_left.0)
+            .max(0.0);
+        let reach = if r > 0.0 {
+            (r * (1.0 + 0.6 * q.corner_smoothing.clamp(0.0, 1.0))).ceil()
+        } else {
+            0.0
+        };
+        let border_pad = if q.border_color.a < 0.9999
+            || q.border_style != kgx::BorderStyle::Solid
+        {
+            q.border_widths
+                .top
+                .0
+                .max(q.border_widths.right.0)
+                .max(q.border_widths.bottom.0)
+                .max(q.border_widths.left.0)
+                .ceil()
+        } else {
+            0.0
+        };
+        let edge_pad = 1.0 + border_pad;
+        let mut push_strip = |dx: f32, dy: f32| {
+            let l = (((bl + dx).max(cl)) / scale).ceil() as i32;
+            let t = (((bt + dy).max(ct)) / scale).ceil() as i32;
+            let r = (((br - dx).min(cr)) / scale).floor() as i32;
+            let b = (((bb - dy).min(cb)) / scale).floor() as i32;
+            let l = l.clamp(0, win_w);
+            let t = t.clamp(0, win_h);
+            let r = r.clamp(0, win_w);
+            let b = b.clamp(0, win_h);
+            if (r - l) >= 32 && (b - t) >= 32 {
+                rects.push([l, t, r, b]);
+            }
+        };
+        if reach <= 0.5 {
+            push_strip(edge_pad, edge_pad);
+        } else {
+            push_strip(edge_pad, reach + edge_pad);
+            push_strip(reach + edge_pad, edge_pad);
+        }
+    }
+    if let Some(blur_regions) = &state.blur_regions {
+        for br in blur_regions {
+            let bx1 = (f32::from(br.origin.x) - 1.0).floor() as i32;
+            let by1 = (f32::from(br.origin.y) - 1.0).floor() as i32;
+            let bx2 = (f32::from(br.origin.x + br.size.width) + 1.0).ceil() as i32;
+            let by2 = (f32::from(br.origin.y + br.size.height) + 1.0).ceil() as i32;
+            let mut next = Vec::with_capacity(rects.len());
+            for [l, t, r, b] in rects.drain(..) {
+                let ix1 = l.max(bx1);
+                let iy1 = t.max(by1);
+                let ix2 = r.min(bx2);
+                let iy2 = b.min(by2);
+                if ix1 >= ix2 || iy1 >= iy2 {
+                    next.push([l, t, r, b]);
+                    continue;
+                }
+                for cand in [
+                    [l, t, r, iy1],
+                    [l, iy2, r, b],
+                    [l, iy1, ix1, iy2],
+                    [ix2, iy1, r, iy2],
+                ] {
+                    if (cand[2] - cand[0]) >= 32 && (cand[3] - cand[1]) >= 32 {
+                        next.push(cand);
+                    }
+                }
+            }
+            rects = next;
+        }
+    }
+    rects.sort_unstable_by(|a, b| {
+        let area_a = i64::from(a[2] - a[0]) * i64::from(a[3] - a[1]);
+        let area_b = i64::from(b[2] - b[0]) * i64::from(b[3] - b[1]);
+        area_b.cmp(&area_a)
+    });
+    let mut kept: Vec<[i32; 4]> = Vec::with_capacity(rects.len().min(8));
+    for r in rects {
+        if kept.iter().any(|k| r[0] >= k[0] && r[1] >= k[1] && r[2] <= k[2] && r[3] <= k[3]) {
+            continue;
+        }
+        kept.push(r);
+        if kept.len() >= 8 {
+            break;
+        }
+    }
+    if kept == state.last_opaque_rects {
+        return;
+    }
+    if kept.is_empty() {
+        state.surface.set_opaque_region(None);
+    } else {
+        let region = state
+            .globals
+            .compositor
+            .create_region(&state.globals.qh, ());
+        for &[l, t, r, b] in &kept {
+            region.add(l, t, r - l, b - t);
+        }
+        state.surface.set_opaque_region(Some(&region));
+        region.destroy();
+    }
+    state.last_opaque_rects = kept;
 }

@@ -326,6 +326,8 @@ fn word_navigation_uses_alt() -> bool {
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 fn word_navigation_uses_alt() -> bool {
     cfg!(target_os = "macos")
+        || std::env::var("KGX_KEY_STYLE")
+            .is_ok_and(|value| value.eq_ignore_ascii_case("command"))
 }
 
 pub struct InputFactory;

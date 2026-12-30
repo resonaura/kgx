@@ -11,28 +11,28 @@ use std::{collections::VecDeque, time::Duration};
 const VELOCITY_WINDOW: Duration = Duration::from_millis(100);
 
 /// A pause between samples longer than this means the finger stopped:
-/// anything before the pause describes an earlier motion, not the release
-/// (Flutter's `kAssumePointerMoveStoppedMilliseconds`). Touch hardware
-/// reports movement every 8–16ms while the finger is in motion.
-pub(super) const VELOCITY_ASSUME_STOPPED_GAP: Duration = Duration::from_millis(40);
+/// anything before the pause describes an earlier motion, not the release.
+/// 75ms tolerates an occasional 30-60 Hz compositor frame without killing flick inertia,
+/// while still recognizing an intentional finger stop before lift-off.
+pub(crate) const VELOCITY_ASSUME_STOPPED_GAP: Duration = Duration::from_millis(75);
 
 const VELOCITY_MAX_SAMPLES: usize = 20;
 
 /// Estimates the velocity a touch had at its newest sample.
 #[derive(Default)]
-pub(super) struct VelocityTracker {
+pub(crate) struct VelocityTracker {
     samples: VecDeque<(Instant, Point<Pixels>)>,
 }
 
 impl VelocityTracker {
-    pub(super) fn push(&mut self, time: Instant, position: Point<Pixels>) {
+    pub(crate) fn push(&mut self, time: Instant, position: Point<Pixels>) {
         self.samples.push_back((time, position));
         while self.samples.len() > VELOCITY_MAX_SAMPLES {
             self.samples.pop_front();
         }
     }
 
-    pub(super) fn latest_sample_time(&self) -> Option<Instant> {
+    pub(crate) fn latest_sample_time(&self) -> Option<Instant> {
         self.samples.back().map(|(time, _)| *time)
     }
 
@@ -44,7 +44,7 @@ impl VelocityTracker {
     /// endpoint difference over the same window would report the window's
     /// *average* speed, which for a flick — still accelerating at lift-off —
     /// is roughly half the speed the finger actually had at release.
-    pub(super) fn velocity(&self) -> Point<f32> {
+    pub(crate) fn velocity(&self) -> Point<f32> {
         let Some((newest_time, _)) = self.samples.back() else {
             return Point::default();
         };

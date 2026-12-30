@@ -9,7 +9,7 @@ use smithay::reexports::wayland_server::backend::GlobalId;
 use smithay::reexports::wayland_server::protocol::wl_output::WlOutput;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{DisplayHandle, Resource as _};
-use smithay::utils::{Logical, Physical, Point, Rectangle, Size};
+use smithay::utils::{Logical, Physical, Point, Rectangle, Size, Transform};
 
 use crate::state::State;
 use crate::windows::{Fill, Window, WindowId};
@@ -26,11 +26,31 @@ pub struct ScreenPlace {
     pub size: (i32, i32),
 }
 
+/// Full per-output Wayland configuration used by the bare-metal DRM/KMS backend so every monitor
+/// advertises its own native resolution, refresh rate, scale factor, and transform.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ScreenOutputSpec {
+    pub name: String,
+    pub make: String,
+    pub model: String,
+    pub physical_mm: (i32, i32),
+    pub position: (i32, i32),
+    pub logical_size: (i32, i32),
+    pub physical_size: (i32, i32),
+    pub refresh_mhz: i32,
+    pub scale: f64,
+    pub transform: Transform,
+}
+
 struct Screen {
     name: String,
     output: Output,
     global: GlobalId,
     area: Rectangle<i32, Logical>,
+    scale: f64,
+    physical_size: Option<Size<i32, Physical>>,
+    refresh_mhz: i32,
+    transform: Transform,
 }
 
 pub(crate) struct Screens {
@@ -60,7 +80,8 @@ impl Screens {
             outputs: HashMap::new(),
         };
         let area = screens.area();
-        let screen = screens.open(display, WHOLE, area);
+        let scale = screens.scale;
+        let screen = screens.open(display, WHOLE, area, scale, None, 60_000, Transform::Normal, None);
         screens.all.push(screen);
         screens
     }
@@ -68,6 +89,25 @@ impl Screens {
     /// How many pixels of the picture, along a line, make one of the clients.
     pub(crate) fn scale(&self) -> f64 {
         self.scale
+    }
+
+    /// Scale factor of the screen containing the largest portion of `area` (or the main screen).
+    pub(crate) fn scale_for_area(&self, area: Rectangle<i32, Logical>) -> f64 {
+        self.with_most_of(area)
+            .or_else(|| self.all.first())
+            .map_or(self.scale, |screen| screen.scale)
+    }
+
+    /// Returns `(name, logical_area)` for every active output.
+    pub(crate) fn all_areas(&self) -> Vec<(String, Rectangle<i32, Logical>)> {
+        self.all
+            .iter()
+            .map(|screen| (screen.name.clone(), screen.area))
+            .collect()
+    }
+
+    pub(crate) fn named_area(&self, name: &str) -> Option<Rectangle<i32, Logical>> {
+        self.named(name)
     }
 
     /// The whole picture.
@@ -131,38 +171,58 @@ impl Screens {
         display: &DisplayHandle,
         name: &str,
         area: Rectangle<i32, Logical>,
+        scale: f64,
+        physical_size: Option<Size<i32, Physical>>,
+        refresh_mhz: i32,
+        transform: Transform,
+        props: Option<PhysicalProperties>,
     ) -> Screen {
         let known = self.outputs.entry(name.to_owned());
         let output = known.or_insert_with(|| {
-            let properties = PhysicalProperties {
+            let properties = props.unwrap_or_else(|| PhysicalProperties {
                 size: (0, 0).into(),
                 subpixel: Subpixel::Unknown,
                 make: "KGX".into(),
                 model: name.to_owned(),
-            };
+            });
             Output::new(name.to_owned(), properties)
         });
         let output = output.clone();
+        let scale = scale.max(0.5);
         // Before a client can see it.
-        self.tell(&output, area);
+        self.tell(&output, area, scale, physical_size, refresh_mhz, transform);
         Screen {
             name: name.to_owned(),
             global: output.create_global::<State>(display),
             output,
             area,
+            scale,
+            physical_size,
+            refresh_mhz,
+            transform,
         }
     }
 
-    fn tell(&self, output: &Output, area: Rectangle<i32, Logical>) {
+    fn tell(
+        &self,
+        output: &Output,
+        area: Rectangle<i32, Logical>,
+        scale: f64,
+        physical_size: Option<Size<i32, Physical>>,
+        refresh_mhz: i32,
+        transform: Transform,
+    ) {
         // The size of the whole picture may be no whole number of pixels of the clients.
-        let size = if self.placed {
-            area.size.to_f64().to_physical(self.scale).to_i32_round()
+        let size = if let Some(physical) = physical_size {
+            physical
+        } else if self.placed {
+            area.size.to_f64().to_physical(scale).to_i32_round()
         } else {
             self.size
         };
         let mode = output::Mode {
             size,
-            refresh: 60_000,
+            refresh: refresh_mhz.max(1000),
         };
         if let Some(old) = output.current_mode()
             && old != mode
@@ -170,11 +230,11 @@ impl Screens {
             output.delete_mode(old);
         }
         output.set_preferred(mode);
-        let scale = output::Scale::Custom {
-            advertised_integer: self.scale.ceil() as i32,
-            fractional: self.scale,
+        let output_scale = output::Scale::Custom {
+            advertised_integer: scale.ceil().max(1.0) as i32,
+            fractional: scale,
         };
-        output.change_current_state(Some(mode), None, Some(scale), Some(area.loc));
+        output.change_current_state(Some(mode), Some(transform), Some(output_scale), Some(area.loc));
     }
 
     fn resize(&mut self, size: (u32, u32), scale: f64) {
@@ -184,45 +244,93 @@ impl Screens {
             let area = self.area();
             for screen in &mut self.all {
                 screen.area = area;
+                screen.scale = self.scale;
             }
         }
-        for screen in &self.all {
-            self.tell(&screen.output, screen.area);
+        for s in &self.all {
+            let eff = if s.physical_size.is_some() { s.scale } else { self.scale };
+            self.tell(&s.output, s.area, eff, s.physical_size, s.refresh_mhz, s.transform);
         }
     }
 
     fn place(&mut self, display: &DisplayHandle, places: &[ScreenPlace]) {
-        let is_sane = |place: &&ScreenPlace| place.size.0 > 0 && place.size.1 > 0;
-        let mut places: Vec<_> = places.iter().filter(is_sane).cloned().collect();
-        self.placed = !places.is_empty();
-        if !self.placed {
+        let valid: Vec<_> = places.iter().filter(|p| p.size.0 > 0 && p.size.1 > 0).collect();
+        self.placed = !valid.is_empty();
+        let scale = self.scale;
+        let mk = |name: String, position: (i32, i32), logical_size: (i32, i32)| ScreenOutputSpec {
+            model: name.clone(),
+            name,
+            make: "KGX".into(),
+            physical_mm: (0, 0),
+            position,
+            logical_size,
+            physical_size: (0, 0),
+            refresh_mhz: 60_000,
+            scale,
+            transform: Transform::Normal,
+        };
+        let specs = if self.placed {
+            valid.into_iter().map(|p| mk(p.name.clone(), p.position, p.size)).collect()
+        } else {
             let Size { w, h, .. } = self.area().size;
-            places.push(ScreenPlace {
-                name: WHOLE.into(),
-                position: (0, 0),
-                size: (w, h),
-            });
+            vec![mk(WHOLE.into(), (0, 0), (w, h))]
+        };
+        self.apply_specs(display, &specs);
+    }
+
+    fn place_specs(&mut self, display: &DisplayHandle, specs: &[ScreenOutputSpec]) {
+        let valid: Vec<_> = specs
+            .iter()
+            .filter(|s| s.logical_size.0 > 0 && s.logical_size.1 > 0)
+            .cloned()
+            .collect();
+        if valid.is_empty() {
+            return;
         }
+        self.placed = true;
+        self.scale = valid[0].scale.max(0.5);
+        self.apply_specs(display, &valid);
+    }
+
+    fn apply_specs(&mut self, display: &DisplayHandle, specs: &[ScreenOutputSpec]) {
         let mut old = std::mem::take(&mut self.all);
-        for place in &places {
-            if self.named(&place.name).is_some() {
-                log::warn!("two screens are named {}", place.name);
+        for spec in specs {
+            if self.named(&spec.name).is_some() {
+                log::warn!("two screens are named {}", spec.name);
                 continue;
             }
-            let area = Rectangle::new(place.position.into(), place.size.into());
-            let known = old.iter().position(|screen| screen.name == place.name);
+            let area = Rectangle::new(spec.position.into(), spec.logical_size.into());
+            let phys = (spec.physical_size.0 > 0 && spec.physical_size.1 > 0)
+                .then(|| Size::from(spec.physical_size));
+            let known = old.iter().position(|screen| screen.name == spec.name);
             let screen = match known.map(|index| old.swap_remove(index)) {
                 Some(mut screen) => {
                     screen.area = area;
-                    self.tell(&screen.output, area);
+                    screen.scale = spec.scale.max(0.5);
+                    screen.physical_size = phys;
+                    screen.refresh_mhz = spec.refresh_mhz;
+                    screen.transform = spec.transform;
+                    self.tell(&screen.output, area, screen.scale, phys, spec.refresh_mhz, spec.transform);
                     screen
                 }
-                None => self.open(display, &place.name, area),
+                None => self.open(
+                    display,
+                    &spec.name,
+                    area,
+                    spec.scale,
+                    phys,
+                    spec.refresh_mhz,
+                    spec.transform,
+                    Some(PhysicalProperties {
+                        size: spec.physical_mm.into(),
+                        subpixel: Subpixel::Unknown,
+                        make: spec.make.clone(),
+                        model: spec.model.clone(),
+                    }),
+                ),
             };
             self.all.push(screen);
         }
-        // Only now, so that a client is never without a screen. The global is not freed: one that
-        // has not heard of it yet may still bind it.
         for screen in old {
             display.disable_global::<State>(screen.global);
         }
@@ -281,6 +389,27 @@ impl State {
     /// Tells the clients where the screens are. Without any, there is one of the whole picture.
     pub(crate) fn place_screens(&mut self, places: &[ScreenPlace]) {
         self.change_screens(|screens, display| screens.place(display, places));
+        self.reconfigure_lock_surfaces();
+    }
+
+    /// Tells the clients full per-output DRM/KMS metadata (native mode, refresh, per-output scale,
+    /// transform).
+    pub(crate) fn place_screen_specs(&mut self, specs: &[ScreenOutputSpec]) {
+        self.change_screens(|screens, display| screens.place_specs(display, specs));
+        self.reconfigure_lock_surfaces();
+    }
+
+    /// Scale of the output where `surface` resides (falls back to global screen scale).
+    pub(crate) fn scale_for_surface(&self, surface: &WlSurface) -> f64 {
+        if let Some(window) = self.window_of(surface) {
+            let size = self
+                .window_size(window)
+                .unwrap_or_else(|| (1, 1).into());
+            return self
+                .screens
+                .scale_for_area(Rectangle::new(window.position, size));
+        }
+        self.scale()
     }
 
     fn change_screens(&mut self, change: impl FnOnce(&mut Screens, &DisplayHandle)) {

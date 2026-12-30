@@ -3751,6 +3751,13 @@ impl Interactivity {
                         content_delta.y,
                         cached_max.map(|max| max.y),
                     );
+                    if matches!(event.delta, crate::ScrollDelta::Lines(_))
+                        && (next_x != old_scroll_offset.x || next_y != old_scroll_offset.y)
+                        && window.smooth_wheel_scroll(content_delta, event.modifiers, cx)
+                    {
+                        cx.stop_propagation();
+                        return;
+                    }
                     scroll_offset.x = next_x;
                     scroll_offset.y = next_y;
 

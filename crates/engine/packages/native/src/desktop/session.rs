@@ -9,12 +9,17 @@ use std::time::Duration;
 use anyhow::Context as _;
 use kgx::{App, AppContext, Context, Entity, Keystroke, KeystrokeEvent, Subscription, Task, Window};
 use kgx_compositor::{
-    AppMenuKind, AppMenuTarget, Compositor, CompositorOptions, DecorationPolicy, Gpu, ScreenPlace,
-    WindowId, WindowInfo, WindowKind,
+    AppMenuKind, AppMenuTarget, Compositor, CompositorOptions, DecorationPolicy, Gpu, HoldPhase,
+    ScreenPlace, WindowId, WindowInfo, WindowKind, Wish,
 };
 use serde::Serialize;
 
+use super::clipboard::{ClipboardState, decode_base64};
 use super::command::Command;
+use super::drm_state::{
+    CaptureState, OutputState, attach_bridge, backend_name, captures_snapshot, finish_lock_frame,
+    handle_drm_command, notify_lock_state, outputs_snapshot, sync_frame_cache,
+};
 use crate::renderer::KazumiGXView;
 
 /// Tells JavaScript the state.
@@ -41,10 +46,19 @@ thread_local! {
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct State {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    backend: Option<&'static str>,
     socket: Option<String>,
     /// The number of the X11 display.
     display: Option<u32>,
     error: Option<String>,
+    locked: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    outputs: Vec<OutputState>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    captures: Vec<CaptureState>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    clipboard: Option<ClipboardState>,
     windows: Vec<WindowState>,
 }
 
@@ -145,9 +159,14 @@ fn json(message: &impl Serialize) -> String {
 
 fn state(compositor: &Compositor) -> State {
     State {
+        backend: Some(backend_name()),
         socket: Some(compositor.socket().display().to_string()),
         display: compositor.x11_display(),
         error: None,
+        locked: compositor.is_locked(),
+        outputs: outputs_snapshot(),
+        captures: captures_snapshot(),
+        clipboard: compositor.clipboard_snapshot().map(Into::into),
         windows: compositor.windows().into_iter().map(Into::into).collect(),
     }
 }
@@ -168,7 +187,7 @@ pub(super) fn start(report: Report, x11: bool, cx: &mut App) {
             report(told.clone());
             kgx::set_desktop_gestures(Some(gesture));
             SESSION.set(Some(Session {
-                compositor,
+                compositor: compositor.clone(),
                 report,
                 told,
                 shortcuts: Vec::new(),
@@ -176,6 +195,7 @@ pub(super) fn start(report: Report, x11: bool, cx: &mut App) {
                 _clients: clients,
                 _changes: changes,
             }));
+            attach_bridge(&compositor, cx, tell);
         }
         Err(error) => report(json(&State {
             error: Some(format!("The compositor does not start: {error:#}")),
@@ -204,7 +224,15 @@ fn open(x11: bool, window: &mut Window, cx: &mut Context<KazumiGXView>) -> anyho
     let compositor = cx.new(|_| compositor);
     let clients = Compositor::run(&compositor, cx)?;
     let changes = cx.observe(&compositor, |_, compositor, cx| {
-        tell(compositor.read(cx));
+        let (meta_changed, wishes) = compositor.update(cx, |c, _| {
+            sync_frame_cache(c);
+            finish_lock_frame(c);
+            (c.take_meta_changed(), c.take_wishes())
+        });
+        hand_on(wishes);
+        if meta_changed {
+            tell(compositor.read(cx));
+        }
         cx.notify();
     });
     let resized = compositor.clone();
@@ -227,6 +255,44 @@ fn screen(window: &Window) -> ((u32, u32), f64) {
     ((pixels(size.width), pixels(size.height)), scale.into())
 }
 
+fn phase(phase: HoldPhase) -> &'static str {
+    match phase {
+        HoldPhase::Start => "start",
+        HoldPhase::Move => "move",
+        HoldPhase::End => "end",
+        HoldPhase::Cancel => "cancel",
+    }
+}
+
+/// What clients ask of the shell: to drag their windows and to fill the screen.
+fn hand_on(wishes: Vec<Wish>) {
+    use serde_json::json;
+    for wish in wishes {
+        let message = match wish {
+            Wish::Maximize(window, on) => json!({"maximize": on, "window": window.to_raw()}),
+            Wish::Files(files) => json!({
+                "files": phase(files.phase),
+                "paths": files.paths,
+                "to": files.at,
+            }),
+            Wish::Hold(hold) => json!({
+                "hold": phase(hold.phase),
+                "window": hold.window.to_raw(),
+                "edges": hold.edges,
+                "from": hold.from,
+                "to": hold.to,
+                "alt": hold.alt,
+                "meta": hold.platform,
+            }),
+        };
+        SESSION.with_borrow(|session| {
+            if let Some(session) = session {
+                (session.report)(message.to_string());
+            }
+        });
+    }
+}
+
 /// A client that only draws changes nothing here, so JavaScript sleeps through its frames.
 fn tell(compositor: &Compositor) {
     let now = json(&state(compositor));
@@ -236,6 +302,31 @@ fn tell(compositor: &Compositor) {
             session.told = now;
         }
     });
+}
+
+fn shortcut_repeats(key: &str) -> bool {
+    matches!(
+        key,
+        "audiovolumeup"
+            | "audiovolumedown"
+            | "xf86audioraisevolume"
+            | "xf86audiolowervolume"
+            | "brightnessup"
+            | "brightnessdown"
+            | "xf86monbrightnessup"
+            | "xf86monbrightnessdown"
+            | "xf86kbdbrightnessup"
+            | "xf86kbdbrightnessdown"
+            | "tab"
+            | "iso_left_tab"
+            | "`"
+            | "["
+            | "]"
+            | "left"
+            | "right"
+            | "up"
+            | "down"
+    )
 }
 
 /// Comes before the element that has the keyboard, which may be a client.
@@ -251,14 +342,16 @@ fn intercept(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
             };
             shortcut.key == key && shortcut.modifiers == pressed.modifiers
         })?;
-        (session.report)(json(&KeyEvent::Shortcut(name)));
+        if !event.is_held || shortcut_repeats(&pressed.key.to_ascii_lowercase()) {
+            (session.report)(json(&KeyEvent::Shortcut(name)));
+        }
         Some(())
     });
     if mine.is_none() {
         return;
     }
     cx.stop_propagation();
-    if !pressed.modifiers.modified() {
+    if event.is_held || !pressed.modifiers.modified() {
         return;
     }
     let chord = pressed.modifiers;
@@ -336,6 +429,9 @@ pub(super) fn act(command: Command, cx: &mut App) {
     let Some(compositor) = compositor() else {
         return;
     };
+    if handle_drm_command(&command, &compositor, cx) {
+        return;
+    }
     let command = match command {
         Command::Shortcuts { keys } => return keep(keys),
         command => command,
@@ -375,8 +471,39 @@ pub(super) fn act(command: Command, cx: &mut App) {
                 compositor.set_decoration_policy(parsed);
                 true
             }
-            Command::Shortcuts { .. } => false,
+            Command::Lock { locked, force } => {
+                if locked {
+                    compositor.lock_session();
+                } else if force.unwrap_or(false) {
+                    compositor.force_unlock_session();
+                } else {
+                    compositor.unlock_session();
+                }
+                notify_lock_state(compositor.is_locked());
+                true
+            }
+            Command::SetClipboard {
+                text,
+                files,
+                image_png_base64,
+            } => {
+                let image_png = image_png_base64.as_deref().and_then(decode_base64);
+                compositor.set_clipboard_payloads(text, files.unwrap_or_default(), image_png);
+                true
+            }
+            Command::Holds { on } => {
+                compositor.leave_holds_to_shell(on);
+                true
+            }
+            Command::Shortcuts { .. }
+            | Command::ConfigureOutput { .. }
+            | Command::CreateVirtualOutput { .. }
+            | Command::RemoveVirtualOutput { .. }
+            | Command::ConfigureInput { .. }
+            | Command::StartCapture { .. }
+            | Command::StopCapture { .. } => false,
         };
+        tell(compositor);
         cx.notify();
     });
 }

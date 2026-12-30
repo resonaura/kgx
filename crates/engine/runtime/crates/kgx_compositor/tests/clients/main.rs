@@ -17,6 +17,7 @@ mod scales;
 mod screens;
 mod seat;
 mod shell;
+mod stress;
 mod support;
 mod windows;
 mod x11;

@@ -11,7 +11,7 @@
 //! `on_click` and scroll containers work untouched on mobile.
 
 mod touch;
-mod velocity;
+pub(crate) mod velocity;
 
 pub(crate) use touch::{RecognizedTouchGesture, TouchGestureRecognizer};
 
@@ -327,9 +327,13 @@ mod tests {
 /// Swipe offsets are incremental surface points. Pinch scale is absolute since begin.
 #[derive(Clone, Copy, Debug)]
 pub enum DesktopGesture {
+    /// The fingers moved by this much.
     Swipe(f32, f32),
+    /// They are this much farther apart than at the beginning.
     Pinch(f32),
+    /// They came down.
     Begin,
+    /// They left, or, with `true`, the gesture was taken away from them.
     End(bool),
 }
 

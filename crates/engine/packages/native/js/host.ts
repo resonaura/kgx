@@ -91,6 +91,8 @@ export interface MotionTransition {
   repeat?: number | "Infinity" | "infinity"
   repeatType?: "loop" | "reverse" | "mirror"
   repeatDelay?: number
+  /** Seconds in which an endless motion goes too little for a new picture. */
+  step?: number
 }
 
 export interface MotionProps {
@@ -942,6 +944,7 @@ export type NativeRenderer = MutationHost &
       | "clearSelection"
       | "getPaintedHighlights"
       | "getWindowSize"
+      | "isWindowOpen"
       | "isWindowFullscreen"
       | "isWindowMaximized"
       | "getWindowInsets"

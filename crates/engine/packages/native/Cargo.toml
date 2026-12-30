@@ -109,6 +109,7 @@ default = ["napi-binding", "windows-modern", "syntect-onig", "default-net", "scr
 napi-binding = ["dep:napi", "dep:napi-derive"]
 reqwest-client = ["dep:reqwest_client"]
 compositor = ["dep:kgx_compositor"]
+drm-backend = ["compositor", "kgx_compositor?/drm-backend"]
 embedded-host = ["syntect-fancy"]
 windows-modern = ["kgx_platform/windows-modern"]
 windows-legacy = ["kgx_platform/windows-legacy", "reqwest-client", "reqwest_client/http2", "reqwest_client/legacy-windows"]

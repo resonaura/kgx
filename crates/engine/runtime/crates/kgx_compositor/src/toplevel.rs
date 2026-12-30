@@ -202,12 +202,13 @@ impl Toplevel {
 
     /// Sends what was set, if the client may be told and it is something new. X11 has no such
     /// step.
-    pub(crate) fn tell(&self) {
+    pub(crate) fn tell(&self) -> Option<Serial> {
         if let Self::Wayland(toplevel) = self
             && toplevel.is_initial_configure_sent()
         {
-            toplevel.send_pending_configure();
+            return toplevel.send_pending_configure();
         }
+        None
     }
 
     /// Sends what was set, also when it is nothing new. The client answers with this number.

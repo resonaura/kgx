@@ -2880,6 +2880,20 @@ pub(crate) fn decode_static_image_from_decoder(
     let mut image = DynamicImage::from_decoder(decoder).context("decoding image")?;
     image.apply_orientation(orientation);
 
+    // Keep full-resolution originals on disk untouched, while capping decoded GPU uploads
+    // so 8K wallpapers do not allocate 133 MB un-mipmapped atlas pages and thrash L3 cache.
+    static MAX_IMAGE_DIM: std::sync::LazyLock<u32> = std::sync::LazyLock::new(|| {
+        std::env::var("KGX_MAX_IMAGE_DIM")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .filter(|&v| v >= 256)
+            .unwrap_or(3840)
+    });
+    let max_dim = *MAX_IMAGE_DIM;
+    if image.width() > max_dim || image.height() > max_dim {
+        image = image.resize(max_dim, max_dim, image::imageops::FilterType::Triangle);
+    }
+
     let mut data = image.into_rgba8();
     for pixel in data.chunks_exact_mut(4) {
         pixel.swap(0, 2);

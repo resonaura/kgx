@@ -388,6 +388,9 @@ pub(crate) struct MotionTransition {
     pub repeat_type: Option<String>,
     #[serde(default)]
     pub repeat_delay: f64,
+    /// Seconds in which the motion goes too little for a new picture. Without it every frame of
+    /// the screen has its own.
+    pub step: Option<f64>,
 }
 
 impl MotionTransition {
@@ -478,6 +481,8 @@ pub(crate) struct MotionFrame {
     pub active: bool,
     pub just_settled: bool,
     pub generation: u64,
+    /// How long this picture may stay.
+    pub step: Duration,
 }
 
 /// A scalar animation track that supports tweens, keyframes, physics springs,
@@ -726,6 +731,7 @@ pub(crate) struct MotionState {
     valid: bool,
     needs_settle: bool,
     generation: u64,
+    step: Duration,
 }
 
 impl MotionState {
@@ -751,6 +757,7 @@ impl MotionState {
             valid: true,
             needs_settle: description.is_exit || has_movement,
             generation: description.generation,
+            step: step_of(&description.transition),
         })
     }
 
@@ -763,6 +770,7 @@ impl MotionState {
             valid: false,
             needs_settle: source_is_exit(source),
             generation: source_generation(source),
+            step: Duration::ZERO,
         }
     }
 
@@ -812,6 +820,7 @@ impl MotionState {
         self.started = now;
         self.source = source.clone();
         self.valid = true;
+        self.step = step_of(&description.transition);
         self.generation = description.generation;
         self.needs_settle =
             description.is_exit || self.generation != previous_generation || has_movement;
@@ -863,7 +872,16 @@ impl MotionState {
             active,
             just_settled,
             generation: self.generation,
+            step: self.step,
         }
+    }
+}
+
+/// How long the picture of an endless motion may stay. A motion with an end has to reach it in time.
+fn step_of(transition: &MotionTransition) -> Duration {
+    match transition.step {
+        Some(step) if transition.repeat_count().is_none() => seconds(step),
+        _ => Duration::ZERO,
     }
 }
 
@@ -967,6 +985,9 @@ pub(crate) fn validate_transition(transition: &MotionTransition) -> Result<(), S
     }
     validate_seconds(transition.delay, "delay")?;
     validate_seconds(transition.repeat_delay, "repeatDelay")?;
+    if let Some(step) = transition.step {
+        validate_seconds(step, "step")?;
+    }
     if let Some(ref ease) = transition.ease {
         validate_ease(ease)?;
     }
@@ -1368,6 +1389,21 @@ mod tests {
             .visible_style(started + Duration::from_millis(2000))
             .unwrap();
         assert!((settled.x.unwrap() - 0.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn only_an_endless_motion_may_keep_its_picture() {
+        let started = Instant::now();
+        let step = |repeat: serde_json::Value| {
+            let source = serde_json::json!({
+                "animate": { "rotate": [0, 360] },
+                "transition": { "duration": 60, "ease": "linear", "repeat": repeat, "step": 0.03 }
+            });
+            let mut state = MotionState::new(&source, started).unwrap();
+            state.frame(started + Duration::from_secs(1)).step
+        };
+        assert_eq!(step(serde_json::json!("Infinity")), Duration::from_millis(30));
+        assert_eq!(step(serde_json::json!(2)), Duration::ZERO);
     }
 
     #[test]

@@ -8,7 +8,7 @@ use std::rc::Rc;
 use kgx::{
     App, DispatchPhase, Entity, FocusHandle, Hitbox, MouseButton, MouseDownEvent, MouseExitEvent,
     MouseMoveEvent, MouseUpEvent, NavigationDirection, Pixels, Point, ScrollDelta,
-    ScrollWheelEvent, TouchEvent, TouchId, TouchPhase, Window,
+    ScrollMomentum, ScrollWheelEvent, TouchEvent, TouchId, TouchPhase, Window,
 };
 
 use crate::compositor::Compositor;
@@ -181,6 +181,14 @@ impl Shared {
                 Some((_, to)) => shared.send(&[Input::PointerMoved { to }], Some(shared.id), cx),
                 None => shared.leave(cx),
             }
+            // The element that they come from has the pointer, wherever it is.
+            shared.compositor.update(cx, |compositor, cx| {
+                let state = &mut compositor.state;
+                if state.drag.as_ref().is_some_and(|drag| drag.window == Some(shared.id)) {
+                    state.tell_dragged_files();
+                    notify_if_changed(compositor, cx);
+                }
+            });
         });
         let shared = self.clone();
         window.on_mouse_event(move |_: &MouseExitEvent, phase, window, cx| {
@@ -238,8 +246,11 @@ impl Shared {
                 return;
             }
             if let Some((_, to)) = shared.under(event.position, window, cx) {
-                let moved = Input::PointerMoved { to };
-                shared.send(&[moved, scroll(event)], Some(shared.id), cx);
+                // A client lets its content go on by itself once the fingers are gone.
+                if event.momentum == ScrollMomentum::None {
+                    let moved = Input::PointerMoved { to };
+                    shared.send(&[moved, scroll(event)], Some(shared.id), cx);
+                }
                 cx.stop_propagation();
             }
         });

@@ -1403,6 +1403,25 @@ fn fs_backdrop(input: BackdropVarying) -> @location(0) vec4<f32> {
     return toned * coverage * backdrop.opacity;
 }
 
+/// Single-pass opaque-frame variant of `fs_backdrop` for `SrcAlpha / OneMinusSrcAlpha`:
+/// over an opaque destination (`dst.a == 1.0`, `sampled.a == 1.0`), matches `fs_backdrop_punch`
+/// + `fs_backdrop` in half the draws and DRAM bandwidth.
+@fragment
+fn fs_backdrop_opaque(input: BackdropVarying) -> @location(0) vec4<f32> {
+    if (any(input.clip_distances < vec4<f32>(0.0))) {
+        return vec4<f32>(0.0);
+    }
+
+    let backdrop = load_backdrop(input.backdrop_id);
+    let position = input.position.xy;
+    let sampled = textureSampleLevel(t_sprite, s_sprite, position / globals.viewport_size, 0.0);
+    let distance = quad_sdf(position, backdrop.bounds, backdrop.corner_radii, backdrop.corner_smoothing);
+    let k = saturate(0.5 - distance) * backdrop.opacity;
+
+    let toned = backdrop_tone(sampled, backdrop.saturation, backdrop.brightness, backdrop.contrast);
+    return vec4<f32>(toned.rgb, k);
+}
+
 /// The hole the blurred copy lands in: alpha alone, blended so the destination keeps `1 - k`
 /// of itself, colour and alpha together.
 @fragment
@@ -1517,6 +1536,11 @@ fn fs_kawase_up(input: BlurVarying) -> @location(0) vec4<f32> {
 @fragment
 fn fs_blit(input: BlurVarying) -> @location(0) vec4<f32> {
     return textureSampleLevel(t_sprite, s_sprite, input.uv, 0.0);
+}
+
+@fragment
+fn fs_clear(_input: BlurVarying) -> @location(0) vec4<f32> {
+    return vec4<f32>(0.0);
 }
 
 // --- layer masks --- //

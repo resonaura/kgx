@@ -168,9 +168,10 @@ fn press(
     window: &Window,
     cx: &mut App,
 ) -> bool {
-    hold(compositor, window.modifiers(), window.capslock(), cx);
+    let modifiers = window.modifiers();
+    let capslock = window.capslock();
     compositor.update(cx, |compositor, cx| {
-        let known = compositor.key(key, pressed);
+        let known = compositor.key_with_modifiers(key, pressed, modifiers, capslock);
         notify_if_changed(compositor, cx);
         known
     })

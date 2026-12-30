@@ -38,6 +38,8 @@ export interface KgxWindow {
   zoom(): void
   toggleFullscreen(): void
   startMove(): void
+  /** Drags files to other programs, while the button of the pointer is held. */
+  dragFiles(paths: readonly string[]): void
   startResize(edge: string): void
   requestDecorations(mode: "client" | "server"): void
   setBlurRegions(rects: readonly WindowRect[]): void
@@ -147,6 +149,7 @@ export function openWindow(node: ReactNode, options: OpenWindowOptions = {}): Kg
     zoom: () => renderer.zoomWindow?.(),
     toggleFullscreen: () => renderer.toggleFullscreen?.(),
     startMove: () => renderer.startWindowMove?.(),
+    dragFiles: (paths) => renderer.startFileDrag?.([...paths]),
     startResize: (edge) => renderer.startWindowResize?.(edge),
     requestDecorations: (mode) => renderer.requestDecorations?.(mode),
     setBlurRegions: (rects) => renderer.setBlurRegions?.([...rects]),

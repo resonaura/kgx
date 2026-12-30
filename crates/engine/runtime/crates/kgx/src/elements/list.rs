@@ -1795,6 +1795,20 @@ impl Element for List {
                 }
                 let delta = pixel_delta.y;
                 let precise = event.delta.precise();
+                if matches!(event.delta, crate::ScrollDelta::Lines(_)) {
+                    let can_scroll = {
+                        let state = list_state.0.borrow();
+                        !state.reset
+                            && !state.scroll_range(height).is_zero()
+                            && !state.is_edge(delta)
+                    };
+                    if can_scroll
+                        && window.smooth_wheel_scroll(point(Pixels::ZERO, delta), event.modifiers, cx)
+                    {
+                        cx.stop_propagation();
+                        return;
+                    }
+                }
                 if precise {
                     let mut overscroll = overscroll.borrow_mut();
                     overscroll.set_tuning(tuning.unwrap_or(cx.overscroll_tuning()));

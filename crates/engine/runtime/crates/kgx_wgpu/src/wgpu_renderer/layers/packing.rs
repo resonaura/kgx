@@ -2,9 +2,9 @@
 
 use super::Leaf;
 
-// Two interleaved sets cover the overlapping source boxes of a magnified dock.
-// Bound both scratch memory and the search work for scenes with many small labels.
-const MAX_PAGES: usize = 2;
+// Up to four interleaved pages cover overlapping magnified dock tiles, separators, and badges
+// without falling back to per-layer `main_view` pass splits.
+const MAX_PAGES: usize = 4;
 const MAX_LEAVES: usize = 256;
 
 fn overlaps([x, y, w, h]: [u32; 4], [a, b, c, d]: [u32; 4]) -> bool {
@@ -32,7 +32,7 @@ pub(super) fn pages(leaves: Vec<Leaf>, available: usize) -> Vec<Vec<Leaf>> {
             break;
         }
     }
-    if pages.get(1).is_some_and(|page| page.len() == 1) {
+    while pages.len() > 1 && pages.last().is_some_and(|page| page.len() == 1) {
         pages.pop();
     }
     pages
@@ -68,7 +68,10 @@ mod tests {
     }
 
     #[test]
-    fn a_third_collision_stays_on_the_normal_path() {
-        assert_eq!(row(&[0, 0, 0, 80, 80, 80], 5), [vec![0, 3], vec![1, 4]]);
+    fn collisions_beyond_max_pages_stay_on_the_normal_path() {
+        assert_eq!(
+            row(&[0, 0, 0, 0, 0, 80, 80, 80, 80, 80], 6),
+            [vec![0, 5], vec![1, 6], vec![2, 7], vec![3, 8]]
+        );
     }
 }

@@ -47,6 +47,9 @@ impl State {
     /// The window, then its popups, from the back to the front. Falls back briefly to the last
     /// captured frame after a window closes so the shell can animate it out with real pixels.
     pub(crate) fn layers(&self, id: WindowId) -> Vec<Layer> {
+        if self.is_locked() {
+            return Vec::new();
+        }
         let live = self.live_layers(id);
         if !live.is_empty() {
             return live;
@@ -132,7 +135,39 @@ impl State {
     }
 
     /// An element has painted the window. Its clients may draw the next picture of it.
-    pub(crate) fn window_painted(&self, id: WindowId) {
+    ///
+    /// Under compositor frame-budget pressure, unfocused and unhovered background windows are
+    /// smoothly paced (30 Hz / 15 Hz) so the active window, cursor, and shell animations keep
+    /// full 60 Hz headroom.
+    pub(crate) fn window_painted(&mut self, id: WindowId) {
+        let (visible, allow_frame) = match self.window(id) {
+            Some(window) => {
+                if !window.is_visible() {
+                    (false, false)
+                } else {
+                    let priority = self.focused == Some(id) || self.aim == Aim::Window(id);
+                    let min_interval = if priority || self.frame_pressure == 0 {
+                        std::time::Duration::ZERO
+                    } else if self.frame_pressure == 1 {
+                        std::time::Duration::from_millis(32)
+                    } else {
+                        std::time::Duration::from_millis(64)
+                    };
+                    let due = min_interval.is_zero()
+                        || window
+                            .last_frame_sent
+                            .is_none_or(|at| at.elapsed() >= min_interval);
+                    (true, due)
+                }
+            }
+            None => return,
+        };
+        if !visible {
+            return;
+        }
+        if allow_frame && let Some(window) = self.window_mut(id) {
+            window.last_frame_sent = Some(std::time::Instant::now());
+        }
         let Some(window) = self.window(id) else {
             return;
         };
@@ -156,7 +191,9 @@ impl State {
         for (surface, origin, touched) in trees.chain(pointer) {
             self.each_shown(&surface, origin, |surface, states, _, _| {
                 self.screens.show_on(surface, &touched);
-                self.send_frame(states);
+                if allow_frame {
+                    self.send_frame(states);
+                }
             });
         }
     }
@@ -269,6 +306,11 @@ impl State {
 
     /// Everything in the picture, from the back to the front.
     fn trees(&self) -> Vec<Tree> {
+        if self.is_locked() {
+            let mut trees = self.lock_trees();
+            trees.extend(self.cursor_at(self.pointer.current_location().to_i32_round()));
+            return trees;
+        }
         let windows = self.windows.iter().filter(|window| window.is_visible());
         let mut trees: Vec<_> = windows
             .flat_map(|window| self.window_trees(window))
@@ -276,6 +318,50 @@ impl State {
         trees.extend(self.icon_at(self.drag_place.to_i32_round()));
         trees.extend(self.cursor_at(self.pointer.current_location().to_i32_round()));
         trees
+    }
+
+    /// Returns a direct-scanout candidate for `output_area` when a single unobstructed opaque
+    /// fullscreen client window fills that output with a committed dma-buf and no lock/popups sit
+    /// above it.
+    #[cfg(feature = "drm-backend")]
+    pub(crate) fn direct_scanout_dmabuf(
+        &self,
+        output_area: Rectangle<i32, Logical>,
+    ) -> Option<(
+        smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+        smithay::backend::allocator::dmabuf::Dmabuf,
+    )> {
+        if self.is_locked() || self.drag.is_some() {
+            return None;
+        }
+        // Find topmost visible window overlapping `output_area`.
+        let top = self.windows.iter().rev().find(|window| {
+            if !window.is_visible() {
+                return false;
+            }
+            let Some(size) = self.window_size(window) else {
+                return false;
+            };
+            Rectangle::new(window.position, size).overlaps(output_area)
+        })?;
+        if !top.toplevel.is(crate::windows::Fill::Fullscreen) {
+            return None;
+        }
+        let surface = top.toplevel.surface();
+        if PopupManager::popups_for_surface(surface).next().is_some() {
+            return None;
+        }
+        let size = self.window_size(top)?;
+        if Rectangle::new(top.position, size) != output_area {
+            return None;
+        }
+        let shown = self.shown.get(&surface.id())?;
+        if shown.effective_alpha() != kgx::SurfaceAlpha::Opaque {
+            return None;
+        }
+        let wl_buffer = shown.content.held.as_ref()?.clone();
+        let dmabuf = smithay::wayland::dmabuf::get_dmabuf(&wl_buffer).ok()?.clone();
+        Some((wl_buffer, dmabuf))
     }
 
     /// A window and its popups, from the back to the front.

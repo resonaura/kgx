@@ -20,11 +20,56 @@ fn sampling_margin(wgsl: &str) -> ScaledPixels {
 }
 
 /// A lens may look through a lower pane that blurs pixels outside the lens's own
-/// source rectangle. Include that pane's inputs before deciding what can be reused.
+/// source rectangle. Expand the digest region across only the overlapping part of
+/// that lower pane's blur margin so distant changes inside a tall sidebar do not
+/// invalidate unrelated panes (such as the Dock).
 #[derive(Default)]
-pub(super) struct Captures(Vec<(Bounds<ScaledPixels>, Option<u64>)>);
+pub(super) struct Captures(Vec<PriorCapture>);
+
+struct PriorCapture {
+    output: Bounds<ScaledPixels>,
+    margin: ScaledPixels,
+    transformed: bool,
+    digest: Option<u64>,
+}
 
 impl Captures {
+    /// Expands `source` across the blur margin of any earlier untransformed capture
+    /// whose output intersects it. Returns `None` if an overlapping earlier capture
+    /// was uncacheable (e.g. a live video surface).
+    pub(super) fn expand_source(
+        &self,
+        scene: &kgx::Scene,
+        stack: &[usize],
+        source: Clip,
+    ) -> Option<Clip> {
+        let mut region = source?;
+        let transformed_stack = stack.iter().any(|&i| scene.effects[i].filter.transforms());
+        if transformed_stack {
+            let mut seen = region;
+            for &index in stack.iter().rev() {
+                if scene.effects[index].filter.transforms() {
+                    let view = scene.layer_views(&[index])[0];
+                    seen = view.apply_bounds(seen).dilate(ScaledPixels(1.));
+                }
+            }
+            region = seen;
+        }
+        // Walk newest -> oldest so chained overlapping blurs dilate transitively.
+        for prior in self.0.iter().rev() {
+            if prior.output.intersects(&region) {
+                if prior.digest.is_none() {
+                    return None;
+                }
+                if !prior.transformed {
+                    let overlap = prior.output.intersect(&region);
+                    region = region.union(&overlap.dilate(prior.margin));
+                }
+            }
+        }
+        Some(Some(region))
+    }
+
     pub(super) fn track(
         &mut self,
         scene: &kgx::Scene,
@@ -34,12 +79,19 @@ impl Captures {
         key: Option<BackdropCacheKey>,
     ) -> Option<BackdropCacheKey> {
         let (mut output, mut input) = (clip?, source?);
+        let margin = ScaledPixels(
+            (output.origin.x.0 - input.origin.x.0)
+                .max(output.origin.y.0 - input.origin.y.0)
+                .max(0.),
+        );
+        let mut transformed = false;
         for &index in stack.iter().rev() {
             let layer = scene.effects[index];
             if layer.filter.blurs() {
                 output = output.dilate(BlurPasses::for_sigma(layer.filter.blur).source_margin());
             }
             if layer.filter.transforms() {
+                transformed = true;
                 let view = scene.layer_views(&[index])[0];
                 output = view.apply_bounds(output).dilate(ScaledPixels(1.));
                 input = view.apply_bounds(input).dilate(ScaledPixels(1.));
@@ -48,15 +100,26 @@ impl Captures {
         let updated = key.and_then(|mut key| {
             let mut hash = FxHasher::default();
             key.underneath_digest.hash(&mut hash);
-            for (area, digest) in &self.0 {
-                if area.intersects(&input) {
-                    (*digest)?.hash(&mut hash);
+            for prior in &self.0 {
+                if prior.output.intersects(&input) {
+                    if prior.digest.is_none() {
+                        return None;
+                    }
+                    // Untransformed priors are already covered locally via `expand_source`.
+                    if prior.transformed {
+                        prior.digest?.hash(&mut hash);
+                    }
                 }
             }
             key.underneath_digest = hash.finish();
             Some(key)
         });
-        self.0.push((output, updated.map(|k| k.underneath_digest)));
+        self.0.push(PriorCapture {
+            output,
+            margin,
+            transformed,
+            digest: updated.map(|k| k.underneath_digest),
+        });
         updated
     }
 }
@@ -161,7 +224,7 @@ mod tests {
     }
 
     #[test]
-    fn nested_lenses_follow_the_lower_blur_beyond_their_own_clip() {
+    fn nested_lenses_expand_only_across_overlapping_blur_margins() {
         let area = |left, width| {
             Some(Bounds::new(
                 kgx::point(ScaledPixels(left), ScaledPixels(0.)),
@@ -169,15 +232,24 @@ mod tests {
             ))
         };
         let scene = kgx::Scene::default();
-        let upper = |lower, x| {
+        let expand = |lower, x| {
             let mut captures = Captures::default();
             let _ = captures.track(&scene, &[], area(x, 30.), area(x - 8., 46.), lower);
-            captures.track(&scene, &[], area(20., 5.), area(18., 9.), Some(key(3)))
+            captures.expand_source(&scene, &[], area(18., 9.))
         };
-        assert_ne!(upper(Some(key(1)), 0.), upper(Some(key(2)), 0.));
-        assert_eq!(upper(Some(key(1)), 60.), upper(Some(key(2)), 60.));
-        assert!(upper(None, 0.).is_none());
-        assert!(upper(None, 60.).is_some());
+        // Overlapping lower blur dilates across the overlap (18..27, 0..20) by its 8px margin -> (10..35, -8..28).
+        assert_eq!(
+            expand(Some(key(1)), 0.),
+            Some(Some(Bounds::new(
+                kgx::point(ScaledPixels(10.), ScaledPixels(-8.)),
+                kgx::size(ScaledPixels(25.), ScaledPixels(36.)),
+            )))
+        );
+        // Distant lower blur leaves the source region unchanged.
+        assert_eq!(expand(Some(key(1)), 60.), Some(area(18., 9.)));
+        // Uncacheable overlapping lower capture blocks caching; distant one does not.
+        assert_eq!(expand(None, 0.), None);
+        assert_eq!(expand(None, 60.), Some(area(18., 9.)));
     }
 
     fn key(digest: u64) -> BackdropCacheKey {

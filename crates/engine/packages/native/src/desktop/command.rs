@@ -7,7 +7,7 @@ use serde::Deserialize;
 /// The windows are named by the ids of the reported state. A window that is gone is no error: its
 /// client may have closed it while the command was on its way.
 #[derive(Debug, Deserialize, PartialEq)]
-#[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
+#[serde(tag = "type", rename_all = "kebab-case", deny_unknown_fields)]
 pub(crate) enum Command {
     /// Puts the top-left corner of the window at a place in the shell's window.
     Place { window: u64, x: i32, y: i32 },
@@ -23,6 +23,8 @@ pub(crate) enum Command {
     Minimize { window: u64 },
     /// Asks the client to close the window.
     Close { window: u64 },
+    /// The shell drags windows and lets them fill the screen when their clients ask for it.
+    Holds { on: bool },
     /// The keys that belong to the shell also while a client has the keyboard, such as `alt-tab`.
     Shortcuts { keys: Vec<String> },
     /// Where the screens lie in the shell's window, the main one first. Without any, the window is
@@ -31,6 +33,69 @@ pub(crate) enum Command {
     /// Sets how client-side vs server-side decoration requests are handled (`prefer-server`,
     /// `force-server`, or `follow-client`).
     Decorations { policy: String },
+    /// Reconfigures a physical or virtual DRM output (mode, refresh rate, scale, position,
+    /// transform, DPMS).
+    #[serde(rename_all = "camelCase")]
+    ConfigureOutput {
+        name: String,
+        x: Option<i32>,
+        y: Option<i32>,
+        width: Option<u32>,
+        height: Option<u32>,
+        refresh_mhz: Option<u32>,
+        scale: Option<f64>,
+        transform: Option<String>,
+        dpms: Option<bool>,
+    },
+    /// Creates a headless virtual output (e.g. for ScreenCast extend mode).
+    #[serde(rename_all = "camelCase")]
+    CreateVirtualOutput {
+        id: Option<String>,
+        width: u32,
+        height: u32,
+        refresh_mhz: Option<u32>,
+    },
+    /// Destroys a virtual output by name.
+    RemoveVirtualOutput { name: String },
+    /// Reconfigures live `libinput` touchpad parameters and `xkbcommon` keyboard layout.
+    #[serde(rename_all = "camelCase")]
+    ConfigureInput {
+        natural_scroll: Option<bool>,
+        tap_to_click: Option<bool>,
+        clickfinger: Option<bool>,
+        disable_while_typing: Option<bool>,
+        scroll_factor: Option<f64>,
+        accel_speed: Option<f64>,
+        keyboard_layout: Option<String>,
+        keyboard_variant: Option<String>,
+        keyboard_model: Option<String>,
+        keyboard_options: Option<String>,
+        /// Which of the layouts is in use, counted from the first.
+        keyboard_group: Option<u32>,
+    },
+    /// Engages or releases the Rust-level session lock gate.
+    Lock {
+        locked: bool,
+        force: Option<bool>,
+    },
+    /// Starts a direct compositor frame capture stream for a physical or virtual output.
+    StartCapture {
+        id: String,
+        output: String,
+        fps: Option<u32>,
+        /// Whether the pointer is a part of the pictures.
+        #[serde(default)]
+        pointer: bool,
+    },
+    /// Stops an active frame capture stream.
+    StopCapture { id: String },
+    /// Writes text, file paths, and/or PNG image bytes into the compositor clipboard.
+    #[serde(rename_all = "camelCase")]
+    SetClipboard {
+        text: Option<String>,
+        files: Option<Vec<String>>,
+        image_png_base64: Option<String>,
+    },
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -64,14 +129,33 @@ const MOST_SCREENS: usize = 16;
 
 const LONGEST_NAME: usize = 128;
 
+const VALID_TRANSFORMS: &[&str] = &[
+    "normal",
+    "0",
+    "90",
+    "180",
+    "270",
+    "flipped",
+    "flipped-90",
+    "flipped-180",
+    "flipped-270",
+];
+
+fn valid_name(name: &str) -> bool {
+    (1..=LONGEST_NAME).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+}
+
 pub(crate) fn parse(json: &str) -> Result<Command, String> {
-    let command: Command =
-        serde_json::from_str(json).map_err(|error| format!("Invalid compositor command: {error}"))?;
+    let command: Command = serde_json::from_str(json)
+        .map_err(|error| format!("Invalid compositor command: {error}"))?;
     let sane = match command {
         Command::Place { x, y, .. } => {
             let places = -FARTHEST..=FARTHEST;
             places.contains(&x) && places.contains(&y)
-        },
+        }
         Command::Resize { width, height, .. } => {
             (1..=FARTHEST).contains(&width) && (1..=FARTHEST).contains(&height)
         }
@@ -84,6 +168,89 @@ pub(crate) fn parse(json: &str) -> Result<Command, String> {
                 policy.as_str(),
                 "prefer-server" | "force-server" | "follow-client"
             )
+        }
+        Command::ConfigureOutput {
+            ref name,
+            x,
+            y,
+            width,
+            height,
+            refresh_mhz,
+            scale,
+            ref transform,
+            ..
+        } => {
+            let places = -FARTHEST..=FARTHEST;
+            valid_name(name)
+                && x.is_none_or(|v| places.contains(&v))
+                && y.is_none_or(|v| places.contains(&v))
+                && width.is_none_or(|v| (64..=16_384).contains(&v))
+                && height.is_none_or(|v| (64..=16_384).contains(&v))
+                && refresh_mhz.is_none_or(|v| (1_000..=500_000).contains(&v))
+                && scale.is_none_or(|v| v.is_finite() && (0.5..=8.0).contains(&v))
+                && transform
+                    .as_deref()
+                    .is_none_or(|t| VALID_TRANSFORMS.contains(&t))
+        }
+        Command::CreateVirtualOutput {
+            ref id,
+            width,
+            height,
+            refresh_mhz,
+        } => {
+            id.as_deref().is_none_or(|v| v.is_empty() || valid_name(v))
+                && (320..=7_680).contains(&width)
+                && (240..=4_320).contains(&height)
+                && refresh_mhz.is_none_or(|v| (15_000..=240_000).contains(&v))
+        }
+        Command::RemoveVirtualOutput { ref name } => valid_name(name),
+        Command::ConfigureInput {
+            scroll_factor,
+            accel_speed,
+            ref keyboard_layout,
+            ref keyboard_variant,
+            ref keyboard_model,
+            ref keyboard_options,
+            keyboard_group,
+            ..
+        } => {
+            keyboard_group.is_none_or(|v| v < 4)
+                && scroll_factor.is_none_or(|v| v.is_finite() && (0.1..=5.0).contains(&v))
+                && accel_speed.is_none_or(|v| v.is_finite() && (-1.0..=1.0).contains(&v))
+                && keyboard_layout.as_deref().is_none_or(|s| s.len() <= LONGEST_NAME)
+                && keyboard_variant.as_deref().is_none_or(|s| s.len() <= LONGEST_NAME)
+                && keyboard_model.as_deref().is_none_or(|s| s.len() <= LONGEST_NAME)
+                && keyboard_options.as_deref().is_none_or(|s| s.len() <= 256)
+        }
+        Command::StartCapture {
+            ref id,
+            ref output,
+            fps,
+            ..
+        } => {
+            valid_name(id)
+                && valid_name(output)
+                && fps.is_none_or(|v| (1..=120).contains(&v))
+        }
+        Command::StopCapture { ref id } => valid_name(id),
+        Command::SetClipboard {
+            ref text,
+            ref files,
+            ref image_png_base64,
+        } => {
+            text.as_ref().is_none_or(|s| s.len() <= 2 * 1024 * 1024)
+                && files.as_ref().is_none_or(|list| {
+                    list.len() <= 256
+                        && list
+                            .iter()
+                            .all(|p| !p.is_empty() && p.len() <= 4096 && p.starts_with('/'))
+                })
+                && image_png_base64
+                    .as_ref()
+                    .is_none_or(|b| b.len() <= 6 * 1024 * 1024)
+                && (text.is_some()
+                    || files.as_ref().is_some_and(|l| !l.is_empty())
+                    || image_png_base64.is_some())
         }
         _ => true,
     };
@@ -107,7 +274,13 @@ mod tests {
         let screens = parse(
             r#"{"type":"screens","screens":[{"name":"DP-1","x":0,"y":-9,"width":80,"height":60}]}"#,
         );
-        let screen = Screen { name: "DP-1".into(), x: 0, y: -9, width: 80, height: 60 };
+        let screen = Screen {
+            name: "DP-1".into(),
+            x: 0,
+            y: -9,
+            width: 80,
+            height: 60,
+        };
         assert_eq!(screens, Ok(Command::Screens { screens: vec![screen] }));
         let decorations = parse(r#"{"type":"decorations","policy":"force-server"}"#);
         assert_eq!(
@@ -116,6 +289,30 @@ mod tests {
                 policy: "force-server".into()
             })
         );
+        let output = parse(
+            r#"{"type":"configure-output","name":"eDP-1","width":2560,"height":1600,"refreshMhz":60000,"scale":2,"transform":"normal","dpms":true}"#,
+        );
+        assert!(matches!(output, Ok(Command::ConfigureOutput { .. })));
+        let virt = parse(
+            r#"{"type":"create-virtual-output","width":1920,"height":1080,"refreshMhz":60000}"#,
+        );
+        assert!(matches!(virt, Ok(Command::CreateVirtualOutput { .. })));
+        let input = parse(
+            r#"{"type":"configure-input","naturalScroll":true,"tapToClick":true,"scrollFactor":1.2,"keyboardLayout":"us,ua","keyboardGroup":1}"#,
+        );
+        assert!(matches!(input, Ok(Command::ConfigureInput { .. })));
+        let lock = parse(r#"{"type":"lock","locked":true}"#);
+        assert_eq!(
+            lock,
+            Ok(Command::Lock {
+                locked: true,
+                force: None
+            })
+        );
+        let capture = parse(r#"{"type":"start-capture","id":"cast-1","output":"VIRTUAL-1","fps":30,"pointer":true}"#);
+        assert!(matches!(capture, Ok(Command::StartCapture { pointer: true, .. })));
+        let clip = parse(r#"{"type":"set-clipboard","text":"hello","files":["/tmp/a.txt"]}"#);
+        assert!(matches!(clip, Ok(Command::SetClipboard { .. })));
     }
 
     #[test]
@@ -133,6 +330,10 @@ mod tests {
             r#"{"type":"screens"}"#,
             r#"{"type":"screens","screens":[{"name":"","x":0,"y":0,"width":80,"height":60}]}"#,
             r#"{"type":"screens","screens":[{"name":"A","x":0,"y":0,"width":0,"height":60}]}"#,
+            r#"{"type":"configure-output","name":"../bad","scale":1}"#,
+            r#"{"type":"configure-output","name":"eDP-1","scale":20}"#,
+            r#"{"type":"configure-output","name":"eDP-1","transform":"45"}"#,
+            r#"{"type":"start-capture","id":"c1","output":"eDP-1","fps":0}"#,
         ] {
             assert!(parse(json).is_err(), "{json}");
         }

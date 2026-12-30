@@ -14,10 +14,12 @@ use smithay::reexports::calloop::generic::Generic;
 use smithay::reexports::calloop::{EventLoop, Interest, Mode, PostAction};
 use smithay::reexports::wayland_server::{Display, ListeningSocket};
 
+use crate::clipboard::ClipboardSnapshot;
 use crate::dmabuf::DmabufImporter;
 use crate::gpu::{Gpu, open_gpu};
+use crate::grabs::Wish;
 use crate::input::Input;
-use crate::screens::ScreenPlace;
+use crate::screens::{ScreenOutputSpec, ScreenPlace};
 use crate::seat::Cursor;
 use crate::state::{ClientState, State};
 use crate::windows::{Aim, DecorationPolicy, Fill, WindowId, WindowInfo};
@@ -146,11 +148,13 @@ impl Compositor {
 
     /// Answers the clients. Waits up to `timeout` for the first of them to say something.
     pub fn dispatch(&mut self, timeout: Duration) -> anyhow::Result<()> {
+        self.state.buffers.poll_released();
         self.flush()?;
         self.events
             .dispatch(Some(timeout), &mut self.state)
             .context("running the event loop")?;
         self.state.tidy();
+        self.state.buffers.poll_released();
         self.flush()
     }
 
@@ -189,6 +193,77 @@ impl Compositor {
     /// scale of the picture. Without any, there is one as large as the picture.
     pub fn place_screens(&mut self, screens: &[ScreenPlace]) {
         self.state.place_screens(screens);
+        self.send();
+    }
+
+    /// Tells the clients full per-output DRM/KMS metadata (mode, refresh rate, scale, transform).
+    pub fn place_screen_specs(&mut self, specs: &[ScreenOutputSpec]) {
+        self.state.place_screen_specs(specs);
+        self.send();
+    }
+
+    /// Engages the Rust-level session lock gate, suppressing client windows and input.
+    pub fn lock_session(&mut self) {
+        self.state.lock_session();
+        self.send();
+    }
+
+    /// Releases an internally-engaged lock gate (leaves `ext-session-lock-v1` client locks intact).
+    pub fn unlock_session(&mut self) {
+        self.state.unlock_session();
+        self.send();
+    }
+
+    /// Forces unlock even after an `ext-session-lock-v1` client exits unexpectedly.
+    pub fn force_unlock_session(&mut self) {
+        self.state.force_unlock_session();
+        self.send();
+    }
+
+    /// Whether the session is currently locked (via `ext-session-lock-v1` or the Rust lock gate).
+    pub fn is_locked(&self) -> bool {
+        self.state.is_locked()
+    }
+
+    /// Reports user input activity to `ext-idle-notify-v1` clients (such as `lock/guard`).
+    pub fn notify_idle_activity(&mut self) {
+        self.state.notify_idle_activity();
+        self.send();
+    }
+
+    /// Returns a direct-scanout dma-buf candidate for `output_area`, if an unobstructed opaque
+    /// fullscreen client window fills it.
+    #[cfg(feature = "drm-backend")]
+    pub fn direct_scanout_candidate(
+        &self,
+        output_area: smithay::utils::Rectangle<i32, smithay::utils::Logical>,
+    ) -> Option<crate::drm::DirectScanoutCandidate> {
+        let (wl_buffer, dmabuf) = self.state.direct_scanout_dmabuf(output_area)?;
+        Some(crate::drm::DirectScanoutCandidate { wl_buffer, dmabuf })
+    }
+
+    /// Snapshots all active `ext-session-lock-v1` surfaces into `PaintSurface` primitives so the
+    /// DRM backend can render the lock screen directly without re-entering KGX's `App` cell.
+    #[cfg(feature = "drm-backend")]
+    pub fn lock_surfaces_snapshot(&self) -> Vec<kgx::PaintSurface> {
+        if !self.state.is_locked() {
+            return Vec::new();
+        }
+        let mut scene = Scene::default();
+        self.state.paint(&mut scene);
+        scene.surfaces
+    }
+
+    /// Sends frame callbacks to active lock surfaces and releases retired buffers.
+    #[cfg(feature = "drm-backend")]
+    pub fn finish_lock_frame(&mut self) {
+        if !self.state.is_locked() {
+            return;
+        }
+        self.state.send_frames();
+        if let Err(error) = self.state.buffers.release_retired() {
+            log::error!("releasing retired lock client buffers: {error:#}");
+        }
         self.send();
     }
 
@@ -257,14 +332,55 @@ impl Compositor {
 
     /// Whether something that is seen has changed since the last call.
     pub fn take_changed(&mut self) -> bool {
-        std::mem::take(&mut self.state.changed)
+        let meta = std::mem::take(&mut self.state.changed);
+        if meta {
+            self.state.meta_pending = true;
+        }
+        let pixels = std::mem::take(&mut self.state.pixels_changed);
+        meta || pixels
+    }
+
+    /// Whether window/session metadata changed since the last JS state report.
+    pub fn take_meta_changed(&mut self) -> bool {
+        let meta = std::mem::take(&mut self.state.changed);
+        std::mem::take(&mut self.state.meta_pending) || meta
+    }
+
+    /// Leaves it to the shell to drag windows and to let them fill the screen, when their clients
+    /// ask for it. [`take_wishes`](Self::take_wishes) has what they ask.
+    pub fn leave_holds_to_shell(&mut self, on: bool) {
+        self.state.shell_holds = on;
+    }
+
+    /// What clients have asked of the shell since the last call.
+    pub fn take_wishes(&mut self) -> Vec<Wish> {
+        self.state.settle_dragged_files();
+        std::mem::take(&mut self.state.wishes)
+    }
+
+    /// Marks metadata dirty so the next observer tick pushes a fresh state snapshot to JS.
+    pub fn mark_meta_changed(&mut self) {
+        self.state.meta_pending = true;
+    }
+
+    /// Sets rolling compositor frame-budget pressure (`0` normal, `1` busy, `2` heavy).
+    pub fn set_frame_pressure(&mut self, level: u8) {
+        self.state.frame_pressure = level.min(2);
+    }
+
+    /// Non-blocking poll of retired client dma-bufs whose GPU handover finished, flushing
+    /// `wl_buffer.release` back to clients immediately.
+    pub fn poll_released_buffers(&mut self) {
+        if self.state.buffers.poll_released() {
+            self.send();
+        }
     }
 
     /// An element has painted a window.
     pub(crate) fn painted(&mut self, id: WindowId) {
-        // The frames before this one are on their way to the GPU, and this one shows none of the
-        // buffers that were replaced.
-        if let Err(error) = self.state.buffers.release_retired() {
+        // Submit handover barriers and drain any already-finished buffers without blocking the
+        // main compositor thread on the previous frame's GPU submission.
+        if let Err(error) = self.state.buffers.release_retired_async() {
             log::error!("the buffers of clients are not given back: {error:#}");
         }
         self.state.window_painted(id);
@@ -281,6 +397,28 @@ impl Compositor {
     /// How the pointer looks now.
     pub fn cursor(&self) -> Cursor {
         self.state.cursor()
+    }
+
+    /// Snapshot of the latest non-concealed clipboard selection.
+    pub fn clipboard_snapshot(&self) -> Option<ClipboardSnapshot> {
+        self.state.clipboard.snapshot().cloned()
+    }
+
+    /// Publishes a KGX shell [`kgx::ClipboardItem`] to Wayland and X11 clients.
+    pub fn set_shell_clipboard(&mut self, item: &kgx::ClipboardItem) {
+        self.state.set_shell_clipboard_item(item);
+        self.send();
+    }
+
+    /// Publishes explicit text, file URI paths, and/or PNG image bytes to the system clipboard.
+    pub fn set_clipboard_payloads(
+        &mut self,
+        text: Option<String>,
+        files: Vec<String>,
+        image_png: Option<Vec<u8>>,
+    ) {
+        self.state.set_clipboard_payloads(text, files, image_png);
+        self.send();
     }
 
     /// Draws the desktop, then tells the visible clients to draw their next frame and gives them
@@ -354,10 +492,11 @@ fn listen(events: &EventLoop<'static, State>, path: Option<PathBuf>) -> anyhow::
 }
 
 fn admit(state: &mut State, stream: UnixStream) {
-    if let Err(error) = state
-        .display
-        .insert_client(stream, Arc::new(ClientState::default()))
-    {
+    let client_state = ClientState {
+        on_disconnect: Some(Arc::clone(&state.client_disconnected)),
+        ..ClientState::default()
+    };
+    if let Err(error) = state.display.insert_client(stream, Arc::new(client_state)) {
         log::warn!("a client could not connect: {error}");
     }
 }

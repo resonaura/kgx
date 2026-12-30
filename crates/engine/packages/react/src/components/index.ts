@@ -109,6 +109,7 @@ function createMotionComponent(elementType: "div" | "text") {
       transition?.repeat,
       transition?.repeatType,
       transition?.repeatDelay,
+      transition?.step,
     ])
     const generation = useMemo(() => ++nextMotionGeneration, [motionKey])
 

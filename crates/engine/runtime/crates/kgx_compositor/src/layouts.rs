@@ -19,6 +19,7 @@ pub(crate) struct Layout {
 
 /// The modifiers of each format that the driver samples and imports.
 pub(crate) fn layouts(instance: &ash::Instance, physical: vk::PhysicalDevice) -> Vec<Layout> {
+    let allow_intel_ccs = std::env::var("KGX_DRM_ALLOW_INTEL_CCS").is_ok_and(|v| v == "1");
     let mut layouts = Vec::new();
     for format in FORMATS {
         let count = {
@@ -49,6 +50,14 @@ pub(crate) fn layouts(instance: &ash::Instance, physical: vk::PhysicalDevice) ->
             }
         }
         for modifier in modifiers {
+            // Intel multi-plane CCS modifiers (vendor 0x01, planes > 1) can produce corrupted
+            // tiles when imported from OpenGL/EGL clients into Vulkan ANV; prefer single-plane
+            // tiled/linear layouts instead.
+            let is_intel_ccs = (modifier.drm_format_modifier >> 56) == 0x01
+                && modifier.drm_format_modifier_plane_count > 1;
+            if is_intel_ccs && !allow_intel_ccs {
+                continue;
+            }
             let samples = modifier.drm_format_modifier_tiling_features.contains(
                 vk::FormatFeatureFlags::SAMPLED_IMAGE
                     | vk::FormatFeatureFlags::SAMPLED_IMAGE_FILTER_LINEAR,

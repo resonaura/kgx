@@ -170,6 +170,37 @@ pub(crate) fn terminal_requested(options: &WindowOptions) -> bool {
         .unwrap_or_else(|| std::env::var("KAZUMIGX_TERMINAL").is_ok_and(|value| value == "1"))
 }
 
+/// Whether this Linux session should start directly on bare-metal DRM/KMS (`kgx_compositor`).
+/// Explicit `WindowOptions.drm` or `KGX_SESSION=drm` forces DRM; otherwise DRM auto-selects when
+/// `drm-backend` is enabled and neither `WAYLAND_DISPLAY` nor `DISPLAY` is present.
+#[cfg(target_os = "linux")]
+pub(crate) fn drm_requested(options: &WindowOptions, terminal: bool) -> bool {
+    if terminal {
+        return false;
+    }
+    if let Some(explicit) = options.drm {
+        return explicit;
+    }
+    if let Ok(session) = std::env::var("KGX_SESSION") {
+        let lower = session.trim().to_ascii_lowercase();
+        if lower == "drm" {
+            return true;
+        }
+        if matches!(lower.as_str(), "nested" | "wayland" | "x11" | "headless") {
+            return false;
+        }
+    }
+    if !cfg!(feature = "drm-backend") {
+        return false;
+    }
+    if std::env::var("KGX_HEADLESS").is_ok_and(|v| v == "1") {
+        return false;
+    }
+    let has_wayland = std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty());
+    let has_x11 = std::env::var_os("DISPLAY").is_some_and(|v| !v.is_empty());
+    !has_wayland && !has_x11
+}
+
 thread_local! {
     #[cfg(target_os = "macos")]
     pub(crate) static EMBEDDED_PLATFORM: RefCell<Option<EmbeddedPlatform>> = const { RefCell::new(None) };
@@ -420,6 +451,7 @@ pub(crate) enum UiCommand {
     ZoomWindow,
     ToggleFullscreen,
     StartWindowMove,
+    StartFileDrag(kgx::FileDragPaths),
     StartWindowResize(kgx::ResizeEdge),
     RequestDecorations(kgx::WindowDecorations),
     SetBlurRegions(Vec<kgx::Bounds<kgx::Pixels>>),
@@ -603,6 +635,9 @@ pub(crate) async fn run_ui_commands(
             UiCommand::StartWindowMove => {
                 window.update(cx, |_view, window, _cx| window.start_window_move())
             }
+            UiCommand::StartFileDrag(paths) => window.update(cx, move |_view, window, _cx| {
+                window.start_file_drag(paths);
+            }),
             UiCommand::StartWindowResize(edge) => {
                 window.update(cx, move |_view, window, _cx| window.start_window_resize(edge))
             }
@@ -1053,7 +1088,7 @@ pub struct KazumiGXRenderer {
     #[cfg(target_os = "macos")]
     pub(crate) window: crate::windowing::WindowSlot,
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
-    ui_commands: Mutex<Option<mpsc::UnboundedSender<UiCommand>>>,
+    ui_commands: Arc<Mutex<Option<mpsc::UnboundedSender<UiCommand>>>>,
     /// Last painted bounds and viewport, published by the UI thread after each
     /// frame. Reads use it so they never wait for the UI thread.
     painted_frame: crate::automation::SharedPaintedFrame,
@@ -1078,6 +1113,9 @@ impl KazumiGXRenderer {
 
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
     pub(crate) fn send_ui_command(&self, command: UiCommand) -> Result<()> {
+        if !self.ui_running.load(Ordering::Acquire) {
+            return Err(Error::from_reason("The KGX UI thread is not running"));
+        }
         self.ui_commands
             .lock()
             .unwrap()
@@ -1299,7 +1337,7 @@ impl KazumiGXRenderer {
             #[cfg(target_os = "macos")]
             window: crate::windowing::WindowSlot::default(),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
-            ui_commands: Mutex::new(None),
+            ui_commands: Arc::new(Mutex::new(None)),
             painted_frame: crate::automation::SharedPaintedFrame::default(),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             ui_running: Arc::new(AtomicBool::new(false)),
@@ -1405,7 +1443,16 @@ impl KazumiGXRenderer {
         let exit_startup_sender = startup_sender.clone();
         let ui_running = self.ui_running.clone();
         let ui_running_for_run = ui_running.clone();
+        let ui_commands_for_run = self.ui_commands.clone();
         let terminal = terminal_requested(&options);
+        #[cfg(target_os = "linux")]
+        let drm = drm_requested(&options, terminal);
+        #[cfg(all(target_os = "linux", not(feature = "drm-backend")))]
+        if drm {
+            return Err(Error::from_reason(
+                "This build of @kgx/native has no DRM/KMS backend: rebuild with `--features drm-backend`",
+            ));
+        }
         #[cfg(target_os = "windows")]
         if terminal {
             return Err(Error::from_reason(
@@ -1429,7 +1476,21 @@ impl KazumiGXRenderer {
                             }
                         }
                     } else {
-                        kgx_platform::application()
+                        #[cfg(all(target_os = "linux", feature = "drm-backend"))]
+                        let app = if drm {
+                            match kgx_compositor::drm_application() {
+                                Ok(application) => application,
+                                Err(error) => {
+                                    startup_sender.send(Err(format!("{error:#}"))).ok();
+                                    return;
+                                }
+                            }
+                        } else {
+                            kgx_platform::application()
+                        };
+                        #[cfg(not(all(target_os = "linux", feature = "drm-backend")))]
+                        let app = kgx_platform::application();
+                        app
                     };
                     #[cfg(target_os = "windows")]
                     let application = kgx_platform::application();
@@ -1490,6 +1551,7 @@ impl KazumiGXRenderer {
                         });
                 }));
                 ui_running.store(false, Ordering::Release);
+                *ui_commands_for_run.lock().unwrap() = None;
 
                 let error = match result {
                     Ok(()) => {
@@ -1511,7 +1573,12 @@ impl KazumiGXRenderer {
             .map_err(|_| Error::from_reason("The KGX UI thread stopped during initialization"))?
             .map_err(Error::from_reason)?;
 
-        *self.ui_commands.lock().unwrap() = Some(command_sender);
+        {
+            let mut commands = self.ui_commands.lock().unwrap();
+            if self.ui_running.load(Ordering::Acquire) {
+                *commands = Some(command_sender);
+            }
+        }
         TERMINAL_MODE.store(terminal, std::sync::atomic::Ordering::Release);
         *self.initialized.lock().unwrap() = true;
         self.event_callback.lock().unwrap().take();
@@ -2008,6 +2075,34 @@ impl KazumiGXRenderer {
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::StartWindowMove);
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason(
+            "The production KazumiGX renderer does not support this operating system",
+        ))
+    }
+
+    /// Drags files out of the window to other programs, while the button of the pointer is held.
+    /// Paths have to be absolute.
+    #[napi]
+    pub fn start_file_drag(&self, paths: Vec<String>) -> Result<()> {
+        let paths = kgx::FileDragPaths::new(paths.into_iter().map(|path| {
+            let path = std::path::PathBuf::from(path);
+            let is_folder = path.is_dir();
+            (path, is_folder)
+        }));
+        #[cfg(target_os = "macos")]
+        return self.update_window(move |_view, window, _cx| {
+            window.start_file_drag(paths);
+        });
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.send_ui_command(UiCommand::StartFileDrag(paths));
 
         #[cfg(not(any(
             target_os = "macos",
@@ -2824,6 +2919,15 @@ impl KazumiGXRenderer {
 
     #[napi]
     pub fn configure_motion_value(&self, id: String, config_json: String) -> Result<()> {
+        // React unmount still tears down motion channels after the window closes.
+        if *self.initialized.lock().unwrap() && !self.is_window_open() {
+            let _ = crate::motion_values::configure_motion_value(
+                &id,
+                &config_json,
+                std::time::Instant::now(),
+            );
+            return Ok(());
+        }
         #[cfg(target_os = "macos")]
         return self.update_window(move |view, window, cx| {
             let now = view.clock.now();
@@ -4388,6 +4492,8 @@ pub struct KazumiGXView {
     pub(crate) motion_states: HashMap<u64, crate::motion::MotionState>,
     motion_revision: Option<u64>,
     motion_active: bool,
+    /// Asks for the next picture of the motions that need no picture in every frame.
+    motion_step_task: Option<kgx::Task<()>>,
     pruned_removal_revision: Option<u64>,
     pruned_event_revision: Option<u64>,
     /// Live text selection, shared with the paint closures and the napi methods.
@@ -4539,6 +4645,8 @@ struct MotionSyncResult {
     settled: Vec<(u64, u64)>,
     active_ids: rustc_hash::FxHashSet<u64>,
     any_active_with_listener: bool,
+    /// How long the picture of all of them may stay.
+    step: Duration,
 }
 
 fn sync_motion_states(
@@ -4551,6 +4659,7 @@ fn sync_motion_states(
     let mut settled = Vec::new();
     let mut active_ids = rustc_hash::FxHashSet::default();
     let mut any_active_with_listener = false;
+    let mut step: Option<Duration> = None;
 
     for &id in &tree.motion_ids {
         let Some(element) = tree.elements.get(&id) else {
@@ -4577,6 +4686,7 @@ fn sync_motion_states(
         let frame = state.frame(now);
         if frame.active {
             active = true;
+            step = Some(step.map_or(frame.step, |step| step.min(frame.step)));
             active_ids.insert(id);
             if element.events().contains("motionComplete") {
                 any_active_with_listener = true;
@@ -4592,6 +4702,28 @@ fn sync_motion_states(
         settled,
         active_ids,
         any_active_with_listener,
+        step: step.unwrap_or_default(),
+    }
+}
+
+/// A step that ends within a frame of the screen saves no picture.
+const SHORTEST_MOTION_STEP: Duration = Duration::from_millis(17);
+/// The next picture is asked for a little early, so that it is ready for the frame it is meant for.
+const MOTION_STEP_LEAD: Duration = Duration::from_millis(6);
+
+impl KazumiGXView {
+    /// Asks for the next picture of what moves: in the next frame, or after `step` when nothing
+    /// goes far enough before.
+    fn ask_for_motion(&mut self, step: Duration, window: &kgx::Window, cx: &mut kgx::Context<Self>) {
+        if step <= SHORTEST_MOTION_STEP {
+            self.motion_step_task = None;
+            window.request_animation_frame();
+            return;
+        }
+        self.motion_step_task = Some(cx.spawn(async move |view, cx| {
+            cx.background_executor().timer(step - MOTION_STEP_LEAD).await;
+            view.update(cx, |_, cx| cx.notify()).ok();
+        }));
     }
 }
 
@@ -4839,6 +4971,7 @@ impl KazumiGXView {
             motion_states: HashMap::new(),
             motion_revision: None,
             motion_active: false,
+            motion_step_task: None,
             pruned_removal_revision: None,
             pruned_event_revision: None,
             selection,
@@ -5067,6 +5200,7 @@ impl KazumiGXView {
                     settled: Vec::new(),
                     active_ids: Default::default(),
                     any_active_with_listener: false,
+                    step: Duration::ZERO,
                 }
             } else {
                 let result = sync_motion_states(&tree, &mut self.motion_states, now);
@@ -6185,6 +6319,7 @@ impl kgx::Render for KazumiGXView {
                     settled: Vec::new(),
                     active_ids: Default::default(),
                     any_active_with_listener: false,
+                    step: Duration::ZERO,
                 }
             } else {
                 let result = sync_motion_states(&tree, &mut self.motion_states, now);
@@ -6192,6 +6327,7 @@ impl kgx::Render for KazumiGXView {
                 self.motion_active = result.any_active;
                 result
             };
+        let motion_step = motion_sync.step;
         let motion_active = motion_sync.any_active;
         let motion_settled = motion_sync.settled;
         let active_motion_ids = motion_sync.active_ids;
@@ -6602,7 +6738,27 @@ impl kgx::Render for KazumiGXView {
             || mv_active
             || has_animated_shader
         {
-            window.request_animation_frame();
+            let steady = mv_active || has_animated_shader;
+            let step = if steady { Duration::ZERO } else { motion_step };
+            self.ask_for_motion(step, window, cx);
+        } else {
+            self.motion_step_task = None;
+        }
+        if crate::frame_stats::enabled() {
+            let demand = crate::frame_stats::Demand {
+                motion: motion_active,
+                values: mv_active,
+                shader: has_animated_shader,
+                step: motion_step,
+            };
+            crate::frame_stats::count(window, tree.elements.len(), demand, || {
+                let named = active_motion_ids.iter().take(8).map(|id| {
+                    let motion = tree.elements.get(id).and_then(|one| one.custom_props().get("motion"));
+                    let text = motion.map(ToString::to_string).unwrap_or_default();
+                    format!("#{id} {}", text.chars().take(220).collect::<String>())
+                });
+                named.collect::<Vec<_>>().join(" | ")
+            });
         }
 
         result
@@ -7022,13 +7178,15 @@ impl KazumiGXView {
         let blocked = ctx.has_blocked_cache_feature;
         let count = ctx.built_elements as u64;
         let replayed = ctx.replayed_elements;
-        let need_anim = ctx.has_built_active_motion || ctx.has_animated_shader || mv_active;
+        let steady = ctx.has_animated_shader || mv_active;
+        let need_anim = ctx.has_built_active_motion || steady;
         drop(ctx);
         emit_highlight_events(&callback, &highlight_events);
         emit_motion_settled(&callback, &tree, &motion_sync.settled);
         crate::perf::add_frame_built_elements(count);
         if need_anim {
-            window.request_animation_frame();
+            let step = if steady { Duration::ZERO } else { motion_sync.step };
+            self.ask_for_motion(step, window, cx);
         }
         (element, base_style, blocked, count + replayed)
     }
@@ -7049,6 +7207,19 @@ pub(crate) fn build_element(
         // Leave an inert 0×0 flex/block placeholder matching `kgx::deferred`'s footprint;
         // the portal itself is rendered as a top-level sibling layer.
         return kgx::div().size_0().into_any_element();
+    }
+
+    // What is not displayed has no box and no paint, so nothing below it is built either.
+    // `collect_hoisted_portals` already skips portals under `display: none`.
+    let undisplayed = ctx.tree.elements.get(&id).is_some_and(|element| {
+        element
+            .style
+            .as_deref()
+            .is_some_and(|style| style.display.as_deref() == Some("none"))
+    });
+    if undisplayed {
+        use kgx::Styled as _;
+        return kgx::div().hidden().into_any_element();
     }
 
     let can_wrap_interior = ctx.culling_allowed
@@ -8982,6 +9153,7 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
     match style.display.as_deref() {
         Some("flex") => el = el.flex(),
         Some("grid") => el = el.grid(),
+        Some("none") => el = el.hidden(),
         _ => {}
     }
     if let Some(cols) = style.grid_template_columns {
@@ -10326,6 +10498,10 @@ pub struct WindowOptions {
     /// size and window chrome options are ignored. macOS and Linux. Defaults
     /// to the `KAZUMIGX_TERMINAL=1` environment variable.
     pub terminal: Option<bool>,
+    /// Launch directly on bare-metal Linux DRM/KMS + GBM + libseat + libinput instead of a
+    /// nested Wayland/X11 window. Defaults to `KGX_SESSION=drm`, or auto-selects when neither
+    /// `WAYLAND_DISPLAY` nor `DISPLAY` is set in builds with `drm-backend`.
+    pub drm: Option<bool>,
 }
 
 impl Default for WindowOptions {
@@ -10351,6 +10527,7 @@ impl Default for WindowOptions {
             app_id: None,
             layer_shell: None,
             terminal: None,
+            drm: None,
         }
     }
 }

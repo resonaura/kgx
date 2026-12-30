@@ -15,13 +15,19 @@ use smithay::wayland::selection::data_device::{
     ClientDndGrabHandler, DataDeviceHandler, DataDeviceState, ServerDndGrabHandler,
     set_data_device_focus,
 };
+use smithay::wayland::selection::ext_data_control::{
+    DataControlHandler as ExtDataControlHandler, DataControlState as ExtDataControlState,
+};
 use smithay::wayland::selection::primary_selection::{
     PrimarySelectionHandler, PrimarySelectionState, set_primary_focus,
 };
+use smithay::wayland::selection::wlr_data_control::{
+    DataControlHandler as WlrDataControlHandler, DataControlState as WlrDataControlState,
+};
 use smithay::wayland::tablet_manager::TabletSeatHandler;
 use smithay::{
-    delegate_cursor_shape, delegate_data_device, delegate_output, delegate_primary_selection,
-    delegate_seat,
+    delegate_cursor_shape, delegate_data_control, delegate_data_device, delegate_ext_data_control,
+    delegate_output, delegate_primary_selection, delegate_seat,
 };
 
 use crate::focus::KeyboardFocus;
@@ -148,8 +154,25 @@ impl PrimarySelectionHandler for State {
     }
 }
 
+impl WlrDataControlHandler for State {
+    fn data_control_state(&self) -> &WlrDataControlState {
+        &self.wlr_data_control
+    }
+}
+
+impl ExtDataControlHandler for State {
+    fn data_control_state(&self) -> &ExtDataControlState {
+        &self.ext_data_control
+    }
+}
+
 impl ClientDndGrabHandler for State {
-    fn started(&mut self, _: Option<WlDataSource>, icon: Option<WlSurface>, _: Seat<Self>) {
+    fn started(
+        &mut self,
+        source: Option<WlDataSource>,
+        icon: Option<WlSurface>,
+        _: Seat<Self>,
+    ) {
         // Under a pointer that rests there may be somebody who wants to hear of it.
         self.pointer_target = None;
         if self.is_dragged_by_x11() {
@@ -159,10 +182,12 @@ impl ClientDndGrabHandler for State {
         let window = self.aimed_window();
         let icon = icon.map(|icon| (icon, Point::default()));
         self.drag = Some(Drag { window, icon });
+        self.read_dragged_files(source.as_ref());
         self.changed = true;
     }
 
     fn dropped(&mut self, _: Option<WlSurface>, _: bool, _: Seat<Self>) {
+        self.drop_dragged_files();
         self.drag = None;
         self.changed = true;
     }
@@ -174,4 +199,6 @@ delegate_seat!(State);
 delegate_output!(State);
 delegate_data_device!(State);
 delegate_primary_selection!(State);
+delegate_data_control!(State);
+delegate_ext_data_control!(State);
 delegate_cursor_shape!(State);

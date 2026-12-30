@@ -68,6 +68,11 @@ impl Input {
 impl State {
     /// Hands on what the user did to the windows it can be on.
     pub(crate) fn input(&mut self, aim: Aim, input: Input) {
+        self.notify_idle_activity();
+        if self.is_locked() {
+            self.hand_on_locked(input);
+            return;
+        }
         self.changed |= self.pointer_has_picture();
         let before = std::mem::replace(&mut self.aim, aim);
         self.hand_on(input);
@@ -76,6 +81,85 @@ impl State {
             self.aim = before;
         }
         self.refresh_pointer();
+    }
+
+    /// While locked, input is routed exclusively to active `ext-session-lock-v1` surfaces and
+    /// never reaches ordinary clients.
+    fn hand_on_locked(&mut self, input: Input) {
+        let time = self.now();
+        let serial = SERIAL_COUNTER.next_serial();
+        let pointer = self.pointer.clone();
+        match input {
+            Input::Key { code, pressed } => {
+                if self.keyboard.current_focus().is_none() {
+                    self.focus_lock_surface(None);
+                }
+                if self.keyboard.current_focus().is_some() {
+                    let state = if pressed {
+                        KeyState::Pressed
+                    } else {
+                        KeyState::Released
+                    };
+                    let code = Keycode::new(code + 8);
+                    let keyboard = self.keyboard.clone();
+                    keyboard.input::<(), _>(self, code, state, serial, time, |_, _, _| {
+                        FilterResult::Forward
+                    });
+                }
+            }
+            Input::PointerMoved { to } => {
+                self.move_pointer_locked(to.into());
+                pointer.frame(self);
+            }
+            Input::PointerButton { button, pressed } => {
+                if pressed
+                    && let Some((surface, _)) = self.lock_hit(pointer.current_location())
+                {
+                    self.focus_lock_surface(Some(surface));
+                }
+                let state = if pressed {
+                    ButtonState::Pressed
+                } else {
+                    ButtonState::Released
+                };
+                pointer.button(
+                    self,
+                    &ButtonEvent {
+                        serial,
+                        time,
+                        button,
+                        state,
+                    },
+                );
+                pointer.frame(self);
+            }
+            Input::Scrolled { by: (x, y), wheel } => {
+                let mut frame = AxisFrame::new(time)
+                    .value(Axis::Horizontal, x)
+                    .value(Axis::Vertical, y);
+                frame = match wheel {
+                    Some((x, y)) => frame
+                        .source(AxisSource::Wheel)
+                        .v120(Axis::Horizontal, x)
+                        .v120(Axis::Vertical, y),
+                    None => frame.source(AxisSource::Finger),
+                };
+                pointer.axis(self, frame);
+                pointer.frame(self);
+            }
+            Input::ScrollEnded => {
+                let frame = AxisFrame::new(time)
+                    .source(AxisSource::Finger)
+                    .stop(Axis::Horizontal)
+                    .stop(Axis::Vertical);
+                pointer.axis(self, frame);
+                pointer.frame(self);
+            }
+            Input::TouchDown { .. }
+            | Input::TouchMoved { .. }
+            | Input::TouchUp { .. }
+            | Input::TouchCancelled => {}
+        }
     }
 
     fn hand_on(&mut self, input: Input) {
@@ -212,6 +296,14 @@ impl State {
     /// A window that moves, opens or closes under a resting pointer changes what the pointer is on.
     pub(crate) fn refresh_pointer(&mut self) {
         let location = self.pointer.current_location();
+        if self.is_locked() {
+            if self.lock_hit(location) != self.pointer_target {
+                self.move_pointer_locked(location);
+                let pointer = self.pointer.clone();
+                pointer.frame(self);
+            }
+            return;
+        }
         if self.target(location) != self.pointer_target {
             self.move_pointer(location);
             let pointer = self.pointer.clone();

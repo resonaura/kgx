@@ -1,4 +1,5 @@
 mod actions;
+mod coast;
 mod local;
 mod padding;
 mod touch;
@@ -1597,6 +1598,7 @@ pub struct Window {
     last_input_modality: InputModality,
     touch_gestures: crate::gestures::TouchGestureRecognizer,
     touch_momentum_scheduled: bool,
+    coast: coast::Coast,
     raw_touches: touch::RawTouches,
     keyboard_modality_mouse_origin: Point<Pixels>,
     pub(crate) refreshing: bool,
@@ -2376,6 +2378,7 @@ impl Window {
                     .map_or_else(crate::GestureTuning::default, |gestures| gestures.tuning()),
             ),
             touch_momentum_scheduled: false,
+            coast: coast::Coast::default(),
             raw_touches: Default::default(),
             keyboard_modality_mouse_origin: mouse_position,
             refreshing: false,
@@ -2997,6 +3000,7 @@ impl Window {
             (callback)(
                 &KeystrokeEvent {
                     keystroke: key_down_event.keystroke.clone(),
+                    is_held: key_down_event.is_held,
                     action: action.as_ref().map(|action| action.boxed_clone()),
                     context_stack: context_stack.clone(),
                 },
@@ -3022,6 +3026,7 @@ impl Window {
                 (callback)(
                     &KeystrokeEvent {
                         keystroke: key_down_event.keystroke.clone(),
+                        is_held: key_down_event.is_held,
                         action: None,
                         context_stack: context_stack.clone(),
                     },
@@ -3339,6 +3344,22 @@ impl Window {
     }
 
     /// Handle window movement for Linux and macOS.
+    /// Hands files to the platform, which drags them over other programs from here on. It needs a
+    /// button that is held, and gives false where there is none or no such thing.
+    pub fn start_file_drag(&mut self, paths: crate::FileDragPaths) -> bool {
+        if !self.platform_window.can_start_external_drag()
+            || !self
+                .platform_window
+                .start_external_drag(&crate::ExternalDragPayload::Files(paths))
+        {
+            return false;
+        }
+        // The release goes to the platform, so nothing here would hear of it.
+        self.release_pointer();
+        self.refresh();
+        true
+    }
+
     /// Tells the compositor to take control of window movement (Wayland and X11)
     ///
     /// Events may not be received during a move operation.
@@ -6323,12 +6344,21 @@ impl Window {
         if opacity <= 0. {
             return;
         }
+        let logical_origin = bounds.origin;
         let bounds = self.snap_bounds(bounds);
         let content_mask = self.snapped_content_mask();
         let mut surface =
             crate::PaintSurface::new(bounds, content_mask, texture.texture, texture.size);
         surface.alpha = texture.alpha;
         surface.version = texture.version;
+        surface.tile_versions = texture.tile_versions;
+        surface.opaque_rects = texture.opaque_rects.map(|rects| {
+            rects
+                .iter()
+                .map(|rect| self.snap_bounds(*rect + logical_origin))
+                .collect::<Vec<_>>()
+                .into()
+        });
         surface.opacity = opacity;
         surface.corner_bounds = self.snap_bounds(corners.bounds);
         surface.corner_radii = corners
@@ -7049,6 +7079,7 @@ impl Window {
             self.refresh();
         }
 
+        self.follow_fingers(&event, cx);
         // Handlers may set this to false by calling `stop_propagation`.
         cx.propagate_event = true;
         // Handlers may set this to true by calling `prevent_default`.
@@ -8267,6 +8298,9 @@ impl Window {
         self.active.set(active);
         if !active && let Some(gesture) = self.touch_gestures.cancel_all() {
             self.dispatch_recognized_touch_gesture(gesture, cx);
+        }
+        if !active {
+            self.end_coast(cx);
         }
         self.modifiers = self.platform_window.modifiers();
         self.capslock = self.platform_window.capslock();

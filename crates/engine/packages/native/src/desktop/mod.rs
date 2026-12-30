@@ -9,7 +9,11 @@
 //! Only builds for Linux with the feature `compositor` have it. In others the methods throw.
 
 mod binding;
+#[cfg(all(target_os = "linux", feature = "compositor"))]
+mod clipboard;
 mod command;
+#[cfg(all(target_os = "linux", feature = "compositor"))]
+mod drm_state;
 #[cfg(all(target_os = "linux", feature = "compositor"))]
 mod element;
 #[cfg(all(target_os = "linux", feature = "compositor"))]

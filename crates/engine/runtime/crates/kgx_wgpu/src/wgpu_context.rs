@@ -192,6 +192,60 @@ impl WgpuContext {
         })
     }
 
+    /// Creates a Vulkan offscreen context bound to the GPU whose DRM primary or render device node
+    /// matches `(major, minor)`. Falls back to [`Self::new_offscreen`] if no exact DRM node match
+    /// is exposed by the Vulkan driver.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub fn new_for_drm(major: i64, minor: i64) -> anyhow::Result<Self> {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::VULKAN,
+            flags: wgpu::InstanceFlags::default(),
+            backend_options: wgpu::BackendOptions::default(),
+            memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
+            display: None,
+        });
+        let adapters = kgx::block_on(instance.enumerate_adapters(wgpu::Backends::VULKAN));
+        let matched = adapters
+            .into_iter()
+            .find(|adapter| crate::dmabuf::adapter_matches_drm_node(adapter, major, minor));
+        let Some(adapter) = matched else {
+            log::warn!(
+                "no Vulkan adapter matched DRM node ({major}:{minor}); falling back to default offscreen adapter"
+            );
+            return Self::new_offscreen();
+        };
+        let (device, queue, dual_source_blending, color_texture_format) =
+            kgx::block_on(Self::create_device(&adapter))?;
+
+        let device_lost = Arc::new(AtomicBool::new(false));
+        device.set_device_lost_callback({
+            let device_lost = Arc::clone(&device_lost);
+            move |reason, message| {
+                log::error!("wgpu device lost: reason={reason:?}, message={message}");
+                if reason != wgpu::DeviceLostReason::Destroyed {
+                    device_lost.store(true, Ordering::Relaxed);
+                }
+            }
+        });
+        log::info!(
+            "Selected DRM GPU adapter for ({major}:{minor}): {:?} ({:?})",
+            adapter.get_info().name,
+            adapter.get_info().backend
+        );
+
+        let backend = WgpuBackend::Native(adapter.get_info().backend);
+        Ok(Self {
+            instance,
+            adapter,
+            device: Arc::new(device),
+            queue: Arc::new(queue),
+            backend,
+            dual_source_blending,
+            color_texture_format,
+            device_lost,
+        })
+    }
+
     #[cfg(target_family = "wasm")]
     pub async fn new_web(
         canvas: &web_sys::HtmlCanvasElement,
@@ -291,6 +345,11 @@ impl WgpuContext {
             .contains(wgpu::Features::DUAL_SOURCE_BLENDING);
 
         let mut required_features = wgpu::Features::empty();
+        if crate::wgpu_renderer::profile::enabled()
+            && adapter.features().contains(wgpu::Features::TIMESTAMP_QUERY)
+        {
+            required_features |= wgpu::Features::TIMESTAMP_QUERY;
+        }
         if dual_source_blending {
             required_features |= wgpu::Features::DUAL_SOURCE_BLENDING;
         } else {

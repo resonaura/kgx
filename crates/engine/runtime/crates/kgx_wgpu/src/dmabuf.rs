@@ -14,9 +14,10 @@ const NEEDED: [&CStr; 3] = [
     ext::external_memory_dma_buf::NAME,
     ext::image_drm_format_modifier::NAME,
 ];
-const USEFUL: [&CStr; 2] = [
+const USEFUL: [&CStr; 3] = [
     ext::queue_family_foreign::NAME,
     ext::physical_device_drm::NAME,
+    khr::external_semaphore_fd::NAME,
 ];
 
 /// The extensions for the import of dma-bufs that a device was opened with, or nothing when it
@@ -101,4 +102,62 @@ fn open_vulkan(
     // SAFETY: the device was opened from this adapter with the features of this descriptor.
     unsafe { adapter.create_device_from_hal::<Vulkan>(open, descriptor) }
         .context("handing the Vulkan device to wgpu")
+}
+
+/// Returns `true` if `adapter` is a Vulkan device whose DRM primary or render node matches
+/// `(major, minor)`.
+pub(crate) fn adapter_matches_drm_node(
+    adapter: &wgpu::Adapter,
+    major: i64,
+    minor: i64,
+) -> bool {
+    // SAFETY: `adapter` stays alive for the lifetime of `hal`.
+    let Some(hal) = (unsafe { adapter.as_hal::<Vulkan>() }) else {
+        return false;
+    };
+    if !hal
+        .physical_device_capabilities()
+        .supports_extension(ext::physical_device_drm::NAME)
+    {
+        return false;
+    }
+    let instance = hal.shared_instance().raw_instance();
+    let physical = hal.raw_physical_device();
+    let mut drm = vk::PhysicalDeviceDrmPropertiesEXT::default();
+    let mut props = vk::PhysicalDeviceProperties2::default().push_next(&mut drm);
+    // SAFETY: `VK_EXT_physical_device_drm` support was verified above.
+    unsafe { instance.get_physical_device_properties2(physical, &mut props) };
+    let primary_match = drm.has_primary == vk::TRUE
+        && drm.primary_major == major
+        && drm.primary_minor == minor;
+    let render_match = drm.has_render == vk::TRUE
+        && drm.render_major == major
+        && drm.render_minor == minor;
+    primary_match || render_match
+}
+
+/// Returns the `(major, minor)` of the DRM render (or primary) node backing `device`, when
+/// `VK_EXT_physical_device_drm` is enabled.
+pub fn drm_device_node(device: &wgpu::Device) -> Option<(i64, i64)> {
+    // SAFETY: `device` stays alive for the lifetime of `hal`.
+    let hal = unsafe { device.as_hal::<Vulkan>() }?;
+    if !hal
+        .enabled_device_extensions()
+        .contains(&ext::physical_device_drm::NAME)
+    {
+        return None;
+    }
+    let instance = hal.shared_instance().raw_instance();
+    let physical = hal.raw_physical_device();
+    let mut drm = vk::PhysicalDeviceDrmPropertiesEXT::default();
+    let mut props = vk::PhysicalDeviceProperties2::default().push_next(&mut drm);
+    // SAFETY: `VK_EXT_physical_device_drm` is enabled on this device.
+    unsafe { instance.get_physical_device_properties2(physical, &mut props) };
+    if drm.has_primary == vk::TRUE {
+        Some((drm.primary_major, drm.primary_minor))
+    } else if drm.has_render == vk::TRUE {
+        Some((drm.render_major, drm.render_minor))
+    } else {
+        None
+    }
 }

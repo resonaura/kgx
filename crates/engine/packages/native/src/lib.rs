@@ -34,6 +34,7 @@ mod motion_values;
 #[cfg(any(feature = "napi-binding", feature = "embedded-host"))]
 pub mod notifications;
 pub mod perf;
+mod frame_stats;
 mod renderer;
 // These modules add methods to `KazumiGXRenderer`, after napi expands its class name.
 #[cfg(feature = "napi-binding")]
