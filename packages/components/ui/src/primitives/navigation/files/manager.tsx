@@ -62,7 +62,6 @@ export interface FileManagerProps extends Pick<
   | 'groupBy'
   | 'onGroupByChange'
   | 'iconSize'
-  | 'onIconSizeChange'
 > {
   readonly fileSystem: FileSystemAdapter;
   /** For menus that are drawn outside of the manager. */

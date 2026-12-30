@@ -10,11 +10,10 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { composeStyles } from '../../styles/sheet.js';
-import { useKgxUi } from '../context.js';
-import { Box, Pressable, Row, Stack, Text, TextInput } from '../elements.js';
+import { Box, Pressable, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import type { IconSource } from '../icons/types.js';
+import { Input } from '../kit/input.js';
 import { Checkbox as KitCheckbox } from '../kit/checkbox.js';
 import { ToggleButton } from '../kit/button/toggle.js';
 import { KgxSwitch } from '../kit/switch.js';
@@ -335,98 +334,59 @@ export function SecureField({
   const t = useSay();
   const placeholder = ownPlaceholder ?? t('Password');
   const ariaLabel = ownAriaLabel ?? t('Password');
-  const { theme } = useKgxUi();
   const [val, setVal] = useControllable(controlled, defaultValue, onChange);
   const [revealed, setRevealed] = React.useState(false);
-  const [focused, setFocused] = React.useState(false);
 
   return (
-    <Row
-      align="center"
-      gapPx={6}
+    <Input
+      fullWidth
+      id={id}
+      name={name}
+      type={revealed ? 'text' : 'password'}
+      autoComplete={autoComplete}
+      autoCapitalize="none"
+      spellCheck={false}
+      autoFocus={autoFocus}
+      readOnly={readOnly}
+      maxLength={maxLength}
+      value={val}
+      placeholder={placeholder}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      onChange={setVal}
+      onSubmit={onSubmit}
       className={className}
-      dataKind="secure-field"
-      dataAttrs={{
-        revealed: revealed ? 'true' : undefined,
-        focused: focused ? 'true' : undefined,
-      }}
-      style={composeStyles(
-        {
-          layout: { width: pct(100), padding: insets(2, 8) },
-          material: new SolidMaterial(colorToken('surface')),
-          corners: corners(theme.palette.radii.field),
-          border: {
-            width: 1,
-            style: 'solid',
-            color: focused ? colorToken('focusRing') : colorToken('border'),
-          },
-          opacity: disabled ? 0.55 : 1,
-          transitionMs: 120,
-        },
-        style,
-      )}
-    >
-      <TextInput
-        id={id}
-        name={name}
-        inputType={revealed ? 'text' : 'password'}
-        autoComplete={autoComplete}
-        autoCapitalize="none"
-        spellCheck={false}
-        autoFocus={autoFocus}
-        readOnly={readOnly}
-        maxLength={maxLength}
-        value={val}
-        placeholder={placeholder}
-        disabled={disabled}
-        ariaLabel={ariaLabel}
-        onChange={setVal}
-        onSubmit={onSubmit}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={{
-          layout: {
-            flexGrow: 1,
-            minWidth: px(0),
-            width: pct(100),
-            minHeight: px(32),
-            padding: insets(6, 4),
-          },
-          material: new SolidMaterial(transparentColor),
-          border: { width: 0, style: 'none', color: transparentColor },
-          typography: {
-            size: 13.5,
-            color: colorToken('textPrimary'),
-          },
-        }}
-      />
-      <Pressable
-        ariaLabel={revealed ? t('Hide password') : t('Show password')}
-        disabled={disabled}
-        onActivate={() => setRevealed((r) => !r)}
-        style={{
-          layout: {
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: px(26),
-            height: px(26),
-            flexShrink: 0,
-          },
-          material: new SolidMaterial(transparentColor),
-          corners: corners(6),
-          border: { width: 0, style: 'none', color: transparentColor },
-          typography: { color: colorToken('textMuted') },
-          cursor: disabled ? 'default' : 'pointer',
-          states: disabled
-            ? undefined
-            : { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
-          transitionMs: 120,
-        }}
-      >
-        <KgxIcon name={revealed ? 'eye-off' : 'eye'} size={15} />
-      </Pressable>
-    </Row>
+      style={style}
+      trailing={
+        <Pressable
+          ariaLabel={revealed ? t('Hide password') : t('Show password')}
+          disabled={disabled}
+          onActivate={() => setRevealed((r) => !r)}
+          style={{
+            layout: {
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: px(26),
+              height: px(26),
+              margin: insets(0, -6, 0, 0),
+              flexShrink: 0,
+            },
+            material: new SolidMaterial(transparentColor),
+            corners: corners(999, 'round'),
+            border: { width: 0, style: 'none', color: transparentColor },
+            typography: { color: colorToken('textMuted') },
+            cursor: disabled ? 'default' : 'pointer',
+            states: disabled
+              ? undefined
+              : { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
+            transitionMs: 120,
+          }}
+        >
+          <KgxIcon name={revealed ? 'eye-off' : 'eye'} size={15} />
+        </Pressable>
+      }
+    />
   );
 }
 

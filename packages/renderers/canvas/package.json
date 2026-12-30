@@ -35,6 +35,11 @@
       "types": "./src/node.ts",
       "development": "./src/node.ts",
       "default": "./dist/node.js"
+    },
+    "./webgl": {
+      "types": "./src/webgl/context.ts",
+      "development": "./src/webgl/context.ts",
+      "default": "./dist/webgl/context.js"
     }
   },
   "files": [
@@ -87,6 +92,10 @@
       "./node": {
         "types": "./dist/node.d.ts",
         "default": "./dist/node.js"
+      },
+      "./webgl": {
+        "types": "./dist/webgl/context.d.ts",
+        "default": "./dist/webgl/context.js"
       }
     }
   }

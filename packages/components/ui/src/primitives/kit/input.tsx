@@ -47,6 +47,7 @@ export interface InputProps {
   readonly max?: number;
   readonly step?: number | 'any';
   readonly autoComplete?: string;
+  readonly autoCapitalize?: HostTextInputProps['autoCapitalize'];
   readonly fullWidth?: boolean;
   readonly variant?: 'primary' | 'secondary';
   readonly spellCheck?: boolean;
@@ -87,6 +88,7 @@ export function Input({
   max,
   step,
   autoComplete,
+  autoCapitalize,
   fullWidth,
   variant: _variant,
   spellCheck,
@@ -239,6 +241,7 @@ export function Input({
         max={max}
         step={step}
         autoComplete={autoComplete}
+        autoCapitalize={autoCapitalize}
         spellCheck={spellCheck}
         role={role}
         ariaLabel={ariaLabel}

@@ -56,7 +56,8 @@ import {
 } from './dom-inputs.js';
 import { EMPTY_STYLE } from './dom-css.js';
 import { DomGlassRim } from './dom-glass-rim.js';
-import { DomCanvas, DomVector, DomVideo } from './dom-media.js';
+import { DomCanvas, DomVector } from './dom-media.js';
+import { DomVideo } from './video.js';
 import { DomLayoutBox, DomMotionBox } from './dom-motion.js';
 import { renderDomMirror } from './dom-mirror.js';
 import { DomPopover } from './dom-popover.js';

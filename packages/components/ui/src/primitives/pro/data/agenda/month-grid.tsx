@@ -22,6 +22,7 @@ import { atStart } from './direction.js';
 import { useMonthDualPaneTransition } from './drag.js';
 import { AgendaMonthCell } from './month-cell.js';
 import { AgendaMonthEvent } from './month-event.js';
+import { useSelectedBounds } from './selected.js';
 import { resolvePillEventSurface } from './styles.js';
 import type { CalendarDate } from '../../../date/model.js';
 import {
@@ -354,6 +355,7 @@ export function AgendaMonthSpanningEvent({
   const status = rawEvent.status ?? 'confirmed';
   const isPast = Boolean(now && endDt.compare(minutesToDateTime(now)) <= 0);
   const isSelected = ag?.selectedEventId === rawEvent.id;
+  const selectedBounds = useSelectedBounds(isSelected);
 
   const eventHeight = compact ? 16 : 20;
   const eventGap = compact ? 1 : 2;
@@ -382,6 +384,7 @@ export function AgendaMonthSpanningEvent({
 
   return (
     <Box
+      onBoundsChange={selectedBounds}
       style={{
         layout: {
           position: 'absolute',
@@ -407,6 +410,8 @@ export function AgendaMonthSpanningEvent({
           past: isPast || undefined,
         }}
         onActivate={() => ag?.selectEvent(rawEvent.id)}
+        onPointerEnter={() => ag?.onEventHover?.(rawEvent.id)}
+        onPointerLeave={() => ag?.onEventHover?.(null)}
         onKeyDown={handleKeyDown}
         style={composeStyles(
           {

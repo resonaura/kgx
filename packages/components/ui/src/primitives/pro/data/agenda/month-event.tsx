@@ -9,6 +9,7 @@ import { Box, Text } from '../../../elements.js';
 import { CalendarDate } from '../../../date/model.js';
 import { minutesToDateTime, toCalendarDateOnly } from './date.js';
 import { normalizeSingleEvent, useFocusRegistry, useSpringMotionDrag } from './drag.js';
+import { useSelectedBounds } from './selected.js';
 import { resolvePillEventSurface } from './styles.js';
 import {
   useAgendaContext,
@@ -44,6 +45,7 @@ export function AgendaMonthEvent({
   const isOverlay = useAgendaStaticOverlay() !== null;
   const isPast = Boolean(now && event.end.compare(minutesToDateTime(now)) <= 0);
   const isSelected = !isOverlay && ag?.selectedEventId === event.id;
+  const selectedBounds = useSelectedBounds(isSelected);
   const [isDragging, setIsDragging] = React.useState(false);
 
   const elRef = useFocusRegistry(event.id, isOverlay ? undefined : ag?.registerEventFocus);
@@ -107,11 +109,8 @@ export function AgendaMonthEvent({
         if (daysDiff !== 0) {
           suppressClickRef.current = true;
           snapToOrigin();
-          ag?.onEventMove?.(
-            event.id,
-            event.start.add({ days: daysDiff }),
-            event.end.add({ days: daysDiff }),
-          );
+          const drop = (ev.altKey && ag?.onEventCopy) || ag?.onEventMove;
+          drop?.(event.id, event.start.add({ days: daysDiff }), event.end.add({ days: daysDiff }));
           return;
         }
       }
@@ -205,6 +204,9 @@ export function AgendaMonthEvent({
         }
         ag?.selectEvent(event.id);
       }}
+      onBoundsChange={selectedBounds}
+      onPointerEnter={() => ag?.onEventHover?.(event.id)}
+      onPointerLeave={() => ag?.onEventHover?.(null)}
       onPointerDownEvent={onPointerDownEvent}
       onPointerMoveEvent={onPointerMoveEvent}
       onPointerUpEvent={onPointerUpEvent}

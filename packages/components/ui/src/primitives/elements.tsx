@@ -17,6 +17,7 @@ import type {
   HostBoxSemantic,
   HostDataAttrs,
   HostKeyEvent,
+  HostPressEvent,
   HostFileDrops,
   HostMirrorSource,
   HostMotionLayerHandle,
@@ -371,7 +372,7 @@ export interface PressableProps {
   readonly dataVariant?: string;
   readonly dataAttrs?: HostDataAttrs;
   readonly onActivate?: () => void;
-  readonly onPress?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  readonly onPress?: (event: HostPressEvent) => void;
   readonly onDoublePress?: () => void;
   readonly onSecondaryPress?: () => void;
   readonly onContextMenu?: (event: React.MouseEvent<HTMLButtonElement>) => void;

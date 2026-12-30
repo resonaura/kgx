@@ -101,10 +101,16 @@ function createMacOsContext(koffi: KoffiModule): PlatformContextHandle {
   };
 }
 
+/** `EGL_PLATFORM_SURFACELESS_MESA`. */
+const EGL_SURFACELESS = 0x31dd;
+
 function createLinuxEglContext(koffi: KoffiModule): PlatformContextHandle {
   const egl = koffi.load('libEGL.so.1');
   const glLib = koffi.load('libGL.so.1');
   const getDisplay = egl.func('void *eglGetDisplay(void *displayId)');
+  const getPlatformDisplay = egl.func(
+    'void *eglGetPlatformDisplay(uint32_t platform, void *native, const void *attribs)',
+  );
   const init = egl.func('uint32_t eglInitialize(void *dpy, _Out_ int *major, _Out_ int *minor)');
   const bindApi = egl.func('uint32_t eglBindAPI(uint32_t api)');
   const chooseConfig = egl.func(
@@ -122,11 +128,18 @@ function createLinuxEglContext(koffi: KoffiModule): PlatformContextHandle {
   const destroyContext = egl.func('uint32_t eglDestroyContext(void *dpy, void *ctx)');
   const destroySurface = egl.func('uint32_t eglDestroySurface(void *dpy, void *surface)');
 
-  const dpy = getDisplay(null);
-  if (!dpy) throw new Error('Linux eglGetDisplay returned null');
   const major = new Int32Array(1);
   const minor = new Int32Array(1);
-  if (!init(dpy, major, minor)) throw new Error('Linux eglInitialize failed');
+  // Nothing is shown from here, so no window system is needed; an old EGL is asked for its own.
+  const ways = [() => getPlatformDisplay(EGL_SURFACELESS, null, null), () => getDisplay(null)];
+  let dpy: unknown;
+  for (const open of ways) {
+    const display: unknown = open();
+    if (!display || !init(display, major, minor)) continue;
+    dpy = display;
+    break;
+  }
+  if (!dpy) throw new Error('No EGL display on this computer');
   bindApi(0x30a2); // EGL_OPENGL_API
   const cfgAttribs = new Int32Array([0x3033, 0x0001, 0x3040, 0x0008, 0x3038]);
   const configs: unknown[] = [null];

@@ -10,7 +10,7 @@ import type {
   WeekdayName,
 } from '../../../date/model.js';
 
-export type AgendaView = 'day' | '3day' | 'week' | 'month';
+export type AgendaView = 'day' | '3day' | 'week' | 'month' | 'year';
 
 export type AgendaEventStatus = 'confirmed' | 'unconfirmed' | 'declined';
 
@@ -113,6 +113,16 @@ export interface UseAgendaOptions {
     end: CalendarDateTime,
   ) => void;
   readonly onEventDelete?: (eventId: string) => void;
+  /** Dropped elsewhere with Alt held; without it such a drop moves the event. */
+  readonly onEventCopy?: (eventId: string, start: CalendarDateTime, end: CalendarDateTime) => void;
+  /** The event under the pointer. */
+  readonly onEventHover?: (eventId: string | null) => void;
+  /** Where the selected event lies in the viewport, for what is shown beside it; null when out of sight. */
+  readonly onSelectedBoundsChange?: (bounds: HostBounds | null) => void;
+  /** With `double-press` a single one on an empty place only lets go of the selection. */
+  readonly createOn?: 'press' | 'double-press';
+  /** The views that the heading offers. */
+  readonly views?: readonly AgendaView[];
   readonly startHour?: number;
   readonly endHour?: number;
   readonly slotDuration?: number;
@@ -189,6 +199,11 @@ export interface AgendaCtx {
   readonly onEventMove?: UseAgendaOptions['onEventMove'];
   readonly onEventResize?: UseAgendaOptions['onEventResize'];
   readonly onEventDelete?: UseAgendaOptions['onEventDelete'];
+  readonly onEventCopy?: UseAgendaOptions['onEventCopy'];
+  readonly onEventHover?: UseAgendaOptions['onEventHover'];
+  readonly onSelectedBoundsChange?: UseAgendaOptions['onSelectedBoundsChange'];
+  readonly createOn?: UseAgendaOptions['createOn'];
+  readonly views?: UseAgendaOptions['views'];
   readonly focusEventAfterChange?: (eventId: string | null) => void;
   readonly registerEventFocus?: (eventId: string, focusFn: (() => void) | null) => void;
   readonly registerCellMoreFocus?: (dateStr: string, focusFn: (() => void) | null) => void;

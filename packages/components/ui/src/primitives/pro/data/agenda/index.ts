@@ -104,3 +104,9 @@ export const Agenda = Object.assign(AgendaRoot, {
   MonthCell: AgendaMonthCell,
   MonthEvent: AgendaMonthEvent,
 });
+export {
+  AgendaMonthGlance,
+  AgendaYearGrid,
+  busyDays,
+  type AgendaMonthGlanceProps,
+} from './year-grid.js';

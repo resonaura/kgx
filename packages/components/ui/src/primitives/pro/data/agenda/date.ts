@@ -20,7 +20,13 @@ export const agendaLabels = (say: Say): AgendaLabels => ({
   more: (count) => say('{count} more', { count }),
   expandAllDay: say('Expand all-day events'),
   collapseAllDay: say('Collapse all-day events'),
-  views: { day: say('Day'), '3day': say('3-Day'), week: say('Week'), month: say('Month') },
+  views: {
+    day: say('Day'),
+    '3day': say('3-Day'),
+    week: say('Week'),
+    month: say('Month'),
+    year: say('Year'),
+  },
 });
 
 export const DEFAULT_AGENDA_LABELS: AgendaLabels = agendaLabels(fillText);

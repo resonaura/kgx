@@ -256,6 +256,8 @@ export function KgxCanvas({
       deltaY,
       deltaMode,
       zooms: event.modifiers?.ctrl === true || event.modifiers?.cmd === true,
+      altKey: event.modifiers?.alt === true,
+      shiftKey: event.modifiers?.shift === true,
       clientX: event.x ?? 0,
       clientY: event.y ?? 0,
       preventDefault: () => event.preventDefault?.(),

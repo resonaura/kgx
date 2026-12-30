@@ -192,7 +192,9 @@ export function AgendaViewSelector({
   const ag = useAgendaContext();
   const currentView = ag?.view ?? 'week';
   const list: readonly AgendaView[] =
-    views ?? (currentView === '3day' ? ['day', '3day', 'week', 'month'] : ['day', 'week', 'month']);
+    views ??
+    ag?.views ??
+    (currentView === '3day' ? ['day', '3day', 'week', 'month'] : ['day', 'week', 'month']);
   const viewLabels = ag?.labels.views ?? agendaLabels(t).views;
 
   return (

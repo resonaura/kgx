@@ -24,7 +24,12 @@ interface Bounds {
 /** A detached browser canvas that knows its engine bounds and can present into an engine image. */
 type WebSurface = HTMLCanvasElement & {
   present(): void;
-  presentPixels(width: number, height: number, pixels: Uint8Array): void;
+  presentPixels(
+    width: number,
+    height: number,
+    pixels: Uint8Array,
+    format?: 'rgba' | 'rgba-bottom-up',
+  ): void;
   flush(): void;
 };
 
@@ -111,14 +116,19 @@ function createSurface(
     pendingPresent = false;
   };
 
-  const presentPixels = (width: number, height: number, pixels: Uint8Array) => {
+  const presentPixels = (
+    width: number,
+    height: number,
+    pixels: Uint8Array,
+    format: 'rgba' | 'rgba-bottom-up' = 'rgba',
+  ) => {
     const target = image();
     if (!target) {
       pendingPresent = true;
       return;
     }
     if (width <= 0 || height <= 0) return;
-    target.setImagePixels(width, height, pixels, { format: 'rgba' });
+    target.setImagePixels(width, height, pixels, { format });
     presented = true;
     pendingPresent = false;
   };
@@ -203,6 +213,10 @@ export function WebKgxCanvas({
       pointerType: 'mouse',
       button: event.button ?? 0,
       buttons: event.pressedButton !== undefined ? 1 << event.pressedButton : 0,
+      altKey: event.modifiers?.alt === true,
+      shiftKey: event.modifiers?.shift === true,
+      ctrlKey: event.modifiers?.ctrl === true,
+      metaKey: event.modifiers?.cmd === true,
       clientX: event.x ?? rect.left,
       clientY: event.y ?? rect.top,
       rect,
@@ -245,6 +259,8 @@ export function WebKgxCanvas({
       deltaY: -(event.deltaY ?? 0),
       deltaMode: event.precise ? 0 : 1,
       zooms: event.modifiers?.ctrl === true || event.modifiers?.cmd === true,
+      altKey: event.modifiers?.alt === true,
+      shiftKey: event.modifiers?.shift === true,
       clientX: event.x ?? 0,
       clientY: event.y ?? 0,
       preventDefault: () => event.preventDefault?.(),

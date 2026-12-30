@@ -236,6 +236,16 @@ export class KgxCanvasElement {
     this.flush();
   }
 
+  /** Shows pixels that were drawn elsewhere, without a context of this canvas. */
+  presentPixels(
+    width: number,
+    height: number,
+    pixels: Uint8Array,
+    format: PendingFrame['format'] = 'rgba',
+  ): void {
+    this.presentFrame(width, height, pixels, format);
+  }
+
   /** Internal helper used by `gl.texImage2D` so any `KgxCanvasElement` works as a WebGL texture. */
   __readRgbaPixels(): ExtractedImageSource | null {
     if (this.surface2d) return this.surface2d.readRgbaPixels();

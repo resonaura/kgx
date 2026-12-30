@@ -18,6 +18,7 @@ import { KgxIcon } from '../../../icons/lucide.js';
 import { isWeekendDate, minutesToDateTime, toCalendarDateTime } from './date.js';
 import { atEnd, atStart } from './direction.js';
 import { AGENDA_TIME_COLUMN_WIDTH, resolvePillEventSurface, weekendBackground } from './styles.js';
+import { useSelectedBounds } from './selected.js';
 import { AgendaDaysTrack } from './track.js';
 import {
   useAgendaContext,
@@ -82,6 +83,7 @@ export function AgendaAllDayEvent({
   const buffer = ag?.swipeBuffer ?? 0;
   const visibleCount = ag?.visibleDays.length ?? totalCols;
   const isVisible = colStart + colSpan > buffer && colStart < buffer + visibleCount;
+  const selectedBounds = useSelectedBounds(isSelected && isVisible);
   const dayWidthPx =
     ag && ag.daysViewportWidth > 0 && visibleCount > 0 ? ag.daysViewportWidth / visibleCount : 0;
   const startLength =
@@ -108,6 +110,7 @@ export function AgendaAllDayEvent({
     <Box
       ariaHidden={!isVisible || undefined}
       inert={!isVisible || undefined}
+      onBoundsChange={selectedBounds}
       style={{
         layout: {
           position: 'absolute',
@@ -135,6 +138,8 @@ export function AgendaAllDayEvent({
           past: isPast || undefined,
         }}
         onActivate={() => ag?.selectEvent(rawEvent.id)}
+        onPointerEnter={() => ag?.onEventHover?.(rawEvent.id)}
+        onPointerLeave={() => ag?.onEventHover?.(null)}
         onKeyDown={handleKeyDown}
         style={composeStyles(
           {

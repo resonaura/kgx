@@ -48,6 +48,11 @@ function useAgendaInternal(options: UseAgendaOptions, isCompact = false): Agenda
     onEventMove,
     onEventResize,
     onEventDelete,
+    onEventCopy,
+    onEventHover,
+    onSelectedBoundsChange,
+    createOn,
+    views,
     startHour = 0,
     endHour = 24,
     slotDuration = 60,
@@ -221,14 +226,14 @@ function useAgendaInternal(options: UseAgendaOptions, isCompact = false): Agenda
   const heading = React.useMemo(() => {
     try {
       return new Intl.DateTimeFormat(locale, {
-        month: 'long',
+        ...(view === 'year' ? {} : { month: 'long' as const }),
         year: 'numeric',
         timeZone,
       }).format(date.toDate(timeZone));
     } catch {
       return `${date.year}-${String(date.month).padStart(2, '0')}`;
     }
-  }, [date, locale, timeZone]);
+  }, [date, locale, timeZone, view]);
 
   const setDate = React.useCallback(
     (next: CalendarDate) => {
@@ -253,6 +258,10 @@ function useAgendaInternal(options: UseAgendaOptions, isCompact = false): Agenda
       setNavDirection(dir);
       if (view === 'month') {
         setRawDate(date.add({ months: dir }));
+        return;
+      }
+      if (view === 'year') {
+        setRawDate(date.add({ months: 12 * dir }));
         return;
       }
       const step = view === 'day' ? 1 : view === '3day' ? 3 : weekDays;
@@ -392,6 +401,11 @@ function useAgendaInternal(options: UseAgendaOptions, isCompact = false): Agenda
     onEventMove,
     onEventResize,
     onEventDelete,
+    onEventCopy,
+    onEventHover,
+    onSelectedBoundsChange,
+    createOn,
+    views,
     swipeBuffer,
     swipeTrackWidthPct:
       visibleDays.length > 0 ? (renderedDays.length / visibleDays.length) * 100 : 100,

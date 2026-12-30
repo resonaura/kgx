@@ -19,7 +19,6 @@ import {
   type RawPointerEventLike,
 } from './dom-pointer.js';
 import { compileStyleToReactCss } from './react-dom.js';
-export { DomVideo } from './video.js';
 export { wrapSurfacePointerEvent, type RawPointerEventLike };
 
 function renderPathElement(
@@ -435,6 +434,8 @@ export function DomCanvas({
         deltaY: event.deltaY,
         deltaMode: event.deltaMode,
         zooms: event.ctrlKey || event.metaKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
         clientX: event.clientX,
         clientY: event.clientY,
         preventDefault: () => event.preventDefault(),

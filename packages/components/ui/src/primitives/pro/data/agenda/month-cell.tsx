@@ -20,6 +20,9 @@ import { useFocusRegistry } from './drag.js';
 import { resolveEventAccent, weekendBackground } from './styles.js';
 import { useAgendaContext, useAgendaNow, useAgendaStaticOverlay } from './types.js';
 
+/** The hour of an event that is made on a day without one. */
+const MORNING = 9;
+
 export function AgendaMonthCell({
   date,
   maxEvents = 2,
@@ -98,10 +101,12 @@ export function AgendaMonthCell({
     const t = Date.now();
     if (t - lastPressAtRef.current <= 350) {
       lastPressAtRef.current = 0;
-      openDayView();
+      if (ag?.createOn === 'double-press' && ag.onEventCreate) ag.createEventAt(date, MORNING);
+      else openDayView();
       return;
     }
     lastPressAtRef.current = t;
+    if (ag?.createOn === 'double-press') ag.selectEvent(null);
   };
 
   const formatMore = moreLabel ?? ag?.labels.more ?? ((n: number) => `${n} more`);

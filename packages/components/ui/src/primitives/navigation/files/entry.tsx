@@ -232,11 +232,11 @@ export function Entry({
       return;
     }
     const current = nowMs();
-    if (current - last.current < 400 && lead) {
+    if (current - last.current < 500) {
       last.current = -Infinity;
       onOpen?.(item);
     } else {
-      late.current = lead && last.current > 0;
+      late.current = last.current > 0;
       last.current = current;
       view.onSelectedChange([item.id], item.id);
     }

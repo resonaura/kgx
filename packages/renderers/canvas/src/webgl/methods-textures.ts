@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { channelsOf } from './channels.js';
 import { mapCoreInternalFormat, WEBGL2_CONSTANTS as GL } from './constants.js';
 import { applyPixelUnpack, asUint8Bytes, extractPixelSource } from './framebuffer.js';
 import type { WebGlInternalState } from './methods-state.js';
@@ -12,6 +13,7 @@ import { NativeGlHandle, unwrapHandle } from './types.js';
 
 export function createTextureAndDrawMethods(st: WebGlInternalState) {
   const { gl } = st;
+  const chooseChannels = channelsOf(gl);
   return {
     createTexture: (): NativeGlHandle => {
       gl.makeCurrent();
@@ -54,6 +56,7 @@ export function createTextureAndDrawMethods(st: WebGlInternalState) {
         const extracted = extractPixelSource(source);
         if (!extracted) return;
         const mapped = mapCoreInternalFormat(internalFormat, format, type);
+        chooseChannels(target, level, format);
         const px = applyPixelUnpack(
           extracted.pixels,
           extracted.width,
@@ -84,6 +87,7 @@ export function createTextureAndDrawMethods(st: WebGlInternalState) {
         unknown,
       ];
       const mapped = mapCoreInternalFormat(internalFormat, format, type);
+      chooseChannels(target, level, format);
       let px: Uint8Array | null = null;
       if (source && ArrayBuffer.isView(source)) {
         px = applyPixelUnpack(

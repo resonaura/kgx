@@ -5,7 +5,6 @@ import { useContext, useId, useLayoutEffect, useMemo, useRef, useState } from 'r
 import {
   useKazumiGX,
   type EventPayload,
-  type InteractiveEvent,
   type KeyEvent,
   type MotionBindDesc,
   type PublicInstance,
@@ -22,27 +21,10 @@ import { ariaOf, type AriaProps } from './access/aria.js';
 import { pressableHandle } from './pressable/handle.js';
 import { useHoverFill } from './pressable/hover.js';
 import { kgxKeyHandler } from './pressable/keys.js';
+import { kgxClickHandler, kgxSecondaryHandler } from './pressable/click.js';
 import { tellControlPress } from './pressable/surface.js';
 
 export { kgxKeyHandler };
-
-function kgxSecondaryHandler(onSecondaryPress?: () => void) {
-  if (!onSecondaryPress) return undefined;
-  return (event: EventPayload) => {
-    if (event.isRightClick || event.button === 2) onSecondaryPress();
-  };
-}
-
-/** The engine gives a click to the boxes around the button too, unless it ends here. */
-function kgxClickHandler(onActivate: KgxAnimatedPressableProps['onActivate'], stops?: boolean) {
-  return (event: InteractiveEvent) => {
-    // A key pressed here is still heard around, as in a browser.
-    if (stops && !event.key) event.stopPropagation?.();
-    onActivate?.({
-      source: event.key ? 'keyboard' : event.button === 0 ? 'pointer' : 'programmatic',
-    });
-  };
-}
 
 const HOVER_EASE: readonly [number, number, number, number] = [0.22, 1, 0.36, 1];
 const PRESS_EASE: readonly [number, number, number, number] = [0.2, 0.8, 0.2, 1];
@@ -59,7 +41,9 @@ export interface KgxAnimatedPressableProps {
   readonly nativeHover?: StyleDesc;
   readonly nativeActive?: StyleDesc;
   readonly nativeFocusVisible?: StyleDesc;
-  readonly onActivate?: (info: { source: 'keyboard' | 'pointer' | 'programmatic' }) => void;
+  readonly onActivate?: HostPressableProps['onActivate'];
+  readonly onPress?: HostPressableProps['onPress'];
+  readonly onDoublePress?: () => void;
   readonly stopPropagation?: boolean;
   readonly onSecondaryPress?: (event: EventPayload) => void;
   readonly onKeyDown?: (event: KeyEvent) => void;
@@ -91,6 +75,8 @@ export function KgxAnimatedPressable({
   nativeActive,
   nativeFocusVisible,
   onActivate,
+  onPress,
+  onDoublePress,
   stopPropagation,
   onSecondaryPress,
   onKeyDown,
@@ -288,7 +274,7 @@ export function KgxAnimatedPressable({
       aria-label={ariaLabel}
       {...aria}
       disabled={disabled}
-      onClick={kgxClickHandler(onActivate, stopPropagation)}
+      onClick={kgxClickHandler(onActivate, onPress, onDoublePress, stopPropagation)}
       onAuxClick={onSecondaryPress}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
@@ -382,6 +368,8 @@ function renderKgxPressable(
     disabled,
     pressableRef,
     onActivate,
+    onPress,
+    onDoublePress,
     stopPropagation,
     onSecondaryPress,
     onKeyDown,
@@ -430,6 +418,8 @@ function renderKgxPressable(
         nativeActive={nativeActive}
         nativeFocusVisible={nativeFocusVisible}
         onActivate={onActivate}
+        onPress={onPress}
+        onDoublePress={onDoublePress}
         stopPropagation={stopPropagation}
         onSecondaryPress={kgxSecondaryHandler(onSecondaryPress)}
         onKeyDown={kgxKeyHandler(onKeyDown)}
@@ -453,7 +443,7 @@ function renderKgxPressable(
       aria-label={ariaLabel}
       {...aria}
       disabled={disabled}
-      onClick={kgxClickHandler(onActivate, stopPropagation)}
+      onClick={kgxClickHandler(onActivate, onPress, onDoublePress, stopPropagation)}
       onAuxClick={kgxSecondaryHandler(onSecondaryPress)}
       onKeyDown={kgxKeyHandler(onKeyDown)}
       onKeyUp={kgxKeyHandler(onKeyUp)}

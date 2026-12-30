@@ -20,6 +20,8 @@ import { atStart } from './direction.js';
 import { AGENDA_EVENT_GAP, resolveEventAccent, weekendBackground } from './styles.js';
 import { useAgendaContext } from './types.js';
 
+const DOUBLE_PRESS_MS = 450;
+
 export function AgendaDayColumn({
   date,
   className,
@@ -63,6 +65,8 @@ export function AgendaDayColumn({
     dragged: boolean;
   } | null>(null);
 
+  const pressedAt = React.useRef({ time: 0, y: 0 });
+
   const clientYToMinutes = (clientY: number, rectTop: number, rectHeight: number): number => {
     const gridPx = rectHeight > 0 ? rectHeight : slotCount * slotHeight;
     const ratio = Math.max(0, Math.min(1, (clientY - rectTop) / gridPx));
@@ -95,6 +99,7 @@ export function AgendaDayColumn({
       dragged: false,
     };
     ag.setDragState({ type: 'creating', date });
+    if (ag.createOn === 'double-press') return;
     setCreatePreview({
       topPx: initial.from * pxPerMinute,
       heightPx: (initial.to - initial.from) * pxPerMinute,
@@ -124,10 +129,19 @@ export function AgendaDayColumn({
     ev.releasePointerCapture();
     setCreatePreview(null);
     ag?.setDragState({ type: 'idle' });
+    if (!sess.dragged && ag?.createOn === 'double-press') {
+      const { time, y } = pressedAt.current;
+      const again = Date.now() - time < DOUBLE_PRESS_MS && Math.abs(ev.clientY - y) < 6;
+      pressedAt.current = { time: again ? 0 : Date.now(), y: ev.clientY };
+      if (!again) return;
+    }
     const endMins = clientYToMinutes(ev.clientY, sess.top, sess.height);
+    // A double press means the half hour that it is in.
+    const step = ag?.createOn === 'double-press' ? Math.max(30, snapMinutes) : snapMinutes;
+    const pressed = Math.floor(snapFloor(sess.anchorMins) / step) * step;
     const range = sess.dragged
       ? snapRange(sess.anchorMins, endMins)
-      : { from: snapFloor(sess.anchorMins), to: snapFloor(sess.anchorMins) + defaultDuration };
+      : { from: pressed, to: pressed + defaultDuration };
     const startDt = new CalendarDateTime(date.year, date.month, date.day, startHour, 0, 0).add({
       minutes: range.from,
     });

@@ -66,6 +66,11 @@ export function AgendaDayColumns({
   );
 }
 
+/** For how many frames the first scroll waits for the hours to be laid out. */
+const SCROLL_TRIES = 20;
+/** By night the day that comes is of more use than the hours around now. */
+const firstHour = (hour: number): number => (hour < 7 ? 7 : hour - 2);
+
 export function AgendaTimeGrid({
   className,
   style,
@@ -152,14 +157,16 @@ export function AgendaTimeGrid({
   const revealedRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (selected === null) revealedRef.current = null;
-    if (selected === null || selectedHour === null || revealedRef.current === selected) return;
+    // One that goes to another hour is followed there.
+    const place = `${selected} ${selectedHour}`;
+    if (selected === null || selectedHour === null || revealedRef.current === place) return;
     const scroller = scrollRef.current as {
       readonly scrollTop?: number;
       readonly clientHeight?: number;
       readonly scrollTo?: (opts: { top: number; behavior: 'instant' }) => void;
     } | null;
     if (!scroller?.scrollTo || daysViewportWidth <= 0) return;
-    revealedRef.current = selected;
+    revealedRef.current = place;
     didAutoScrollRef.current = true;
     const top = (selectedHour - startHour) * hourRowHeight;
     const from = scroller.scrollTop ?? 0;
@@ -170,41 +177,40 @@ export function AgendaTimeGrid({
 
   React.useEffect(() => {
     if (didAutoScrollRef.current) return;
-    const raf =
-      typeof requestAnimationFrame === 'function'
-        ? requestAnimationFrame(() => {
-            const scroller = scrollRef.current as {
-              scrollTop?: number;
-              scrollTo?: (opts: { top: number; behavior: 'instant' }) => void;
-            } | null;
-            if (!scroller || didAutoScrollRef.current) return;
-            const anchorHour =
-              isTodayInView && now
-                ? Math.floor(now.minutes / 60) - 2
-                : earliestEventHour !== null
-                  ? earliestEventHour - 1
-                  : Math.max(startHour, 8);
-            if (anchorHour >= startHour && anchorHour < endHour) {
-              const targetTop = Math.max(0, (anchorHour - startHour) * hourRowHeight);
-              if (typeof scroller.scrollTo === 'function') {
-                scroller.scrollTo({ top: targetTop, behavior: 'instant' });
-              } else {
-                scroller.scrollTop = targetTop;
-              }
-              if (targetTop > 0 && daysViewportWidth <= 0) {
-                // Native ScrollView clamps scrollTo against maxY === 0 before first layout;
-                // retry once daysViewportWidth arrives via onLayout.
-                return;
-              }
-            }
-            didAutoScrollRef.current = true;
-          })
-        : undefined;
-    return () => {
-      if (raf !== undefined && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(raf);
+    if (typeof requestAnimationFrame !== 'function') return undefined;
+    const anchorHour =
+      isTodayInView && now
+        ? firstHour(Math.floor(now.minutes / 60))
+        : earliestEventHour !== null
+          ? earliestEventHour - 1
+          : Math.max(startHour, 8);
+    let left = SCROLL_TRIES;
+    const scroll = (): void => {
+      const scroller = scrollRef.current as {
+        scrollTop?: number;
+        scrollTo?: (opts: { top: number; behavior: 'instant' }) => void;
+      } | null;
+      if (!scroller || didAutoScrollRef.current) return;
+      const top =
+        anchorHour >= startHour && anchorHour < endHour
+          ? (anchorHour - startHour) * hourRowHeight
+          : 0;
+      if (top > 0) {
+        if (typeof scroller.scrollTo === 'function') {
+          scroller.scrollTo({ top, behavior: 'instant' });
+        } else scroller.scrollTop = top;
+        // While the hours are laid out there is less to scroll than there will be.
+        left -= 1;
+        if (daysViewportWidth <= 0) return;
+        if ((scroller.scrollTop ?? 0) < top - 1 && left > 0) {
+          frame = requestAnimationFrame(scroll);
+          return;
+        }
       }
+      didAutoScrollRef.current = true;
     };
+    let frame = requestAnimationFrame(scroll);
+    return () => cancelAnimationFrame(frame);
   }, [daysViewportWidth, earliestEventHour, endHour, hourRowHeight, isTodayInView, now, startHour]);
 
   const handleKeyDown = (ev: HostKeyEvent) => {

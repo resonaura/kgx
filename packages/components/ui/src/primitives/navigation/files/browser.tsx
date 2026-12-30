@@ -20,8 +20,7 @@ import {
   type FileViewMode,
   fileCount,
 } from './model.js';
-import { groupLabels, ICON_SIZES, type FileGroupKey } from './groups.js';
-import { Slider } from '../../form/slider.js';
+import { groupLabels, type FileGroupKey } from './groups.js';
 import { FileToolbar, fileSortMenu } from './toolbar.js';
 import type { FileSidebarSection } from './sidebar.js';
 import { FileView } from './view.js';
@@ -66,7 +65,6 @@ export interface FileBrowserProps extends Pick<
 > {
   /** With these the person gathers entries and makes icons larger. */
   readonly onGroupByChange?: (key: FileGroupKey | undefined) => void;
-  readonly onIconSizeChange?: (size: number) => void;
   /** Stands after the count of entries, such as the space that is left. */
   readonly note?: string;
   /** The way to what is chosen, below the list. */
@@ -466,20 +464,7 @@ export function FileBrowser(props: FileBrowserProps) {
             fileCount(items, props.selected ?? (selected ? [selected.id] : []), language),
             ...(props.note === undefined ? [] : [props.note]),
           ].join(', ')}
-        >
-          {mode === 'icons' && props.onIconSizeChange && (
-            <Slider
-              aria-label={t('Icon size')}
-              size="sm"
-              min={ICON_SIZES.least}
-              max={ICON_SIZES.most}
-              step={4}
-              value={props.iconSize ?? ICON_SIZES.usual}
-              onChange={props.onIconSizeChange}
-              style={{ layout: { width: px(84), flexShrink: 0, margin: insets(0, 0, 0, 8) } }}
-            />
-          )}
-        </FilePathBar>
+        />
       )}
     </SidebarLayout>
   );

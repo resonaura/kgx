@@ -80,6 +80,20 @@ export interface HostKeyEvent {
   stopPropagation(): void;
 }
 
+/** A press with the pointer or the keys. */
+export interface HostPressEvent {
+  /** Which press in a row it is, and 0 for the keys. */
+  readonly detail: number;
+  readonly altKey: boolean;
+  readonly shiftKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  /** The main button of the pointer is 0. */
+  readonly button?: number;
+  /** A program did it, and no hand, when this is `false`. */
+  readonly isTrusted?: boolean;
+}
+
 export interface HostScrollEvent {
   readonly scrollLeft: number;
   readonly scrollTop: number;

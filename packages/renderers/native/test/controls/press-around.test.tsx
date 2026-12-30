@@ -44,6 +44,20 @@ describe.skipIf(!native)('a press on a filled child in the engine', () => {
     expect(press(20, 20)).toEqual(['button', 'card']);
   });
 
+  it('tells what is held during a press, and of the second press', () => {
+    render(
+      <Pressable
+        style={fill(100, 40)}
+        onPress={({ detail, shiftKey, isTrusted }) =>
+          log.push(`${detail} ${shiftKey} ${isTrusted}`)
+        }
+        onActivate={note('activate')}
+        onDoublePress={note('double')}
+      />,
+    );
+    expect(press(20, 20)).toEqual(['1 false true', 'activate']);
+  });
+
   it('keeps a press that a button, a box or a disabled button stops', () => {
     render(
       <Box style={fill(200, 200)} onPress={note('card')}>

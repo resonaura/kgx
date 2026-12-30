@@ -20,6 +20,7 @@ import {
   AgendaViewSelector,
 } from './header.js';
 import { AgendaMonthGrid } from './month-grid.js';
+import { AgendaYearGrid } from './year-grid.js';
 import { AgendaBody, AgendaCurrentTimeIndicator, AgendaWeekHeader } from './week-header.js';
 import { AgendaDayColumn, AgendaDayColumns, AgendaTimeGrid } from './time-grid.js';
 import { AgendaEventCard } from './event-card.js';
@@ -270,7 +271,9 @@ export function AgendaRoot(
                 </AgendaNavigation>
               </AgendaHeader>
               <AgendaBody>
-                {enhancedCtx.view === 'month' ? (
+                {enhancedCtx.view === 'year' ? (
+                  <AgendaYearGrid />
+                ) : enhancedCtx.view === 'month' ? (
                   <AgendaMonthGrid />
                 ) : (
                   <>

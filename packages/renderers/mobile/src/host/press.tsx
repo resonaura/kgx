@@ -17,6 +17,7 @@ import { RoomScope, useKeepsWidth } from './layout/room.js';
 import { nativeStyle, splitInherited, stateStyle } from './style.js';
 import { isRow, TextScope, useControlShrink, ViewChildren } from './text.js';
 
+const TAP = { detail: 1, altKey: false, shiftKey: false, ctrlKey: false, metaKey: false } as const;
 const DOUBLE_PRESS_MS = 300;
 const TOUCH: InputCapabilities = { available: ['touch'], active: 'touch', hover: false };
 /** Android and Horizon OS ask for 48 dp, a little more than a finger needs on iOS. */
@@ -98,6 +99,7 @@ export function NativePressable({
       lastPress.current = double ? 0 : now;
       if (double) onDoublePress();
     }
+    props.onPress?.(TAP);
     props.onActivate?.({ source: 'touch' });
   };
   const press = useBubble(activate, props.stopPropagation) ?? activate;

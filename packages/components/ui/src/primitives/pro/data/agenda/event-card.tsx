@@ -18,6 +18,7 @@ import {
 import { atStart } from './direction.js';
 import { normalizeSingleEvent, useFocusRegistry, useSpringMotionDrag } from './drag.js';
 import { AgendaEventTime, AgendaEventTitle } from './event-parts.js';
+import { useSelectedBounds } from './selected.js';
 import { AGENDA_EVENT_GAP, resolveEventAccent, resolveTimedEventSurface } from './styles.js';
 import {
   useAgendaContext,
@@ -70,6 +71,7 @@ export function AgendaEventCard({
   const isShort = baseHeightPx < 36;
   const isPast = Boolean(now && event.end.compare(minutesToDateTime(now)) <= 0);
   const isSelected = ag?.selectedEventId === event.id;
+  const selectedBounds = useSelectedBounds(isSelected);
   const layout = ag?.getEventLayout(event.id) ?? { columnIndex: 0, totalColumns: 1 };
 
   const [isDragging, setIsDragging] = React.useState(false);
@@ -164,7 +166,8 @@ export function AgendaEventCard({
     if (Math.abs(minutesDelta) >= snapMinutes || daysDelta !== 0) {
       suppressClickRef.current = true;
       snapToOrigin();
-      ag?.onEventMove?.(
+      const drop = (ev.altKey && ag?.onEventCopy) || ag?.onEventMove;
+      drop?.(
         event.id,
         event.start.add({ days: daysDelta, minutes: minutesDelta }),
         event.end.add({ days: daysDelta, minutes: minutesDelta }),
@@ -237,8 +240,15 @@ export function AgendaEventCard({
 
   const handleKeyDown = (ev: HostKeyEvent) => {
     if (ev.target !== ev.currentTarget || !ag) return;
-    if ((ev.key === 'Enter' || ev.key === ' ') && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+    // What the event makes of a key is not for the window as well.
+    const take = (): void => {
       ev.preventDefault();
+      ev.stopPropagation();
+    };
+    if ((ev.key === 'Enter' || ev.key === ' ') && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+      // On the selected one Enter is left to who shows it.
+      if (isSelected && ev.key === 'Enter') return;
+      take();
       ag.selectEvent(event.id);
       return;
     }
@@ -247,7 +257,7 @@ export function AgendaEventCard({
     const verticalDir = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0;
     if (ev.shiftKey) {
       if (!verticalDir || !ag.onEventResize) return;
-      ev.preventDefault();
+      take();
       const nextDuration = durationMinutes + verticalDir * snapMinutes;
       if (nextDuration < snapMinutes || startOffset + nextDuration > totalMinutes) return;
       ag.focusEventAfterChange?.(event.id);
@@ -257,7 +267,7 @@ export function AgendaEventCard({
     const key = readingKey(ev.key, rtl);
     const horizDir = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
     if ((!verticalDir && !horizDir) || !ag.onEventMove) return;
-    ev.preventDefault();
+    take();
     const deltaMins = verticalDir * snapMinutes;
     const nextOffset = startOffset + deltaMins;
     const targetDay = toCalendarDateOnly(event.start).add({ days: horizDir });
@@ -309,6 +319,7 @@ export function AgendaEventCard({
         short: isShort || undefined,
       }}
       onLayout={(size) => setCardWidth(size.width)}
+      onBoundsChange={selectedBounds}
       onPress={() => {
         if (suppressClickRef.current) {
           suppressClickRef.current = false;
@@ -317,8 +328,14 @@ export function AgendaEventCard({
         ag?.selectEvent(event.id);
       }}
       stopPropagation
-      onPointerEnter={() => setIsHovered(true)}
-      onPointerLeave={() => setIsHovered(false)}
+      onPointerEnter={() => {
+        setIsHovered(true);
+        ag?.onEventHover?.(event.id);
+      }}
+      onPointerLeave={() => {
+        setIsHovered(false);
+        ag?.onEventHover?.(null);
+      }}
       onFocusCapture={() => setIsFocused(true)}
       onBlurCapture={() => setIsFocused(false)}
       onPointerDownEvent={onDragPointerDown}

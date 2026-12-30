@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
-import type { MouseEvent } from 'react';
+import type { HostPressEvent } from '@kgx/host';
 import type { PressableProps } from './elements.js';
 import { deviceHapticEffect, type HapticPort, type HapticInput } from '../controls/haptics.js';
 
@@ -19,7 +19,7 @@ export function withHapticFeedback(input: PressableProps, haptics?: HapticPort) 
         }
       : undefined,
     onPress: input.onPress
-      ? (event: MouseEvent<HTMLButtonElement>) => {
+      ? (event: HostPressEvent) => {
           if (
             !input.disabled &&
             !input.onActivate &&
