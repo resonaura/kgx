@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { AppleAccount } from '../sync/index.js';
 import type { EditorDisk } from '../editor/host.js';
 
 /** A file that a person chose, as a data URL. */
@@ -28,6 +29,8 @@ export interface NotesHost {
   readonly notesFolder?: string;
   /** Opens a mirrored `.md` note path directly inside the system `Editor` app. */
   readonly openInEditor?: (path: string) => void;
+  /** The Apple Account of the system, whose notes are shown here too. */
+  readonly apple?: AppleAccount;
 }
 
 /** A text as a file. */

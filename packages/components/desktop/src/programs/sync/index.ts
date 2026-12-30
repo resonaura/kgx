@@ -1,5 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+export { AppleAccount, type AppleAccountState, type AppleKeep } from './apple/account.js';
+export { AppleDevices, readAppleDevice } from './apple/find-my.js';
+export { AppleError, AppleLine, type AppleProblem, type AppleWire } from './apple/line.js';
+export { appleRunsToMarkdown, decodeAppleNoteProtobuf } from './apple/notes-proto.js';
+export { appleNotes, type AppleNote } from './apple/notes.js';
+export { applePhotos, parseICloudPhotoRecords } from './apple/photos.js';
+export { readAppleSession, type AppleSession } from './apple/session.js';
+export { AppleSignIn, type ApplePhone, type AppleStep } from './apple/sign-in.js';
 export {
   SRP_G_2048,
   SRP_N_2048,
@@ -8,31 +16,11 @@ export {
   bigIntToBytes,
   bytesToBase64,
   bytesToBigInt,
-  computeAppleSrpProofs,
   deriveAppleSrpPassword,
-  generateSrpEphemeral,
   modPow,
-  resolveAppleUrl,
   sha256,
-  signInAppleICloud,
-  verifyApple2FA,
-} from './apple-srp.js';
-export type {
-  AppleAuthOptions,
-  AppleICloudSession,
-  ApplePending2FA,
-  AppleSignInResult,
-  AppleSrpProtocol,
-} from './apple-srp.js';
-export { appleRunsToMarkdown, decodeAppleNoteProtobuf, gunzipBytes } from './apple-notes-proto.js';
-export type {
-  AppleAttributeRun,
-  AppleParagraphStyle,
-  DecodedAppleNote,
-} from './apple-notes-proto.js';
-export { ICloudNotesClient } from './icloud-notes.js';
-export type { ICloudNoteFolder, ICloudNoteRecord } from './icloud-notes.js';
-export { ICloudPhotosClient, parseICloudPhotoRecords } from './icloud-photos.js';
+  type AppleSrpProtocol,
+} from './apple/srp.js';
 export { ImmichClient } from './immich.js';
 export type {
   ImmichAlbum,

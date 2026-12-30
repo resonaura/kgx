@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  ICloudNotesClient,
+  AppleAccount,
+  AppleSignIn,
+  appleNotes,
   SRP_G_2048,
   SRP_N_2048,
   SRP_N_BYTES,
@@ -14,8 +16,8 @@ import {
   deriveAppleSrpPassword,
   modPow,
   sha256,
-  signInAppleICloud,
-  verifyApple2FA,
+  type AppleKeep,
+  type AppleStep,
   type AppleSrpProtocol,
 } from '../../src/programs/sync/index.js';
 
@@ -78,6 +80,14 @@ function createMockAppleServer(params: {
 
   return async (input, init) => {
     const url = typeof input === 'string' ? input : input.toString();
+    const asked = new Headers(init?.headers);
+    if (url.includes('idmsa') && asked.get('X-Apple-OAuth-Client-Id') === null)
+      return new Response('<html>503</html>', { status: 503 });
+    if (url.endsWith('/appleauth/auth')) {
+      const trustedPhoneNumbers = [{ id: 7, numberWithDialCode: '+1 (•••) •••-••42' }];
+      return Response.json({ trustedPhoneNumbers }, { status: 409 });
+    }
+    if (init?.method === 'PUT') return Response.json({}, { status: 202 });
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
 
     if (url.endsWith('/signin/init')) {
@@ -134,7 +144,8 @@ function createMockAppleServer(params: {
       if (body.m1 !== expectedM1 || body.m2 !== expectedM2) {
         return new Response(JSON.stringify({ error: 'invalid_proof' }), { status: 401 });
       }
-      if (params.require2FA) {
+      const trusted = Array.isArray(body.trustTokens) && body.trustTokens.length > 0;
+      if (params.require2FA && !trusted) {
         return new Response(JSON.stringify({ authType: 'hsa2' }), {
           status: 409,
           headers: { 'X-Apple-ID-Session-Id': 'sess-2fa-001', scnt: 'scnt-001' },
@@ -146,12 +157,17 @@ function createMockAppleServer(params: {
       });
     }
 
-    if (url.endsWith('/verify/trusteddevice/securitycode')) {
+    if (
+      url.endsWith('/verify/trusteddevice/securitycode') ||
+      url.endsWith('/verify/phone/securitycode')
+    ) {
       const code = (body.securityCode as { readonly code?: string } | undefined)?.code;
       if (code !== (params.expectedCode ?? '654321')) {
         return new Response(JSON.stringify({ error: 'bad_code' }), { status: 400 });
       }
-      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      if (asked.get('scnt') !== 'scnt-001') return Response.json({}, { status: 401 });
+      // A right code is a conflict too.
+      return Response.json({ securityCode: { code, valid: true } }, { status: 409 });
     }
 
     if (url.endsWith('/2sv/trust')) {
@@ -167,7 +183,7 @@ function createMockAppleServer(params: {
     if (url.endsWith('/setup/ws/1/accountLogin')) {
       return new Response(
         JSON.stringify({
-          dsInfo: { dsid: '987654321', fullName: 'Andrii Vynohradov' },
+          dsInfo: { dsid: '987654321', fullName: 'Pat Doe' },
           webservices: { ckdatabasews: { url: 'https://p42-ckdatabasews.icloud.com' } },
         }),
         {
@@ -184,43 +200,119 @@ function createMockAppleServer(params: {
   };
 }
 
-describe('Apple GSA-SRP6a cryptographic authentication', () => {
-  it('completes full SRP-6a + 2FA + accountLogin handshake with s2k_fo and never stores plaintext password', async () => {
-    const fetchFn = createMockAppleServer({
-      accountName: 'user@icloud.com',
-      password: 'correct-horse-battery-staple',
-      protocol: 's2k_fo',
-      require2FA: true,
-      expectedCode: '654321',
-    });
+const PASSWORD = 'correct-horse-battery-staple';
+const ADDRESS = 'user@icloud.com';
+const SERVER = {
+  accountName: ADDRESS,
+  password: PASSWORD,
+  protocol: 's2k_fo',
+  require2FA: true,
+} as const;
 
-    const step1 = await signInAppleICloud('user@icloud.com', 'correct-horse-battery-staple', {
-      fetchFn,
-    });
-    expect(step1.status).toBe('2fa-required');
-    if (step1.status !== '2fa-required') return;
+function memory(): AppleKeep & { text: string | null } {
+  const keep = {
+    text: null as string | null,
+    get: () => Promise.resolve(keep.text),
+    set: (text: string | null) => {
+      keep.text = text;
+      return Promise.resolve();
+    },
+  };
+  return keep;
+}
+const settled = (account: AppleAccount) =>
+  vi.waitFor(() => expect(account.state.state().step).not.toBe('wait'));
 
-    const session = await verifyApple2FA(step1, '654321', { fetchFn });
-    expect(session.dsid).toBe('987654321');
-    expect(session.fullName).toBe('Andrii Vynohradov');
-    expect(session.ckDatabaseWsUrl).toBe('https://p42-ckdatabasews.icloud.com');
-    expect(JSON.stringify(session)).not.toContain('correct-horse-battery-staple');
+describe('the sign-in to an Apple Account', () => {
+  it('goes by the password and a code of a device to a session without the password', async () => {
+    const signIn = new AppleSignIn(ADDRESS, { fetchFn: createMockAppleServer(SERVER) });
+    const step: AppleStep = await signIn.begin(PASSWORD);
+    expect(step).toMatchObject({ kind: 'code', to: 'device', phones: [{ id: 7 }] });
+    await expect(signIn.enter('111111')).rejects.toMatchObject({ problem: 'code' });
+    const session = await signIn.enter('654 321');
+    expect(session).toMatchObject({
+      person: '987654321',
+      name: 'Pat Doe',
+      trust: 'trusted-device-token',
+      services: { ckdatabasews: 'https://p42-ckdatabasews.icloud.com' },
+    });
+    expect(session.cookies.icloud).toContain('X-APPLE-WEBAUTH-TOKEN=cookie-abc');
+    expect(session.cookies.apple).toBe('');
+    expect(JSON.stringify(session)).not.toContain(PASSWORD);
   });
 
-  it('completes direct s2k SRP-6a login and rejects wrong passwords cryptographically', async () => {
-    const fetchFn = createMockAppleServer({
-      accountName: 'user@icloud.com',
-      password: 'top-secret-password',
-      protocol: 's2k',
-      require2FA: false,
+  it('takes a code from a phone', async () => {
+    const signIn = new AppleSignIn(ADDRESS, { fetchFn: createMockAppleServer(SERVER) });
+    await signIn.begin(PASSWORD);
+    expect(await signIn.text(7)).toMatchObject({ to: 'phone' });
+    expect((await signIn.enter('654321')).name).toBe('Pat Doe');
+  });
+
+  it('goes without a code by the older protocol, and refuses a wrong password', async () => {
+    const fetchFn = createMockAppleServer({ ...SERVER, protocol: 's2k', require2FA: false });
+    expect((await new AppleSignIn(ADDRESS, { fetchFn }).begin(PASSWORD)).kind).toBe('in');
+    await expect(new AppleSignIn(ADDRESS, { fetchFn }).begin('wrong')).rejects.toMatchObject({
+      problem: 'password',
     });
+  });
 
-    const ok = await signInAppleICloud('user@icloud.com', 'top-secret-password', { fetchFn });
-    expect(ok.status).toBe('authenticated');
+  it('is kept for all programs, and is forgotten with the sign-out', async () => {
+    const [keep, report] = [memory(), vi.fn()];
+    const wire = { fetchFn: createMockAppleServer(SERVER) };
+    const account = new AppleAccount(keep, report, wire);
+    account.start();
+    await settled(account);
+    await account.signIn(` ${ADDRESS} `, PASSWORD);
+    expect(account.state.state()).toMatchObject({ step: 'code', busy: false });
+    await account.enter('000000');
+    expect(account.state.state()).toMatchObject({ step: 'code', problem: 'code' });
+    await account.enter('654321');
+    expect(account.state.state()).toMatchObject({ step: 'in', name: 'Pat Doe' });
+    expect(keep.text).not.toContain(PASSWORD);
 
-    await expect(
-      signInAppleICloud('user@icloud.com', 'wrong-password', { fetchFn }),
-    ).rejects.toThrow(/401/);
+    const other = new AppleAccount(keep, report, wire);
+    other.start();
+    await settled(other);
+    expect(other.state.state()).toMatchObject({ step: 'in', address: ADDRESS });
+    other.allow(false);
+    expect(other.state.state().step).toBe('out');
+    expect(other.has('ckdatabasews')).toBe(false);
+
+    await account.signOut();
+    expect(account.state.state().step).toBe('out');
+    expect(keep.text).toBeNull();
+  });
+
+  it('opens a session that ran out again, and keeps the trust when Apple refuses', async () => {
+    const [keep, report] = [memory(), vi.fn()];
+    const server = createMockAppleServer(SERVER);
+    let [stale, over] = [false, false];
+    const fetchFn: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.includes('ckdatabasews')) {
+        const status = stale ? 421 : 200;
+        return Response.json({ fine: true }, { status });
+      }
+      if (url.endsWith('/accountLogin')) {
+        if (over) return Response.json({}, { status: 421 });
+        stale = false;
+      }
+      return server(input, init);
+    };
+    const account = new AppleAccount(keep, report, { fetchFn });
+    account.start();
+    await settled(account);
+    await account.signIn(ADDRESS, PASSWORD);
+    await account.enter('654321');
+    stale = true;
+    expect(await account.ask('ckdatabasews', '/x')).toEqual({ fine: true });
+    [stale, over] = [true, true];
+    await expect(account.ask('ckdatabasews', '/x')).rejects.toMatchObject({ problem: 'expired' });
+    expect(account.state.state()).toMatchObject({ step: 'out', problem: 'expired' });
+    over = false;
+    // The computer is trusted, so no code is asked for.
+    await account.signIn(ADDRESS, PASSWORD);
+    expect(account.state.state().step).toBe('in');
   });
 });
 
@@ -262,54 +354,39 @@ describe('Apple Notes Protobuf + Gzip decoder & iCloud Notes CloudKit client', (
     expect(decoded.markdown).toContain('```\nconst ok = 1;\n```');
     expect(decoded.markdown).toContain('[Docs](https://example.com)');
 
-    const mockFetch: typeof fetch = async (_url, init) => {
-      const req = JSON.parse(String(init?.body ?? '{}')) as { query?: { recordType?: string } };
-      if (req.query?.recordType === 'Folder') {
-        return new Response(
-          JSON.stringify({
-            records: [
-              {
-                recordName: 'folder-travel',
-                recordType: 'Folder',
-                fields: { TitleEncrypted: { value: bytesToBase64(enc.encode('Travel')) } },
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }
-      return new Response(
-        JSON.stringify({
-          records: [
-            {
-              recordName: 'note-1',
-              recordType: 'Note',
-              fields: {
-                TitleEncrypted: { value: bytesToBase64(enc.encode('Trip Plan')) },
-                Folder: { value: { recordName: 'folder-travel' } },
-                TextData: { value: bytesToBase64(compressed) },
-                IsPinned: { value: 1 },
-              },
-            },
-          ],
-        }),
-        { status: 200 },
-      );
-    };
-
-    const client = new ICloudNotesClient(
-      {
-        accountName: 'user@icloud.com',
-        dsid: '1',
-        ckDatabaseWsUrl: 'https://p42-ckdatabasews.icloud.com',
-        sessionToken: 'tok',
+    const note = {
+      recordName: 'note-1',
+      recordType: 'Note',
+      fields: {
+        TitleEncrypted: { value: bytesToBase64(enc.encode('Trip Plan')) },
+        Folder: { value: { recordName: 'folder-travel' } },
+        ModificationDate: { value: 1_700_000_000_000 },
+        IsPinned: { value: 1 },
       },
-      mockFetch,
-    );
-    const pulled = await client.fetchNotes();
-    expect(pulled.folders).toHaveLength(1);
-    expect(pulled.notes[0]?.folderName).toBe('Travel');
-    expect(pulled.notes[0]?.isPinned).toBe(true);
-    expect(pulled.notes[0]?.markdown).toContain('- [x] Passport');
+    };
+    const folder = {
+      recordName: 'folder-travel',
+      recordType: 'Folder',
+      fields: { TitleEncrypted: { value: bytesToBase64(enc.encode('Travel')) } },
+    };
+    const gone = { ...note, recordName: 'note-2', fields: { Deleted: { value: 1 } } };
+    const TextDataEncrypted = { value: bytesToBase64(compressed) };
+    const account = new AppleAccount(memory(), vi.fn());
+    const ask = vi.spyOn(account, 'ask').mockImplementation((_service, path, body) => {
+      if (path.endsWith('/records/lookup'))
+        return Promise.resolve({
+          records: [{ ...note, fields: { ...note.fields, TextDataEncrypted } }],
+        });
+      const folders = JSON.stringify(body).includes('desiredRecordTypes":["Folder"]');
+      return Promise.resolve({ zones: [{ records: folders ? [folder] : [note, gone] }] });
+    });
+    const { all, changed } = await appleNotes(account, new Map());
+    expect([...all]).toEqual(['note-1']);
+    expect(changed).toMatchObject([{ folder: 'Travel', pinned: true, edited: 1_700_000_000_000 }]);
+    expect(changed[0]?.markdown).toContain('- [x] Passport');
+    ask.mockClear();
+    const again = await appleNotes(account, new Map([['note-1', 1_700_000_000_000]]));
+    expect(again.changed).toEqual([]);
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 });

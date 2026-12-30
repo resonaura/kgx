@@ -34,6 +34,8 @@ export interface Note {
   /** A locked note keeps only its title here. */
   readonly blocks: readonly Block[];
   readonly sealed?: Sealed;
+  /** Where the note came from, and when it was changed there last. */
+  readonly source?: { readonly key: string; readonly edited: number };
 }
 
 /** A file in a note, as a data URL. */

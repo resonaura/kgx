@@ -3,16 +3,18 @@
 import type { Value } from '../../core/value.js';
 import { bytesToDataUrl } from '../media/types.js';
 import {
-  ICloudPhotosClient,
+  applePhotos,
+  AppleError,
   ImmichClient,
-  signInAppleICloud,
-  verifyApple2FA,
-  type AppleICloudSession,
-  type ApplePending2FA,
+  type AppleAccount,
+  type AppleProblem,
   type ImmichConfig,
   type PhotoRecord,
   type UnifiedPhoto,
 } from '../sync/index.js';
+
+/** Small pictures that stay in memory. */
+const THUMBNAILS = 800;
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -29,11 +31,9 @@ export interface ImmichConnectionState {
 export interface ICloudConnectionState {
   readonly connected: boolean;
   readonly accountName: string;
-  readonly fullName?: string;
-  readonly pending2FA: ApplePending2FA | null;
   readonly assetCount: number;
   readonly lastSyncAt?: number;
-  readonly error?: string;
+  readonly problem?: AppleProblem;
 }
 
 export interface AccountsState {
@@ -45,7 +45,7 @@ export interface AccountsState {
 export const NO_ACCOUNTS: AccountsState = {
   syncing: false,
   immich: { connected: false, serverUrl: '', assetCount: 0 },
-  icloud: { connected: false, accountName: '', pending2FA: null, assetCount: 0 },
+  icloud: { connected: false, accountName: '', assetCount: 0 },
 };
 
 /** The photos that are kept elsewhere: on an Immich server, and in iCloud. */
@@ -54,10 +54,24 @@ export abstract class PhotoAccounts<State extends AccountsState> {
   protected immichRecords: readonly PhotoRecord[] = [];
   protected icloudRecords: readonly PhotoRecord[] = [];
   private immichClient: ImmichClient | null = null;
-  private icloudClient: ICloudPhotosClient | null = null;
+  private reading: Promise<void> | undefined;
   private readonly remoteUrlCache = new Map<string, string>();
 
-  constructor(private readonly fetchFn: typeof fetch | undefined) {}
+  constructor(
+    private readonly fetchFn: typeof fetch | undefined,
+    /** The Apple Account of the system. Nobody signs in to one here. */
+    readonly apple: AppleAccount | undefined,
+  ) {}
+
+  /** Follows the Apple Account: its photos come with it and leave with it. */
+  protected followApple(): () => void {
+    return (
+      this.apple?.follow((address) => {
+        if (address) void this.syncICloud();
+        else this.dropICloud();
+      }) ?? (() => undefined)
+    );
+  }
 
   /** The photos of one of them changed. */
   protected abstract recompute(): void;
@@ -164,111 +178,52 @@ export abstract class PhotoAccounts<State extends AccountsState> {
     this.recompute();
   }
 
-  /** Step 1 of iCloud Photos sign-in via Apple GSA-SRP6a. */
-  async beginICloudSignIn(
-    accountName: string,
-    password: string,
-    proxyUrl?: string,
-  ): Promise<'authenticated' | '2fa-required' | 'error'> {
-    this.setAccounts({
-      syncing: true,
-      icloud: { ...this.state.state().icloud, accountName, error: undefined },
+  /** Reads the library of iCloud again. */
+  syncICloud(): Promise<void> {
+    this.reading ??= this.readICloud().finally(() => {
+      this.reading = undefined;
     });
-    try {
-      const result = await signInAppleICloud(accountName, password, {
-        ...(proxyUrl !== undefined ? { proxyUrl } : {}),
-        ...(this.fetchFn ? { fetchFn: this.fetchFn } : {}),
-      });
-      if (result.status === '2fa-required') {
-        this.setAccounts({
-          syncing: false,
-          icloud: {
-            connected: false,
-            accountName,
-            pending2FA: result,
-            assetCount: 0,
-          },
-        });
-        return '2fa-required';
-      }
-      await this.connectICloudSession(result.session);
-      return 'authenticated';
-    } catch (error) {
-      this.setAccounts({
-        syncing: false,
-        icloud: {
-          connected: false,
-          accountName,
-          pending2FA: null,
-          assetCount: 0,
-          error: reasonOf(error),
-        },
-      });
-      return 'error';
-    }
+    return this.reading;
   }
 
-  /** Step 2 of iCloud Photos sign-in: submits the 6-digit Apple 2FA trusted-device code. */
-  async completeICloud2FA(code: string): Promise<boolean> {
-    const pending = this.state.state().icloud.pending2FA;
-    if (!pending) return false;
-    this.setAccounts({ syncing: true, icloud: { ...this.state.state().icloud, error: undefined } });
-    try {
-      const session = await verifyApple2FA(
-        pending,
-        code,
-        this.fetchFn ? { fetchFn: this.fetchFn } : {},
-      );
-      await this.connectICloudSession(session);
-      return true;
-    } catch (error) {
+  private async readICloud(): Promise<void> {
+    const { apple } = this;
+    if (!apple) return;
+    const accountName = apple.state.state().address;
+    const show = (patch: Partial<ICloudConnectionState>): void =>
       this.setAccounts({
-        syncing: false,
-        icloud: { ...this.state.state().icloud, error: reasonOf(error) },
-      });
-      return false;
-    }
-  }
-
-  /** Connects directly using an existing `AppleICloudSession` (or shared session from Notes). */
-  async connectICloudSession(session: AppleICloudSession): Promise<void> {
-    this.icloudClient = new ICloudPhotosClient(session, this.fetchFn);
-    await this.syncICloud();
-  }
-
-  async syncICloud(): Promise<void> {
-    const client = this.icloudClient;
-    if (!client) return;
-    this.setAccounts({ syncing: true });
-    try {
-      const records = await client.listPhotos({ offset: 0, limit: 250 });
-      this.icloudRecords = records;
-      this.setAccounts({
-        syncing: false,
         icloud: {
           connected: true,
-          accountName: client.session.accountName,
-          ...(client.session.fullName ? { fullName: client.session.fullName } : {}),
-          pending2FA: null,
-          assetCount: records.length,
-          lastSyncAt: Date.now(),
+          accountName,
+          assetCount: this.icloudRecords.length,
+          ...patch,
         },
       });
+    this.setAccounts({ syncing: true });
+    try {
+      const found: PhotoRecord[] = [];
+      for await (const page of applePhotos(apple)) {
+        if (apple.state.state().address !== accountName) return;
+        found.push(...page);
+        // While it is read for the first time all that has come is shown.
+        if (found.length <= this.icloudRecords.length) continue;
+        this.icloudRecords = [...found];
+        show({});
+        this.recompute();
+      }
+      this.icloudRecords = found;
+      show({ lastSyncAt: Date.now() });
       this.recompute();
     } catch (error) {
-      this.setAccounts({
-        syncing: false,
-        icloud: { ...this.state.state().icloud, error: reasonOf(error) },
-      });
+      show({ problem: error instanceof AppleError ? error.problem : 'server' });
+    } finally {
+      this.setAccounts({ syncing: false });
     }
   }
 
-  disconnectICloud(): void {
-    this.icloudClient = null;
+  private dropICloud(): void {
     this.icloudRecords = [];
-    this.setAccounts({
-      icloud: { connected: false, accountName: '', pending2FA: null, assetCount: 0 },
-    });
+    this.setAccounts({ icloud: NO_ACCOUNTS.icloud });
     this.recompute();
   }
 
@@ -301,7 +256,7 @@ export abstract class PhotoAccounts<State extends AccountsState> {
   protected async syncAccounts(): Promise<void> {
     await Promise.all([
       this.immichClient ? this.syncImmich() : Promise.resolve(),
-      this.icloudClient ? this.syncICloud() : Promise.resolve(),
+      this.apple?.state.state().step === 'in' ? this.syncICloud() : Promise.resolve(),
     ]);
   }
 
@@ -317,18 +272,29 @@ export abstract class PhotoAccounts<State extends AccountsState> {
     return new Uint8Array(await answer.arrayBuffer());
   }
 
-  /** Loads an authenticated Immich thumbnail data URL when an image cannot use direct cookie auth. */
-  async resolveImmichThumbnail(photo: UnifiedPhoto): Promise<string | null> {
-    const ref = photo.refs.find((r) => r.source === 'immich');
-    if (!ref || !this.immichClient) return null;
-    const cached = this.remoteUrlCache.get(ref.sourceId);
+  /** The small picture of a photo that is kept elsewhere, as a data URL. */
+  async resolveThumbnail(photo: UnifiedPhoto): Promise<string | null> {
+    const immich = photo.refs.find(({ source }) => source === 'immich');
+    const key = immich?.sourceId ?? photo.id;
+    const cached = this.remoteUrlCache.get(key);
     if (cached) return cached;
     try {
-      const { bytes, mime } = await this.immichClient.fetchAssetBytes(ref.sourceId, 'thumbnail');
-      const dataUrl = bytesToDataUrl(bytes, mime);
-      this.remoteUrlCache.set(ref.sourceId, dataUrl);
-      return dataUrl;
+      let small: { readonly bytes: Uint8Array; readonly mime: string };
+      if (immich && this.immichClient)
+        small = await this.immichClient.fetchAssetBytes(immich.sourceId, 'thumbnail');
+      else if (photo.primaryThumbnailUrl?.startsWith('http')) {
+        const answer = await (this.fetchFn ?? fetch)(photo.primaryThumbnailUrl);
+        if (!answer.ok) return null;
+        small = { bytes: new Uint8Array(await answer.arrayBuffer()), mime: 'image/jpeg' };
+      } else return null;
+      const url = bytesToDataUrl(small.bytes, small.mime);
+      this.remoteUrlCache.set(key, url);
+      const [oldest] = this.remoteUrlCache.keys();
+      if (this.remoteUrlCache.size > THUMBNAILS && oldest !== undefined)
+        this.remoteUrlCache.delete(oldest);
+      return url;
     } catch {
+      // The tile stays as it is, and the photo is asked for again when it is next seen.
       return null;
     }
   }

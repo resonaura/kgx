@@ -11,12 +11,12 @@ import {
 } from '../../src/programs/notes/index.js';
 import { textBlock } from '../../src/programs/notes/text/types.js';
 import {
-  ICloudPhotosClient,
   ImmichClient,
   ObsidianVaultClient,
   ResoMdClient,
   bytesToBase64,
   deduplicatePhotos,
+  parseICloudPhotoRecords,
   type PhotoRecord,
 } from '../../src/programs/sync/index.js';
 
@@ -252,53 +252,36 @@ describe('Immich, iCloud Photos, and 3-tier cross-provider deduplication', () =>
     expect(seenApiKey).toBe('secret-immich-key');
     expect(list.items[0]?.originalFileName).toBe('Beach.HEIC');
 
-    const icloudFetch: typeof fetch = async () =>
-      new Response(
-        JSON.stringify({
-          records: [
-            {
-              recordName: 'master-1',
-              recordType: 'CPLMaster',
-              fields: {
-                filenameEnc: { value: bytesToBase64(enc.encode('Beach.HEIC')) },
-                itemType: { value: 'public.heic' },
-                resOriginalWidth: { value: 4032 },
-                resOriginalHeight: { value: 3024 },
-                resOriginalRes: {
-                  value: {
-                    downloadURL: 'https://cvws.icloud-content.com/orig.heic',
-                    fileChecksum: 'sha1-xyz',
-                    size: 3_100_000,
-                  },
-                },
-              },
-            },
-            {
-              recordName: 'asset-ck-1',
-              recordType: 'CPLAsset',
-              fields: {
-                masterRef: { value: { recordName: 'master-1' } },
-                assetDate: { value: Date.UTC(2026, 6, 1, 10, 0, 0) },
-                isFavorite: { value: 1 },
-                isHidden: { value: 0 },
-                isDeleted: { value: 0 },
-              },
-            },
-          ],
-        }),
-        { status: 200 },
-      );
-
-    const icloud = new ICloudPhotosClient(
+    const ckPhotos = parseICloudPhotoRecords([
       {
-        accountName: 'user@icloud.com',
-        dsid: '1',
-        ckDatabaseWsUrl: 'https://p42-ckdatabasews.icloud.com',
-        sessionToken: 'tok',
+        recordName: 'master-1',
+        recordType: 'CPLMaster',
+        fields: {
+          filenameEnc: { value: bytesToBase64(enc.encode('Beach.HEIC')) },
+          itemType: { value: 'public.heic' },
+          resOriginalWidth: { value: 4032 },
+          resOriginalHeight: { value: 3024 },
+          resOriginalRes: {
+            value: {
+              downloadURL: 'https://cvws.icloud-content.com/orig.heic',
+              fileChecksum: 'sha1-xyz',
+              size: 3_100_000,
+            },
+          },
+        },
       },
-      icloudFetch,
-    );
-    const ckPhotos = await icloud.listPhotos();
+      {
+        recordName: 'asset-ck-1',
+        recordType: 'CPLAsset',
+        fields: {
+          masterRef: { value: { recordName: 'master-1' } },
+          assetDate: { value: Date.UTC(2026, 6, 1, 10, 0, 0) },
+          isFavorite: { value: 1 },
+          isHidden: { value: 0 },
+          isDeleted: { value: 0 },
+        },
+      },
+    ]);
     expect(ckPhotos).toHaveLength(1);
     expect(ckPhotos[0]?.filename).toBe('Beach.HEIC');
     expect(ckPhotos[0]?.checksum).toBe('sha1-xyz');

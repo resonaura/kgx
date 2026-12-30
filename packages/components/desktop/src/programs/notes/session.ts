@@ -101,6 +101,7 @@ export class NotesSession {
   private readonly fresh = new Set<string>();
   readonly folderSync: NotesFolderSync | null;
   readonly sync: NotesSyncBridge;
+  private readonly unfollow: () => void;
 
   constructor(
     readonly store: NotesStore,
@@ -119,7 +120,8 @@ export class NotesSession {
     } else {
       this.folderSync = null;
     }
-    this.sync = new NotesSyncBridge(store, host.disk, this.folderSync, now);
+    this.sync = new NotesSyncBridge(store, host.disk, this.folderSync, now, undefined, host.apple);
+    this.unfollow = this.sync.follow();
   }
 
   set(next: Partial<View>): void {
@@ -487,6 +489,7 @@ export class NotesSession {
   /** Saves what waits, before the program ends. */
   async end(): Promise<void> {
     this.leave(null);
+    this.unfollow();
     await this.folderSync?.syncToDisk();
     this.folderSync?.dispose();
     await Promise.all(

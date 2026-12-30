@@ -3,13 +3,12 @@
 import { createValue } from '../../../core/value.js';
 import type { EditorDisk } from '../../editor/host.js';
 import {
-  ICloudNotesClient,
+  AppleError,
+  appleNotes,
   ObsidianVaultClient,
   ResoMdClient,
-  signInAppleICloud,
-  verifyApple2FA,
-  type AppleICloudSession,
-  type ApplePending2FA,
+  type AppleAccount,
+  type AppleProblem,
   type ResoMdConfig,
 } from '../../sync/index.js';
 import { readMarkdown } from '../text/markdown.js';
@@ -29,10 +28,13 @@ export interface ProviderSyncStatus {
 
 export interface NotesSyncState {
   readonly syncing: boolean;
-  readonly icloud: ProviderSyncStatus & { readonly pending2FA: ApplePending2FA | null };
+  readonly icloud: ProviderSyncStatus & { readonly problem?: AppleProblem };
   readonly obsidian: ProviderSyncStatus & { readonly vaultPath: string };
   readonly resomd: ProviderSyncStatus & { readonly serverUrl: string };
 }
+
+const NO_ICLOUD: NotesSyncState['icloud'] = { connected: false, label: '', count: 0 };
+const ICLOUD = 'icloud:';
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -54,15 +56,14 @@ function ensureFolderByName(library: Library, name: string): readonly [Library, 
 export class NotesSyncBridge {
   readonly state = createValue<NotesSyncState>({
     syncing: false,
-    icloud: { connected: false, label: '', count: 0, pending2FA: null },
+    icloud: NO_ICLOUD,
     obsidian: { connected: false, label: '', count: 0, vaultPath: '' },
     resomd: { connected: false, label: '', count: 0, serverUrl: '' },
   });
 
-  private icloudClient: ICloudNotesClient | null = null;
   private obsidianClient: ObsidianVaultClient | null = null;
   private resomdClient: ResoMdClient | null = null;
-  private readonly externalToLocalId = new Map<string, string>();
+  private reading: Promise<void> | undefined;
 
   constructor(
     private readonly store: NotesStore,
@@ -70,18 +71,23 @@ export class NotesSyncBridge {
     private readonly folderSync?: NotesFolderSync | null,
     private readonly now: () => number = Date.now,
     private readonly fetchFn?: typeof fetch,
+    /** The Apple Account of the system. Nobody signs in to one here. */
+    readonly apple?: AppleAccount,
   ) {}
 
   private set(patch: Partial<NotesSyncState>): void {
     this.state.set((prev) => ({ ...prev, ...patch }));
   }
 
+  /** Puts a note of another place among those here. One that was changed only here stays. */
   private upsertExternalNote(input: {
     readonly key: string;
     readonly title: string;
     readonly folderName: string;
     readonly markdown: string;
     readonly pinned?: boolean;
+    readonly created?: number;
+    readonly edited?: number;
   }): void {
     const parsed = readMarkdown(input.markdown);
     const first = parsed[0];
@@ -92,124 +98,82 @@ export class NotesSyncBridge {
         : hasTitle
           ? parsed
           : [textBlock('title', input.title), ...parsed];
-    const timestamp = this.now();
+    const now = this.now();
+    const edited = input.edited ?? now;
+    const source = { key: input.key, edited };
 
     this.store.set((library) => {
-      const existingId = this.externalToLocalId.get(input.key);
-      if (existingId && library.notes.some((n) => n.id === existingId && !n.sealed)) {
-        return change.write(library, existingId, blocks, timestamp);
+      const known = library.notes.find((note) => note.source?.key === input.key);
+      if (known) {
+        if (known.sealed || known.deleted !== undefined) return library;
+        // Both sides have changed it: the one that was changed last is kept.
+        if (input.edited !== undefined && known.edited > input.edited) return library;
+        return change.changeNote(library, known.id, (note) => ({
+          ...note,
+          blocks,
+          edited,
+          source,
+        }));
       }
       const [withFolder, folderId] = ensureFolderByName(library, input.folderName);
-      const [withNote, createdId] = change.addNote(withFolder, folderId, timestamp, blocks);
-      this.externalToLocalId.set(input.key, createdId);
-      if (!input.pinned) return withNote;
-      return change.pin(withNote, createdId);
+      const [withNote, createdId] = change.addNote(withFolder, folderId, edited, blocks);
+      return change.changeNote(withNote, createdId, (note) => ({
+        ...note,
+        created: input.created ?? edited,
+        pinned: input.pinned ?? false,
+        source,
+      }));
     });
   }
 
   // ── iCloud Notes ───────────────────────────────────────────────────────────
 
-  async beginICloudSignIn(
-    accountName: string,
-    password: string,
-    proxyUrl?: string,
-  ): Promise<'authenticated' | '2fa-required' | 'error'> {
-    this.set({
-      syncing: true,
-      icloud: { ...this.state.state().icloud, label: accountName, error: undefined },
+  /** Follows the Apple Account. Notes that have come stay when the account is left. */
+  follow(): () => void {
+    return (
+      this.apple?.follow((address) => {
+        if (address) void this.syncICloud();
+        else this.set({ icloud: NO_ICLOUD });
+      }) ?? (() => undefined)
+    );
+  }
+
+  syncICloud(): Promise<void> {
+    this.reading ??= this.readICloud().finally(() => {
+      this.reading = undefined;
     });
-    try {
-      const result = await signInAppleICloud(accountName, password, {
-        ...(proxyUrl !== undefined ? { proxyUrl } : {}),
-        ...(this.fetchFn ? { fetchFn: this.fetchFn } : {}),
-      });
-      if (result.status === '2fa-required') {
-        this.set({
-          syncing: false,
-          icloud: { connected: false, label: accountName, count: 0, pending2FA: result },
-        });
-        return '2fa-required';
-      }
-      await this.connectICloudSession(result.session);
-      return 'authenticated';
-    } catch (error) {
-      this.set({
-        syncing: false,
-        icloud: {
-          connected: false,
-          label: accountName,
-          count: 0,
-          pending2FA: null,
-          error: reasonOf(error),
-        },
-      });
-      return 'error';
-    }
+    return this.reading;
   }
 
-  async completeICloud2FA(code: string): Promise<boolean> {
-    const pending = this.state.state().icloud.pending2FA;
-    if (!pending) return false;
-    this.set({ syncing: true, icloud: { ...this.state.state().icloud, error: undefined } });
+  private async readICloud(): Promise<void> {
+    const { apple } = this;
+    if (!apple) return;
+    const { address, name } = apple.state.state();
+    const label = name || address;
+    this.set({ syncing: true, icloud: { ...this.state.state().icloud, connected: true, label } });
     try {
-      const session = await verifyApple2FA(
-        pending,
-        code,
-        this.fetchFn ? { fetchFn: this.fetchFn } : {},
+      const known = new Map(
+        this.store
+          .state()
+          .notes.flatMap(({ source }) =>
+            source?.key.startsWith(ICLOUD)
+              ? [[source.key.slice(ICLOUD.length), source.edited] as const]
+              : [],
+          ),
       );
-      await this.connectICloudSession(session);
-      return true;
-    } catch (error) {
-      this.set({
-        syncing: false,
-        icloud: { ...this.state.state().icloud, error: reasonOf(error) },
-      });
-      return false;
-    }
-  }
-
-  async connectICloudSession(session: AppleICloudSession): Promise<void> {
-    this.icloudClient = new ICloudNotesClient(session, this.fetchFn);
-    await this.syncICloud();
-  }
-
-  async syncICloud(): Promise<void> {
-    const client = this.icloudClient;
-    if (!client) return;
-    this.set({ syncing: true, icloud: { ...this.state.state().icloud, error: undefined } });
-    try {
-      const { notes } = await client.fetchNotes();
-      for (const item of notes) {
-        this.upsertExternalNote({
-          key: `icloud:${item.recordName}`,
-          title: item.title,
-          folderName: item.folderName,
-          markdown: item.markdown,
-          pinned: item.isPinned,
-        });
-      }
+      const { all, changed } = await appleNotes(apple, known);
+      for (const { id, folder, ...note } of changed)
+        this.upsertExternalNote({ ...note, key: `${ICLOUD}${id}`, folderName: folder });
       await this.folderSync?.syncToDisk();
       this.set({
-        syncing: false,
-        icloud: {
-          connected: true,
-          label: client.session.fullName ?? client.session.accountName,
-          count: notes.length,
-          lastSyncAt: this.now(),
-          pending2FA: null,
-        },
+        icloud: { connected: true, label, count: all.size, lastSyncAt: this.now() },
       });
     } catch (error) {
-      this.set({
-        syncing: false,
-        icloud: { ...this.state.state().icloud, error: reasonOf(error) },
-      });
+      const problem = error instanceof AppleError ? error.problem : 'server';
+      this.set({ icloud: { ...this.state.state().icloud, problem } });
+    } finally {
+      this.set({ syncing: false });
     }
-  }
-
-  disconnectICloud(): void {
-    this.icloudClient = null;
-    this.set({ icloud: { connected: false, label: '', count: 0, pending2FA: null } });
   }
 
   // ── Obsidian Vault ─────────────────────────────────────────────────────────

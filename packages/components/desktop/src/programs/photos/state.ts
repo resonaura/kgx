@@ -3,7 +3,7 @@
 import type { StorePort } from '../../core/ports.js';
 import type { Phrase } from '../../locale/phrase.js';
 import type { MediaBridge } from '../media/types.js';
-import { deduplicatePhotos, type DeduplicationStats } from '../sync/index.js';
+import { deduplicatePhotos, type AppleAccount, type DeduplicationStats } from '../sync/index.js';
 import type { PhotoEditState } from '../viewer/types.js';
 import { NO_ACCOUNTS, type AccountsState } from './accounts.js';
 import type { Album, Collection, LibraryPhoto } from './library/types.js';
@@ -49,6 +49,8 @@ export interface PhotosSessionOptions {
   /** Whether the person is who the desktop is locked for. Without it hidden photos open at a press. */
   readonly verify?: (password: string) => Promise<boolean>;
   readonly fetchFn?: typeof fetch;
+  /** The Apple Account of the system, whose photos are shown here too. */
+  readonly apple?: AppleAccount;
 }
 
 export const FIRST_STATE: PhotosViewState = {

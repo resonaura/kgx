@@ -5,6 +5,8 @@ import { Section, Text, Toggle } from '@kgx/ui';
 import type { SettingsPort } from '../core/settings.js';
 import { useTranslation } from '../locale/i18n.js';
 import type { AppleWishes, ApplePart } from '../system/apple.js';
+import { AppleAccountCard } from '../system/apple-account.js';
+import type { AppleAccount } from '../programs/sync/index.js';
 import { LinkRow } from './navigation.js';
 
 const WORDS = {
@@ -13,15 +15,20 @@ const WORDS = {
     'AirPods and Beats',
     'Noise control, the charge of each part and pausing when they are taken out.',
   ],
-  findMy: ['Find My Devices', 'Show devices, items and people of an Apple Account in Locator.'],
+  photos: ['Photos', 'Show the photos and videos of iCloud in Photos.'],
+  notes: ['Notes', 'Bring the notes of iCloud to Notes. Changes made here stay here.'],
+  findMy: ['Find My Devices', 'Show the devices of an Apple Account and of its family in Locator.'],
 } as const satisfies Record<ApplePart, readonly [string, string]>;
 
 /** One place for all that speaks with devices and services of Apple. */
 export function AppleIntegration({
+  account,
   apple,
   change,
   go,
 }: {
+  /** Left out where nothing reaches Apple. */
+  readonly account: AppleAccount | undefined;
   readonly apple: AppleWishes;
   readonly change: SettingsPort['change'];
   readonly go: (id: string) => void;
@@ -58,10 +65,23 @@ export function AppleIntegration({
       <Section>
         {part('airplay')}
         {part('headphones')}
+      </Section>
+      {account && apple.on && <AppleAccountCard account={account} />}
+      <Section
+        footer={t(
+          'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.',
+        )}
+      >
+        {part('photos')}
+        {part('notes')}
         {part('findMy')}
       </Section>
       {apple.on && (
-        <Section>
+        <Section
+          footer={t(
+            'Mail and calendars of iCloud are added in their programs with an app-specific password, which you make at account.apple.com.',
+          )}
+        >
           {apple.airplay && (
             <LinkRow id="AirDrop & Handoff" onActivate={() => go('AirDrop & Handoff')} />
           )}

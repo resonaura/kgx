@@ -2,19 +2,8 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import {
-  AlertDialog,
-  Box,
-  Button,
-  Input,
-  KgxIcon,
-  Pressable,
-  Row,
-  SecureField,
-  Stack,
-  Text,
-} from '@kgx/ui';
-import { getDefaultSyncProxy } from '../sync/index.js';
+import { AlertDialog, Box, Button, Input, Pressable, Row, SecureField, Stack, Text } from '@kgx/ui';
+import { AppleAccountCard, AppleProblemText } from '../../system/apple-account.js';
 import type { PhotosSession, PhotosViewState } from './session.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
@@ -35,45 +24,10 @@ export function PhotosAccountsDialog({
   const [immichUrl, setImmichUrl] = React.useState(state.immich.serverUrl || 'https://');
   const [immichKey, setImmichKey] = React.useState('');
 
-  const defaultProxy = getDefaultSyncProxy() ?? '';
-  const [appleId, setAppleId] = React.useState(state.icloud.accountName);
-  const [applePassword, setApplePassword] = React.useState('');
-  const [proxyUrl, setProxyUrl] = React.useState(defaultProxy);
-  const [twoFaCode, setTwoFaCode] = React.useState('');
-  const [manualCkUrl, setManualCkUrl] = React.useState('');
-  const [manualCookie, setManualCookie] = React.useState('');
-  const [manualMode, setManualMode] = React.useState(false);
-
   const connectImmich = (): void => {
     if (!immichUrl.trim() || !immichKey.trim()) return;
     void session.connectImmich({ serverUrl: immichUrl.trim(), apiKey: immichKey.trim() });
     setImmichKey('');
-  };
-
-  const signInICloud = (): void => {
-    if (!appleId.trim() || !applePassword) return;
-    const pwd = applePassword;
-    setApplePassword('');
-    void session.beginICloudSignIn(appleId.trim(), pwd, proxyUrl.trim());
-  };
-
-  const submit2FA = (): void => {
-    if (twoFaCode.trim().length < 6) return;
-    void session.completeICloud2FA(twoFaCode.trim());
-    setTwoFaCode('');
-  };
-
-  const connectManualICloud = (): void => {
-    if (!manualCkUrl.trim()) return;
-    void session.connectICloudSession({
-      accountName: appleId.trim() || 'iCloud Session',
-      dsid: '',
-      ckDatabaseWsUrl: manualCkUrl.trim().replace(/\/+$/, ''),
-      sessionToken: '',
-      ...(manualCookie.trim() ? { cookies: manualCookie.trim() } : {}),
-      ...(proxyUrl.trim() ? { proxyUrl: proxyUrl.trim() } : {}),
-    });
-    setManualCookie('');
   };
 
   return (
@@ -230,172 +184,28 @@ export function PhotosAccountsDialog({
           </Stack>
         ) : (
           <Stack gapPx={10}>
-            {state.icloud.connected ? (
-              <Box
-                style={{
-                  layout: {
-                    display: 'flex',
-                    direction: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'between',
-                    padding: insets(10, 12),
-                    width: pct(100),
-                  },
-                  corners: corners(8, 'superellipse', 1.4),
-                  material: new SolidMaterial(colorToken('hueGreen', 0.12)),
-                }}
-              >
-                <Stack gapPx={2}>
-                  <Text size={12.5} weight={600} tone="primary">
-                    {t('Connected · {name}', {
-                      name: state.icloud.fullName ?? state.icloud.accountName,
-                    })}
-                  </Text>
-                  <Text size={11} tone="secondary">
-                    {t('CloudKit photos synced: {count}', {
-                      count: state.icloud.assetCount,
-                    })}
-                  </Text>
-                </Stack>
-                <Row gapPx={6}>
-                  <Button size="sm" onClick={() => void session.syncICloud()}>
-                    {t('Sync')}
-                  </Button>
-                  <Button size="sm" onClick={() => session.disconnectICloud()}>
-                    {t('Disconnect')}
-                  </Button>
-                </Row>
-              </Box>
-            ) : state.icloud.pending2FA ? (
-              <Stack gapPx={8}>
-                <Box
-                  style={{
-                    layout: {
-                      display: 'flex',
-                      direction: 'row',
-                      alignItems: 'center',
-                      gap: px(8),
-                      padding: insets(8, 10),
-                    },
-                    corners: corners(8, 'superellipse', 1.4),
-                    material: new SolidMaterial(colorToken('accent', 0.12)),
-                  }}
-                >
-                  <KgxIcon name="lock" size={14} color={colorToken('accent')} />
-                  <Text size={12} tone="primary">
-                    {t('Enter the 6-digit Apple verification code sent to your trusted devices.')}
-                  </Text>
-                </Box>
-                <Input
-                  autoFocus
-                  fullWidth
-                  aria-label={t('Apple 2FA Code')}
-                  placeholder="123456"
-                  value={twoFaCode}
-                  onChange={setTwoFaCode}
-                  onSubmit={submit2FA}
-                />
-                <Row justify="end" gapPx={8}>
-                  <Button onClick={() => session.disconnectICloud()}>{t('Cancel')}</Button>
-                  <Button
-                    variant="primary"
-                    disabled={state.syncing || twoFaCode.trim().length < 6}
-                    onClick={submit2FA}
-                  >
-                    {t('Verify Code')}
-                  </Button>
-                </Row>
-              </Stack>
+            {session.apple ? (
+              <AppleAccountCard account={session.apple} />
             ) : (
-              <>
-                <Input
-                  fullWidth
-                  aria-label={t('Apple ID')}
-                  placeholder="name@icloud.com"
-                  value={appleId}
-                  onChange={setAppleId}
-                />
-                {!manualMode ? (
-                  <>
-                    <SecureField
-                      aria-label={t('Apple ID Password')}
-                      placeholder={t('Apple ID Password (SRP-6a, never stored)')}
-                      value={applePassword}
-                      onChange={setApplePassword}
-                      onSubmit={signInICloud}
-                    />
-                    <Input
-                      fullWidth
-                      aria-label={t('Sync Proxy URL')}
-                      placeholder={
-                        defaultProxy
-                          ? t('Dev Server Proxy ({url})', { url: defaultProxy })
-                          : t('Optional Proxy URL (blank = direct)')
-                      }
-                      value={proxyUrl}
-                      onChange={setProxyUrl}
-                    />
-                    {proxyUrl.trim() !== '' && (
-                      <Text size={11} tone="muted">
-                        {t('Proxying CORS & Apple cookies via {url}', {
-                          url: proxyUrl.trim(),
-                        })}
-                      </Text>
-                    )}
-                    <Row justify="between" align="center">
-                      <Pressable onActivate={() => setManualMode(true)}>
-                        <Text size={11.5} tone="accent">
-                          {t('Use CloudKit session cookie instead')}
-                        </Text>
-                      </Pressable>
-                      <Button
-                        variant="primary"
-                        disabled={state.syncing || !appleId.trim() || !applePassword}
-                        onClick={signInICloud}
-                      >
-                        {state.syncing ? t('Signing In…') : t('Sign In with SRP')}
-                      </Button>
-                    </Row>
-                  </>
-                ) : (
-                  <>
-                    <Input
-                      fullWidth
-                      aria-label={t('CloudKit Database URL')}
-                      placeholder="https://p123-ckdatabasews.icloud.com"
-                      value={manualCkUrl}
-                      onChange={setManualCkUrl}
-                    />
-                    <SecureField
-                      aria-label={t('iCloud Session Cookie')}
-                      placeholder="X-APPLE-WEBAUTH-TOKEN=..."
-                      value={manualCookie}
-                      onChange={setManualCookie}
-                      onSubmit={connectManualICloud}
-                    />
-                    <Row justify="between" align="center">
-                      <Pressable onActivate={() => setManualMode(false)}>
-                        <Text size={11.5} tone="accent">
-                          {t('Back to SRP sign-in')}
-                        </Text>
-                      </Pressable>
-                      <Button
-                        variant="primary"
-                        disabled={state.syncing || !manualCkUrl.trim()}
-                        onClick={connectManualICloud}
-                      >
-                        {t('Connect Session')}
-                      </Button>
-                    </Row>
-                  </>
-                )}
-              </>
-            )}
-            {state.icloud.error && (
-              <Text size={11.5} tone="critical">
-                {state.icloud.error}
+              <Text size={12} tone="secondary">
+                {t('Apple cannot be reached from here.')}
               </Text>
             )}
+            {state.icloud.connected && (
+              <Row justify="between" align="center" gapPx={8}>
+                <Text size={12} tone="secondary">
+                  {t('Photos: {count}', { count: state.icloud.assetCount })}
+                </Text>
+                <Button
+                  size="sm"
+                  disabled={state.syncing}
+                  onClick={() => void session.syncICloud()}
+                >
+                  {t('Sync')}
+                </Button>
+              </Row>
+            )}
+            <AppleProblemText problem={state.icloud.problem} />
           </Stack>
         )}
       </Stack>

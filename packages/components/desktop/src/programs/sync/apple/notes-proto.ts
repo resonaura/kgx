@@ -305,13 +305,15 @@ export function appleRunsToMarkdown(text: string, runs: readonly AppleAttributeR
 /** Decompresses gzip bytes using the standard Web Streams `DecompressionStream` (DOM & Node 24+). */
 export async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
   const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
-  if (!isGzip) return bytes;
+  // The other wrapping of the same method: its two bytes are a multiple of 31.
+  const isZlib = bytes[0] === 0x78 && (0x7800 + (bytes[1] ?? 0)) % 31 === 0;
+  if (!isGzip && !isZlib) return bytes;
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('Gzip decompression requires DecompressionStream');
   }
   const stream = new Blob([bytes as Uint8Array<ArrayBuffer>])
     .stream()
-    .pipeThrough(new DecompressionStream('gzip'));
+    .pipeThrough(new DecompressionStream(isGzip ? 'gzip' : 'deflate'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 

@@ -163,7 +163,7 @@ export const PhotoPicture = React.memo(function PhotoPicture({
     <MadePicture
       key={id}
       first={photo.primaryThumbnailUrl ?? photo.primaryOriginalUrl}
-      make={() => session.resolveImmichThumbnail(photo)}
+      make={() => session.resolveThumbnail(photo)}
       name={filename}
       fit={fit}
     />

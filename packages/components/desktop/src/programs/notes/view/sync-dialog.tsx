@@ -2,19 +2,8 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import {
-  AlertDialog,
-  Box,
-  Button,
-  Input,
-  KgxIcon,
-  Pressable,
-  Row,
-  SecureField,
-  Stack,
-  Text,
-} from '@kgx/ui';
-import { getDefaultSyncProxy } from '../../sync/index.js';
+import { AlertDialog, Box, Button, Input, Pressable, Row, SecureField, Stack, Text } from '@kgx/ui';
+import { AppleAccountCard, AppleProblemText } from '../../../system/apple-account.js';
 import type { NotesSession } from '../session.js';
 import { useTranslation, useLocalize } from '../../../locale/i18n.js';
 
@@ -36,15 +25,6 @@ export function NotesSyncDialog({
   );
   const [tab, setTab] = React.useState<SyncTab>('icloud');
 
-  const defaultProxy = getDefaultSyncProxy() ?? '';
-  const [appleId, setAppleId] = React.useState(syncState.icloud.label);
-  const [applePassword, setApplePassword] = React.useState('');
-  const [proxyUrl, setProxyUrl] = React.useState(defaultProxy);
-  const [twoFaCode, setTwoFaCode] = React.useState('');
-  const [manualCkUrl, setManualCkUrl] = React.useState('');
-  const [manualCookie, setManualCookie] = React.useState('');
-  const [manualMode, setManualMode] = React.useState(false);
-
   const [vaultPath, setVaultPath] = React.useState(
     syncState.obsidian.vaultPath || session.folderSync?.root || '/home/yuzu/Documents',
   );
@@ -52,32 +32,6 @@ export function NotesSyncDialog({
     syncState.resomd.serverUrl || 'https://api.resomd.com',
   );
   const [resoToken, setResoToken] = React.useState('');
-
-  const signInICloud = (): void => {
-    if (!appleId.trim() || !applePassword) return;
-    const pwd = applePassword;
-    setApplePassword('');
-    void session.sync.beginICloudSignIn(appleId.trim(), pwd, proxyUrl.trim());
-  };
-
-  const verify2FA = (): void => {
-    if (twoFaCode.trim().length < 6) return;
-    void session.sync.completeICloud2FA(twoFaCode.trim());
-    setTwoFaCode('');
-  };
-
-  const connectManualICloud = (): void => {
-    if (!manualCkUrl.trim()) return;
-    void session.sync.connectICloudSession({
-      accountName: appleId.trim() || 'iCloud Notes',
-      dsid: '',
-      ckDatabaseWsUrl: manualCkUrl.trim().replace(/\/+$/, ''),
-      sessionToken: '',
-      ...(manualCookie.trim() ? { cookies: manualCookie.trim() } : {}),
-      ...(proxyUrl.trim() ? { proxyUrl: proxyUrl.trim() } : {}),
-    });
-    setManualCookie('');
-  };
 
   const connectObsidian = (): void => {
     if (!vaultPath.trim()) return;
@@ -210,157 +164,28 @@ export function NotesSyncDialog({
 
         {tab === 'icloud' && (
           <Stack gapPx={9}>
-            {syncState.icloud.connected ? (
-              <Box
-                style={{
-                  layout: {
-                    display: 'flex',
-                    direction: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'between',
-                    padding: insets(10, 12),
-                  },
-                  corners: corners(8, 'superellipse', 1.4),
-                  material: new SolidMaterial(colorToken('hueGreen', 0.12)),
-                }}
-              >
-                <Stack gapPx={2}>
-                  <Text size={12.5} weight={600} tone="primary">
-                    {t('iCloud · {name}', { name: syncState.icloud.label })}
-                  </Text>
-                  <Text size={11} tone="secondary">
-                    {t('CloudKit notes decoded via protobuf: {count}', {
-                      count: syncState.icloud.count,
-                    })}
-                  </Text>
-                </Stack>
-                <Row gapPx={6}>
-                  <Button size="sm" onClick={() => void session.sync.syncICloud()}>
-                    {t('Sync')}
-                  </Button>
-                  <Button size="sm" onClick={() => session.sync.disconnectICloud()}>
-                    {t('Disconnect')}
-                  </Button>
-                </Row>
-              </Box>
-            ) : syncState.icloud.pending2FA ? (
-              <Stack gapPx={8}>
-                <Row gapPx={8} align="center">
-                  <KgxIcon name="lock" size={14} color={colorToken('accent')} />
-                  <Text size={12} tone="primary">
-                    {t('Enter the 6-digit Apple verification code:')}
-                  </Text>
-                </Row>
-                <Input
-                  autoFocus
-                  fullWidth
-                  aria-label={t('Apple 2FA Code')}
-                  placeholder="123456"
-                  value={twoFaCode}
-                  onChange={setTwoFaCode}
-                  onSubmit={verify2FA}
-                />
-                <Row justify="end" gapPx={8}>
-                  <Button onClick={() => session.sync.disconnectICloud()}>{t('Cancel')}</Button>
-                  <Button
-                    variant="primary"
-                    disabled={twoFaCode.trim().length < 6}
-                    onClick={verify2FA}
-                  >
-                    {t('Verify Code')}
-                  </Button>
-                </Row>
-              </Stack>
+            {session.sync.apple ? (
+              <AppleAccountCard account={session.sync.apple} />
             ) : (
-              <>
-                <Input
-                  fullWidth
-                  aria-label={t('Apple ID')}
-                  placeholder="name@icloud.com"
-                  value={appleId}
-                  onChange={setAppleId}
-                />
-                {!manualMode ? (
-                  <>
-                    <SecureField
-                      aria-label={t('Apple ID Password')}
-                      placeholder={t('Apple ID Password (GSA-SRP6a, never stored)')}
-                      value={applePassword}
-                      onChange={setApplePassword}
-                      onSubmit={signInICloud}
-                    />
-                    <Input
-                      fullWidth
-                      aria-label={t('Sync Proxy URL')}
-                      placeholder={
-                        defaultProxy
-                          ? t('Dev Server Proxy ({url})', { url: defaultProxy })
-                          : t('Optional Proxy URL (blank = direct)')
-                      }
-                      value={proxyUrl}
-                      onChange={setProxyUrl}
-                    />
-                    {proxyUrl.trim() !== '' && (
-                      <Text size={11} tone="muted">
-                        {t('Proxying CORS & Apple cookies via {url}', {
-                          url: proxyUrl.trim(),
-                        })}
-                      </Text>
-                    )}
-                    <Row justify="between" align="center">
-                      <Pressable onActivate={() => setManualMode(true)}>
-                        <Text size={11.5} tone="accent">
-                          {t('Use CloudKit session cookie')}
-                        </Text>
-                      </Pressable>
-                      <Button
-                        variant="primary"
-                        disabled={syncState.syncing || !appleId.trim() || !applePassword}
-                        onClick={signInICloud}
-                      >
-                        {syncState.syncing ? t('Signing In…') : t('Connect iCloud')}
-                      </Button>
-                    </Row>
-                  </>
-                ) : (
-                  <>
-                    <Input
-                      fullWidth
-                      aria-label={t('CloudKit Database URL')}
-                      placeholder="https://p123-ckdatabasews.icloud.com"
-                      value={manualCkUrl}
-                      onChange={setManualCkUrl}
-                    />
-                    <SecureField
-                      aria-label={t('iCloud Session Cookie')}
-                      placeholder="X-APPLE-WEBAUTH-TOKEN=..."
-                      value={manualCookie}
-                      onChange={setManualCookie}
-                      onSubmit={connectManualICloud}
-                    />
-                    <Row justify="between" align="center">
-                      <Pressable onActivate={() => setManualMode(false)}>
-                        <Text size={11.5} tone="accent">
-                          {t('Back to SRP sign-in')}
-                        </Text>
-                      </Pressable>
-                      <Button
-                        variant="primary"
-                        disabled={syncState.syncing || !manualCkUrl.trim()}
-                        onClick={connectManualICloud}
-                      >
-                        {t('Connect Session')}
-                      </Button>
-                    </Row>
-                  </>
-                )}
-              </>
-            )}
-            {syncState.icloud.error && (
-              <Text size={11.5} tone="critical">
-                {localize(syncState.icloud.error)}
+              <Text size={12} tone="secondary">
+                {t('Apple cannot be reached from here.')}
               </Text>
             )}
+            {syncState.icloud.connected && (
+              <Row justify="between" align="center" gapPx={8}>
+                <Text size={12} tone="secondary">
+                  {t('Notes: {count}', { count: syncState.icloud.count })}
+                </Text>
+                <Button
+                  size="sm"
+                  disabled={syncState.syncing}
+                  onClick={() => void session.sync.syncICloud()}
+                >
+                  {t('Sync')}
+                </Button>
+              </Row>
+            )}
+            <AppleProblemText problem={syncState.icloud.problem} />
           </Stack>
         )}
 

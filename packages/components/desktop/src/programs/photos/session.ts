@@ -47,17 +47,25 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
   private unified: readonly UnifiedPhoto[] = [];
   private loading: Promise<void> | null = null;
   private reader = 0;
+  private readonly unfollow: () => void;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(options: PhotosSessionOptions = {}) {
-    super(options.fetchFn);
+    super(options.fetchFn, options.apple);
     this.media = options.media;
     this.store = options.store;
     this.verify = options.verify;
     this.onOpenInViewer = options.onOpenInViewer;
     this.book = readBook(options.store?.load() ?? null);
     this.set({ albums: this.book.albums });
+    this.unfollow = this.followApple();
+  }
+
+  /** Ends the program. */
+  end(): void {
+    this.unfollow();
+    this.keep();
   }
 
   set(patch: Partial<PhotosViewState>): void {

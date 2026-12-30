@@ -114,9 +114,11 @@ describe('what speaks with Apple', () => {
 
   it('changes one wish and leaves the others', () => {
     const change = vi.fn();
-    const { click } = open(<AppleIntegration apple={APPLE} change={change} go={() => undefined} />);
+    const { click } = open(
+      <AppleIntegration account={undefined} apple={APPLE} change={change} go={() => undefined} />,
+    );
     const switches = document.querySelectorAll<HTMLElement>('[role=switch]');
-    expect(switches).toHaveLength(4);
+    expect(switches).toHaveLength(6);
     const second = switches[1];
     if (second) click(second);
     expect(change).toHaveBeenCalledWith({ wishes: { apple: { ...APPLE, airplay: false } } });
