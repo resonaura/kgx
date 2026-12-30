@@ -32,6 +32,7 @@ import {
   programsFile,
   searchFile,
   userPlaces,
+  accountFile,
 } from './apps/folders.js';
 import { openAssociations } from './apps/mime.js';
 import { withTakers } from './apps/takers.js';
@@ -60,9 +61,10 @@ import { openSearch } from './services/search.js';
 import { openSecret } from './services/secret.js';
 import { openDisplay, openSession, withRestart } from './services/session.js';
 import { openLayeredConfigStore } from './services/system/config.js';
+import { ACCOUNTS, openPeople } from './lock/people.js';
 import { createInputPort, openSessionLocker, resolveSessionPort } from './services/system/drm.js';
 import { followSettings, isChange } from './services/settings.js';
-import { linuxCasting, offerAudio } from './services/cast/providers.js';
+import { linuxCasting } from './services/cast/providers.js';
 import { openSound, unavailableSound } from './services/sound.js';
 import { readerOn } from './services/access/voiceover.js';
 import { openStore } from './services/store.js';
@@ -73,9 +75,10 @@ import { openTrash } from './services/trash.js';
 import { openTexts } from './services/texts.js';
 import { syncBundledLinuxFonts, writeLinuxFontconfig } from './services/fonts.js';
 import { openAppMenu } from './services/appmenu/index.js';
-import { discoverDiskWallpapers } from './services/system/wallpapers.js';
+import { keepWallpapers } from './services/system/wallpapers.js';
 import { openWidgets } from './services/system/widgets.js';
 import { followToolkitThemes } from './services/toolkit/sync.js';
+import { appleParts, lend } from './services/own.js';
 import { openLinuxPrivacyStack } from './services/privacy/index.js';
 
 export interface SystemOptions {
@@ -139,10 +142,9 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const session = await attempt('Session bus', () => DBusConnection.session({ ...env }));
   const [data] = dataFolders(env);
   const places = await userPlaces(env, env.HOME ?? homedir());
-  const bundledWallpapers = here('../share/yuzuos/wallpapers');
-  discoverDiskWallpapers({
+  const wallpapers = keepWallpapers({
     env,
-    bundled: bundledWallpapers,
+    bundled: here('../share/yuzuos/wallpapers'),
     ...(places.pictures ? { pictures: places.pictures } : {}),
     report,
   });
@@ -174,8 +176,13 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   stops.push(() => hub.dispose());
   const widgets = openWidgets({ env, bundles, hub, registry, report });
   stops.push(widgets.stop);
-  const reveal = (p: string) => apps.open(FILES, [p]);
-  const tahoe = openTahoePorts({ env, compositor, places, revealInFiles: reveal, report });
+  const tahoe = openTahoePorts({
+    env,
+    compositor,
+    places,
+    revealInFiles: (path) => apps.open(FILES, [path]),
+    report,
+  });
   // Before there is a shell there is nothing to tell, and its programs do not run yet.
   const settings = createValue<SettingsPort | null>(null);
   const asks = (app: string): readonly string[] =>
@@ -209,7 +216,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       compositor,
       sessionBus: session,
       modelsDir: here('../share/yuzuos/models/media-fx'),
-      resolveAppName: (id) => registry.state().programs.find((p) => p.id === id)?.name ?? id,
+      programs: () => registry.state().programs,
       report,
     }),
   );
@@ -241,19 +248,26 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   };
 
   const wifi = await onSystem('org.freedesktop.NetworkManager', (nm) => openWifi(nm, report));
-  const profiles =
-    (await attempt('Power profiles', () => has('org.freedesktop.UPower.PowerProfiles'))) ??
-    undefined;
+  const saver = 'org.freedesktop.UPower.PowerProfiles';
+  const profiles = (await attempt('Power profiles', () => has(saver))) ?? undefined;
   const battery = await onSystem('org.freedesktop.UPower', (upower) =>
     openBattery(upower, profiles, report),
   );
   const login = (await attempt('logind', () => has('org.freedesktop.login1'))) ?? undefined;
   const ending = login && (await attempt('logind', () => openSession(login, leave, report)));
+  const people = await start('Accounts', () =>
+    openPeople({
+      service: system ? new Service(system, ACCOUNTS) : undefined,
+      file: accountFile(env),
+      helper: here('../dist/lock/pam'),
+      report,
+    }),
+  );
   const locker = await attempt('Session lock', () =>
     openSessionLocker({
       compositor,
       ending,
-      accounts: system ? new Service(system, 'org.freedesktop.Accounts') : undefined,
+      people,
       envWayland: env.WAYLAND_DISPLAY,
       nested: options.nested,
       report,
@@ -264,10 +278,9 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   offerAudioContext(report);
   const sound = await start('Sound', () => openSound(report));
   const cast = linuxCasting(sound ?? unavailableSound, report, compositor);
-  if (cast)
-    stops.push(offerAudio(hub.services('shell').ipc, cast, sound ?? unavailableSound, report));
+  const apple = appleParts();
   const bluetooth = await onSystem('org.bluez', (bluez) =>
-    openRadio(bluez, { session, sound, report }),
+    openRadio(bluez, { session, sound, report, airPods: apple.airPods }),
   );
   // The shell brings the wishes of the person later than the first notice may come.
   let timeLocale = (): TimeLocale => TIME_LOCALE;
@@ -300,8 +313,11 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const clipboard = openClipboardHistory({ compositor, env, copy: options.copy, report });
   stops.push(clipboard.stop);
 
+  const { ipc } = hub.services('shell');
+  const own = { cast, sound: sound ?? unavailableSound, privacy: privacyStack?.privacy };
+  stops.push(lend({ ipc, ...own, apps, report }));
   const shortcuts = openShortcutsPort({
-    ipc: hub.services('shell').ipc,
+    ipc,
     env,
     apps,
     dialogs: systemDialogs,
@@ -377,30 +393,9 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       shortcuts.begin(shell);
       const port = settingsOf(shell);
       settings.set(() => port);
+      stops.push(apple.begin(port, cast));
       if (locker) stops.push(locker.follow(port, shell.ports.battery));
-      let seenFolders = port.state().wishes.wallpaperFolders;
-      const refreshFolders = (): void => {
-        const next = port.state().wishes.wallpaperFolders;
-        if (next === seenFolders) return;
-        seenFolders = next;
-        discoverDiskWallpapers({
-          env,
-          bundled: bundledWallpapers,
-          ...(places.pictures ? { pictures: places.pictures } : {}),
-          extra: next,
-          report,
-        });
-      };
-      if (seenFolders.length > 0) {
-        discoverDiskWallpapers({
-          env,
-          bundled: bundledWallpapers,
-          ...(places.pictures ? { pictures: places.pictures } : {}),
-          extra: seenFolders,
-          report,
-        });
-      }
-      stops.push(port.subscribe(refreshFolders));
+      stops.push(wallpapers(port));
       timeLocale = () => port.state().wishes.timeLocale;
       apps.keepDesktop();
       stops.push(followToolkitThemes({ port, compositor, env, report }));

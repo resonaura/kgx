@@ -3,7 +3,7 @@
 import { dirname, join } from 'node:path';
 import { createValue } from '@kgx/desktop';
 import {
-  EMPTY_STOCKS,
+  firstStocks,
   Live,
   readStocks,
   openMarket,
@@ -45,7 +45,7 @@ export function stocksSource(
   key: Pick<StocksHost['key'], 'read'> = stocksKey(),
 ): StocksSource {
   const file = openStore(stocksFile(env), report);
-  const read = () => readStocks(file.load() ?? '') ?? EMPTY_STOCKS;
+  const read = () => readStocks(file.load() ?? '') ?? firstStocks();
   const store = createValue(read());
   const live = new Live(openMarket());
   let used: string | null = null;

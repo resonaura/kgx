@@ -4,7 +4,9 @@ import * as React from 'react';
 import {
   createValue,
   keepEmojiArtIn,
+  type BatteryPort,
   type BluetoothPort,
+  type DisplayPort,
   type DisplaysPort,
   type Value,
   type WifiPort,
@@ -18,15 +20,20 @@ import {
   SettingsApp,
   splitLinks,
   StorageUses,
+  type PeoplePort,
   type WallpaperHostPort,
 } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { applyTimeLocale } from './locale.js';
-import { mailFile, systemFolder } from '../../src/apps/folders.js';
+import { accountFile, mailFile, systemFolder } from '../../src/apps/folders.js';
 import { appIdOf } from '../../src/programs/names.js';
+import { ACCOUNTS, openPeople, smallPicture } from '../../src/lock/people.js';
+import { openBattery } from '../../src/services/power.js';
+import { borrowPrivacy } from '../../src/services/privacy/shared.js';
+import { openDisplay } from '../../src/services/session.js';
 import { followAccounts } from '../../src/services/mail/here/accounts.js';
-import {borrowAudio} from '../../src/services/cast/shared.js'
+import { borrowAudio } from '../../src/services/cast/shared.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { Service, systemBus } from '../../src/services/bus.js';
 import type { Headsets } from '../../src/services/bluetooth/headsets.js';
@@ -59,13 +66,15 @@ function follow<T>(
   start: (service: Service) => Promise<Opened<T>>,
   busOf: () => Promise<DBusConnection> = systemBus,
 ) {
-  const port = createValue<T | undefined>(undefined);
+  const port = createValue<T | null | undefined>(undefined);
   let stop: (() => void) | undefined;
   let over = false;
   const open = async (): Promise<void> => {
     const bus = await busOf();
-    if (over || !(await bus.hasOwner(name))) {
+    // The service of accounts starts when it is first asked.
+    if (over || (name !== ACCOUNTS && !(await bus.hasOwner(name)))) {
       bus.close();
+      port.set(() => null);
       return;
     }
     const service = await start(new Service(bus, name));
@@ -107,22 +116,37 @@ async function shellHeadsets(): Promise<Headsets | undefined> {
 const useFollowed = <T,>({ subscribe, state }: Value<T>): T =>
   React.useSyncExternalStore(subscribe, state, state);
 
+type Followed<T> = Value<T | null | undefined>;
 interface SettingsProps extends Omit<
   React.ComponentProps<typeof SettingsApp>,
-  'wifi' | 'bluetooth' | 'displays'
+  'wifi' | 'bluetooth' | 'displays' | 'battery' | 'display' | 'people'
 > {
-  readonly wifi: Value<WifiPort | undefined>;
-  readonly bluetooth: Value<BluetoothPort | undefined>;
-  readonly displays: Value<DisplaysPort | undefined>;
+  readonly wifi: Followed<WifiPort>;
+  readonly bluetooth: Followed<BluetoothPort>;
+  readonly displays: Followed<DisplaysPort>;
+  readonly battery: Followed<BatteryPort>;
+  readonly display: Followed<DisplayPort>;
+  readonly people: Followed<PeoplePort>;
 }
 
-function Settings({ wifi, bluetooth, displays, ...props }: SettingsProps) {
+function Settings({
+  wifi,
+  bluetooth,
+  displays,
+  battery,
+  display,
+  people,
+  ...props
+}: SettingsProps) {
   return (
     <SettingsApp
       {...props}
-      wifi={useFollowed(wifi)}
-      bluetooth={useFollowed(bluetooth)}
-      displays={useFollowed(displays)}
+      wifi={useFollowed(wifi) ?? undefined}
+      bluetooth={useFollowed(bluetooth) ?? undefined}
+      displays={useFollowed(displays) ?? undefined}
+      battery={useFollowed(battery)}
+      display={useFollowed(display) ?? undefined}
+      people={useFollowed(people) ?? undefined}
     />
   );
 }
@@ -141,8 +165,7 @@ export default defineProgram({
     };
     const accounts = followAccounts({
       file: mailFile(process.env),
-      open: (id) =>
-        void host.registry.open(appIdOf('mail'), [linkToAccount(id)]).catch(report),
+      open: (id) => void host.registry.open(appIdOf('mail'), [linkToAccount(id)]).catch(report),
       report,
     });
     const disks = startStorage(host.fs.places, report);
@@ -221,7 +244,7 @@ export default defineProgram({
         }
       },
     };
-    const audio=process.platform==='linux'?borrowAudio(host.ipc,report):undefined
+    const audio = process.platform === 'linux' ? borrowAudio(host.ipc, report) : undefined;
     const wifi = follow('org.freedesktop.NetworkManager', (service) => openWifi(service, report));
     const bluetooth = follow('org.bluez', async (service) => {
       const headsets = await shellHeadsets();
@@ -232,6 +255,29 @@ export default defineProgram({
       (shell) => borrowDisplays(shell, report),
       () => DBusConnection.session({ ...process.env }),
     );
+    const battery = follow('org.freedesktop.UPower', async (upower) => {
+      const profiles = 'org.freedesktop.UPower.PowerProfiles';
+      const has = await upower.bus.hasOwner(profiles);
+      return openBattery(upower, has ? new Service(upower.bus, profiles) : undefined, report);
+    });
+    const display = follow('org.freedesktop.login1', async (login) => ({
+      port: await openDisplay(login, report),
+      stop: () => login.bus.close(),
+    }));
+    const helper = systemFolder(process.env, 'dist/lock/pam');
+    const people = follow(ACCOUNTS, (service) =>
+      openPeople({
+        service,
+        file: accountFile(process.env),
+        helper: helper ?? '',
+        report,
+        pickPicture: async () => {
+          const chosen = await host.dialogs.openPaths({ files: true, prompt: 'Choose' });
+          return chosen?.[0] === undefined ? undefined : smallPicture(chosen[0]);
+        },
+      }),
+    );
+    const privacy = borrowPrivacy(host.ipc, report);
     const notify = (): void => {
       host.notifications
         .notify({ tag: 'try', title: 'Tea is ready', body: 'Four minutes have passed.' })
@@ -244,6 +290,10 @@ export default defineProgram({
           wifi={wifi.port}
           bluetooth={bluetooth.port}
           displays={displays.port}
+          battery={battery.port}
+          display={display.port}
+          people={people.port}
+          privacy={privacy.ports}
           copy={(text) => void host.clipboard.writeText(text).catch(report)}
           window={window}
           settings={settings}
@@ -261,6 +311,10 @@ export default defineProgram({
         wifi.stop();
         bluetooth.stop();
         displays.stop();
+        battery.stop();
+        display.stop();
+        people.stop();
+        privacy.stop();
         accounts.stop();
         disks.stop();
         stopShortcutsWatch();

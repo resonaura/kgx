@@ -25,7 +25,7 @@ export default defineProgram({
     const { env } = process;
     const [ffmpeg, speech] = await Promise.all([commandOf('ffmpeg', env), speechOn(env, report)]);
     const allowed = () => askPermission('camera', SELF, env);
-    const optics = openOptics(startScreen(report), camerasHere({ ffmpeg, allowed, report }));
+    const optics = openOptics(startScreen(report), camerasHere({ env, ffmpeg, allowed, report }));
     // The window opens with the camera, so that it has to be known by then.
     await optics.refresh().catch(report);
     const session = new MagnifierSession(

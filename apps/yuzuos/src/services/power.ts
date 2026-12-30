@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createValue, type BatteryPort } from '@kgx/desktop';
+import { createValue, type BatteryPoint, type BatteryPort } from '@kgx/desktop';
 import type { BatteryState } from '@kgx/shell';
 import { Variant } from '@kgx/platform-desktop';
-import { number, text, type Properties, type Service } from './bus.js';
+import { number, text, texts, type Properties, type Service } from './bus.js';
 
-const DEVICE = '/org/freedesktop/UPower/devices/DisplayDevice';
+const ROOT = '/org/freedesktop/UPower';
+const DEVICE = `${ROOT}/devices/DisplayDevice`;
+const FACE = 'org.freedesktop.UPower.Device';
 const PROFILES = 'org.freedesktop.UPower.PowerProfiles';
 const PROFILES_PATH = '/org/freedesktop/UPower/PowerProfiles';
 const SAVER = 'power-saver';
@@ -52,6 +54,48 @@ export function batteryOf(device: Properties, profile: string | undefined): Batt
   };
 }
 
+/** `Type` of a device. */
+const [MAINS, BATTERY] = [1, 2];
+/** The battery that stands for all has not all that is known of the real ones. */
+const OWN = ['Capacity', 'ChargeCycles', 'EnergyRate'];
+/** As many points of a history as a graph can show. */
+const POINTS = 300;
+
+interface Parts {
+  /** The first of the batteries that the computer runs on. */
+  readonly battery?: { readonly path: string; readonly device: Properties };
+  readonly onMains?: boolean;
+}
+
+/** The real devices behind the one that stands for all. */
+async function partsOf(upower: Service): Promise<Parts> {
+  const [paths] = await upower.call(ROOT, 'org.freedesktop.UPower.EnumerateDevices');
+  const all = await Promise.all(
+    texts(paths).map(async (path) => ({ path, device: await upower.properties(path, FACE) })),
+  );
+  const battery = all.find(
+    ({ device }) => number(device.Type) === BATTERY && device.PowerSupply === true,
+  );
+  const mains = all.filter(({ device }) => number(device.Type) === MAINS);
+  return {
+    ...(battery ? { battery } : {}),
+    ...(mains.length > 0 ? { onMains: mains.some(({ device }) => device.Online === true) } : {}),
+  };
+}
+
+/** The history of a device: `(time, value, state)`, the newest first. */
+export function pointsOf(rows: unknown): readonly BatteryPoint[] {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .flatMap((row: unknown): readonly BatteryPoint[] => {
+      if (!Array.isArray(row)) return [];
+      const [at, level, state] = row.map(number);
+      if (!at || level === undefined) return [];
+      return [{ at: at * 1000, level: state === 0 ? null : level, charging: state === CHARGING }];
+    })
+    .toSorted((a, b) => a.at - b.at);
+}
+
 /** The battery by UPower, and its saver by the service for power profiles where there is one. */
 export async function openBattery(
   upower: Service,
@@ -59,10 +103,21 @@ export async function openBattery(
   report: (message: string) => void,
 ): Promise<{ readonly port: BatteryPort; readonly stop: () => void }> {
   const state = createValue(batteryOf({}, undefined));
+  let real: string | undefined;
   const read = async (): Promise<void> => {
-    const device = await upower.properties(DEVICE, 'org.freedesktop.UPower.Device');
+    const [shown, { battery, onMains }] = await Promise.all([
+      upower.properties(DEVICE, FACE),
+      partsOf(upower),
+    ]);
+    real = battery?.path;
+    const more = OWN.flatMap((key) => {
+      const value = battery?.device[key];
+      return number(shown[key]) > 0 || value === undefined ? [] : [[key, value]];
+    });
+    const device: Properties = { ...shown, ...Object.fromEntries(more) };
     const profile = profiles && (await profiles.properties(PROFILES_PATH, PROFILES));
-    const next = batteryOf(device, profile && text(profile.ActiveProfile));
+    const known = batteryOf(device, profile && text(profile.ActiveProfile));
+    const next = onMains === undefined ? known : { ...known, plugged: onMains || known.charging };
     state.set(() => next);
   };
   const stops = [await upower.follow(read, report)];
@@ -74,6 +129,12 @@ export async function openBattery(
     port: {
       state: state.state,
       subscribe: state.subscribe,
+      history: async (seconds) => {
+        if (real === undefined) return [];
+        const asked = ['charge', seconds, POINTS];
+        const [rows] = await upower.call(real, `${FACE}.GetHistory`, 'suu', asked);
+        return pointsOf(rows);
+      },
       setLowPower: (on) =>
         void profiles
           ?.set(PROFILES_PATH, PROFILES, 'ActiveProfile', new Variant('s', on ? SAVER : 'balanced'))

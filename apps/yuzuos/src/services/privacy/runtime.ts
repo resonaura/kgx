@@ -9,9 +9,11 @@ import type {
 } from '@kgx/desktop';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import type { Compositor } from '@kgx/spaces';
+import type { Program } from '@kgx/yuzu-registry';
 import { openLinuxAudioFx } from '../audiofx/index.js';
 import { openLinuxCameraFx } from '../camfx/index.js';
 import { openLinuxMediaPrivacyMonitor } from './monitor.js';
+import { programOf } from './owner.js';
 import { openPrivacyPortal } from './portal.js';
 import { ScreenShares } from './shares.js';
 import { defaultUserTccDbPath } from './tcc-db.js';
@@ -23,7 +25,8 @@ export interface LinuxPrivacyStackOptions {
   readonly compositor?: Compositor;
   readonly sessionBus?: DBusConnection | null;
   readonly modelsDir: string;
-  readonly resolveAppName?: (appId: string) => string;
+  /** The programs that are installed, and where. */
+  readonly programs: () => readonly Pick<Program, 'id' | 'name' | 'path'>[];
   readonly onOpenCategoryInSettings?: (category: PrivacyCategoryId, client?: string) => void;
   readonly report: (message: string) => void;
 }
@@ -44,16 +47,10 @@ export interface LinuxPrivacyStack {
 export async function openLinuxPrivacyStack(
   options: LinuxPrivacyStackOptions,
 ): Promise<LinuxPrivacyStack> {
-  const {
-    env,
-    compositor,
-    sessionBus,
-    modelsDir,
-    resolveAppName,
-    onOpenCategoryInSettings,
-    report,
-  } = options;
+  const { env, compositor, sessionBus, modelsDir, programs, onOpenCategoryInSettings, report } =
+    options;
   const stops: (() => void)[] = [];
+  const nameOf = (id: string): string => programs().find((one) => one.id === id)?.name ?? id;
 
   const tccd = await openTccDaemon({
     userDbPath: defaultUserTccDbPath(env),
@@ -66,8 +63,9 @@ export async function openLinuxPrivacyStack(
 
   const monitor = openLinuxMediaPrivacyMonitor({
     resolveApp: ({ appId, binary, pid }) => {
-      const client = appId || binary || (pid ? `pid:${pid}` : 'unknown');
-      return { client, appName: resolveAppName?.(client) ?? client };
+      const owner = pid === undefined ? undefined : programOf(pid, programs());
+      const client = owner || appId || binary || (pid ? `pid:${pid}` : 'unknown');
+      return { client, appName: nameOf(client) };
     },
     report,
   });
@@ -80,12 +78,12 @@ export async function openLinuxPrivacyStack(
       const stopPortal = await openPrivacyPortal({
         bus: sessionBus,
         privacy: tccd.port,
-        resolveAppName,
+        resolveAppName: nameOf,
         onScreenCastStart: (session) => {
           monitor.registerScreenCast({
             id: session.handle,
             client: session.appId,
-            appName: resolveAppName?.(session.appId) ?? session.appId,
+            appName: nameOf(session.appId),
           });
           return shares?.open(session) ?? null;
         },

@@ -3,9 +3,9 @@
 import { createValue, LAYOUTS, type InputPort, type Layout, type SessionPort } from '@kgx/desktop';
 import type { InputSource } from '@kgx/shell';
 import type { Compositor } from '@kgx/spaces';
+import type { PeoplePort } from '@kgx/desktop/programs';
 import { openLocker } from '../../lock/session.js';
 import { absent } from '../absent.js';
-import type { Service } from '../bus.js';
 
 const LATIN: ReadonlySet<string> = new Set(['us', 'de']);
 /** XKB holds no more in one keymap. */
@@ -28,21 +28,21 @@ export const lockWaylandSocket = (
 export async function openSessionLocker({
   compositor,
   ending,
-  accounts,
+  people,
   envWayland,
   nested,
   report,
 }: {
   readonly compositor: Compositor;
   readonly ending: SessionPort | null | undefined;
-  readonly accounts: Service | undefined;
+  readonly people: PeoplePort | null | undefined;
   readonly envWayland: string | undefined;
   readonly nested: boolean | undefined;
   readonly report: (message: string) => void;
 }) {
   const socket = lockWaylandSocket(compositor, envWayland);
-  if (!ending || nested || !socket || process.platform !== 'linux') return null;
-  return openLocker(ending, accounts, report, isDrmBackend(compositor) ? socket : undefined);
+  if (!ending || !people || nested || !socket || process.platform !== 'linux') return null;
+  return openLocker(ending, people, report, isDrmBackend(compositor) ? socket : undefined);
 }
 
 /**

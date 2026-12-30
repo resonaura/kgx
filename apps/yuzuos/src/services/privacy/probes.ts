@@ -2,12 +2,14 @@
 
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { readdir, readFile, readlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 export interface V4l2ProcessHit {
   readonly pid: number;
   readonly comm: string;
   readonly device: string;
+  /** What the camera calls itself. */
+  readonly name?: string;
 }
 
 /**
@@ -111,6 +113,62 @@ export async function scanProcV4l2OpenersAsync(
     for (const device of devices) hits.push({ pid, comm, device });
   }
   return hits;
+}
+
+/** How often a device is open, by the counters of the drivers. Null where one does not count. */
+async function openings(names: readonly string[], sysRoot: string): Promise<number | null> {
+  const counts = await Promise.all(
+    names.map((name) =>
+      readFile(join(sysRoot, name, 'device/driver/module/refcnt'), 'utf8').then(Number, () => NaN),
+    ),
+  );
+  const all = counts.reduce((sum, one) => sum + one, 0);
+  return Number.isFinite(all) ? all : null;
+}
+
+/** The look through all processes is made anew after this many that were spared. */
+const SPARED = 12;
+
+/**
+ * Looks for the processes that hold a camera, again and again. To ask each process for all of its
+ * files costs much, so it is done only when the drivers count another number of openings.
+ */
+export class CameraHolders {
+  private last: { readonly count: number; readonly hits: readonly V4l2ProcessHit[] } | null = null;
+  private spared = 0;
+
+  constructor(
+    private readonly procRoot = '/proc',
+    private readonly devRoot = '/dev',
+    private readonly sysRoot = '/sys/class/video4linux',
+  ) {}
+
+  async look(): Promise<readonly V4l2ProcessHit[]> {
+    const { procRoot, devRoot, sysRoot } = this;
+    const devices = await readdir(devRoot).then(
+      (all) => all.filter((entry) => /^video\d+$/.test(entry)),
+      () => [],
+    );
+    if (devices.length === 0) return [];
+    const count = await openings(devices, sysRoot);
+    if (count === 0) return [];
+    this.spared += 1;
+    if (count !== null && this.last?.count === count && this.spared < SPARED) return this.last.hits;
+    this.spared = 0;
+    const found = await scanProcV4l2OpenersAsync(procRoot, devRoot);
+    const hits = await Promise.all(
+      found.map(async (hit) => {
+        const said = await readFile(join(sysRoot, basename(hit.device), 'name'), 'utf8').catch(
+          () => '',
+        );
+        // Many cameras say their name twice.
+        const name = said.trim().split(': ')[0];
+        return name ? { ...hit, name } : hit;
+      }),
+    );
+    if (count !== null) this.last = { count, hits };
+    return hits;
+  }
 }
 
 /**

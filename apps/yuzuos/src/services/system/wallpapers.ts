@@ -2,7 +2,11 @@
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
-import { globalWallpaperManager, type CustomWallpaperRecord } from '@kgx/desktop';
+import {
+  globalWallpaperManager,
+  type CustomWallpaperRecord,
+  type SettingsPort,
+} from '@kgx/desktop';
 import {
   createCustomImageVariant,
   familyFromPackManifest,
@@ -147,5 +151,21 @@ export function importDiskWallpaper(sourcePath: string, env: Env): CustomWallpap
     name: humanName(sourcePath),
     src: destPath,
     diskPath: destPath,
+  };
+}
+
+/** Finds the wallpapers of the computer, and those of the folders that the person adds. */
+export function keepWallpapers(options: Omit<DiscoverWallpapersOptions, 'extra'>) {
+  discoverDiskWallpapers(options);
+  return (settings: SettingsPort): (() => void) => {
+    let seen: readonly string[] = [];
+    const look = (): void => {
+      const next = settings.state().wishes.wallpaperFolders;
+      if (next === seen || (seen.length === 0 && next.length === 0)) return;
+      seen = next;
+      discoverDiskWallpapers({ ...options, extra: next });
+    };
+    look();
+    return settings.subscribe(look);
   };
 }

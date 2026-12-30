@@ -1,6 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createCanvas, DOMMatrix, ImageData, loadImage, Path2D } from '@napi-rs/canvas';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import {
+  createCanvas,
+  DOMMatrix,
+  GlobalFonts,
+  ImageData,
+  loadImage,
+  Path2D,
+} from '@napi-rs/canvas';
 import {
   installCanvasBackend,
   installKgxCanvasGlobals,
@@ -20,6 +29,9 @@ const FLAT: CanvasBackend = {
 
 /** Gives programs the canvas of the web, before they show one: small pictures are drawn aside. */
 export function provideCanvas(): void {
+  // It looks only where fonts are for everyone; those of the system are with the person.
+  const data = process.env.XDG_DATA_HOME || join(homedir(), '.local/share');
+  GlobalFonts.loadFontsFromDir(join(data, 'fonts/YuzuOS/System'));
   installCanvasBackend(FLAT);
   installKgxCanvasGlobals();
 }

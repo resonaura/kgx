@@ -16,6 +16,8 @@ import {
   type VirtualBackgroundSpec,
 } from '@kgx/desktop';
 
+import { cameraPreview } from './preview.js';
+
 export const VIRTUAL_CAM_NODE_NAME = 'yuzu_virtual_camera';
 
 export interface VirtualCamConfigSpec {
@@ -222,6 +224,7 @@ export function openLinuxCameraFx(options: LinuxCameraFxOptions = {}): LinuxCame
       state: state.state,
       subscribe: state.subscribe,
       effectsFor,
+      attachPreview: cameraPreview(options.env ?? process.env, report),
       updateEffects: (client, patch) => {
         const next: CameraEffectConfig = { ...effectsFor(client), ...patch };
         state.set((prev) => ({

@@ -6,15 +6,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { camerasIn, openCamera } from '../../src/services/optics/cameras.js';
+import type { ScreenPicture } from '@kgx/desktop';
+import { camerasIn, deviceSource } from '../../src/services/optics/cameras.js';
+import { openFeed } from '../../src/services/optics/feed.js';
 import { Frames } from '../../src/services/optics/frames.js';
-import type { Ppm } from '../../src/services/screen/ppm.js';
+import { sharedCameras, sharedSource } from '../../src/services/optics/shared.js';
 import type { Spawn } from '../../src/services/voice/run.js';
 
 const frame = (width: number, height: number, value: number): Buffer =>
   Buffer.concat([
-    Buffer.from(`P6\n${width} ${height}\n255\n`),
-    Buffer.alloc(width * height * 3, value),
+    Buffer.from(
+      `P7\nWIDTH ${width}\nHEIGHT ${height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`,
+    ),
+    Buffer.alloc(width * height * 4, value),
   ]);
 
 /** A program that says what the test wants. */
@@ -59,22 +63,22 @@ describe('the cameras of Linux', () => {
   });
 
   it('send pictures that are cut out of the stream wherever its parts end', () => {
-    const seen: Ppm[] = [];
+    const seen: ScreenPicture[] = [];
     const frames = new Frames((one) => seen.push(one));
     const all = Buffer.concat([frame(3, 2, 7), frame(3, 2, 8), frame(5, 1, 9)]);
     for (let at = 0; at < all.length; at += 5) frames.push(all.subarray(at, at + 5));
-    expect(seen.map(({ width, height, bytes }) => [width, height, bytes[0]])).toEqual([
+    expect(seen.map(({ width, height, pixels }) => [width, height, pixels[0]])).toEqual([
       [3, 2, 7],
       [3, 2, 8],
       [5, 1, 9],
     ]);
-    expect(() => new Frames(() => undefined).push(Buffer.alloc(100, 1))).toThrow('no pictures');
+    expect(() => new Frames(() => undefined).push(Buffer.alloc(300, 1))).toThrow('no pictures');
   });
 
   it('show the newest picture, and tell when they are gone', async () => {
     const { child, start } = program();
     const gone = vi.fn();
-    const opened = openCamera('ffmpeg', 'video0', gone, start);
+    const opened = openFeed(deviceSource('ffmpeg', 'video0'), { gone }, start);
     child.stdout.write(frame(4, 4, 10));
     const feed = await opened;
     expect(feed).toMatchObject({ width: 4, height: 4 });
@@ -87,10 +91,43 @@ describe('the cameras of Linux', () => {
 
   it('say why they do not open', async () => {
     const { child, start } = program();
-    const opened = openCamera('ffmpeg', 'video0', vi.fn(), start);
+    const opened = openFeed(deviceSource('ffmpeg', 'video0'), { gone: vi.fn() }, start);
     child.stderr.write('/dev/video0: Device or resource busy\n');
     await new Promise((rest) => setImmediate(rest));
     child.emit('close', 1);
     await expect(opened).rejects.toThrow('Device or resource busy');
+  });
+
+  it('are shared by PipeWire, all but those that the system makes', () => {
+    const node = (props: object, size: object, state = 'suspended') => ({
+      info: { state, params: { EnumFormat: [{ size }] }, props },
+    });
+    const real = {
+      'media.class': 'Video/Source',
+      'node.name': 'v4l2_input.pci',
+      'node.description': 'FaceTime HD (V4L2)',
+      'object.serial': 115,
+      'api.v4l2.path': '/dev/video0',
+    };
+    const ours = { ...real, 'node.name': 'yuzu_virtual_camera' };
+    const dump = [
+      node(real, { width: 1296, height: 736 }, 'running'),
+      node(ours, { width: 1, height: 1 }),
+      {},
+    ];
+    const [camera, ...more] = sharedCameras(JSON.stringify(dump));
+    expect(more).toEqual([]);
+    expect(camera).toEqual({
+      serial: '115',
+      device: '/dev/video0',
+      name: 'FaceTime HD',
+      width: 1296,
+      height: 736,
+      packed: false,
+      runs: true,
+    });
+    if (!camera) throw new Error('there is no camera');
+    expect(sharedSource('gst', camera, 'me', 20).args).toContain('target-object=115');
+    expect(sharedSource('gst', { ...camera, packed: true }, 'me', 20).args).toContain('jpegdec');
   });
 });

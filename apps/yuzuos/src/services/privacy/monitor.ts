@@ -13,6 +13,7 @@ import {
   type MediaStreamKind,
 } from '@kgx/desktop';
 import {
+  CameraHolders,
   createPwMonRelevanceFilter,
   scanProcV4l2Openers,
   scanProcV4l2OpenersAsync,
@@ -68,6 +69,8 @@ export function parsePipeWireCaptureSessions(
   if (!Array.isArray(parsed)) return { sessions: [], cameraAvailable: false };
 
   let cameraAvailable = false;
+  // The stream knows only itself; what it looks through is the camera that runs.
+  let camera: string | undefined;
   const sessions: MediaPrivacySession[] = [];
 
   for (const item of parsed) {
@@ -88,6 +91,8 @@ export function parsePipeWireCaptureSessions(
 
     if (mediaClass === 'Video/Source') {
       cameraAvailable = true;
+      if (nodeState === 'running' && typeof props['node.description'] === 'string')
+        camera = props['node.description'].replace(/ \((?:V4L2|libcamera)\)$/i, '');
       continue;
     }
     if (nodeState !== 'running') continue;
@@ -141,7 +146,10 @@ export function parsePipeWireCaptureSessions(
     });
   }
 
-  return { sessions, cameraAvailable };
+  const named = sessions.map((one) =>
+    one.kind === 'camera' && camera ? { ...one, deviceName: camera } : one,
+  );
+  return { sessions: named, cameraAvailable };
 }
 
 const defaultPwDump = async (): Promise<string> =>
@@ -189,9 +197,9 @@ export function openLinuxMediaPrivacyMonitor(
   const pwDump = deps.pwDump ?? defaultPwDump;
   const pwDestroy = deps.pwDestroy ?? defaultPwDestroy;
   const scanV4l2Sync = deps.scanV4l2;
+  const holders = new CameraHolders();
   const scanV4l2Async =
-    deps.scanV4l2Async ??
-    (scanV4l2Sync ? async () => scanV4l2Sync() : () => scanProcV4l2OpenersAsync());
+    deps.scanV4l2Async ?? (scanV4l2Sync ? async () => scanV4l2Sync() : () => holders.look());
   const watchPipeWire = deps.watchPipeWire ?? defaultWatchPipeWire;
   const resolveApp =
     deps.resolveApp ??
@@ -237,7 +245,7 @@ export function openLinuxMediaPrivacyMonitor(
         client: resolved.client,
         appName: resolved.appName,
         pid: hit.pid,
-        deviceName: hit.device,
+        deviceName: hit.name ?? hit.device,
         startedAt: startedAtById.get(id) ?? now,
         source: 'v4l2',
       });

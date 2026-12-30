@@ -22,6 +22,8 @@ export interface OpenHeadsetsOptions {
   readonly sound: SoundPort | null;
   readonly report: (message: string) => void;
   readonly openLine?: OpenLine;
+  /** Tells whether AirPods are spoken with, now and whenever that changes. */
+  readonly airPods?: (use: (on: boolean) => void) => () => void;
 }
 
 /** Headphones as the shell has them: with the sound and the players, and for other programs. */
@@ -31,6 +33,7 @@ export async function openHeadsets({
   sound,
   report,
   openLine,
+  airPods,
 }: OpenHeadsetsOptions): Promise<Headsets | undefined> {
   if (!openLine) {
     try {
@@ -43,6 +46,7 @@ export async function openHeadsets({
   const headsets = createHeadsets({ openLine: openLine ?? linesBy(program), report });
   let ids: readonly string[] = [];
   const stops: (() => void)[] = [];
+  if (airPods && headsets.useAirPods) stops.push(airPods(headsets.useAirPods));
   if (session) {
     try {
       stops.push(await offerHeadsets(session, headsets, () => ids));

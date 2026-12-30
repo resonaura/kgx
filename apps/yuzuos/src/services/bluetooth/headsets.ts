@@ -22,6 +22,8 @@ export interface Headsets {
   readonly follow: (devices: readonly HeadsetDevice[]) => void;
   readonly stateOf: (id: string) => HeadsetState | undefined;
   readonly change: (id: string, setting: string, value: DeviceSetting['value']) => void;
+  /** Whether AirPods are spoken with in their own language. */
+  readonly useAirPods?: (on: boolean) => void;
   readonly subscribe: (listener: () => void) => () => void;
   readonly stop: () => void;
 }
@@ -173,13 +175,26 @@ export function createHeadsets({ openLine, report }: HeadsetsOptions): Headsets 
     if (one?.state) tell();
   };
 
+  let airPods = true;
+  let last: readonly HeadsetDevice[] = [];
+  const follow = (devices: readonly HeadsetDevice[]): void => {
+    last = devices;
+    const wanted = devices.flatMap((device) => {
+      const language = languageOf(device);
+      return language === undefined || (language === 'airpods' && !airPods)
+        ? []
+        : [{ device, language }];
+    });
+    for (const id of talking.keys()) if (!wanted.some(({ device }) => device.id === id)) end(id);
+    for (const { device, language } of wanted) if (!talking.has(device.id)) begin(device, language);
+  };
+
   return {
-    follow: (devices) => {
-      for (const id of talking.keys()) if (!devices.some((device) => device.id === id)) end(id);
-      for (const device of devices) {
-        const language = talking.has(device.id) ? undefined : languageOf(device);
-        if (language) begin(device, language);
-      }
+    follow,
+    useAirPods: (on) => {
+      if (airPods === on) return;
+      airPods = on;
+      follow(last);
     },
     stateOf: (id) => talking.get(id)?.state,
     change: (id, setting, value) => talking.get(id)?.change(setting, value),

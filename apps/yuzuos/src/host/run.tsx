@@ -141,7 +141,7 @@ function Frame({
             style={{
               layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
               material: new SolidMaterial(hasBackdrop ? transparentColor : colorToken('surface')),
-              typography: { color: colorToken('textPrimary') },
+              typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
             }}
           >
             {render(space)}

@@ -3,16 +3,11 @@
 import { watch } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import {
-  cutPicture,
-  type CameraFeed,
-  type Cameras,
-  type OpticSource,
-  type ScreenPicture,
-} from '@kgx/desktop';
-import { cutPpm, type Ppm } from '../screen/ppm.js';
-import { lastLine, spawn, type Spawn } from '../voice/run.js';
-import { Frames } from './frames.js';
+import type { Cameras, OpticSource } from '@kgx/desktop';
+import type { Env } from '@kgx/yuzu-registry/node';
+import { commandOf, run } from '../voice/run.js';
+import { openFeed, type Source } from './feed.js';
+import { sharedCameras, sharedSource } from './shared.js';
 
 const DEVICES = '/sys/class/video4linux';
 const LOOKS_DOWN = /desk ?view/i;
@@ -44,78 +39,37 @@ export async function camerasIn(folder = DEVICES): Promise<readonly OpticSource[
   return found.filter((one) => one !== null);
 }
 
-/** Opens a camera through ffmpeg, which knows all the ways in which cameras pack their pictures. */
-export function openCamera(
-  ffmpeg: string,
-  id: string,
-  gone: () => void,
-  start: Spawn = spawn,
-): Promise<CameraFeed> {
+/** Through ffmpeg, which knows all the ways in which cameras pack their pictures. Only one can. */
+export function deviceSource(ffmpeg: string, id: string): Source {
   const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-fflags', 'nobuffer'];
   // The camera takes the nearest size that it has.
   args.push('-f', 'v4l2', '-video_size', '1920x1080', '-i', `/dev/${id}`);
-  args.push('-vf', `fps=${PER_SECOND}`, '-f', 'image2pipe', '-c:v', 'ppm', '-');
-  return new Promise((done, failed) => {
-    const child = start(ffmpeg, args);
-    let said = '';
-    let state: 'opens' | 'on' | 'over' = 'opens';
-    let newest: Ppm | null = null;
-    let whole: ScreenPicture | null = null;
-    const stop = (): void => {
-      state = 'over';
-      child.kill();
-    };
-    const fail = (error: Error): void => {
-      const before = state;
-      stop();
-      if (before === 'opens') failed(error);
-      if (before === 'on') gone();
-    };
-    const picture = (): ScreenPicture | null => {
-      if (!newest) return null;
-      const { width, height } = newest;
-      return (whole ??= cutPpm(newest, 0, 0, { x: 0, y: 0, width, height }));
-    };
-    const frames = new Frames((frame) => {
-      newest = frame;
-      whole = null;
-      if (state !== 'opens') return;
-      state = 'on';
-      const { width, height } = frame;
-      done({
-        width,
-        height,
-        look: (area, w, h) => {
-          const seen = picture();
-          return seen && cutPicture(seen, area, w, h);
-        },
-        stop,
-      });
-    });
-    child.stderr.on('data', (part: Buffer) => (said = (said + part.toString()).slice(-4000)));
-    child.stdout.on('data', (part: Buffer) => {
-      if (state === 'over') return;
-      try {
-        frames.push(part);
-      } catch (error) {
-        fail(error instanceof Error ? error : new Error(String(error)));
-      }
-    });
-    child.once('error', fail);
-    child.once('close', () => {
-      if (state !== 'over') fail(new Error(lastLine(said) || 'The camera does not answer.'));
-    });
-  });
+  args.push('-vf', `fps=${PER_SECOND}`, '-pix_fmt', 'rgba');
+  args.push('-f', 'image2pipe', '-c:v', 'pam', '-');
+  return { command: ffmpeg, args };
+}
+
+/** What PipeWire has of a device, when it and the programs that read from it are there. */
+async function sharedOf(env: Env, id: string): Promise<Source | null> {
+  const [dump, gstreamer] = await Promise.all([
+    commandOf('pw-dump', env),
+    commandOf('gst-launch-1.0', env),
+  ]);
+  if (dump === null || gstreamer === null) return null;
+  const all = sharedCameras((await run(dump, ['-N'])).toString());
+  const camera = all.find(({ device }) => device === `/dev/${id}`);
+  return camera ? sharedSource(gstreamer, camera, 'yuzu_camera', PER_SECOND) : null;
 }
 
 export interface CameraHome {
+  readonly env: Env;
   /** Null where there is no ffmpeg. */
   readonly ffmpeg: string | null;
   readonly allowed: () => Promise<boolean>;
   readonly report: (error: unknown) => void;
 }
 
-export const camerasHere = ({ ffmpeg, allowed, report }: CameraHome): Cameras => ({
+export const camerasHere = ({ env, ffmpeg, allowed, report }: CameraHome): Cameras => ({
   list: () => camerasIn(),
   watch: (changed) => {
     try {
@@ -130,7 +84,21 @@ export const camerasHere = ({ ffmpeg, allowed, report }: CameraHome): Cameras =>
     }
   },
   start: async (id, gone) => {
+    if (!(await allowed())) return null;
+    const shared = await sharedOf(env, id).catch((error: unknown) => {
+      report(error);
+      return null;
+    });
+    if (shared) {
+      try {
+        return await openFeed(shared, { gone });
+      } catch (error) {
+        // It may still answer to one who asks it directly.
+        if (ffmpeg === null) throw error;
+        report(error);
+      }
+    }
     if (ffmpeg === null) throw new Error('ffmpeg is needed to look through a camera.');
-    return (await allowed()) ? openCamera(ffmpeg, id, gone) : null;
+    return openFeed(deviceSource(ffmpeg, id), { gone });
   },
 });

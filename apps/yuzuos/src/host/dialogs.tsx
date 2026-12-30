@@ -112,7 +112,7 @@ function NativeDialogRoot<Window extends HostWindow>({
           style={{
             layout: { width: px(targetWidth), overflow: 'hidden' },
             material: new SolidMaterial(transparentColor),
-            typography: { color: colorToken('textPrimary') },
+            typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
           }}
         >
           {spec.render({

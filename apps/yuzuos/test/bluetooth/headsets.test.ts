@@ -95,6 +95,19 @@ it('has one line to a device for as long as it is connected', () => {
   headsets.stop();
 });
 
+it('leaves AirPods alone when they are not wanted, and other headphones as they are', () => {
+  const headsets = open();
+  headsets.follow([PODS, SONY]);
+  expect(lines).toHaveLength(2);
+  headsets.useAirPods?.(false);
+  expect(lines.map(({ closed }) => closed)).toEqual([true, false]);
+  headsets.follow([PODS, SONY]);
+  expect(lines).toHaveLength(2);
+  headsets.useAirPods?.(true);
+  expect(lines).toHaveLength(3);
+  headsets.stop();
+});
+
 it('tries again when the device does not answer, but not for ever', () => {
   const headsets = open();
   headsets.follow([PODS]);

@@ -17,6 +17,7 @@ import { createAppIcons } from '@kgx/icons/node';
 import { defineProgram, type ShownWindow, type Space } from '@kgx/yuzu-host/program';
 import { linuxMonitor } from '@kgx/yuzu-monitor/client';
 import { cacheFolder, stateFile } from '../../src/apps/folders.js';
+import { readOwners, withOwners, type Owners } from '../../src/apps/owners.js';
 import { Pictures } from '../../src/apps/pictures.js';
 import { IconThemes } from '../../src/apps/theme.js';
 import { shareMenus } from '../../src/host/menus.js';
@@ -40,6 +41,18 @@ export default defineProgram({
       report,
     });
 
+    let owners: Owners | undefined;
+    const learn = (): void =>
+      void readOwners(env)
+        .then((read) => {
+          owners = read;
+          drawn.set((count) => count + 1);
+        })
+        .catch(report);
+    learn();
+    // A program may be installed while the monitor runs.
+    const unlearn = host.registry.onChange(learn);
+
     const show = (part: MonitorPart): void => {
       const known = [...parts].find(([, one]) => samePart(one, part))?.[0];
       if (known && part.kind !== 'report') {
@@ -60,7 +73,7 @@ export default defineProgram({
     };
     const session = openMonitor(
       {
-        backend: linuxMonitor({ report }),
+        backend: withOwners(linuxMonitor({ report }), () => owners),
         copy: (text) => void host.clipboard.writeText(text).catch(report),
         reveal: (path) => void host.registry.open(FILES, [linkTo('reveal', path)]).catch(report),
         show,
@@ -78,7 +91,8 @@ export default defineProgram({
       // Another function makes the table ask for the pictures again, once one of them is drawn.
       const iconOf = React.useMemo(() => {
         const look = iconLook(wishes);
-        return (app: string) => (count < 0 ? undefined : pictures.get(app, undefined, look));
+        return (app: string) =>
+          count < 0 ? undefined : pictures.get(app, owners?.byName(app)?.icon, look);
       }, [count, wishes]);
       return <MonitorApp window={space} session={session} iconOf={iconOf} />;
     }
@@ -100,7 +114,10 @@ export default defineProgram({
         main = windows.open({ render: (space) => <Main space={space} /> });
         main.onClose(() => (main = undefined));
       },
-      end: async () => stop(),
+      end: async () => {
+        unlearn();
+        stop();
+      },
     };
   },
 });

@@ -15,6 +15,7 @@ import { Pictures } from './pictures.js';
 import { Questions } from './questions.js';
 import type { IconThemes } from './theme.js';
 import type { AppMenuService } from '../services/appmenu/index.js';
+import { Turns, turnOf } from './turns.js';
 import { buildBwrapCommand, type SandboxPolicy } from './sandbox.js';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -138,6 +139,7 @@ export function createApps(options: AppsOptions): Apps {
   const installed = (): readonly Program[] => registry.state().programs;
   const find = (id: string): Program | undefined =>
     installed().find((program) => program.id === id) ?? loose.get(id);
+  const turns = new Turns({ env, report });
   let keeping = false;
   let awake = false;
   const children = new Map<string, Set<ChildProcess>>();
@@ -173,7 +175,10 @@ export function createApps(options: AppsOptions): Apps {
     ownerOf([...installed(), ...loose.values()], window);
 
   const count = (): void => {
-    const open = compositor.state().windows.map(owner);
+    const windows = Map.groupBy(compositor.state().windows, owner);
+    for (const [id, all] of children)
+      for (const { pid } of all) turns.give(pid, turnOf(windows.get(id) ?? []));
+    const open = windows.keys();
     const always = keeping ? [FILES] : [];
     const running = [...new Set([...always, ...children.keys(), ...open])].toSorted();
     state.set((before) =>
@@ -241,7 +246,7 @@ export function createApps(options: AppsOptions): Apps {
             policy: sandboxPolicy,
           })
         : foreign;
-    const [program, ...rest] = effectiveCommand;
+    const [program, ...rest] = turns.command(id, effectiveCommand);
     if (program === undefined) return;
     const child = spawn(program, rest, {
       cwd: entry.folder ?? env.HOME,
@@ -261,6 +266,7 @@ export function createApps(options: AppsOptions): Apps {
     children.set(id, mine.add(child));
     const gone = (): void => {
       mine.delete(child);
+      turns.forget(child.pid);
       if (mine.size === 0) {
         children.delete(id);
         asked.delete(id);

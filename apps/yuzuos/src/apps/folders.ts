@@ -41,6 +41,9 @@ export const sessionFile = (env: Env): string =>
 export const stateFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/desktop.json');
 
+/** How the account of the person looks. */
+export const accountFile = (env: Env): string => join(configFolder(env), 'account.json');
+
 /** The settings of the programs in bundles. */
 export const programsFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/programs.json');
