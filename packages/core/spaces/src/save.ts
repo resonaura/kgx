@@ -12,7 +12,9 @@ import {
   type Zone,
 } from './types.js';
 
-const VERSION = 1;
+const VERSION = 2;
+/** What every desktop of version 1 had between its windows, unless the person chose otherwise. */
+const OLD_GAP = 8;
 
 /** What a shell keeps for the next session, as JSON. */
 export function saveDesktop(state: DesktopState): string {
@@ -84,9 +86,11 @@ const ZONES: ReadonlySet<unknown> = new Set<Zone>([
 ]);
 const isZone = (value: unknown): value is Zone => ZONES.has(value);
 
-function settingsOf(value: unknown): Partial<DesktopSettings> {
+function settingsOf(value: unknown, version: unknown): Partial<DesktopSettings> {
   if (!isFields(value)) return {};
-  const { separate, gap, edges, bar, held, follow, magnetic } = value;
+  const { separate, edges, bar, held, follow, magnetic } = value;
+  // Windows now meet the edges, so the old default goes. A gap that somebody chose stays.
+  const gap = version === 1 && value.gap === OLD_GAP ? undefined : value.gap;
   return {
     ...(typeof separate === 'boolean' ? { separate } : {}),
     ...(typeof gap === 'number' && gap >= 0 && gap <= 64 ? { gap } : {}),
@@ -109,8 +113,9 @@ export function loadDesktop(json: string, screens: readonly Screen[]): DesktopSt
   } catch {
     return createDesktop(screens);
   }
-  if (!isFields(value) || value.version !== VERSION) return createDesktop(screens);
-  const fresh = createDesktop(screens, settingsOf(value.settings));
+  if (!isFields(value) || (value.version !== 1 && value.version !== VERSION))
+    return createDesktop(screens);
+  const fresh = createDesktop(screens, settingsOf(value.settings, value.version));
   const rows = new Set(Object.keys(fresh.current));
   const [main = ''] = rows;
   const spaces = list(value.spaces).flatMap((space): Space[] => {

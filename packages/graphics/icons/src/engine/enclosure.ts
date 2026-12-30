@@ -108,12 +108,15 @@ export function compositeSemanticPresentation(
     tintHex = '#0a84ff',
     tileFraction = APP_ICON_METRICS.tileFraction,
     displaySize = 44,
+    openPlate = false,
   }: {
     appearance: 'clear' | 'tinted';
     variation: ResolvedIconVariation;
     tintHex?: string;
     tileFraction?: number;
     displaySize?: number;
+    /** Leave the clear plate transparent so a live glass layer renders underneath. */
+    openPlate?: boolean;
   },
 ): Uint8ClampedArray {
   const isDark = variation === 'dark';
@@ -137,6 +140,11 @@ export function compositeSemanticPresentation(
       plateG = accentG;
       plateB = accentB;
     }
+  } else if (openPlate) {
+    plateR = 0;
+    plateG = 0;
+    plateB = 0;
+    plateAlpha = 0;
   } else if (isDark) {
     plateR = darkClear.red;
     plateG = darkClear.green;
@@ -233,7 +241,10 @@ export function compositeSemanticPresentation(
           const distInsidePts = Math.max(0, -sdf.distance) / pixelScale;
           const rim = enclosureGlassRim(distInsidePts, sdf.normalY, 1 / pixelScale);
           const [bgR, bgG, bgB] = enclosureRimComposite(plateR, plateG, plateB, rim, isDark);
-          const bgA = clamp01(plateAlpha + (1 - plateAlpha) * clamp01(rim * 0.65));
+          const bgA =
+            openPlate && appearance === 'clear'
+              ? 0
+              : clamp01(plateAlpha + (1 - plateAlpha) * clamp01(rim * 0.65));
 
           const outA = clamp01(fgAlpha + bgA * (1 - fgAlpha));
           const premulR = clamp01(fgPremulR + bgR * bgA * (1 - fgAlpha));

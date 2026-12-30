@@ -58,6 +58,11 @@ export interface UiMotionSpec {
   readonly times?: readonly number[];
   readonly repeat?: number | 'Infinity';
   readonly repeatType?: 'loop' | 'reverse' | 'mirror';
+  /**
+   * The time in which an endless motion goes too little to be seen. The native engine then draws
+   * no picture sooner, and the computer rests in between.
+   */
+  readonly stepMs?: number;
   readonly propertyDurationsMs?: {
     readonly opacity?: number;
     readonly transform?: number;

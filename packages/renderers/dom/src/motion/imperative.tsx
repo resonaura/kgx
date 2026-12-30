@@ -8,15 +8,17 @@ import { notifyDomShaderBackdrop } from '../shader/manager.js';
 
 export { mergeMotionLayerIntoStyle };
 
-function formatTransform(state: ImperativeLayerValues): string {
+function formatTransform(state: ImperativeLayerValues, divisor: number): string {
   const parts: string[] = [];
   const tx = (state.left ?? 0) + (state.x ?? 0);
   const ty = (state.top ?? 0) + (state.y ?? 0);
   if (Math.abs(tx) > 1e-4 || Math.abs(ty) > 1e-4) {
     parts.push(`translate3d(${tx}px, ${ty}px, 0)`);
   }
-  if (state.scale !== undefined && Math.abs(state.scale - 1) > 1e-4) {
-    parts.push(`scale(${state.scale})`);
+  const effScale =
+    state.scale !== undefined ? state.scale / divisor : divisor !== 1 ? 1 / divisor : undefined;
+  if (effScale !== undefined && Math.abs(effScale - 1) > 1e-4) {
+    parts.push(`scale(${effScale})`);
   }
   if (
     (state.scaleX !== undefined && Math.abs(state.scaleX - 1) > 1e-4) ||
@@ -38,6 +40,7 @@ interface AppliedDomCache {
 function applyLayerToDom(
   el: HTMLElement,
   state: ImperativeLayerValues,
+  divisor: number,
   cache: AppliedDomCache,
   verifyDom = false,
 ): void {
@@ -78,9 +81,10 @@ function applyLayerToDom(
     state.y !== undefined ||
     state.scale !== undefined ||
     state.scaleX !== undefined ||
-    state.scaleY !== undefined
+    state.scaleY !== undefined ||
+    divisor !== 1
   ) {
-    const tf = formatTransform(state);
+    const tf = formatTransform(state, divisor);
     if (cache.transform !== tf || (verifyDom && el.style.transform !== tf)) {
       cache.transform = tf;
       el.style.transform = tf;
@@ -106,13 +110,23 @@ export function DomImperativeMotionBox({
 }): React.ReactElement {
   const nodeRef = React.useRef<HTMLElement | null>(null);
   const stateRef = React.useRef<ImperativeLayerValues>(props.motionLayer ?? {});
+  const divisor =
+    props.motionLayer?.scaleDivisor !== undefined &&
+    Number.isFinite(props.motionLayer.scaleDivisor) &&
+    props.motionLayer.scaleDivisor > 0
+      ? props.motionLayer.scaleDivisor
+      : 1;
+  const divisorRef = React.useRef(divisor);
+  divisorRef.current = divisor;
   const cacheRef = React.useRef<AppliedDomCache>({});
 
   const handle = React.useMemo<HostMotionLayerHandle>(
     () => ({
       set(next) {
         Object.assign(stateRef.current, next);
-        if (nodeRef.current) applyLayerToDom(nodeRef.current, stateRef.current, cacheRef.current);
+        if (nodeRef.current) {
+          applyLayerToDom(nodeRef.current, stateRef.current, divisorRef.current, cacheRef.current);
+        }
       },
     }),
     [],
@@ -124,7 +138,15 @@ export function DomImperativeMotionBox({
   }, [handle, props.motionLayerRef]);
 
   React.useLayoutEffect(() => {
-    if (nodeRef.current) applyLayerToDom(nodeRef.current, stateRef.current, cacheRef.current, true);
+    if (nodeRef.current) {
+      applyLayerToDom(
+        nodeRef.current,
+        stateRef.current,
+        divisorRef.current,
+        cacheRef.current,
+        true,
+      );
+    }
   });
 
   const setDomRef = React.useCallback(
@@ -132,16 +154,16 @@ export function DomImperativeMotionBox({
       const el = value instanceof HTMLElement ? value : null;
       nodeRef.current = el;
       cacheRef.current = {};
-      if (el) applyLayerToDom(el, stateRef.current, cacheRef.current);
+      if (el) applyLayerToDom(el, stateRef.current, divisorRef.current, cacheRef.current);
       assignRef(props.boxRef, value);
     },
     [props.boxRef],
   );
 
   const liveLayer: ImperativeLayerValues | undefined = props.motionLayer
-    ? { ...props.motionLayer, ...stateRef.current }
+    ? { ...props.motionLayer, ...stateRef.current, scaleDivisor: divisor }
     : Object.keys(stateRef.current).length > 0
-      ? stateRef.current
+      ? { ...stateRef.current, scaleDivisor: divisor }
       : undefined;
 
   const merged = mergeMotionLayerIntoStyle(props.style, liveLayer);

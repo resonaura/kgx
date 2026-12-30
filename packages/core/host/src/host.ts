@@ -3,9 +3,11 @@
 import type * as React from 'react';
 import type { HapticInput } from '@kgx/haptics';
 import type { HostTextProps, HostHeadingProps } from './typography.js';
-export type { HostTextProps, HostHeadingProps } from './typography.js';
+import type { HostFileDrops } from './file-drop.js';
 import type { HostScrollLinks, HostScrollViewProps } from './host-scroll.js';
 export type { HostScrollLinks, HostScrollViewProps } from './host-scroll.js';
+import type { HostMotionLayerHandle, ImperativeLayerValues } from './motion-layer.js';
+export type { HostMotionLayerHandle, ImperativeLayerValues } from './motion-layer.js';
 import type { HostRangeInputProps } from './host-range.js';
 import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
 import type { HostAccess } from './access.js';
@@ -70,25 +72,7 @@ export type {
   HostVideoProps,
 } from './host-media.js';
 
-export interface ImperativeLayerValues {
-  readonly left?: number;
-  readonly top?: number;
-  readonly x?: number;
-  readonly y?: number;
-  readonly width?: number;
-  readonly height?: number;
-  readonly opacity?: number;
-  readonly scale?: number;
-  readonly scaleX?: number;
-  readonly scaleY?: number;
-}
-
-export interface HostMotionLayerHandle {
-  set(values: ImperativeLayerValues): void;
-  settle?(): void;
-}
-
-export interface HostBoxProps extends HostMirrorSource, HostScrollLinks {
+export interface HostBoxProps extends HostMirrorSource, HostScrollLinks, HostFileDrops {
   readonly onBoundsChange?: (bounds: HostBounds) => void;
   readonly onLayout?: (size: { readonly width: number; readonly height: number }) => void;
   readonly id?: string;
@@ -394,6 +378,7 @@ export type PortalPort = (
 export interface HostPopoverProps {
   readonly viewportLayer?: boolean;
   readonly anchorPoint?: { readonly x: number; readonly y: number };
+  readonly viewportEdge?: 'end';
   readonly id?: string;
   readonly open: boolean;
   readonly closing?: boolean;

@@ -80,6 +80,38 @@ describe('createCompositor', () => {
     expect(renderer.stopCompositor).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves moving to the shell while somebody listens, and tells what is held', () => {
+    const { renderer, sent, tell } = engine();
+    const compositor = createCompositor(renderer);
+    const heard = vi.fn();
+    const leave = compositor.wishes?.(heard);
+    expect(sent).toEqual([{ type: 'holds', on: true }]);
+    const held = { window: 3, from: [10, 20], to: [14.5, 26], alt: true, meta: false };
+    tell({ hold: 'move', edges: [false, true, true, false], ...held });
+    tell({ hold: 'end', edges: [false, false, false, false], ...held });
+    tell({ maximize: true, window: 3 });
+    const wish = {
+      type: 'hold',
+      window: 3,
+      from: { x: 10, y: 20 },
+      to: { x: 14.5, y: 26 },
+      alt: true,
+      meta: false,
+    };
+    expect(heard.mock.calls.flat()).toEqual([
+      { ...wish, phase: 'move', edge: 'ne' },
+      { ...wish, phase: 'end', edge: null },
+      { type: 'fill', window: 3, on: true },
+    ]);
+    expect(() => tell({ hold: 'move', ...held, to: ['a', 1] })).toThrow(TypeError);
+    tell({ files: 'end', paths: ['/a b', 7], to: [3, 4] });
+    expect(heard.mock.lastCall).toEqual([
+      { type: 'files', phase: 'end', paths: ['/a b'], to: { x: 3, y: 4 } },
+    ]);
+    leave?.();
+    expect(sent.at(-1)).toEqual({ type: 'holds', on: false });
+  });
+
   it('decodes x11WindowId and appMenu metadata from compositor window reports', () => {
     const { renderer, tell } = engine();
     const compositor = createCompositor(renderer);
@@ -150,5 +182,93 @@ it('routes live gestures apart from state changes and shortcuts', () => {
   stop?.();
   tell({ gesture: 'end' });
   expect(receive).toHaveBeenCalledTimes(3);
+  compositor.stop();
+});
+
+it('decodes DRM outputs, lock state, captures, and dispatches native DRM commands', () => {
+  const { renderer, sent, tell } = engine();
+  const compositor = createCompositor(renderer);
+  tell({
+    backend: 'drm',
+    socket: '/run/user/1000/wayland-1',
+    locked: true,
+    outputs: [
+      {
+        name: 'eDP-1',
+        identity: 'BOE NV133QUM 001',
+        make: 'BOE',
+        model: 'NV133QUM',
+        serial: '001',
+        x: 0,
+        y: 0,
+        width: 1280,
+        height: 800,
+        scale: 2,
+        transform: 'normal',
+        dpms: true,
+        virtual: false,
+        currentMode: { width: 2560, height: 1600, refreshMhz: 60000, preferred: true },
+        modes: [{ width: 2560, height: 1600, refreshMhz: 60000, preferred: true }],
+      },
+    ],
+    captures: [
+      {
+        id: 'cast-1',
+        output: 'VIRTUAL-1',
+        socket: '/run/user/1000/kgx-capture-1-cast-1.sock',
+        width: 1920,
+        height: 1080,
+        fps: 30,
+        pixelFormat: 'bgra',
+      },
+    ],
+    windows: [],
+  });
+  expect(compositor.state()).toMatchObject({
+    backend: 'drm',
+    locked: true,
+    outputs: [{ name: 'eDP-1', scale: 2, width: 1280, height: 800 }],
+    captures: [{ id: 'cast-1', output: 'VIRTUAL-1', pixelFormat: 'bgra' }],
+  });
+
+  compositor.configureOutput?.({
+    name: 'eDP-1',
+    width: 2560,
+    height: 1600,
+    refreshMhz: 60000,
+    scale: 2,
+    transform: 'normal',
+    dpms: true,
+  });
+  compositor.createVirtualOutput?.({ id: 'VIRTUAL-1', width: 1920, height: 1080 });
+  compositor.configureInput?.({ naturalScroll: true, tapToClick: true, keyboardLayout: 'us,ua' });
+  compositor.lockSession?.(true);
+  compositor.startCapture?.({ id: 'cast-1', output: 'VIRTUAL-1', fps: 30 });
+  compositor.stopCapture?.('cast-1');
+  compositor.removeVirtualOutput?.('VIRTUAL-1');
+
+  expect(sent).toEqual([
+    {
+      type: 'configure-output',
+      name: 'eDP-1',
+      width: 2560,
+      height: 1600,
+      refreshMhz: 60000,
+      scale: 2,
+      transform: 'normal',
+      dpms: true,
+    },
+    { type: 'create-virtual-output', id: 'VIRTUAL-1', width: 1920, height: 1080 },
+    {
+      type: 'configure-input',
+      naturalScroll: true,
+      tapToClick: true,
+      keyboardLayout: 'us,ua',
+    },
+    { type: 'lock', locked: true },
+    { type: 'start-capture', id: 'cast-1', output: 'VIRTUAL-1', fps: 30 },
+    { type: 'stop-capture', id: 'cast-1' },
+    { type: 'remove-virtual-output', name: 'VIRTUAL-1' },
+  ]);
   compositor.stop();
 });

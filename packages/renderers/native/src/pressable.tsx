@@ -170,8 +170,18 @@ export function KgxAnimatedPressable({
     const allocated = allocatedRef.current;
     return () => {
       const current = rendererRef.current;
-      if (current?.configureMotionValue && allocated.size > 0) {
-        for (const mvId of allocated) current.configureMotionValue(mvId, '{"kind":"remove"}');
+      if (
+        current?.configureMotionValue &&
+        current.isWindowOpen?.() !== false &&
+        allocated.size > 0
+      ) {
+        for (const mvId of allocated) {
+          try {
+            current.configureMotionValue(mvId, '{"kind":"remove"}');
+          } catch {
+            break;
+          }
+        }
       }
       allocated.clear();
     };

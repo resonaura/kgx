@@ -8,6 +8,7 @@
 import * as React from 'react';
 import type { BackdropEffect, ShaderRegistry } from '@kgx/ir';
 import type { UiNodeKind } from '@kgx/ir';
+import { fileDropHandlers } from './file-drop.js';
 import { MIRROR_NAME } from './mirror.js';
 import { pointerHandlers } from './dom-pointer.js';
 import type {
@@ -195,6 +196,7 @@ export function buildDomBoxProps(
     onDragOver: props.onDragOver,
     onDragEnd: props.onDragEnd,
     onDrop: props.onDrop,
+    ...fileDropHandlers(props),
     onKeyDown: keyHandler(props.onKeyDown),
     onFocusCapture: props.onFocusCapture,
     onBlurCapture: props.onBlurCapture

@@ -39,6 +39,7 @@ function placementTransformOrigin(
 export function KgxPopover({
   id,
   anchorPoint,
+  viewportEdge,
   open,
   closing = false,
   placement,
@@ -54,6 +55,7 @@ export function KgxPopover({
 }: {
   readonly id?: string;
   readonly anchorPoint?: { readonly x: number; readonly y: number };
+  readonly viewportEdge?: 'end';
   readonly open: boolean;
   readonly closing?: boolean;
   readonly placement: 'top' | 'bottom' | 'left' | 'right';
@@ -206,9 +208,21 @@ export function KgxPopover({
     ...innerStyle
   } = styleFor(surfaceStyle, context);
 
+  const edgeAnchorPoint = (() => {
+    if (viewportEdge !== 'end') return undefined;
+    const anchorId = anchorRef.current?.id;
+    const bounds = anchorId !== undefined ? renderer?.getElementBounds?.(anchorId) : undefined;
+    const bottomY = bounds && bounds.height > 0 ? bounds.y + bounds.height : 30;
+    return { x: Math.max(8, context.viewport.width - 8), y: bottomY + 8 };
+  })();
+
   const transformOrigin =
     innerStyle.transformOrigin ??
-    (anchorPoint ? { x: 0, y: 0 } : placementTransformOrigin(effectiveSide, align));
+    (anchorPoint
+      ? { x: 0, y: 0 }
+      : edgeAnchorPoint
+        ? { x: 1, y: 0 }
+        : placementTransformOrigin(effectiveSide, align));
   const positionedInnerStyle: StyleDesc = {
     ...innerStyle,
     transformOrigin,
@@ -281,7 +295,9 @@ export function KgxPopover({
         <anchored
           {...(anchorPoint
             ? { position: anchorPoint, anchor: 'topLeft' as const }
-            : { side: effectiveSide, align, gap: 8 })}
+            : edgeAnchorPoint
+              ? { position: edgeAnchorPoint, anchor: 'topRight' as const }
+              : { side: effectiveSide, align, gap: 8 })}
           offset={{ x: 0, y: 0 }}
           fit="snap"
           snapMargin={8}

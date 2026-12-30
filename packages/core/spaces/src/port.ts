@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { Rect } from './types.js';
+import type { Edge, Rect } from './types.js';
 
 /** D-Bus application menu address advertised by a Wayland or X11 client window. */
 export interface ClientAppMenu {
@@ -68,12 +68,111 @@ export interface ScreenPlace {
   readonly frame: Rect;
 }
 
+/** Which display backend hosts the compositor (`drm` bare-metal KMS or `nested` window). */
+export type CompositorBackend = 'drm' | 'nested';
+
+/** Hardware or virtual output video mode reported by the DRM backend. */
+export interface CompositorOutputMode {
+  readonly width: number;
+  readonly height: number;
+  /** Refresh rate in millihertz (e.g. `60000` for 60 Hz). */
+  readonly refreshMhz: number;
+  readonly preferred: boolean;
+}
+
+/** Live physical or virtual output owned by the bare-metal DRM compositor. */
+export interface CompositorOutput {
+  readonly name: string;
+  readonly identity: string;
+  readonly make: string;
+  readonly model: string;
+  readonly serial: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly scale: number;
+  readonly transform: string;
+  readonly dpms: boolean;
+  readonly virtual: boolean;
+  readonly currentMode: CompositorOutputMode;
+  readonly modes: readonly CompositorOutputMode[];
+}
+
+/** Runtime reconfiguration request for one physical or virtual DRM output. */
+export interface CompositorOutputConfig {
+  readonly name: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly refreshMhz?: number;
+  readonly scale?: number;
+  readonly transform?: string;
+  readonly dpms?: boolean;
+}
+
+/** Live `libinput` touchpad and `xkbcommon` keyboard tuning. */
+export interface CompositorInputConfig {
+  readonly naturalScroll?: boolean;
+  readonly tapToClick?: boolean;
+  readonly clickfinger?: boolean;
+  readonly disableWhileTyping?: boolean;
+  readonly scrollFactor?: number;
+  readonly accelSpeed?: number;
+  readonly keyboardLayout?: string;
+  readonly keyboardVariant?: string;
+  readonly keyboardModel?: string;
+  readonly keyboardOptions?: string;
+  /** Which of the layouts is in use, counted from the first. */
+  readonly keyboardGroup?: number;
+}
+
+/** Active direct output frame-capture stream owned by the DRM compositor. */
+export interface CompositorCapture {
+  readonly id: string;
+  readonly output: string;
+  readonly socket: string;
+  readonly width: number;
+  readonly height: number;
+  readonly fps: number;
+  readonly pixelFormat: string;
+}
+
+/** Snapshot of the latest non-concealed system clipboard entry reported by the compositor. */
+export interface CompositorClipboard {
+  readonly sequence: number;
+  readonly kind: 'text' | 'files' | 'image';
+  readonly text?: string;
+  readonly files?: readonly string[];
+  readonly imagePngBase64?: string;
+  readonly mimeTypes?: readonly string[];
+  readonly sourceApp?: string;
+}
+
+/** Payload written by the shell into the unified Wayland/X11/DRM clipboard. */
+export interface CompositorClipboardWrite {
+  readonly text?: string;
+  readonly files?: readonly string[];
+  readonly imagePngBase64?: string;
+}
+
 export interface CompositorState {
+  /** Which session backend is active (`drm` on bare metal, `nested` inside another desktop). */
+  readonly backend?: CompositorBackend;
   /** For the `WAYLAND_DISPLAY` of programs, once the compositor runs. */
   readonly socket?: string;
   /** The number of the X11 display, once XWayland runs. */
   readonly display?: number;
   readonly error?: string;
+  /** True when the Rust session-lock gate or `ext-session-lock-v1` is active. */
+  readonly locked?: boolean;
+  /** Physical and virtual DRM outputs when running on bare metal. */
+  readonly outputs?: readonly CompositorOutput[];
+  /** Active direct output frame capture streams. */
+  readonly captures?: readonly CompositorCapture[];
+  /** Latest non-concealed system clipboard snapshot across Wayland, X11, and shell. */
+  readonly clipboard?: CompositorClipboard;
   /** From the back to the front. */
   readonly windows: readonly ClientWindowState[];
 }
@@ -82,6 +181,30 @@ export type DesktopGesture =
   | { readonly type: 'begin' | 'end' | 'cancel' }
   | { readonly type: 'swipe'; readonly x: number; readonly y: number }
   | { readonly type: 'pinch'; readonly scale: number };
+
+/** What a program or its own frame asks the shell to do with its window. */
+export type WindowWish =
+  | {
+      /** The window is moved, or resized by these sides of it, with the pointer. */
+      readonly type: 'hold';
+      readonly window: number;
+      readonly phase: 'start' | 'move' | 'end' | 'cancel';
+      readonly edge: Edge | null;
+      /** Where the pointer was at the start and where it is, in the points of the shell. */
+      readonly from: { readonly x: number; readonly y: number };
+      readonly to: { readonly x: number; readonly y: number };
+      readonly alt: boolean;
+      readonly meta: boolean;
+    }
+  | { readonly type: 'fill'; readonly window: number; readonly on: boolean }
+  | {
+      /** Files of a program are over the shell, or are let go there. */
+      readonly type: 'files';
+      /** `cancel` where they have gone on to a window. */
+      readonly phase: 'move' | 'end' | 'cancel';
+      readonly paths: readonly string[];
+      readonly to: { readonly x: number; readonly y: number };
+    };
 
 export type ShortcutEvent =
   | { readonly type: 'pressed'; readonly shortcut: string }
@@ -94,6 +217,11 @@ export type ShortcutEvent =
  */
 export interface Compositor {
   gestures?(listener: (gesture: DesktopGesture) => void): () => void;
+  /**
+   * While somebody listens, what programs ask for is left to the shell: the compositor then never
+   * moves a window by itself, so that each has one place and one owner of it.
+   */
+  readonly wishes?: (listener: (wish: WindowWish) => void) => () => void;
   /** The same object until something changes. */
   readonly state: () => CompositorState;
   readonly subscribe: (listener: () => void) => () => void;
@@ -115,6 +243,33 @@ export interface Compositor {
   readonly placeScreens?: (screens: readonly ScreenPlace[]) => void;
   /** Sets how server-side vs client-side window frames are negotiated with clients. */
   readonly setDecorationPolicy?: (policy: DecorationPolicy) => void;
+  /** Reconfigures a physical or virtual DRM output (mode, scale, position, transform, DPMS). */
+  readonly configureOutput?: (config: CompositorOutputConfig) => void;
+  /** Creates a headless virtual output (e.g. for ScreenCast extended displays). */
+  readonly createVirtualOutput?: (spec: {
+    readonly id?: string;
+    readonly width: number;
+    readonly height: number;
+    readonly refreshMhz?: number;
+  }) => void;
+  /** Destroys a previously created virtual output by name. */
+  readonly removeVirtualOutput?: (name: string) => void;
+  /** Updates live `libinput` touchpad settings and `xkbcommon` keyboard layouts. */
+  readonly configureInput?: (config: CompositorInputConfig) => void;
+  /** Engages or releases the Rust-level session lock gate. */
+  readonly lockSession?: (locked: boolean, options?: { readonly force?: boolean }) => void;
+  /** Starts a direct compositor frame-capture stream for an output. */
+  readonly startCapture?: (spec: {
+    readonly id: string;
+    readonly output: string;
+    readonly fps?: number;
+    /** Whether the pointer is a part of the pictures. */
+    readonly pointer?: boolean;
+  }) => void;
+  /** Stops an active compositor frame-capture stream. */
+  readonly stopCapture?: (id: string) => void;
+  /** Writes text, file paths, and/or PNG image bytes into the unified system clipboard. */
+  readonly setClipboard?: (payload: CompositorClipboardWrite) => void;
   /** Keeps keys such as `alt-tab` for the shell, also while a program has the keyboard. */
   readonly shortcuts: (
     keys: readonly string[],

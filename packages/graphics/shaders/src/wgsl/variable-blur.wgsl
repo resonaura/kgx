@@ -34,19 +34,19 @@ fn shade(input: ShaderInput) -> vec4<f32> {
   let inner_min = vec2<f32>(inset_l, inset_t);
   let inner_max = max(inner_min + vec2<f32>(2.0), sz - vec2<f32>(inset_r, inset_b));
   let inner_half = (inner_max - inner_min) * 0.5;
-  let r = min(corner_r, min(inner_half.x, inner_half.y));
 
-  // Pull core gently inward on feathered sides (capped to 25% of inset) so halo corners curve
-  // organically without compressing the outer ramp.
-  let pull_l = select(0.0, min(r, inset_l * 0.25), inset_l > 0.5);
-  let pull_r = select(0.0, min(r, inset_r * 0.25), inset_r > 0.5);
-  let pull_t = select(0.0, min(r, inset_t * 0.25), inset_t > 0.5);
-  let pull_b = select(0.0, min(r, inset_b * 0.25), inset_b > 0.5);
+  // Pull the inner full-blur core inward by corner_r on feathered sides so the outer halo
+  // traces a smooth, organic rounded pillow silhouette instead of a sharp-cornered rectangle.
+  let max_pull = min(inner_half.x, inner_half.y) * 0.72;
+  let pull_l = select(0.0, min(corner_r, max_pull), inset_l > 0.5);
+  let pull_r = select(0.0, min(corner_r, max_pull), inset_r > 0.5);
+  let pull_t = select(0.0, min(corner_r, max_pull), inset_t > 0.5);
+  let pull_b = select(0.0, min(corner_r, max_pull), inset_b > 0.5);
 
   let c_min = vec2<f32>(inner_min.x + pull_l, inner_min.y + pull_t);
   let c_max = vec2<f32>(inner_max.x - pull_r, inner_max.y - pull_b);
 
-  // Per-side normalized distance outside the core: 0.0 inside core, guaranteed >= 1.0 at outer edge.
+  // Per-side normalized distance outside the rounded core: 0.0 inside core, >= 1.0 at outer edge.
   let span_l = max(inset_l + pull_l, 1.0);
   let span_r = max(inset_r + pull_r, 1.0);
   let span_t = max(inset_t + pull_t, 1.0);
@@ -59,6 +59,7 @@ fn shade(input: ShaderInput) -> vec4<f32> {
 
   let dx = max(dl, dr);
   let dy = max(dt, db);
+  // Elliptical rounded-corner distance guarantees organic curved corners with zero outer clipping.
   let edge_d = clamp(length(vec2<f32>(dx, dy)), 0.0, 1.0);
 
   // 0.0 at outer edge of halo -> 1.0 at container interior, using full smootherstep range.

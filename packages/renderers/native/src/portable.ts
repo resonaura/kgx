@@ -9,6 +9,7 @@
  */
 
 export { CANVAS_MISSING_MESSAGE } from './canvas.js';
+export { provideFileReading, type FileReading } from './pressable/files.js';
 export * from './host.js';
 export * from './scroll-view.js';
 export * from './style.js';

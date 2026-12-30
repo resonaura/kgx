@@ -12,6 +12,7 @@ export interface CompositeOptions {
   readonly tintHex: string;
   readonly tileFraction: number;
   readonly displaySize: number;
+  readonly openPlate?: boolean;
 }
 
 interface Pixels {

@@ -13,6 +13,8 @@ export interface ClientWindowProps {
   readonly radius?: number;
   /** 0 for round corners, 1 for continuous ones. */
   readonly smoothing?: number;
+  /** Round only the bottom corners (for server-decorated windows below a title bar). */
+  readonly bottomOnly?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export function ClientWindow({
   window,
   radius = 0,
   smoothing = 0,
+  bottomOnly = false,
 }: ClientWindowProps): React.ReactElement {
-  return React.createElement('client-window', { window, radius, smoothing });
+  return React.createElement('client-window', { window, radius, smoothing, bottomOnly });
 }

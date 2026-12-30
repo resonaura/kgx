@@ -6,6 +6,7 @@ import type {
   CompositorState,
   DesktopGesture,
   ShortcutEvent,
+  WindowWish,
 } from './port.js';
 
 /** A window of the stand-in. */
@@ -19,6 +20,8 @@ export interface FakeCompositor extends Compositor {
   /** The person presses a key that the shell has kept. Says whether it was one. */
   readonly press: (shortcut: string) => boolean;
   readonly gesture: (event: DesktopGesture) => void;
+  /** A program asks for something for its window. */
+  readonly wish: (wish: WindowWish) => void;
   readonly release: () => void;
 }
 
@@ -32,6 +35,7 @@ export function createFakeCompositor(screen: { width: number; height: number }):
   const places = new Map<number, Pick<ClientWindowState, 'x' | 'y' | 'width' | 'height'>>();
   const listeners = new Set<() => void>();
   const gestures = new Set<(event: DesktopGesture) => void>();
+  const wishes = new Set<(wish: WindowWish) => void>();
   const keys = new Map<(event: ShortcutEvent) => void, readonly string[]>();
 
   const set = (windows: readonly ClientWindowState[]): void => {
@@ -117,6 +121,13 @@ export function createFakeCompositor(screen: { width: number; height: number }):
     gestures: (listener) => {
       gestures.add(listener);
       return () => gestures.delete(listener);
+    },
+    wishes: (listener) => {
+      wishes.add(listener);
+      return () => wishes.delete(listener);
+    },
+    wish: (wish) => {
+      for (const listener of wishes) listener(wish);
     },
     gesture: (event) => {
       for (const listener of gestures) listener(event);

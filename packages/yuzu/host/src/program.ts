@@ -43,6 +43,11 @@ export interface Space {
   readonly controls?: SpaceControls;
   /** Asks for another size of what the program draws. */
   readonly resize?: (size: { readonly width: number; readonly height: number }) => void;
+  /**
+   * Files that the person drags have left the window: other programs can take them from here on.
+   * Left out where they cannot leave it.
+   */
+  readonly dragFiles?: (paths: readonly string[]) => void;
   /** Asks for compositor glass behind these parts of the window. */
   readonly backdrop?: (parts: readonly SpaceRect[], look?: 'glass' | 'vibrancy') => void;
 }
@@ -85,6 +90,8 @@ export interface ProgramContext {
    * this by `open` instead, and nothing here.
    */
   readonly files: readonly string[];
+  /** The folder with what the bundle brings along, by its whole path. */
+  readonly resources: string;
 }
 
 /** Something that a program found for a query. */

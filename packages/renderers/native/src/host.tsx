@@ -19,6 +19,7 @@ import { KgxPressArea } from './bubble.js';
 import { KgxCanvasMissing } from './canvas.js';
 import { renderKgxDialogFrame } from './dialog-frame.js';
 import { KgxSelect } from './select.js';
+import { kgxFileDrop } from './pressable/files.js';
 import { KgxGlassRim } from './glass-rim.js';
 import {
   KgxLayoutBox,
@@ -147,12 +148,13 @@ function renderKgxBox(
         : undefined,
     onAuxClick: kgxSecondaryHandler(onSecondaryPress),
     onKeyDown: kgxKeyHandler(onKeyDown),
+    onFileDrop: kgxFileDrop(boxProps),
     onMouseEnter: onPointerEnter,
     onMouseLeave: onPointerLeave,
     onScroll: onWheelEvent
       ? (event: InteractiveEvent) =>
           onWheelEvent({
-            deltaX: event.deltaX ?? 0,
+            deltaX: -(event.deltaX ?? 0),
             deltaY: -(event.deltaY ?? 0),
             deltaMode: 0, // native engine emits pixel_delta(20px)
             zooms: event.modifiers?.ctrl === true || event.modifiers?.cmd === true,
@@ -236,6 +238,7 @@ function renderKgxBox(
           ...(boxMotion.times ? { times: [...boxMotion.times] } : {}),
           ...(boxMotion.repeat !== undefined ? { repeat: boxMotion.repeat } : {}),
           ...(boxMotion.repeatType ? { repeatType: boxMotion.repeatType } : {}),
+          ...(boxMotion.stepMs !== undefined ? { step: boxMotion.stepMs / 1000 } : {}),
         }}
       />
     ));

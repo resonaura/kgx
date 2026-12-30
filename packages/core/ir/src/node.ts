@@ -55,6 +55,7 @@ export type UiCursor =
   | 'not-allowed'
   | 'text'
   | 'grab'
+  | 'crosshair'
   | 'ew-resize'
   | 'ns-resize'
   | 'nesw-resize'

@@ -242,6 +242,16 @@ describe('the next session', () => {
     expect(savedApps(opened)).toEqual(['notes']);
   });
 
+  it('lets go of the old margins, but keeps a gap that somebody chose', () => {
+    const saved = (version: number, gap: number): string =>
+      saveDesktop(two(['notes']))
+        .replace(/"version":\d+/, `"version":${version}`)
+        .replace(/"gap":\d+/, `"gap":${gap}`);
+    expect(loadDesktop(saved(1, 8), [ONE]).settings.gap).toBe(0);
+    expect(loadDesktop(saved(1, 12), [ONE]).settings.gap).toBe(12);
+    expect(loadDesktop(saved(2, 8), [ONE]).settings.gap).toBe(8);
+  });
+
   it.each(['', '{', '[]', '{"version":9}', '{"version":1,"spaces":[{"id":"x"}],"windows":[1]}'])(
     'begins anew with %s',
     (json) => {

@@ -109,7 +109,15 @@ function axisMask(
  * vertical masks so blur ramps gradually starting outside the container with zero hard edges.
  */
 export function renderDomVariableBlur(
-  { maxRadius, spread, bleed, scrimOpacity = 0, saturation = 1.08, style }: HostVariableBlurProps,
+  {
+    maxRadius,
+    spread,
+    cornerRadius = 28,
+    bleed,
+    scrimOpacity = 0,
+    saturation = 1.08,
+    style,
+  }: HostVariableBlurProps,
   context: RenderContext,
 ): React.ReactElement {
   const { style: css } = compileStyleToReactCss(style, context);
@@ -125,22 +133,36 @@ export function renderDomVariableBlur(
         : `rgba(248, 248, 252, ${scrimOpacity.toFixed(3)})`
       : undefined;
 
+  const cornerR = (a: number, b: number, shrink: number): string =>
+    a > 2 && b > 2 ? `${Math.round(cornerRadius + Math.min(a, b) * shrink)}px` : '0px';
+
   return (
     <span aria-hidden="true" style={{ ...css, pointerEvents: 'none', overflow: 'hidden' }}>
       {VARIABLE_TIERS.map((tier) => {
         const hMask = axisMask('to right', left, right, tier.start, tier.end);
         const vMask = axisMask('to bottom', top, bottom, tier.start, tier.end);
-        const mask = `${hMask}, ${vMask}`;
+        // Elliptical radial mask rounds the halo silhouette smoothly instead of forming a sharp box.
+        const cx = left > right ? 68 : right > left ? 32 : 50;
+        const cy = bottom > top ? 42 : top > bottom ? 58 : 50;
+        const rInner = Math.round(52 - tier.start * 16);
+        const rOuter = Math.round(98 - tier.start * 18);
+        const rMask = `radial-gradient(ellipse 84% 78% at ${cx}% ${cy}%, black ${rInner}%, transparent ${rOuter}%)`;
+        const mask = `${hMask}, ${vMask}, ${rMask}`;
         const blurPx = Number((maxRadius * tier.scale).toFixed(2));
         const satPart =
           tier.withScrim && Math.abs(saturation - 1) > 0.01 ? ` saturate(${saturation})` : '';
         const filter = `blur(${blurPx}px)${satPart}`;
+        const shrink = 1 - tier.start * 0.5;
         return (
           <span
             key={tier.scale}
             style={{
               position: 'absolute',
               inset: 0,
+              borderTopLeftRadius: cornerR(left, top, shrink),
+              borderTopRightRadius: cornerR(right, top, shrink),
+              borderBottomRightRadius: cornerR(right, bottom, shrink),
+              borderBottomLeftRadius: cornerR(left, bottom, shrink),
               backdropFilter: filter,
               WebkitBackdropFilter: filter,
               backgroundColor: tier.withScrim ? scrimBg : undefined,

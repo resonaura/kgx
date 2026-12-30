@@ -275,11 +275,13 @@ export class NativeIconWorkerPool {
       readonly tintHex: string;
       readonly tileFraction?: number;
       readonly displaySize?: number;
+      readonly openPlate?: boolean;
     },
   ): Promise<Uint8ClampedArray> {
     const tileFraction = options.tileFraction ?? APP_ICON_METRICS.tileFraction;
     const displaySize = options.displaySize ?? 44;
-    const child = this.ensureProcess();
+    const openPlate = options.openPlate === true;
+    const child = openPlate ? null : this.ensureProcess();
     if (child) {
       const reqId = this.nextReqId++;
       const [ar, ag, ab] = hexColorToRgb(options.tintHex);
@@ -318,6 +320,7 @@ export class NativeIconWorkerPool {
           tintHex: options.tintHex,
           tileFraction,
           displaySize,
+          openPlate,
         },
       );
     }
@@ -327,6 +330,7 @@ export class NativeIconWorkerPool {
       tintHex: options.tintHex,
       tileFraction,
       displaySize,
+      openPlate,
     });
   }
 

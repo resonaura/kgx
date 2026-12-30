@@ -69,6 +69,7 @@ export function DomPopover({
     onOpenChange,
     portal,
     anchorPoint,
+    viewportEdge,
   } = props;
   // The first, hidden measure stays inline for server rendering. Observe the new surface
   // again after the portal mounts so a different submenu height also repositions the menu.
@@ -94,6 +95,7 @@ export function DomPopover({
       const anchorEl = anchorRef.current;
       const surfaceEl = surfaceRef.current;
       if (!anchorEl || !surfaceEl || typeof window === 'undefined') return;
+      const anchorRect = anchorEl.getBoundingClientRect();
       const surfaceRect = surfaceEl.getBoundingClientRect();
       const next = computePopoverPosition({
         anchor:
@@ -106,7 +108,16 @@ export function DomPopover({
                 width: 0,
                 height: 0,
               }
-            : anchorEl.getBoundingClientRect(),
+            : viewportEdge === 'end'
+              ? {
+                  left: window.innerWidth - 8,
+                  right: window.innerWidth - 8,
+                  top: anchorRect.top,
+                  bottom: anchorRect.bottom,
+                  width: 0,
+                  height: anchorRect.height,
+                }
+              : anchorRect,
         gap: anchorX !== undefined && anchorY !== undefined ? 0 : undefined,
         surface: {
           width: surfaceEl.offsetWidth || surfaceRect.width,
@@ -149,7 +160,7 @@ export function DomPopover({
       window.visualViewport?.removeEventListener('resize', updatePosition);
       ro?.disconnect();
     };
-  }, [open, placement, placementStrategy, align, anchorX, anchorY, bodyLayer]);
+  }, [open, placement, placementStrategy, align, anchorX, anchorY, viewportEdge, bodyLayer]);
 
   React.useEffect(() => {
     if (!open || closing || typeof document === 'undefined') return undefined;

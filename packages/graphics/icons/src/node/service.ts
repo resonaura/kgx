@@ -210,9 +210,10 @@ export class IconRenderService {
     readonly variation: ResolvedIconVariation;
     readonly tintHex: string;
     readonly displaySize?: number;
+    readonly openPlate?: boolean;
   }): Promise<RenderedTileResult> {
     await this.cache.loadIndex();
-    const { source, appearance, variation, tintHex, displaySize = 44 } = options;
+    const { source, appearance, variation, tintHex, displaySize = 44, openPlate = false } = options;
 
     const prepared = await this.ensureBaseLayers(source, true);
     if (!prepared || !prepared.manifest) {
@@ -259,7 +260,7 @@ export class IconRenderService {
     }
 
     const normalizedTint = tintHex.toLowerCase();
-    const lruKey = `${manifest.sourceHash}:${appearance}:${variation}:${appearance === 'tinted' ? normalizedTint : '-'}`;
+    const lruKey = `${manifest.sourceHash}:${appearance}:${variation}:${appearance === 'tinted' ? normalizedTint : openPlate ? 'open' : '-'}`;
     const hit = this.getLru(lruKey);
     if (hit) {
       return {
@@ -286,6 +287,7 @@ export class IconRenderService {
         tintHex: normalizedTint,
         tileFraction: manifest.tileFraction,
         displaySize,
+        openPlate,
       },
     );
     const finalPng = encodePngRgba(compositedRgba, decodedSemantic.width, decodedSemantic.height);

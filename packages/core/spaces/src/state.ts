@@ -18,7 +18,7 @@ import {
 
 export const SETTINGS: DesktopSettings = {
   separate: true,
-  gap: 8,
+  gap: 0,
   edges: true,
   follow: true,
   magnetic: true,

@@ -50,6 +50,8 @@ export interface AppIconLook {
   readonly dark?: boolean;
   /** The accent of the desktop, as a name or `#rrggbb`, for a tint that follows it. */
   readonly accent?: string;
+  /** Leave clear icon plate transparent so the host renders live glass behind it. */
+  readonly openPlate?: boolean;
 }
 
 /** The icons of applications for a shell: one image in, any of its looks out. */
@@ -98,6 +100,7 @@ export function createAppIcons(options: AppIconOptions): AppIcons {
       variation,
       tintHex,
       displaySize,
+      ...(look.openPlate ? { openPlate: true } : {}),
     });
     return png && { appearance, variation, png };
   }

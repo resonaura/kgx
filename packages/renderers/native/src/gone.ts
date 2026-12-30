@@ -3,11 +3,11 @@
 import type { StyleDesc } from '@kgx/react';
 
 /**
- * What `display: none` is in the engine, which knows only boxes that are there: one that takes no
- * room, paints nothing and is not under the pointer. What is inside keeps its state.
+ * What `display: none` is in the engine: hidden from layout, painting, and pointer hit-testing
+ * while preserving React state inside the subtree.
  */
 export const GONE = {
-  display: 'flex',
+  display: 'none',
   visibility: 'hidden',
   position: 'absolute',
   width: 0,

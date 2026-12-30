@@ -324,6 +324,8 @@ function resolveMaterial(
             wgsl: resolved.wgsl,
             samplesBackdrop: resolved.samplesBackdrop,
             ...(resolved.customShapeAlpha ? { customShapeAlpha: true } : {}),
+            // Keep static ShaderMaterial passes off the frame clock so backdrop caching hits.
+            time: 0,
             backdropBlurRadius: resolved.blurRadius > 0 ? resolved.blurRadius : undefined,
             params: [...resolved.params],
             colors: [...resolved.colorCss],

@@ -12,7 +12,7 @@ import { sentValues } from './access/moving.js';
 import type { HostMotionLayerHandle, ImperativeLayerValues } from '@kgx/host';
 import { assignRef } from '@kgx/host';
 
-type ChannelKey = keyof ImperativeLayerValues;
+type ChannelKey = Exclude<keyof ImperativeLayerValues, 'scaleDivisor'>;
 type MutableLayerValues = { -readonly [K in ChannelKey]?: number };
 
 const CHANNEL_BIND_PROP: Readonly<Record<ChannelKey, MotionBindProperty>> = {
@@ -41,10 +41,20 @@ const CHANNEL_KEYS: readonly ChannelKey[] = [
   'scaleY',
 ];
 
-function applyStaticLayer(baseStyle: StyleDesc, cur: ImperativeLayerValues): StyleDesc {
+function applyStaticLayer(
+  baseStyle: StyleDesc,
+  cur: ImperativeLayerValues,
+  scaleDivisor: number,
+): StyleDesc {
   const hasTx = cur.x !== undefined && Math.abs(cur.x) > 1e-4;
   const hasTy = cur.y !== undefined && Math.abs(cur.y) > 1e-4;
-  const hasS = cur.scale !== undefined && Math.abs(cur.scale - 1) > 1e-4;
+  const effS =
+    cur.scale !== undefined
+      ? cur.scale / scaleDivisor
+      : scaleDivisor !== 1
+        ? 1 / scaleDivisor
+        : undefined;
+  const hasS = effS !== undefined && Math.abs(effS - 1) > 1e-4;
   const hasSX = cur.scaleX !== undefined && Math.abs(cur.scaleX - 1) > 1e-4;
   const hasSY = cur.scaleY !== undefined && Math.abs(cur.scaleY - 1) > 1e-4;
   const needsTransform = Boolean(baseStyle.transform || hasTx || hasTy || hasS || hasSX || hasSY);
@@ -61,7 +71,7 @@ function applyStaticLayer(baseStyle: StyleDesc, cur: ImperativeLayerValues): Sty
             ...baseStyle.transform,
             ...(hasTx ? { translateX: cur.x } : {}),
             ...(hasTy ? { translateY: cur.y } : {}),
-            ...(hasS ? { scale: cur.scale } : {}),
+            ...(hasS ? { scale: effS } : {}),
             ...(hasSX ? { scaleX: cur.scaleX } : {}),
             ...(hasSY ? { scaleY: cur.scaleY } : {}),
           },
@@ -141,9 +151,17 @@ export function KgxImperativeMotionBox({
       sentRef.current = {};
       for (const ch of allocated) sentValues.delete(`${baseId}:${ch}`);
       const current = rendererRef.current;
-      if (current?.configureMotionValue && allocated.size > 0) {
+      if (
+        current?.configureMotionValue &&
+        current.isWindowOpen?.() !== false &&
+        allocated.size > 0
+      ) {
         for (const ch of allocated) {
-          current.configureMotionValue(`${baseId}:${ch}`, '{"kind":"remove"}');
+          try {
+            current.configureMotionValue(`${baseId}:${ch}`, '{"kind":"remove"}');
+          } catch {
+            break;
+          }
         }
       }
       allocated.clear();
@@ -234,6 +252,12 @@ export function KgxImperativeMotionBox({
   // For channels bound to native MotionValues, keep base StyleDesc aligned with the current
   // render's `initial` props so stale mid-animation imperative values are never baked into
   // committed layout styles (e.g. Dock Tile switching drawn 1.5 -> 1 before layout effect runs).
+  const scaleDivisor =
+    initial?.scaleDivisor !== undefined &&
+    Number.isFinite(initial.scaleDivisor) &&
+    initial.scaleDivisor > 0
+      ? initial.scaleDivisor
+      : 1;
   let staticValues: ImperativeLayerValues = stateRef.current;
   if (boundMask !== 0) {
     const fallback: MutableLayerValues = {};
@@ -244,7 +268,7 @@ export function KgxImperativeMotionBox({
     }
     staticValues = fallback;
   }
-  const staticStyle = applyStaticLayer(baseStyle, staticValues);
+  const staticStyle = applyStaticLayer(baseStyle, staticValues, scaleDivisor);
 
   let finalStyle: StyleDesc = staticStyle;
   if (boundMask !== 0) {
@@ -257,10 +281,20 @@ export function KgxImperativeMotionBox({
     for (let i = 0; i < CHANNEL_KEYS.length; i++) {
       if ((boundMask & (1 << i)) === 0) continue;
       const key = CHANNEL_KEYS[i]!;
-      list.push({
-        sourceId: `${baseId}:${key}`,
-        property: CHANNEL_BIND_PROP[key],
-      });
+      if (key === 'scale' && Math.abs(scaleDivisor - 1) > 1e-4) {
+        list.push({
+          sourceId: `${baseId}:${key}`,
+          property: CHANNEL_BIND_PROP[key],
+          inputRange: [0, scaleDivisor],
+          outputRange: [0, 1],
+          clamp: false,
+        });
+      } else {
+        list.push({
+          sourceId: `${baseId}:${key}`,
+          property: CHANNEL_BIND_PROP[key],
+        });
+      }
     }
     if (list.length > 0) {
       finalStyle = { ...staticStyle, motionBind: list };

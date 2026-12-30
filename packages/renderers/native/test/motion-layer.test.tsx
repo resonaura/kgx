@@ -163,4 +163,139 @@ describe('KgxAnimatedPressable', () => {
     expect(values.size).toBe(3);
     expect([...values.values()].sort()).toEqual([0, 0.9, 1]);
   });
+
+  it('skips motion removal on unmount once the native window is closed', () => {
+    let open = true;
+    const removed: string[] = [];
+    const renderer: NativeRenderer = {
+      applyBatch: () => [],
+      isWindowOpen: () => open,
+      setMotionValue() {},
+      configureMotionValue(id, configJson) {
+        if (configJson.includes('"remove"')) removed.push(id);
+      },
+      animateMotionValue() {},
+    };
+    let handle: HostMotionLayerHandle | null = null;
+    act(() =>
+      root.render(
+        <KazumiGXContext.Provider value={{ renderer }}>
+          <KgxImperativeMotionBox
+            initial={{ x: 0, y: 0, scale: 1 }}
+            motionLayerRef={(next) => {
+              handle = next;
+            }}
+            divProps={{}}
+            baseStyle={{ width: 64, height: 64 }}
+          />
+          <KgxAnimatedPressable
+            role="button"
+            transitionMs={120}
+            resolved={{ opacity: 0.9, transform: { scale: 1 } }}
+            nativeHover={{ opacity: 1 }}
+          />
+        </KazumiGXContext.Provider>,
+      ),
+    );
+    act(() => {
+      handle?.set({ x: 12, y: 24, scale: 1.1 });
+      (propsOf(container.querySelector('[role="button"]')).onMouseEnter as () => void)();
+    });
+    open = false;
+    act(() => root.unmount());
+    expect(removed).toEqual([]);
+    root = createRoot(container);
+  });
+
+  it('aborts remaining channel removals cleanly if configureMotionValue throws on unmount', () => {
+    let calls = 0;
+    const renderer: NativeRenderer = {
+      applyBatch: () => [],
+      isWindowOpen: () => true,
+      setMotionValue() {},
+      configureMotionValue() {
+        calls += 1;
+        throw new Error('The KGX UI thread is not running');
+      },
+    };
+    let handle: HostMotionLayerHandle | null = null;
+    act(() =>
+      root.render(
+        <KazumiGXContext.Provider value={{ renderer }}>
+          <KgxImperativeMotionBox
+            initial={{ x: 0, y: 0, scale: 1 }}
+            motionLayerRef={(next) => {
+              handle = next;
+            }}
+            divProps={{}}
+            baseStyle={{ width: 64, height: 64 }}
+          />
+        </KazumiGXContext.Provider>,
+      ),
+    );
+    act(() => {
+      handle?.set({ x: 10, y: 20, scale: 1.2 });
+    });
+    expect(() => act(() => root.unmount())).not.toThrow();
+    expect(calls).toBe(1);
+    root = createRoot(container);
+  });
+
+  it('binds scale with atomic inputRange divisor when scaleDivisor changes (dock hover re-enter)', () => {
+    const { renderer, values } = createFakeMotionRenderer();
+    let handle: HostMotionLayerHandle | null = null;
+    let setDivisor!: (next: number) => void;
+
+    function Harness() {
+      const [divisor, _setDivisor] = React.useState(1);
+      setDivisor = _setDivisor;
+      return (
+        <KazumiGXContext.Provider value={{ renderer }}>
+          <KgxImperativeMotionBox
+            initial={{ x: 0, y: 0, scale: 1, scaleDivisor: divisor }}
+            motionLayerRef={(next) => {
+              handle = next;
+            }}
+            divProps={{ 'data-dock-box': 'true' }}
+            baseStyle={{ width: 48 * divisor, height: 48 * divisor }}
+          />
+        </KazumiGXContext.Provider>
+      );
+    }
+
+    act(() => root.render(<Harness />));
+    act(() => {
+      handle?.set({ x: 0, y: 0, scale: 1.25 });
+    });
+    const readScaleBind = () => {
+      const node = container.querySelector('[data-dock-box="true"]');
+      const style = propsOf(node).style as StyleDesc;
+      const binds = Array.isArray(style.motionBind)
+        ? style.motionBind
+        : style.motionBind
+          ? [style.motionBind]
+          : [];
+      return { style, scaleBind: binds.find((b) => b.property === 'scale') };
+    };
+
+    const atRest = readScaleBind();
+    expect(atRest.style.width).toBe(48);
+    expect(atRest.scaleBind?.inputRange).toBeUndefined();
+    expect(values.get(atRest.scaleBind!.sourceId)).toBe(1.25);
+
+    // Switch drawn divisor 1 -> 1.6 WITHOUT calling handle.set again: width and scale divisor commit atomically.
+    act(() => setDivisor(1.6));
+    const enlarged = readScaleBind();
+    expect(enlarged.style.width).toBeCloseTo(76.8, 4);
+    expect(enlarged.scaleBind?.inputRange).toEqual([0, 1.6]);
+    expect(enlarged.scaleBind?.outputRange).toEqual([0, 1]);
+    expect(enlarged.scaleBind?.clamp).toBe(false);
+    expect(values.get(enlarged.scaleBind!.sourceId)).toBe(1.25);
+
+    // Switch back 1.6 -> 1: divisor clears atomically with width returning to 48.
+    act(() => setDivisor(1));
+    const restored = readScaleBind();
+    expect(restored.style.width).toBe(48);
+    expect(restored.scaleBind?.inputRange).toBeUndefined();
+  });
 });

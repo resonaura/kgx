@@ -6,7 +6,26 @@
  */
 
 import { px, type UiStyleSpec } from '@kgx/ir';
-import type { ImperativeLayerValues } from './host.js';
+
+export interface ImperativeLayerValues {
+  readonly left?: number;
+  readonly top?: number;
+  readonly x?: number;
+  readonly y?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly opacity?: number;
+  readonly scale?: number;
+  readonly scaleX?: number;
+  readonly scaleY?: number;
+  /** Layout scale baked into width/height; renderers divide `scale` by it atomically. */
+  readonly scaleDivisor?: number;
+}
+
+export interface HostMotionLayerHandle {
+  set(values: ImperativeLayerValues): void;
+  settle?(): void;
+}
 
 /** Folds imperative motion-layer values into a style; shared by every host. */
 export function mergeMotionLayerIntoStyle(
@@ -21,8 +40,16 @@ export function mergeMotionLayerIntoStyle(
     layer.top !== undefined ||
     layer.x !== undefined ||
     layer.y !== undefined;
+  const divisor =
+    layer.scaleDivisor !== undefined &&
+    Number.isFinite(layer.scaleDivisor) &&
+    layer.scaleDivisor > 0
+      ? layer.scaleDivisor
+      : 1;
+  const effectiveScale =
+    layer.scale !== undefined ? layer.scale / divisor : divisor !== 1 ? 1 / divisor : undefined;
   const hasScale =
-    layer.scale !== undefined || layer.scaleX !== undefined || layer.scaleY !== undefined;
+    effectiveScale !== undefined || layer.scaleX !== undefined || layer.scaleY !== undefined;
   const baseInset = style?.layout?.inset;
   const nextInset =
     baseInset && (layer.left !== undefined || layer.top !== undefined)
@@ -48,7 +75,7 @@ export function mergeMotionLayerIntoStyle(
           transform: {
             ...style?.transform,
             ...(hasTranslate ? { translateX: tx, translateY: ty } : {}),
-            ...(layer.scale !== undefined ? { scale: layer.scale } : {}),
+            ...(effectiveScale !== undefined ? { scale: effectiveScale } : {}),
             ...(layer.scaleX !== undefined ? { scaleX: layer.scaleX } : {}),
             ...(layer.scaleY !== undefined ? { scaleY: layer.scaleY } : {}),
           },

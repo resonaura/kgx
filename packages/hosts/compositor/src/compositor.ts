@@ -1,7 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { parseReport } from './parse.js';
-import type { Compositor, CompositorState, DesktopGesture, ShortcutEvent } from '@kgx/spaces';
+import type {
+  Compositor,
+  CompositorState,
+  DesktopGesture,
+  ShortcutEvent,
+  WindowWish,
+} from '@kgx/spaces';
 
 /** The methods of the `KazumiGXRenderer` of `@kgx/native` that this package needs. */
 export interface CompositorRenderer {
@@ -34,6 +40,7 @@ export function createCompositor(
   let stopped = false;
   const listeners = new Set<() => void>();
   const gestures = new Set<(event: DesktopGesture) => void>();
+  const wishes = new Set<(wish: WindowWish) => void>();
   const keys = new Map<(event: ShortcutEvent) => void, readonly string[]>();
 
   const send = (command: Readonly<Record<string, unknown>>): void => {
@@ -48,6 +55,10 @@ export function createCompositor(
     if (!('type' in report)) {
       state = report;
       for (const listener of listeners) listener();
+      return;
+    }
+    if (report.type === 'hold' || report.type === 'fill' || report.type === 'files') {
+      for (const listener of wishes) listener(report);
       return;
     }
     if (report.type !== 'pressed' && report.type !== 'released') {
@@ -92,9 +103,83 @@ export function createCompositor(
         })),
       }),
     setDecorationPolicy: (policy) => send({ type: 'decorations', policy }),
+    configureOutput: (config) =>
+      send({
+        type: 'configure-output',
+        name: config.name,
+        ...(config.x === undefined ? {} : { x: whole(config.x) }),
+        ...(config.y === undefined ? {} : { y: whole(config.y) }),
+        ...(config.width === undefined ? {} : { width: Math.max(64, whole(config.width)) }),
+        ...(config.height === undefined ? {} : { height: Math.max(64, whole(config.height)) }),
+        ...(config.refreshMhz === undefined
+          ? {}
+          : { refreshMhz: Math.max(1000, whole(config.refreshMhz)) }),
+        ...(config.scale === undefined ? {} : { scale: config.scale }),
+        ...(config.transform === undefined ? {} : { transform: config.transform }),
+        ...(config.dpms === undefined ? {} : { dpms: config.dpms }),
+      }),
+    createVirtualOutput: ({ id, width, height, refreshMhz }) =>
+      send({
+        type: 'create-virtual-output',
+        ...(id === undefined ? {} : { id }),
+        width: Math.max(320, whole(width)),
+        height: Math.max(240, whole(height)),
+        ...(refreshMhz === undefined ? {} : { refreshMhz: Math.max(15_000, whole(refreshMhz)) }),
+      }),
+    removeVirtualOutput: (name) => send({ type: 'remove-virtual-output', name }),
+    configureInput: (config) =>
+      send({
+        type: 'configure-input',
+        ...(config.naturalScroll === undefined ? {} : { naturalScroll: config.naturalScroll }),
+        ...(config.tapToClick === undefined ? {} : { tapToClick: config.tapToClick }),
+        ...(config.clickfinger === undefined ? {} : { clickfinger: config.clickfinger }),
+        ...(config.disableWhileTyping === undefined
+          ? {}
+          : { disableWhileTyping: config.disableWhileTyping }),
+        ...(config.scrollFactor === undefined ? {} : { scrollFactor: config.scrollFactor }),
+        ...(config.accelSpeed === undefined ? {} : { accelSpeed: config.accelSpeed }),
+        ...(config.keyboardLayout === undefined ? {} : { keyboardLayout: config.keyboardLayout }),
+        ...(config.keyboardVariant === undefined
+          ? {}
+          : { keyboardVariant: config.keyboardVariant }),
+        ...(config.keyboardModel === undefined ? {} : { keyboardModel: config.keyboardModel }),
+        ...(config.keyboardOptions === undefined
+          ? {}
+          : { keyboardOptions: config.keyboardOptions }),
+        ...(config.keyboardGroup === undefined ? {} : { keyboardGroup: config.keyboardGroup }),
+      }),
+    lockSession: (locked, options) =>
+      send({
+        type: 'lock',
+        locked,
+        ...(options?.force === undefined ? {} : { force: options.force }),
+      }),
+    startCapture: ({ id, output, fps, pointer }) =>
+      send({
+        type: 'start-capture',
+        id,
+        output,
+        ...(fps === undefined ? {} : { fps: Math.max(1, Math.min(120, whole(fps))) }),
+        ...(pointer ? { pointer } : {}),
+      }),
+    stopCapture: (id) => send({ type: 'stop-capture', id }),
+    setClipboard: ({ text, files, imagePngBase64 }) =>
+      send({
+        type: 'set-clipboard',
+        ...(text === undefined ? {} : { text }),
+        ...(files === undefined || files.length === 0 ? {} : { files }),
+        ...(imagePngBase64 === undefined ? {} : { imagePngBase64 }),
+      }),
     gestures: (listener) => {
       gestures.add(listener);
       return () => gestures.delete(listener);
+    },
+    wishes: (listener) => {
+      wishes.add(listener);
+      if (wishes.size === 1) send({ type: 'holds', on: true });
+      return () => {
+        if (wishes.delete(listener) && wishes.size === 0) send({ type: 'holds', on: false });
+      };
     },
     shortcuts: (wanted, listener) => {
       keys.set(listener, wanted);
@@ -109,6 +194,7 @@ export function createCompositor(
       listeners.clear();
       keys.clear();
       gestures.clear();
+      wishes.clear();
       renderer.stopCompositor();
     },
   };
