@@ -6,6 +6,7 @@ import { Box, ContextMenu, KgxIcon, Pressable, Row, Spinner, Stack, Text } from 
 import type { CalendarList } from '../library/types.js';
 import { listMenu } from '../menus.js';
 import type { CalendarSession } from '../session.js';
+import { Glance } from './glance.js';
 import { Swatch, useCalendar } from './parts.js';
 import { useTranslation, useLocalize, localizeMenu } from '../../../locale/i18n.js';
 
@@ -162,6 +163,7 @@ export function Lists({ session }: { readonly session: CalendarSession }) {
         })}
       </Box>
 
+      <Glance session={session} />
       <Box
         style={{
           layout: { width: pct(100), padding: insets(8, 8, 10, 8), flexShrink: 0 },

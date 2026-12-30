@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { AHEAD, AHEAD_SIGNS, monthOf, weekdayBySign, weekdayIn } from './names.js';
 import { DAY, dayOf, HOUR, MINUTE, weekdayOf } from './zone.js';
 
-// Days and times as people write them, in English, Russian and Ukrainian. All of them are times on
-// the wall where the person is.
+// Days and times as people write them in the languages of the system. All of them are times on the
+// wall where the person is.
 
 export interface When {
   readonly start: number;
@@ -13,17 +14,6 @@ export interface When {
   readonly rest: string;
 }
 
-/** English names are whole or have three letters; the others are known by how they begin. */
-const MONTHS =
-  'january|february|march|april|may|june|july|august|september|october|november|december янв|фев|мар|апр|мая|июн|июл|авг|сен|окт|ноя|дек січ|лют|бер|кві|тра|чер|лип|сер|вер|жов|лис|гру'
-    .split(' ')
-    .map((names) => names.split('|'));
-const DAYS =
-  'sunday|monday|tuesday|wednesday|thursday|friday|saturday воскр|понед|вторн|сред|четв|пятн|субб неділ|понед|вівт|серед|четв|п.?ятн|субот'
-    .split(' ')
-    .map((names) => names.split('|'));
-const SHORT_DAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'];
-
 /** `\b` knows only Latin letters. */
 const alone = (source: string): RegExp =>
   new RegExp(`(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, 'iu');
@@ -32,14 +22,20 @@ const MONTH = '(\\p{L}{3,9})\\.?';
 const CLOCK = '(\\d{1,2})(?:[:.](\\d\\d))?\\s*(am|pm)?';
 const PATTERNS = {
   iso: alone('(?:on\\s+)?(\\d{4})-(\\d\\d)-(\\d\\d)'),
-  dayMonth: alone(`(?:on\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}(?:\\s+(\\d{4}))?`),
+  dayMonth: alone(
+    `(?:(?:on|am|el|le|il)\\s+)?(\\d{1,2})(?:st|nd|rd|th|er|\\.)?\\s+(?:(?:of|de|di)\\s+)?${MONTH}(?:\\s+(\\d{4}))?`,
+  ),
   monthDay: alone(`(?:on\\s+)?${MONTH}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?`),
   dotted: alone('(\\d{1,2})\\.(\\d{1,2})(?:\\.(\\d{4}))?'),
-  near: alone(
-    '(today|tonight|сегодня|сьогодні)|(day after tomorrow|послезавтра|післязавтра)|(tomorrow|завтра)',
-  ),
+  near: alone(AHEAD),
+  nearSigns: AHEAD_SIGNS,
+  monthSigns: /(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日号號일]/u,
+  weekdaySigns:
+    /([日月火水木金土])曜日?|(?:周|週|星期|礼拜|禮拜)([一二三四五六日天])|([월화수목금토일])요일/u,
+  clockSigns:
+    /(午前|上午|早上|오전)?(午後|下午|晚上|오후)?\s*(\d{1,2})\s*[時时点點시](?:\s*(\d{1,2})\s*[分분]|(半|반))?에?/u,
   weekday: alone(
-    "(?:(next|следующ\\p{L}+|наступн\\p{L}+)\\s+)?(?:on\\s+|в[оі]?\\s+|у\\s+)?(\\p{L}[\\p{L}’']{1,10})",
+    "(?:(next|следующ\\p{L}+|наступн\\p{L}+)\\s+)?(?:on\\s+|в[оі]?\\s+|у\\s+|(?<!\\d\\s*)am\\s+|we?\\s+|el\\s+|le\\s+|il\\s+)?(\\p{L}[\\p{L}’'-]{1,13})",
   ),
   after: alone(
     '(?:in|через)\\s+(\\d{1,3}|an?|)\\s*(min(?:ute)?s?|мин\\p{L}*|хв\\p{L}*|hours?|h|час\\p{L}*|годин\\p{L}*|days?|дн\\p{L}*|день|weeks?|недел\\p{L}*|тиж\\p{L}*)',
@@ -47,33 +43,16 @@ const PATTERNS = {
   range: alone(
     `(?:at\\s+|from\\s+|в\\s+|о\\s+|с\\s+|з\\s+)?${CLOCK}\\s*(?:-|–|—|to|until|до)\\s*${CLOCK}`,
   ),
-  colon: alone('(?:at\\s+|в\\s+|о\\s+)?(\\d{1,2}):(\\d\\d)\\s*(am|pm)?'),
+  colon: alone('(?:(?:at|в|о|o|um|a las|à|alle|às)\\s+)?(\\d{1,2})[:h](\\d\\d)\\s*(am|pm|Uhr)?'),
   half: alone('(?:at\\s+)?(\\d{1,2})\\s*(am|pm)'),
-  hour: alone('(?:at|в|о)\\s+(\\d{1,2})(?:\\s*(?:часов|часа|час|годині|ч))?'),
+  hour: alone(
+    '(?:at|в|о|o|um|a las|à|alle|às)\\s+(\\d{1,2})(?:\\s*(?:часов|часа|час|годині|ч|Uhr|h))?',
+  ),
   noon: alone('(?:at\\s+)?(noon|полдень|опівдні)'),
   length: alone(
     '(?:for|на)\\s+(\\d+(?:[.,]\\d+)?|an?)\\s*(min(?:ute)?s?|m|мин\\p{L}*|хв\\p{L}*|hours?|h|час\\p{L}*|годин\\p{L}*)',
   ),
 } as const;
-
-const indexIn = (lists: readonly (readonly string[])[], word: string): number => {
-  const sought = word.toLocaleLowerCase();
-  for (const [language, names] of lists.entries()) {
-    const at = names.findIndex((name) =>
-      language === 0
-        ? sought === name || sought === name.slice(0, 3)
-        : new RegExp(`^${name}`, 'u').test(sought),
-    );
-    if (at >= 0) return at;
-  }
-  return -1;
-};
-const monthOf = (word = ''): number => indexIn(MONTHS, word);
-function weekdayIn(word: string): number {
-  const short = SHORT_DAYS.indexOf(word.toLocaleLowerCase());
-  if (short >= 0) return short % 7;
-  return indexIn(DAYS, word);
-}
 
 /** A day without a year is the next one there is. */
 function dayIn(today: number, year: string | undefined, month: number, day: number): number | null {
@@ -113,8 +92,11 @@ function stepOf(count: string | undefined, unit: string): number {
   return many * size;
 }
 
-/** The time in a text, and what is left of it; null where there is none. */
-export function whenIn(text: string, now: number): When | null {
+/**
+ * The time in a text, and what is left of it; null where there is none. `on` is the day of a time
+ * that names none; without it that is the next day on which the time is still to come.
+ */
+export function whenIn(text: string, now: number, on?: number): When | null {
   const today = dayOf(now);
   let rest = text;
   let day: number | null = null;
@@ -133,7 +115,7 @@ export function whenIn(text: string, now: number): When | null {
     }
     return false;
   };
-  const on = (value: number | null): boolean => {
+  const named = (value: number | null): boolean => {
     if (value === null) return false;
     day = value;
     return true;
@@ -153,27 +135,34 @@ export function whenIn(text: string, now: number): When | null {
   if (!after) {
     void (
       take(PATTERNS.iso, ([, year, month, date]) =>
-        on(dayIn(today, year, Number(month) - 1, Number(date))),
+        named(dayIn(today, year, Number(month) - 1, Number(date))),
       ) ||
       take(PATTERNS.dayMonth, ([, date, month, year]) => {
         const at = monthOf(month);
-        return at >= 0 && on(dayIn(today, year, at, Number(date)));
+        return at >= 0 && named(dayIn(today, year, at, Number(date)));
       }) ||
       take(PATTERNS.monthDay, ([, month, date, year]) => {
         const at = monthOf(month);
-        return at >= 0 && on(dayIn(today, year, at, Number(date)));
+        return at >= 0 && named(dayIn(today, year, at, Number(date)));
       }) ||
       take(PATTERNS.dotted, ([, date, month, year]) =>
-        on(dayIn(today, year, Number(month) - 1, Number(date))),
+        named(dayIn(today, year, Number(month) - 1, Number(date))),
       ) ||
-      take(PATTERNS.near, ([, , second, first]) =>
-        on(today + (second ? 2 : first ? 1 : 0) * DAY),
+      [PATTERNS.near, PATTERNS.nearSigns].some((pattern) =>
+        take(pattern, ([, , second, first]) => named(today + (second ? 2 : first ? 1 : 0) * DAY)),
       ) ||
+      take(PATTERNS.monthSigns, ([, month, date]) =>
+        named(dayIn(today, undefined, Number(month) - 1, Number(date))),
+      ) ||
+      take(PATTERNS.weekdaySigns, ([, first, second, third]) => {
+        const wanted = weekdayBySign(first ?? second ?? third ?? '');
+        return named(today + ((wanted - weekdayOf(today) + 7) % 7) * DAY);
+      }) ||
       take(PATTERNS.weekday, ([, next, name = '']) => {
         const wanted = weekdayIn(name);
         if (wanted < 0) return false;
         const ahead = (wanted - weekdayOf(today) + 7) % 7;
-        return on(today + (ahead === 0 && next ? 7 : ahead) * DAY);
+        return named(today + (ahead === 0 && next ? 7 : ahead) * DAY);
       })
     );
     void (
@@ -193,12 +182,22 @@ export function whenIn(text: string, now: number): When | null {
         take(pattern, (found) => {
           const [, hour = '', second, third] = found;
           const half = pattern === PATTERNS.half ? second : third;
-          const at = clockIn(hour, pattern === PATTERNS.colon ? second : undefined, half);
+          const at = clockIn(
+            hour,
+            pattern === PATTERNS.colon ? second : undefined,
+            /^[ap]m$/i.test(half ?? '') ? half : undefined,
+          );
           if (at === null) return false;
           start = at;
           return true;
         }),
       ) ||
+      take(PATTERNS.clockSigns, ([, early, late, hour = '', minute, half]) => {
+        const at = clockIn(hour, minute ?? (half && '30'), late ? 'pm' : early && 'am');
+        // `오후 13시` is said as well.
+        start = at ?? clockIn(hour, minute, undefined);
+        return start !== null;
+      }) ||
       take(PATTERNS.noon, () => {
         start = 12 * HOUR;
         return true;
@@ -213,7 +212,7 @@ export function whenIn(text: string, now: number): When | null {
   }
   const from: number = start;
   // A time that is over today is one of tomorrow.
-  const first = day ?? (today + from >= now ? today : today + DAY);
+  const first = day ?? on ?? (today + from >= now ? today : today + DAY);
   const until: number = end ?? from + (length ?? HOUR);
   return { start: first + from, end: first + until, allDay: false, rest: left };
 }

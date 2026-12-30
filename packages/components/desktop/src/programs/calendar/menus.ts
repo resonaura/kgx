@@ -2,8 +2,8 @@
 
 import type { BarMenu } from '@kgx/shell';
 import type { MenuEntry } from '@kgx/ui';
-import { DAY } from './time/zone.js';
 import type { CalendarList, CalendarView } from './library/types.js';
+import { geoLink } from '../geo.js';
 import { nameOf, type CalendarSession } from './session.js';
 import type { Occurrence } from './library/occur.js';
 
@@ -13,6 +13,7 @@ export const VIEW_NAMES: Readonly<Record<CalendarView, string>> = {
   '3day': 'By 3 Days',
   week: 'By Week',
   month: 'By Month',
+  year: 'By Year',
 };
 
 export const startSearch = (session: CalendarSession): void =>
@@ -62,18 +63,67 @@ export const listMenu = (session: CalendarSession, list: CalendarList): readonly
   ];
 };
 
-export const eventMenu = (session: CalendarSession, one: Occurrence): readonly MenuEntry[] => [
-  { label: 'Edit Event…', onSelect: () => session.open(nameOf(one)) },
+const pasteItem = (session: CalendarSession): MenuEntry => ({
+  label: 'Paste',
+  shortcut: '⌘V',
+  disabled: !session.quick.canPaste(),
+  onSelect: () => session.quick.paste(),
+});
+
+export function eventMenu(session: CalendarSession, one: Occurrence): readonly MenuEntry[] {
+  const fixed = session.isFixed(one.event);
+  const { quick } = session;
+  const { place } = one.what;
+  return [
+    {
+      label: 'Edit Event…',
+      shortcut: '⌘E',
+      disabled: fixed,
+      onSelect: () => session.open(nameOf(one)),
+    },
+    {
+      label: 'Calendar',
+      disabled: fixed,
+      submenu: session.store
+        .state()
+        .lists.filter(({ id }) => !session.sync.isReadOnlyList(id))
+        .map(({ id, name }) => ({
+          label: name,
+          checked: id === one.event.calendar,
+          onSelect: () => session.reassign(one, id),
+        })),
+    },
+    ...(place === ''
+      ? []
+      : [{ label: 'Show in Maps', onSelect: () => session.host.openLink(geoLink(place)) }]),
+    RULE,
+    { label: 'Cut', shortcut: '⌘X', disabled: fixed, onSelect: () => quick.cut(one) },
+    { label: 'Copy', shortcut: '⌘C', onSelect: () => quick.copy(one) },
+    pasteItem(session),
+    { label: 'Duplicate', shortcut: '⌘D', onSelect: () => quick.again(one) },
+    RULE,
+    {
+      label: 'Delete Event',
+      destructive: true,
+      disabled: fixed,
+      onSelect: () => session.remove(one),
+    },
+  ];
+}
+
+/** What there is to do where no event is. */
+export const groundMenu = (session: CalendarSession): readonly MenuEntry[] => [
+  { label: 'New Event…', shortcut: '⌘N', onSelect: () => session.create() },
+  pasteItem(session),
   RULE,
-  { label: 'Delete Event', destructive: true, onSelect: () => session.remove(one) },
+  { label: 'Go to Today', shortcut: '⌘T', onSelect: () => session.set({ day: session.today() }) },
 ];
 
 /** The menus of the program in the bar of the screen. */
 export function calendarMenus(session: CalendarSession): readonly BarMenu[] {
   const { preferences, lists } = session.store.state();
   const picked = session.named();
-  const { day } = session.view.state();
-  const step = preferences.view === 'month' ? 30 : preferences.view === 'week' ? 7 : 1;
+  const { quick } = session;
   return [
     {
       id: 'file',
@@ -111,6 +161,11 @@ export function calendarMenus(session: CalendarSession): readonly BarMenu[] {
         { label: 'Undo', shortcut: '⌘Z', disabled: !session.canUndo(), onSelect: session.undo },
         { label: 'Redo', shortcut: '⇧⌘Z', disabled: !session.canRedo(), onSelect: session.redo },
         RULE,
+        { label: 'Cut', shortcut: '⌘X', disabled: !picked, onSelect: () => quick.cut() },
+        { label: 'Copy', shortcut: '⌘C', disabled: !picked, onSelect: () => quick.copy() },
+        pasteItem(session),
+        { label: 'Duplicate', shortcut: '⌘D', disabled: !picked, onSelect: () => quick.again() },
+        RULE,
         {
           label: 'Edit Event…',
           shortcut: '⌘E',
@@ -126,7 +181,7 @@ export function calendarMenus(session: CalendarSession): readonly BarMenu[] {
       id: 'view',
       label: 'View',
       items: [
-        ...(['day', 'week', 'month'] as const).map((view, at): MenuEntry => ({
+        ...(['day', 'week', 'month', 'year'] as const).map((view, at): MenuEntry => ({
           label: VIEW_NAMES[view],
           shortcut: `⌘${at + 1}`,
           checked: preferences.view === view,
@@ -138,8 +193,8 @@ export function calendarMenus(session: CalendarSession): readonly BarMenu[] {
           shortcut: '⌘T',
           onSelect: () => session.set({ day: session.today() }),
         },
-        { label: 'Next', onSelect: () => session.set({ day: day + step * DAY }) },
-        { label: 'Previous', onSelect: () => session.set({ day: day - step * DAY }) },
+        { label: 'Next', shortcut: '⌘→', onSelect: () => session.turn(1) },
+        { label: 'Previous', shortcut: '⌘←', onSelect: () => session.turn(-1) },
         RULE,
         {
           label: 'Show Calendars',

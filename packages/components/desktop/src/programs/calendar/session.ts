@@ -17,6 +17,7 @@ import {
   type CalendarProviderKind,
   type CalendarSyncHost,
 } from './sync/index.js';
+import { QuickEvents, type Quick } from './quick.js';
 import { DAY, dayOf, HOUR, ownZone, wallAt } from './time/zone.js';
 import { phrase, type Said } from '../../locale/phrase.js';
 
@@ -53,6 +54,8 @@ export interface CalendarLook {
   readonly query: string;
   readonly searching: number;
   readonly dialog: CalendarDialog | null;
+  /** The new event that is made right among the others. */
+  readonly quick: Quick | null;
   /** One on each line. */
   readonly notice: readonly Said[] | null;
 }
@@ -94,6 +97,7 @@ export class CalendarSession {
   /** Who brought them. */
   source: Guests | null = null;
   readonly sync: CalendarSyncManager;
+  readonly quick = new QuickEvents(this);
 
   constructor(
     readonly store: CalendarStore,
@@ -107,6 +111,7 @@ export class CalendarSession {
       query: '',
       searching: 0,
       dialog: null,
+      quick: null,
       notice: null,
     });
     this.sync = new CalendarSyncManager({
@@ -136,10 +141,14 @@ export class CalendarSession {
   /** What may be in sight around the day; the same list until something changes. */
   around(): readonly Occurrence[] {
     const { library } = this;
+    const { day } = this.view.state();
+    const year = library.preferences.view === 'year' ? new Date(day).getUTCFullYear() : null;
     // The month begins elsewhere on each day, so a step of it is enough.
-    const from = Math.floor(this.view.state().day / (15 * DAY)) * 15 * DAY - FAR;
+    const from =
+      year === null ? Math.floor(day / (15 * DAY)) * 15 * DAY - FAR : Date.UTC(year, 0, 1);
     if (this.shown?.library !== library || this.shown.from !== from) {
-      const all = allOccurrences(this.events(), from, from + 2 * FAR + 15 * DAY, this.zone);
+      const until = year === null ? from + 2 * FAR + 15 * DAY : Date.UTC(year + 1, 0, 1);
+      const all = allOccurrences(this.events(), from, until, this.zone);
       this.shown = { library, from, all };
     }
     return this.shown.all;
@@ -203,15 +212,22 @@ export class CalendarSession {
 
   // Events
 
-  /** Asks about a new event. Without a time it is in the next hour of the day that is shown. */
+  /** A calendar that can be written to: this one, or else the first that can. */
+  writable(id = this.library.preferences.calendar): string {
+    const good = (one: string): boolean =>
+      !this.sync.isReadOnlyList(one) && this.library.lists.some((list) => list.id === one);
+    return good(id) ? id : (this.library.lists.find((list) => good(list.id))?.id ?? id);
+  }
+
+  /** It came from elsewhere, and can only be read. */
+  isFixed = (event: Named['event']): boolean =>
+    event.readOnly === true || this.sync.isReadOnlyList(event.calendar);
+
+  /** Begins a new event. Without a time it is in the next hour of the day that is shown. */
   create(start?: number, end?: number, allDay = false): void {
     const day = this.view.state().day;
     const hour = Math.ceil((wallAt(this.now(), this.zone) % DAY) / HOUR) * HOUR;
     const from = start ?? day + Math.min(hour, 23 * HOUR);
-    const preferred = this.library.preferences.calendar;
-    const writable = this.sync.isReadOnlyList(preferred)
-      ? (this.library.lists.find((l) => !this.sync.isReadOnlyList(l.id))?.id ?? preferred)
-      : preferred;
     const empty: change.Draft = {
       title: '',
       place: '',
@@ -222,23 +238,23 @@ export class CalendarSession {
       allDay,
       status: 'confirmed',
       alarms: [],
-      calendar: writable,
+      calendar: this.writable(),
       zone: this.zone,
     };
     const draft = change.placed(empty, from, end ?? from + HOUR, allDay, this.zone);
-    this.set({ dialog: { kind: 'event', draft, of: null } });
+    this.quick.begin(draft, start === undefined);
   }
 
   open(name: string | null = this.view.state().picked): void {
     const one = this.named(name);
-    if (!one || one.event.readOnly || this.sync.isReadOnlyList(one.event.calendar)) return;
+    if (!one || this.isFixed(one.event)) return;
     const draft = change.draftOf(one.event, one.what);
     this.set({ dialog: { kind: 'event', draft, of: { event: one.event, at: one.at } } });
   }
 
   /** Writes a draft. Of an event that repeats it is asked first which times are meant. */
   write(draft: change.Draft, of: Named | null, scope?: change.Scope): void {
-    if (of && (of.event.readOnly || this.sync.isReadOnlyList(of.event.calendar))) return;
+    if (of && this.isFixed(of.event)) return;
     if (this.sync.isReadOnlyList(draft.calendar)) return;
     if (of && isRepeated(of.event) && scope === undefined) {
       this.set({ dialog: { kind: 'scope', of, draft } });
@@ -265,7 +281,7 @@ export class CalendarSession {
   /** Puts an event where it was dropped. */
   place(name: string, start: number, end: number): void {
     const one = this.named(name);
-    if (!one || one.event.readOnly || this.sync.isReadOnlyList(one.event.calendar)) return;
+    if (!one || this.isFixed(one.event)) return;
     const { allDay } = one.what;
     const draft = change.draftOf(one.event, one.what);
     // On a screen a whole day ends within its last one.
@@ -273,8 +289,37 @@ export class CalendarSession {
     this.write(change.placed(draft, start, last, allDay, this.zone), one);
   }
 
+  /** Puts an event into another calendar. */
+  reassign(one: Occurrence, calendar: string): void {
+    if (one.event.calendar !== calendar)
+      this.write({ ...change.draftOf(one.event, one.what), calendar }, one, 'all');
+  }
+
+  /** Goes on by one of what is shown: a day, a week, a month or a year. */
+  turn(by: 1 | -1): void {
+    const { day } = this.view.state();
+    const { view } = this.library.preferences;
+    const months = view === 'year' ? 12 : view === 'month' ? 1 : 0;
+    const days = { day: 1, '3day': 3, week: 7, month: 0, year: 0 }[view];
+    if (months === 0) return this.set({ day: day + by * days * DAY });
+    const date = new Date(day);
+    const [year, month] = [date.getUTCFullYear(), date.getUTCMonth() + by * months];
+    // The last day of January is the last one of February.
+    const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    this.set({ day: Date.UTC(year, month, Math.min(date.getUTCDate(), last)) });
+  }
+
+  /** Picks the event before or after the one that is picked. */
+  walk(by: 1 | -1): void {
+    const all = this.around().toSorted((a, b) => a.start - b.start || a.end - b.end);
+    const { picked, day } = this.view.state();
+    const at = all.findIndex((one) => nameOf(one) === picked);
+    const next = at < 0 ? all.find(({ start }) => start >= day) : all[at + by];
+    if (next) this.set({ picked: nameOf(next), day: dayOf(next.start) });
+  }
+
   remove(of: Named | null = this.named(), scope?: change.Scope): void {
-    if (!of || of.event.readOnly || this.sync.isReadOnlyList(of.event.calendar)) return;
+    if (!of || this.isFixed(of.event)) return;
     if (isRepeated(of.event) && scope === undefined) {
       this.set({ dialog: { kind: 'scope', of, draft: null } });
       return;

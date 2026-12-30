@@ -70,7 +70,7 @@ export interface CalendarEvent extends Happening {
   readonly readOnly?: boolean;
 }
 
-export const VIEWS = ['day', '3day', 'week', 'month'] as const;
+export const VIEWS = ['day', '3day', 'week', 'month', 'year'] as const;
 export type CalendarView = (typeof VIEWS)[number];
 
 export interface CalendarPreferences {

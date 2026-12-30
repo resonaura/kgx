@@ -6,6 +6,9 @@ import { Box, KgxIcon } from '@kgx/ui';
 import type { CalendarLibrary, Color } from '../library/types.js';
 import type { CalendarLook, CalendarSession } from '../session.js';
 
+/** How the grid calls the first day of a week. */
+export const WEEK_STARTS = { 1: 'mon', 6: 'sat', 7: 'sun' } as const;
+
 export const useLook = ({ view }: CalendarSession): CalendarLook =>
   React.useSyncExternalStore(view.subscribe, view.state, view.state);
 export const useCalendar = ({ store }: CalendarSession): CalendarLibrary =>

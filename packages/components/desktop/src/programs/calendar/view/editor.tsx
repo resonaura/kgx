@@ -3,7 +3,18 @@
 import { useSystemTimeLocale } from '../../../locale/system.js';
 import * as React from 'react';
 import { px } from '@kgx/ir';
-import { DateField, Form, Input, Picker, Row, Section, Stack, Text, Toggle } from '@kgx/ui';
+import {
+  DateField,
+  Form,
+  Input,
+  Picker,
+  Row,
+  Section,
+  Stack,
+  Text,
+  TextArea,
+  Toggle,
+} from '@kgx/ui';
 import { Ask } from '../../ask.js';
 import { placed, type Draft } from '../library/change.js';
 import { alarmWords, DAY_NAMES, ruleWords } from '../library/words.js';
@@ -315,10 +326,10 @@ export function EventEditor({
           value={draft.url}
           onChange={(url) => change({ url })}
         />
-        <Input
-          fullWidth
-          aria-label={t('Notes')}
+        <TextArea
+          ariaLabel={t('Notes')}
           placeholder={t('Notes')}
+          rows={4}
           value={draft.text}
           onChange={(text) => change({ text })}
         />
