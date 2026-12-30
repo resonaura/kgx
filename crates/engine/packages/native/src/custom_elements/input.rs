@@ -22,7 +22,7 @@ use kgx::{
 use unicode_segmentation::UnicodeSegmentation;
 use web_time::Instant;
 
-use super::caret::caret_quads;
+use super::caret::{caret_quads, wake_in};
 use super::{CustomElement, CustomElementFactory, CustomRenderContext};
 use crate::caret::CaretStyle;
 use crate::renderer::{emit_event_full, emit_key_event, EventCallback};
@@ -501,6 +501,7 @@ impl CustomElement for TextEditorElement {
                     light_appearance,
                     caret_origin: now,
                     blink_anchor: now,
+                    caret_wake: None,
                     caret_was_active: false,
                     pending_values: VecDeque::new(),
                     undo_stack: VecDeque::new(),
@@ -869,6 +870,8 @@ struct TextEditorState {
     /// Stable clock for the prismatic hue so typing does not reset the rainbow.
     caret_origin: Instant,
     blink_anchor: Instant,
+    /// When the caret changes next.
+    caret_wake: Option<kgx::Task<()>>,
     caret_was_active: bool,
     pending_values: VecDeque<String>,
     undo_stack: VecDeque<EditSnapshot>,
@@ -2281,6 +2284,7 @@ impl kgx::Element for EditorTextElement {
             if !active {
                 self.input.update(cx, |input, _| {
                     input.caret_was_active = false;
+                    input.caret_wake = None;
                 });
             } else {
                 let reduce_motion = cx.reduce_motion();
@@ -2323,14 +2327,11 @@ impl kgx::Element for EditorTextElement {
                         window.paint_quad(quad);
                     }
                 });
-                if style.needs_continuous_frames(reduce_motion) {
-                    // Weak: a frame that never comes must not keep the editor of a closed app.
-                    let input = self.input.downgrade();
-                    window.on_next_frame(move |_, cx| {
-                        input.update(cx, |_, cx| cx.notify()).ok();
-                    });
-                    window.request_animation_frame();
-                }
+                self.input.update(cx, |input, cx| {
+                    let elapsed = input.blink_anchor.elapsed().as_secs_f64() * 1000.0;
+                    let wait = input.caret_style.next_change(elapsed, reduce_motion);
+                    input.caret_wake = wait.map(|wait| wake_in(wait, cx));
+                });
             }
         }
     }

@@ -8,9 +8,16 @@
 
 use kgx::Hsla;
 use serde::Deserialize;
+use std::time::Duration;
 
 /// Maximum OKLCH chroma used by the prismatic variant at `saturation = 1`.
 const PRISMATIC_MAX_CHROMA: f32 = 0.30;
+
+/// The least change of opacity that is worth a frame.
+const OPACITY_STEP: f32 = 1.0 / 16.0;
+const FRAME_MS: f64 = 1000.0 / 60.0;
+/// The colours of the prismatic caret turn slowly: half the frames show the same.
+const PRISMATIC_FRAME_MS: u64 = 33;
 
 /// How the caret is shaped and coloured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -257,7 +264,32 @@ impl CaretStyle {
         }
     }
 
-    /// Whether the caret needs new frames while focused.
+    /// How long the caret looks the same, or `None` when it never changes. A caret is a thin bar: a
+    /// step of its opacity below [`OPACITY_STEP`] is seen by nobody, and costs a frame of the window.
+    pub fn next_change(&self, elapsed_ms: f64, reduced_motion: bool) -> Option<Duration> {
+        if !self.needs_continuous_frames(reduced_motion) {
+            return None;
+        }
+        if self.variant == CaretVariant::Prismatic {
+            return Some(Duration::from_millis(PRISMATIC_FRAME_MS));
+        }
+        let half = f64::from(self.period_ms.max(1.0)) * 0.5;
+        let wait = if self.animation == CaretAnimation::Blink {
+            half - elapsed_ms.rem_euclid(half)
+        } else {
+            let now = self.opacity_at(elapsed_ms, false);
+            let mut wait = FRAME_MS;
+            while wait < half
+                && (self.opacity_at(elapsed_ms + wait, false) - now).abs() < OPACITY_STEP
+            {
+                wait += 1.0;
+            }
+            wait
+        };
+        Some(Duration::from_secs_f64(wait.max(FRAME_MS) / 1000.0))
+    }
+
+    /// Whether the caret changes by itself while focused.
     pub fn needs_continuous_frames(&self, reduced_motion: bool) -> bool {
         !reduced_motion
             && (self.variant == CaretVariant::Prismatic || self.animation != CaretAnimation::Steady)
@@ -454,6 +486,27 @@ mod tests {
 
         style.animation = CaretAnimation::Pulse;
         assert_eq!(style.opacity_at(500.0, true), 1.0);
+    }
+
+    #[test]
+    fn a_caret_asks_for_a_frame_only_when_it_changes() {
+        let mut style = CaretStyle::default();
+        let (mut at, mut frames, mut last) = (0.0, 0, style.opacity_at(0.0, false));
+        while at < f64::from(style.period_ms) {
+            at += style.next_change(at, false).unwrap().as_secs_f64() * 1000.0;
+            let opacity = style.opacity_at(at, false);
+            assert!((opacity - last).abs() < 0.13, "a jump at {at}: {last} to {opacity}");
+            last = opacity;
+            frames += 1;
+        }
+        assert!((20..=34).contains(&frames), "{frames} frames in a pulse");
+
+        style.animation = CaretAnimation::Blink;
+        style.period_ms = 1000.0;
+        assert_eq!(style.next_change(400.0, false).unwrap().as_millis(), 100);
+        assert_eq!(style.next_change(400.0, true), None);
+        style.animation = CaretAnimation::Steady;
+        assert_eq!(style.next_change(400.0, false), None);
     }
 
     #[test]

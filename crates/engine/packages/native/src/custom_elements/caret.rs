@@ -4,9 +4,11 @@
 //! width: put it between two letters, and give another `beat` when the person types or moves it,
 //! so that it does not vanish in that moment.
 
+use std::time::Duration;
+
 use kgx::{
     canvas, div, fill, point, prelude::*, px, size, Bounds, Entity, PaintQuad, Pixels, Point,
-    Window,
+    Task, Window,
 };
 use web_time::Instant;
 
@@ -181,6 +183,16 @@ struct CaretView {
     look: CaretLook,
     since: Instant,
     born: Instant,
+    /// The next change; a new one takes the place of the one before.
+    wake: Option<Task<()>>,
+}
+
+/// Paints the entity of a caret again after a while. It holds nothing alive.
+pub(super) fn wake_in<T: 'static>(wait: Duration, cx: &mut kgx::Context<T>) -> Task<()> {
+    cx.spawn(async move |entity, cx| {
+        cx.background_executor().timer(wait).await;
+        entity.update(cx, |_, cx| cx.notify()).ok();
+    })
 }
 
 impl kgx::Render for CaretView {
@@ -190,7 +202,7 @@ impl kgx::Render for CaretView {
             |_, _, _| (),
             move |bounds, (), window, cx| {
                 let reduce_motion = cx.reduce_motion();
-                let CaretView { look, since, born } = view.read(cx);
+                let CaretView { look, since, born, .. } = view.read(cx);
                 let (style, rise, height) = look.style.fitted(look.font_size, look.line_height);
                 let quads = caret_quads(
                     point(
@@ -207,13 +219,8 @@ impl kgx::Render for CaretView {
                 for quad in quads {
                     window.paint_quad(quad);
                 }
-                if style.needs_continuous_frames(reduce_motion) {
-                    let view = view.downgrade();
-                    window.on_next_frame(move |_, cx| {
-                        view.update(cx, |_, cx| cx.notify()).ok();
-                    });
-                    window.request_animation_frame();
-                }
+                let wait = style.next_change(since.elapsed().as_secs_f64() * 1000.0, reduce_motion);
+                view.update(cx, |view, cx| view.wake = wait.map(|wait| wake_in(wait, cx)));
             },
         )
         .size_full()
@@ -245,6 +252,7 @@ impl CustomElement for CaretElement {
                     look,
                     since: now,
                     born: now,
+                    wake: None,
                 })
             })
             .clone();
