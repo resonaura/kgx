@@ -1195,7 +1195,11 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       and the paired devices where they were last seen. The networks of Apple and Google are not spoken with
       yet, and it says so. The account, the battery and all that speaks with devices of Apple have settings.
 - [~] K11.43 Maps without a key: search, ways, satellite, buildings and the globe; one map for all programs.
-- [ ] K11.44 Calendar, so that it is a pleasure to use every day.
+- [+] K11.44 Calendar, so that it is a pleasure to use every day: a line of plain words in every language makes
+      an event, a year, a small month, copies by hand and by keys, and a place that opens Maps.
+- [~] K11.45 One Apple Account for the system: the password goes to Apple only, a code of a device or of a phone
+      is asked for, the session is in the keyring. Photos, notes (read only) and devices come through it.
+      Not tried with a real account yet. People and AirTags are not told to computers.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that
