@@ -284,4 +284,23 @@ export const pictures = {
   'What to Edit': ['What to Edit', 'Что изменить'],
   'White Balance': ['White Balance', 'Баланс белого'],
   'White Point': ['White Point', 'Точка белого'],
+  'DRM Protected': ['DRM Protected', 'Защита DRM'],
+  'Cache & Storage': ['Cache & Storage', 'Кэш и хранилище'],
+  'Storage Mode': ['Storage Mode', 'Режим хранилища'],
+  'Optimize Storage': ['Optimize Storage', 'Оптимизировать хранилище'],
+  'Keep Originals': ['Keep Originals', 'Хранить оригиналы'],
+  'Cache Size Limit': ['Cache Size Limit', 'Лимит размера кэша'],
+  Unlimited: ['Unlimited', 'Без ограничений'],
+  'Disk Cache Used': ['Disk Cache Used', 'Занято кэшем на диске'],
+  'Encrypted Hidden Cache': ['Encrypted Hidden Cache', 'Шифрованный кэш скрытых'],
+  'Hidden photos in the cache are always encrypted with AES-256-GCM.': [
+    'Hidden photos in the cache are always encrypted with AES-256-GCM.',
+    'Скрытые фото в кэше всегда шифруются AES-256-GCM.',
+  ],
+  'Clear Originals': ['Clear Originals', 'Очистить оригиналы'],
+  'Clear Cache': ['Clear Cache', 'Очистить кэш'],
+  'Disk cache is available on desktop installations.': [
+    'Disk cache is available on desktop installations.',
+    'Дисковый кэш доступен в настольной установке YuzuOS.',
+  ],
 } as const;

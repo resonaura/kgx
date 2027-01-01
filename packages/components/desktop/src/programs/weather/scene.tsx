@@ -63,7 +63,10 @@ export const WeatherSkyBackdrop = React.memo(function WeatherSkyBackdrop({
   liveProps.current = { scene, windSpeed, locationId, reducedMotion: viewport.reducedMotion };
 
   const aspect = Math.max(0.4, Math.min(3, size.width / Math.max(1, size.height)));
-  const pixelWidth = Math.max(120, Math.min(200, Math.round(size.width * 0.24)));
+  const pixelWidth = Math.max(
+    128,
+    Math.min(384, Math.round(size.width * 0.38), Math.round(Math.sqrt(96000 * aspect))),
+  );
   const pixelHeight = Math.max(80, Math.round(pixelWidth / aspect));
   const material = React.useMemo(() => skyGradientMaterial(scene), [scene]);
 
@@ -182,7 +185,7 @@ export const WeatherSkyBackdrop = React.memo(function WeatherSkyBackdrop({
           return 2500;
         }
         renderOnce(nowMs);
-        return skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning ? 34 : 72;
+        return skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning ? 42 : 100;
       },
       lively,
       paused,

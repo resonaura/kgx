@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 export { HausAudio, hausMember } from './audio/haus.js';
+export * from './audio/latency.js';
 export { AudioSyncEngine, speakerPosition, type SpatialRoomScene } from './audio/sync.js';
 export { CalibrationSession, type SyncCalibrationAdapter } from './audio/calibration.js';
 export { midiBus } from './audio/midi.js';
@@ -43,6 +44,12 @@ export {
   type SystemPromptOptions,
   type SystemPromptResult,
 } from './core/system-dialogs.js';
+export {
+  createSystemMenus,
+  type ActiveSystemMenu,
+  type PresentSystemMenuOptions,
+  type SystemMenusPort,
+} from './system/menus.js';
 export {
   buildFontStacks,
   DEFAULT_FONT_ROLES,
@@ -133,6 +140,8 @@ export { emojiArt, keepEmojiArtIn, SUGGESTED as SUGGESTED_EMOJI } from './lock/e
 export { UserAvatar } from './lock/avatar.js';
 export { LockSurfaceView } from './lock/screen.js';
 export * from './system/apple.js';
+export { isNativeYuzuRuntime } from './system/runtime.js';
+export * from './continuity/index.js';
 export * from './privacy/types.js';
 export * from './privacy/media-types.js';
 export type * from './privacy/ports.js';
@@ -181,3 +190,22 @@ export {
 export type { WifiAddress, WifiDetails, WifiJoin, WifiMore } from './wireless/wifi.js';
 export * from './voiceover/index.js';
 export { ShellGuard } from './system/panic/index.js';
+
+export {
+  isOver,
+  isVisible,
+  NEARBY,
+  NEARBY_WAYS,
+  NEARBY_WHILE_MS,
+  readNearby,
+  type NearbyFile,
+  type NearbyKind,
+  type NearbyPeer,
+  type NearbyPort,
+  type NearbyState,
+  type NearbyStep,
+  type NearbyTransfer,
+  type NearbyVisible,
+  type NearbyWay,
+  type NearbyWishes,
+} from './nearby/port.js';

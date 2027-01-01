@@ -231,6 +231,10 @@ export function createMemoryFileSystem(
           ? write({ ...item, name, parentId: parent.id, modified: now })
           : clone(item, parent.id, name);
       }
+      case 'download':
+      case 'keepDownloaded':
+      case 'removeDownload':
+        return null;
     }
   }
 

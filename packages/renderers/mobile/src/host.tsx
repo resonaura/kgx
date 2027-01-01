@@ -99,6 +99,8 @@ const LEAVES = {
     | 'renderFocusGroup'
     // React Native cannot show a view twice: a `Mirror` is an empty box here.
     | 'renderMirror'
+    // Native accessibility props feed TalkBack/VoiceOver. There is no inspectable KGX tree here.
+    | 'useAccess'
     | HostExtension
   >
 >;

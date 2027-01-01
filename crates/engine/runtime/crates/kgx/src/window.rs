@@ -1571,6 +1571,9 @@ pub struct Window {
     /// back. `mouse_position` is then the last place it was inside, which would
     /// keep that element hovered, so nothing is hit while this is set.
     pointer_outside: bool,
+    /// Set when typing hid the cursor; prevents `draw()`'s `reset_cursor_style` from unhiding it
+    /// until an actual pointer event arrives.
+    cursor_hidden_by_typing: bool,
     modifiers: Modifiers,
     capslock: Capslock,
     scale_factor: f32,
@@ -2350,6 +2353,7 @@ impl Window {
             mouse_position,
             mouse_hit_test: HitTest::default(),
             pointer_outside: false,
+            cursor_hidden_by_typing: false,
             modifiers,
             capslock,
             scale_factor,
@@ -6993,6 +6997,9 @@ impl Window {
     }
 
     fn reset_cursor_style(&self, cx: &mut App) {
+        if self.cursor_hidden_by_typing {
+            return;
+        }
         // Set the cursor only if we're the active window.
         if self.is_window_hovered() {
             let style = self
@@ -7116,7 +7123,9 @@ impl Window {
                 PlatformInput::ModifiersChanged(modifiers_changed)
             }
             PlatformInput::ScrollWheel(scroll_wheel) => {
-                self.mouse_position = scroll_wheel.position;
+                if scroll_wheel.momentum == crate::ScrollMomentum::None {
+                    self.mouse_position = scroll_wheel.position;
+                }
                 self.modifiers = scroll_wheel.modifiers;
                 PlatformInput::ScrollWheel(scroll_wheel)
             }
@@ -7195,6 +7204,10 @@ impl Window {
             | PlatformInput::MouseUp(_) => {
                 self.pointer_outside = false;
                 self.scroll_hover_suppressed = false;
+                if self.cursor_hidden_by_typing {
+                    self.cursor_hidden_by_typing = false;
+                    self.reset_cursor_style(cx);
+                }
             }
             PlatformInput::ScrollWheel(scroll_wheel) => {
                 self.pointer_outside = false;
@@ -7312,6 +7325,7 @@ impl Window {
 
     fn dispatch_mouse_event(&mut self, event: &dyn Any, cx: &mut App) {
         self.overscroll_offers = [None, None];
+        let mut momentum_scroll_pos = None;
         if let Some(scroll_event) = event.downcast_ref::<crate::ScrollWheelEvent>() {
             let raw_delta = scroll_event.delta.pixel_delta(self.line_height());
             let precise = scroll_event.delta.precise();
@@ -7322,23 +7336,35 @@ impl Window {
             }
             self.scroll_dispatch_delta = Some(raw_delta);
             self.scroll_dispatch_precise = precise;
+            if scroll_event.momentum != crate::ScrollMomentum::None {
+                momentum_scroll_pos = Some(scroll_event.position);
+            }
         } else {
             self.scroll_dispatch_delta = None;
             self.scroll_dispatch_precise = false;
         }
 
-        let hit_test = if self.pointer_outside {
-            HitTest::default()
+        let saved_hit_test = if let Some(pos) = momentum_scroll_pos {
+            let target_hit_test = self.rendered_frame.hit_test(pos);
+            Some(std::mem::replace(&mut self.mouse_hit_test, target_hit_test))
         } else {
-            self.rendered_frame.hit_test(self.mouse_position())
+            let hit_test = if self.pointer_outside {
+                HitTest::default()
+            } else {
+                self.rendered_frame.hit_test(self.mouse_position())
+            };
+            if hit_test != self.mouse_hit_test {
+                self.mouse_hit_test = hit_test;
+                self.reset_cursor_style(cx);
+            }
+            None
         };
-        if hit_test != self.mouse_hit_test {
-            self.mouse_hit_test = hit_test;
-            self.reset_cursor_style(cx);
-        }
 
         #[cfg(any(feature = "inspector", debug_assertions))]
         if self.is_inspector_picking(cx) {
+            if let Some(prev) = saved_hit_test {
+                self.mouse_hit_test = prev;
+            }
             self.scroll_dispatch_delta = None;
             self.handle_inspector_mouse_event(event, cx);
             // When inspector is picking, all other mouse handling is skipped.
@@ -7347,6 +7373,9 @@ impl Window {
 
         self.dispatch_to_mouse_listeners(event, cx);
 
+        if let Some(prev) = saved_hit_test {
+            self.mouse_hit_test = prev;
+        }
         self.scroll_dispatch_delta = None;
         self.scroll_dispatch_precise = false;
         self.settle_overscroll_offers(cx);
@@ -7419,6 +7448,7 @@ impl Window {
                     CursorHideMode::OnTyping | CursorHideMode::OnTypingAndAction
                 )
             {
+                self.cursor_hidden_by_typing = true;
                 cx.platform.hide_cursor_until_mouse_moves();
             }
         }

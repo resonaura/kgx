@@ -1445,12 +1445,18 @@ vertex BackdropVertexOutput backdrop_vertex(
 // `backdrop_punch_fragment` for `dst *= (1 - k)`, then this one, added on top.
 // Colours of a premultiplied sample after CSS' saturate(), brightness() and contrast(), which
 // keep to what can be shown one after another.
-float4 backdrop_tone(float4 sampled, float saturation, float brightness, float contrast) {
+float4 backdrop_tone(float4 sampled, float saturation, float brightness, float contrast,
+                     float noise, float2 position) {
   float3 most = float3(sampled.a);
   float3 grey = float3(dot(sampled.rgb, float3(0.2126, 0.7152, 0.0722)));
   float3 color = clamp(mix(grey, sampled.rgb, saturation), float3(0.0), most);
   color = clamp(color * brightness, float3(0.0), most);
   color = clamp((color - most * 0.5) * contrast + most * 0.5, float3(0.0), most);
+  if (noise > 0.0) {
+    float ign = fract(52.9829189f * fract(dot(position, float2(0.06711056f, 0.00583715f))));
+    float grain = (ign - 0.5f) * 2.0f * noise * sampled.a;
+    color = clamp(color + float3(grain), float3(0.0), most);
+  }
   return float4(color, sampled.a);
 }
 
@@ -1470,7 +1476,7 @@ fragment float4 backdrop_fragment(
   float coverage = saturate(0.5 - distance);
 
   float4 toned = backdrop_tone(sampled, backdrop.tone.saturation, backdrop.tone.brightness,
-                               backdrop.tone.contrast);
+                               backdrop.tone.contrast, backdrop.tone.noise, position);
   return toned * coverage * backdrop.opacity;
 }
 

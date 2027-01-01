@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { readdir, readFile } from 'node:fs/promises';
-import { hostname } from 'node:os';
+import { execFile } from 'node:child_process';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { homedir, hostname } from 'node:os';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
 import type { StorePort } from '@kgx/desktop';
 import type { BluetoothDevice } from '@kgx/shell';
 import type {
@@ -9,6 +12,7 @@ import type {
   FinddRpcClient,
   GeoCoord,
   LocatorDevice,
+  LostModeConfig,
   ProviderHealth,
   ProviderSnapshot,
 } from '@kgx/desktop/programs';
@@ -16,10 +20,31 @@ import { nearStations, placeBy } from './place.js';
 import { createSightings } from './seen.js';
 import { createCaller } from './sound.js';
 
+const execFileAsync = promisify(execFile);
 const SUPPLIES = '/sys/class/power_supply';
 const DMI = '/sys/devices/virtual/dmi/id';
 /** Notebooks of every sort, by the numbers of the SMBIOS standard. */
 const LAPTOPS = new Set(['8', '9', '10', '14', '31', '32']);
+
+function lostBannerPath(): string {
+  const base = process.env.XDG_STATE_HOME?.trim() || join(homedir(), '.local/state');
+  return join(base, 'yuzuos', 'lost-mode.json');
+}
+
+/** Engages OpenHaystack-compatible BLE advertising fallback via `btmgmt` when offline/lost. */
+async function triggerOfflineBeacon(
+  active: boolean,
+  report: (error: unknown) => void,
+): Promise<boolean> {
+  if (process.platform !== 'linux') return false;
+  try {
+    await execFileAsync('btmgmt', ['advertising', active ? 'on' : 'off'], { timeout: 3000 });
+    return true;
+  } catch (err) {
+    report(`yuzu-findd BLE beacon: ${String(err)}`);
+    return false;
+  }
+}
 
 async function lineOf(file: string): Promise<string> {
   try {
@@ -63,12 +88,17 @@ export function createLinuxFinddRpc({ devices, store, report }: LocatorParts): F
   const sightings = createSightings(store, report);
   const caller = createCaller(report);
   let here: GeoCoord | undefined;
+  let lostState: LostModeConfig = { active: false };
+  let offlineBeaconEnabled = true;
 
   const snapshot = async (): Promise<ProviderSnapshot> => {
     try {
-      here = (await placeBy(await nearStations())) ?? here;
+      const next = await placeBy(await nearStations());
+      if (next) here = next;
+      else if (offlineBeaconEnabled) void triggerOfflineBeacon(true, report);
     } catch (error) {
       report(error);
+      if (offlineBeaconEnabled) void triggerOfflineBeacon(true, report);
     }
     const [battery, model, chassis] = await Promise.all([
       readBattery(),
@@ -88,18 +118,18 @@ export function createLinuxFinddRpc({ devices, store, report }: LocatorParts): F
       ...(here ? { coord: here } : {}),
       updatedAt: Date.now(),
       sound: 'idle',
-      lost: { active: false },
+      lost: lostState,
       notifyFound: false,
       notifyLeftBehind: false,
       canErase: false,
-      canLock: false,
+      canLock: true,
     };
     return {
       people: [],
       devices: [own, ...sightings.list(devices(), here)],
       items: [],
       me: { deviceName: hostname(), ...(here ? { coord: here } : {}) },
-      health: network('yuzu-findd', true),
+      health: { ...network('yuzu-findd', true), offlineBeaconReady: offlineBeaconEnabled },
     };
   };
 
@@ -115,6 +145,36 @@ export function createLinuxFinddRpc({ devices, store, report }: LocatorParts): F
       return { state: 'playing' };
     }
     if (method === 'locator.stopSound') return caller.stop();
+    if (method === 'locator.setLostMode') {
+      const active = params.active === true;
+      const phone = typeof params.phone === 'string' ? params.phone : undefined;
+      const message = typeof params.message === 'string' ? params.message : undefined;
+      lostState = {
+        active,
+        ...(phone ? { phone } : {}),
+        ...(message ? { message } : {}),
+        ...(active ? { lockedAt: Date.now() } : {}),
+      };
+      const bannerPath = lostBannerPath();
+      await mkdir(dirname(bannerPath), { recursive: true, mode: 0o700 });
+      await writeFile(bannerPath, JSON.stringify(lostState, null, 2), { mode: 0o600 });
+      if (active) {
+        await execFileAsync('loginctl', ['lock-session'], { timeout: 3000 }).catch((err) =>
+          report(`loginctl lock-session: ${String(err)}`),
+        );
+        if (offlineBeaconEnabled) await triggerOfflineBeacon(true, report);
+      } else {
+        await triggerOfflineBeacon(false, report);
+      }
+      return { ok: true, lost: lostState };
+    }
+    if (method === 'locator.configure') {
+      if (typeof params.offlineBeacon === 'boolean') {
+        offlineBeaconEnabled = params.offlineBeacon;
+        await triggerOfflineBeacon(offlineBeaconEnabled && lostState.active, report);
+      }
+      return { ...network('yuzu-findd', true), offlineBeaconReady: offlineBeaconEnabled };
+    }
     if (method === 'google.snapshot') return empty('google-bridge');
     throw new Error(`The Locator of this computer has no ${method}`);
   };

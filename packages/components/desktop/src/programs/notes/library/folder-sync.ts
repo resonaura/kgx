@@ -263,6 +263,7 @@ export class NotesFolderSync {
         note,
         folderNameOf(library, note.folder),
         library.files,
+        note.source ? { source: note.source.key } : undefined,
       );
 
       const prevPath = this.notePaths.get(note.id);
@@ -319,6 +320,12 @@ export class NotesFolderSync {
 
     this.syncingFromDisk = true;
     try {
+      const items: {
+        readonly path: string;
+        readonly raw: string;
+        readonly parsed: ParsedNoteFile;
+        readonly inferredFolder: string | undefined;
+      }[] = [];
       for (const path of files) {
         let raw: string;
         try {
@@ -327,7 +334,6 @@ export class NotesFolderSync {
           continue;
         }
         if (this.writtenHashes.get(path) === raw) continue;
-
         const fileName = path.slice(path.lastIndexOf('/') + 1);
         const parsed = parseMarkdownNoteFile(raw, stemOf(fileName));
         const relativeSubfolder = path.startsWith(`${this.root}/`)
@@ -335,30 +341,43 @@ export class NotesFolderSync {
           : [];
         const inferredFolder =
           parsed.folder ?? (relativeSubfolder.length > 1 ? relativeSubfolder[0] : undefined);
+        items.push({ path, raw, parsed, inferredFolder });
+      }
+      if (items.length === 0) return;
 
-        const now = this.now();
-        this.store.set((library) => {
+      const now = this.now();
+      // Apply all disk changes in ONE store transaction instead of triggering N SQLite flushes & re-renders.
+      this.store.set((initial) => {
+        let library = initial;
+        for (const { path, raw, parsed, inferredFolder } of items) {
           const existing = parsed.id
             ? library.notes.find((n) => n.id === parsed.id)
-            : library.notes.find((n) => this.notePaths.get(n.id) === path);
+            : parsed.source
+              ? library.notes.find((n) => n.source?.key === parsed.source)
+              : library.notes.find((n) => this.notePaths.get(n.id) === path);
           if (existing) {
-            if (existing.sealed) return library;
+            if (existing.sealed) continue;
             this.notePaths.set(existing.id, path);
             this.writtenHashes.set(path, raw);
-            // Markdown says less than a note does, so a file that nobody has changed says nothing new.
             const mirror = serializeNoteMarkdownFile(
               existing,
               folderNameOf(library, existing.folder),
               library.files,
+              existing.source ? { source: existing.source.key } : undefined,
             );
             if (mirror === raw) {
               const blocks = withFiles(existing.blocks, undefined, library);
-              return blocks === existing.blocks
-                ? library
-                : change.write(library, existing.id, blocks, existing.edited);
+              if (blocks !== existing.blocks) {
+                library = change.write(library, existing.id, blocks, existing.edited);
+              }
+              continue;
             }
             const blocks = withFiles(parsed.blocks, existing, library);
-            return change.write(library, existing.id, blocks, now);
+            const sameText =
+              blocks.map(blockText).join('\n').trim() ===
+              existing.blocks.map(blockText).join('\n').trim();
+            library = change.write(library, existing.id, blocks, sameText ? existing.edited : now);
+            continue;
           }
           const [withFolder, folderId] = ensureFolder(library, inferredFolder);
           const [withNote, createdId] = change.addNote(withFolder, folderId, now, parsed.blocks);
@@ -369,14 +388,16 @@ export class NotesFolderSync {
                   ...n,
                   id: finalNoteId,
                   pinned: parsed.pinned ?? false,
+                  ...(parsed.source ? { source: { key: parsed.source, edited: now } } : {}),
                 }
               : n,
           );
           this.notePaths.set(finalNoteId, path);
           this.writtenHashes.set(path, raw);
-          return { ...withNote, notes: updatedNotes };
-        });
-      }
+          library = { ...withNote, notes: updatedNotes };
+        }
+        return library;
+      });
     } finally {
       this.syncingFromDisk = false;
     }

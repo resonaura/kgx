@@ -34,8 +34,10 @@ import { disk } from './apps/disk.js';
 import { consoles } from './apps/console.js';
 import { print } from './apps/print.js';
 import { sysinfo } from './apps/sysinfo.js';
+import { NEARBY_WORDS } from './apps/nearby.js';
 import { mapsWords } from './apps/maps.js';
 import { locatorWords } from './apps/locator.js';
+import { messagesWords } from './apps/messages.js';
 import { accounts } from './apps/accounts.js';
 import { panic } from './apps/panic.js';
 import { launcherWords } from './apps/launcher.js';
@@ -80,8 +82,10 @@ export const words: Readonly<Record<string, string>> = {
   ...consoles,
   ...print,
   ...sysinfo,
+  ...NEARBY_WORDS,
   ...mapsWords,
   ...locatorWords,
+  ...messagesWords,
   ...accounts,
   ...panic,
   ...launcherWords,

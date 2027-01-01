@@ -2,13 +2,13 @@
 
 //! What the user does on the element of a window, for its client.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use kgx::{
-    App, DispatchPhase, Entity, FocusHandle, Hitbox, MouseButton, MouseDownEvent, MouseExitEvent,
-    MouseMoveEvent, MouseUpEvent, NavigationDirection, Pixels, Point, ScrollDelta,
-    ScrollMomentum, ScrollWheelEvent, TouchEvent, TouchId, TouchPhase, Window,
+    App, DispatchPhase, Entity, FocusHandle, Hitbox, Modifiers, MouseButton, MouseDownEvent,
+    MouseExitEvent, MouseMoveEvent, MouseUpEvent, NavigationDirection, PinchEvent, Pixels, Point,
+    ScrollDelta, ScrollMomentum, ScrollWheelEvent, TouchEvent, TouchId, TouchPhase, Window,
 };
 
 use crate::compositor::Compositor;
@@ -158,6 +158,22 @@ impl Shared {
         });
     }
 
+    fn send_with_modifiers(
+        &self,
+        modifiers: Modifiers,
+        inputs: &[Input],
+        on: Option<WindowId>,
+        cx: &mut App,
+    ) {
+        self.compositor.update(cx, |compositor, cx| {
+            compositor.sync_pointer_modifiers(modifiers);
+            for input in inputs {
+                compositor.input_on(on, *input);
+            }
+            notify_if_changed(compositor, cx);
+        });
+    }
+
     fn leave(&self, cx: &mut App) {
         if self.compositor.read(cx).has_pointer(self.id) {
             // Where it is does not matter any more.
@@ -210,7 +226,12 @@ impl Shared {
                     button,
                     pressed: true,
                 };
-                shared.send(&[Input::PointerMoved { to }, press], Some(shared.id), cx);
+                shared.send_with_modifiers(
+                    event.modifiers,
+                    &[Input::PointerMoved { to }, press],
+                    Some(shared.id),
+                    cx,
+                );
             }
         });
         let shared = self.clone();
@@ -231,13 +252,18 @@ impl Shared {
                 let is_gone = !origin.is_some_and(|window| window.is_visible());
                 if is_gone || drag.window == Some(shared.id) {
                     let on = state.aimed_window();
-                    shared.send(&[release], on, cx);
+                    shared.send_with_modifiers(event.modifiers, &[release], on, cx);
                     if is_gone {
                         cx.stop_propagation();
                     }
                 }
             } else if let Some((_, to)) = shared.under(event.position, window, cx) {
-                shared.send(&[Input::PointerMoved { to }, release], Some(shared.id), cx);
+                shared.send_with_modifiers(
+                    event.modifiers,
+                    &[Input::PointerMoved { to }, release],
+                    Some(shared.id),
+                    cx,
+                );
             }
         });
         let shared = self.clone();
@@ -249,9 +275,85 @@ impl Shared {
                 // A client lets its content go on by itself once the fingers are gone.
                 if event.momentum == ScrollMomentum::None {
                     let moved = Input::PointerMoved { to };
-                    shared.send(&[moved, scroll(event)], Some(shared.id), cx);
+                    shared.send_with_modifiers(
+                        event.modifiers,
+                        &[moved, scroll(event)],
+                        Some(shared.id),
+                        cx,
+                    );
                 }
                 cx.stop_propagation();
+            }
+        });
+        let shared = self.clone();
+        let pinch_active = Rc::new(Cell::new(false));
+        let pinch_scale = Rc::new(Cell::new(1.0_f64));
+        window.on_mouse_event(move |event: &PinchEvent, phase, window, cx| {
+            if phase != DispatchPhase::Bubble {
+                return;
+            }
+            match event.phase {
+                TouchPhase::Started => {
+                    if let Some((_, to)) = shared.under(event.position, window, cx) {
+                        pinch_active.set(true);
+                        pinch_scale.set(1.0);
+                        shared.send_with_modifiers(
+                            event.modifiers,
+                            &[Input::PointerMoved { to }, Input::PinchBegin { fingers: 2 }],
+                            Some(shared.id),
+                            cx,
+                        );
+                        cx.stop_propagation();
+                    }
+                }
+                TouchPhase::Moved => {
+                    let active = pinch_active.get();
+                    if !active {
+                        if let Some((_, to)) = shared.under(event.position, window, cx) {
+                            pinch_active.set(true);
+                            pinch_scale.set(1.0);
+                            shared.send_with_modifiers(
+                                event.modifiers,
+                                &[Input::PointerMoved { to }, Input::PinchBegin { fingers: 2 }],
+                                Some(shared.id),
+                                cx,
+                            );
+                        } else {
+                            return;
+                        }
+                    }
+                    let next_scale = (pinch_scale.get() + f64::from(event.delta)).max(0.05);
+                    pinch_scale.set(next_scale);
+                    let update = Input::PinchUpdate {
+                        scale: next_scale,
+                        rotation: f64::from(event.rotation),
+                    };
+                    if let Some((_, to)) = shared.under(event.position, window, cx) {
+                        shared.send_with_modifiers(
+                            event.modifiers,
+                            &[Input::PointerMoved { to }, update],
+                            Some(shared.id),
+                            cx,
+                        );
+                    } else {
+                        shared.send_with_modifiers(event.modifiers, &[update], Some(shared.id), cx);
+                    }
+                    cx.stop_propagation();
+                }
+                TouchPhase::Ended | TouchPhase::Cancelled => {
+                    if pinch_active.replace(false) {
+                        pinch_scale.set(1.0);
+                        shared.send_with_modifiers(
+                            event.modifiers,
+                            &[Input::PinchEnd {
+                                cancelled: event.phase == TouchPhase::Cancelled,
+                            }],
+                            Some(shared.id),
+                            cx,
+                        );
+                        cx.stop_propagation();
+                    }
+                }
             }
         });
     }

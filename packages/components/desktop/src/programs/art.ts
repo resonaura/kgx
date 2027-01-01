@@ -22,6 +22,8 @@ import { vivid } from './art/vivid.js';
 import { editor } from './editor/icon.js';
 import { locatorIcon } from './locator/icon.js';
 import { mapsIcon } from './maps/icon.js';
+import { messagesIcon } from './messages/icon.js';
+import { phoneMirrorIcon } from './phone-mirror/icon.js';
 import { viewer } from './viewer/icon.js';
 
 /** Icons of our own for the programs of the shell, in layers: every theme comes from these. */
@@ -351,6 +353,8 @@ const ART: Readonly<Record<string, LayeredIcon>> = {
   monitor,
   settings,
   mail,
+  messages: messagesIcon,
+  'phone-mirror': phoneMirrorIcon,
   reminders,
   voice,
   stocks,

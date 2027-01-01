@@ -3,6 +3,7 @@
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
 import { createOpenMeteoClient } from './api.js';
+import { browserLocation, currentPlace, type WeatherLocator } from './live/location.js';
 import { readKept } from './live/kept.js';
 import { buildFallbackSnapshot, DEFAULT_WEATHER_LOCATIONS } from './fallback.js';
 import { detectLocalCity } from '../clock/cities.js';
@@ -20,7 +21,7 @@ export interface WeatherState {
   readonly locations: readonly WeatherLocation[];
   readonly selectedId: string;
   readonly snapshots: Readonly<Record<string, WeatherSnapshot>>;
-  /** The choice for this program alone. Without one it follows the region of the person. */
+  /** Legacy preference for older readers. All views use the system temperature unit. */
   readonly unit?: TempUnit;
   readonly mode: WeatherMode;
   readonly mapLayer: MapLayerKind;
@@ -114,6 +115,8 @@ export class WeatherSession {
   private readonly store: StorePort | undefined;
   private readonly api: WeatherDataPort;
   private readonly inflight = new Map<string, AbortController>();
+  private readonly locator: WeatherLocator;
+  private generation = 0;
   private readonly failed = new Map<string, number>();
 
   constructor(
@@ -121,19 +124,24 @@ export class WeatherSession {
       readonly store?: StorePort;
       readonly api?: WeatherDataPort;
       /** Seed the 6-city demo list when empty (true for browser demo; false on real OS). */
+      readonly readOnly?: boolean;
+      readonly locate?: WeatherLocator;
       readonly seedDemoLocations?: boolean;
     } = {},
   ) {
-    this.store = options.store;
+    this.locator = options.locate ?? browserLocation;
+    this.store = options.readOnly ? undefined : options.store;
     this.api = options.api ?? createOpenMeteoClient();
-    const persisted = readPersisted(this.store);
+    const persisted = readPersisted(options.store);
     const seedDemo = options.seedDemoLocations !== false;
     const locations =
       persisted.locations ??
       (seedDemo ? DEFAULT_WEATHER_LOCATIONS : [detectLocalWeatherLocation()]);
-    const selectedId = locations.some((loc) => loc.id === persisted.selectedId)
-      ? (persisted.selectedId ?? locations[0]?.id ?? 'local')
-      : (locations[0]?.id ?? 'local');
+    const selectedId = locations.some((loc) => loc.id === 'current')
+      ? 'current'
+      : locations.some((loc) => loc.id === persisted.selectedId)
+        ? (persisted.selectedId ?? locations[0]?.id ?? 'local')
+        : (locations[0]?.id ?? 'local');
     const kept = readKept(persisted.forecasts, Date.now());
     const snapshots: Record<string, WeatherSnapshot> = {};
     for (const loc of locations) snapshots[loc.id] = kept[loc.id] ?? buildFallbackSnapshot(loc);
@@ -194,7 +202,12 @@ export class WeatherSession {
   addLocation(location: WeatherLocation, select = true): void {
     const current = this.state.state();
     const exists = current.locations.some((loc) => loc.id === location.id);
-    const nextLocations = exists ? current.locations : [location, ...current.locations];
+    const here = current.locations.find((loc) => loc.id === 'current');
+    const nextLocations = exists
+      ? current.locations
+      : here
+        ? [here, location, ...current.locations.filter((loc) => loc !== here)]
+        : [location, ...current.locations];
     const nextSnapshots = current.snapshots[location.id]
       ? current.snapshots
       : { ...current.snapshots, [location.id]: buildFallbackSnapshot(location) };
@@ -210,7 +223,44 @@ export class WeatherSession {
     void this.refresh(location.id, true);
   }
 
+  async locate(interactive: boolean): Promise<boolean> {
+    const generation = ++this.generation;
+    const before = this.state.state().selectedId;
+    let coords;
+    try {
+      coords = await this.locator(interactive);
+    } catch {
+      return false;
+    }
+    const place = coords && currentPlace(coords.lat, coords.lon);
+    if (generation !== this.generation || !place) return false;
+    const state = this.state.state();
+    const select = interactive || state.selectedId === before;
+    const old = state.snapshots[place.id];
+    const moved =
+      old?.location.latitude !== place.latitude || old.location.longitude !== place.longitude;
+    this.state.set((prev) => ({
+      ...prev,
+      locations: [
+        place,
+        ...prev.locations.filter(
+          (loc) =>
+            loc.id !== place.id && !loc.id.startsWith('geo-') && !loc.id.startsWith('local-'),
+        ),
+      ],
+      selectedId: select ? place.id : prev.selectedId,
+      snapshots: moved
+        ? { ...prev.snapshots, [place.id]: buildFallbackSnapshot(place) }
+        : prev.snapshots,
+      day: select ? null : prev.day,
+    }));
+    this.save();
+    await this.refresh(place.id, moved);
+    return true;
+  }
+
   removeLocation(id: string): void {
+    if (id === 'current') return;
     const current = this.state.state();
     if (current.locations.length <= 1) return;
     const nextLocations = current.locations.filter((loc) => loc.id !== id);
@@ -280,7 +330,11 @@ export class WeatherSession {
       existing?.source === 'live' &&
       now - existing.fetchedAt < FRESH &&
       !(around && existing.mapped === false);
-    if (!force && (isFresh || now - (this.failed.get(targetId) ?? 0) < AGAIN)) return;
+    if (
+      !force &&
+      (this.inflight.has(targetId) || isFresh || now - (this.failed.get(targetId) ?? 0) < AGAIN)
+    )
+      return;
 
     this.inflight.get(targetId)?.abort();
     const controller = new AbortController();
@@ -338,6 +392,7 @@ export class WeatherSession {
   }
 
   dispose(): void {
+    this.generation++;
     for (const controller of this.inflight.values()) controller.abort();
     this.inflight.clear();
   }
@@ -346,7 +401,11 @@ export class WeatherSession {
 export function openWeather(
   store?: StorePort,
   api?: WeatherDataPort,
-  options?: { readonly seedDemoLocations?: boolean },
+  options?: {
+    readonly readOnly?: boolean;
+    readonly locate?: WeatherLocator;
+    readonly seedDemoLocations?: boolean;
+  },
 ): WeatherSession {
   return new WeatherSession({ store, api, ...options });
 }

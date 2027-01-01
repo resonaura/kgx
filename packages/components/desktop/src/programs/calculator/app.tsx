@@ -56,19 +56,31 @@ export function CalculatorApp({
   const history = state.history && !programmer && !formulas;
   const wanted = sizeOf(state);
 
-  // The window grows with what is in it. Where it cannot, the keys share the room there is.
-  const { resize } = window;
+  const { resize, width: measuredWidth, height: measuredHeight } = window;
   const { width: wide, height: high } = wanted;
-  // A person may have made it larger the last time, and it opens so.
-  const begins = React.useRef(window.width >= wide && window.height >= high);
-  React.useEffect(() => {
-    if (begins.current) begins.current = false;
-    else resize?.({ width: wide, height: high });
-  }, [resize, wide, high]);
+  const sizes = React.useRef(new Map<string, typeof wanted>());
+  const previous = React.useRef<string | undefined>(undefined);
+  // Changes in the host callback or a delayed configure must not trigger a second resize.
+  // Different keypad layouts and the graph each remember their user-adjusted bounds.
+  React.useLayoutEffect(() => {
+    const layout = mode + '/' + wide + '/' + high;
+    const current = { width: measuredWidth, height: measuredHeight };
+    const fits = measuredWidth >= wide && measuredHeight >= high;
+    if (previous.current === layout) {
+      if (fits) sizes.current.set(layout, current);
+      return;
+    }
+    const initial = previous.current === undefined;
+    previous.current = layout;
+    const next =
+      sizes.current.get(layout) ?? (initial && fits ? current : { width: wide, height: high });
+    sizes.current.set(layout, next);
+    if (measuredWidth !== next.width || measuredHeight !== next.height) resize?.(next);
+  }, [mode, resize, measuredWidth, measuredHeight, wide, high]);
 
   const { viewport } = useKgxUi();
   const { backdrop, width: windowWidth, height: windowHeight } = window;
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     backdrop?.([{ x: 0, y: 0, width: windowWidth, height: windowHeight }], 'vibrancy');
   }, [backdrop, windowWidth, windowHeight]);
   const through = backdrop !== undefined && !viewport.reducedTransparency;

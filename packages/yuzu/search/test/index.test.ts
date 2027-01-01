@@ -76,3 +76,19 @@ it('keeps what it knows, and forgets a folder that is left out from now on', asy
   expect(names('docum')).toEqual([]);
   expect(names('bowl')).toEqual(['Pictures/Fruit bowl.png']);
 });
+
+it('drops existing contents only for a valid cache tag and notices its removal', async () => {
+  put('project/target/build/existing.txt', 'builditem');
+  put('project/target/CACHEDIR.TAG', 'not a signature');
+  put('target/manual.txt', 'handwritten');
+  await index.refresh();
+  expect(names('builditem')).toEqual(['project/target/build/existing.txt']);
+  put('project/target/CACHEDIR.TAG', 'Signature: 8a477f597d28d172789f06886806bc55\n# Cache');
+  await index.refresh();
+  expect(names('builditem')).toEqual([]);
+  expect(names('handwritten')).toEqual(['target/manual.txt']);
+  expect(await index.refresh()).toMatchObject({ changed: 0 });
+  rmSync(join(home, 'project/target/CACHEDIR.TAG'));
+  await index.refresh();
+  expect(names('builditem')).toEqual(['project/target/build/existing.txt']);
+});

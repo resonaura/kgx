@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useTranslation, useLocalize } from '../locale/i18n.js';
-import { insets, pct, px } from '@kgx/ir';
+import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import {
   addSpace,
   rowOf,
@@ -13,6 +13,9 @@ import {
   type Screen,
   type Space,
 } from '@kgx/spaces';
+import type { HostKeyEvent } from '@kgx/host';
+import type { MenuEntry } from '@kgx/ui';
+import type { useMarquee } from './items/selection.js';
 import { Box, computeSolarState, ContextMenu, Glass, useKgxUi } from '@kgx/ui';
 import { WALLPAPERS, type WallpaperName } from '../core/wallpapers.js';
 import type { Wishes } from '../core/wishes.js';
@@ -48,7 +51,13 @@ const sameGround = (a: GroundSlice, b: GroundSlice): boolean =>
 export const Ground = React.memo(function Ground({
   screen,
   slides,
+  actions,
 }: {
+  readonly actions?: ReturnType<typeof useMarquee> & {
+    readonly top: MenuEntry[];
+    readonly options: MenuEntry[];
+    readonly onKeyDown: (event: HostKeyEvent) => void;
+  };
   readonly screen: Screen;
   readonly slides: Slides;
 }) {
@@ -162,16 +171,34 @@ export const Ground = React.memo(function Ground({
           overflow: 'hidden',
           zIndex: 0,
         },
+        // Opaque backdrop ensures the 24px Space-switch seam never exposes backstage windows.
+        material: new SolidMaterial(colorToken('shadow', 1)),
       }}
     >
       <ContextMenu
         aria-label={t('Desktop')}
         style={{ layout: { position: 'absolute', inset: insets(0) } }}
-        items={menuItems}
+        items={
+          actions
+            ? [
+                ...actions.top,
+                ...menuItems.slice(0, shell.ports.widgets ? 2 : 1),
+                'separator',
+                ...actions.options,
+                'separator',
+                ...menuItems.slice(shell.ports.widgets ? 2 : 1),
+              ]
+            : menuItems
+        }
       >
         <Box
           dataKind="desktop-ground"
-          onPress={pressDesktop}
+          {...actions?.bindings}
+          tabIndex={0}
+          onKeyDown={actions?.onKeyDown}
+          onPress={() => {
+            if (!actions?.moved.current) pressDesktop();
+          }}
           style={{ layout: { position: 'absolute', inset: insets(0) }, cursor: 'default' }}
         >
           {shown.map(({ id, space }) => (

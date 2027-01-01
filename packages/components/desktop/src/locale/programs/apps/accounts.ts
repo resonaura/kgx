@@ -77,12 +77,18 @@ export const accounts = {
   'Apple Account': ['Apple Account', 'Аккаунт Apple'],
   'Email or Phone Number': ['Email or Phone Number', 'Эл. почта или номер телефона'],
   'Sign In': ['Sign In', 'Войти'],
+  Reconnect: ['Reconnect', 'Переподключить'],
   'Sign Out': ['Sign Out', 'Выйти'],
   'Two-Factor Authentication': ['Two-Factor Authentication', 'Двухфакторная аутентификация'],
   'Verification Code': ['Verification Code', 'Код подтверждения'],
   'Send Again': ['Send Again', 'Отправить ещё раз'],
   'Text {number}': ['Text {number}', 'СМС на {number}'],
   'Waiting for the keyring…': ['Waiting for the keyring…', 'Ожидание связки ключей…'],
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    [
+      'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.',
+      'Данные входа и токены доверия хранятся зашифрованными в связке ключей этого компьютера, чтобы сессия продлевалась автоматически.',
+    ],
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     [
       'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.',
@@ -144,6 +150,28 @@ export const accounts = {
   'Bring the notes of iCloud to Notes. Changes made here stay here.': [
     'Bring the notes of iCloud to Notes. Changes made here stay here.',
     'Переносить заметки из iCloud в Заметки. Правки, сделанные здесь, остаются здесь.',
+  ],
+  'Sync notes and attachments two-way with iCloud Notes.': [
+    'Sync notes and attachments two-way with iCloud Notes.',
+    'Двусторонняя синхронизация заметок и вложений с Заметками iCloud.',
+  ],
+  'Sync lists and reminders two-way with iCloud Reminders.': [
+    'Sync lists and reminders two-way with iCloud Reminders.',
+    'Двусторонняя синхронизация списков и напоминаний с Напоминаниями iCloud.',
+  ],
+  'iCloud Drive': ['iCloud Drive', 'iCloud Drive'],
+  'Browse, cache, and edit your iCloud Drive files inside Files.': [
+    'Browse, cache, and edit your iCloud Drive files inside Files.',
+    'Просмотр, кэширование и редактирование файлов iCloud Drive в Файлах.',
+  ],
+  'Sync iCloud calendars and events in Calendar.': [
+    'Sync iCloud calendars and events in Calendar.',
+    'Синхронизация календарей и событий iCloud в Календаре.',
+  ],
+  'Background Sync': ['Background Sync', 'Фоновая синхронизация'],
+  'Keep iCloud services, calendars, notes, and photos refreshed in the background.': [
+    'Keep iCloud services, calendars, notes, and photos refreshed in the background.',
+    'Поддерживать службы iCloud, календари, заметки и фото актуальными в фоне.',
   ],
   'Show the devices of an Apple Account and of its family in Locator.': [
     'Show the devices of an Apple Account and of its family in Locator.',

@@ -2,12 +2,33 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { AlertDialog, Box, Button, Input, Pressable, Row, SecureField, Stack, Text } from '@kgx/ui';
+import {
+  AlertDialog,
+  Box,
+  Button,
+  Input,
+  LabeledContent,
+  Picker,
+  Pressable,
+  Row,
+  Section,
+  SecureField,
+  Stack,
+  Text,
+} from '@kgx/ui';
 import { AppleAccountCard, AppleProblemText } from '../../system/apple-account.js';
+import { GIB, MIB, PHOTO_CACHE_PRESETS, type PhotoCacheMode } from './cache.js';
 import type { PhotosSession, PhotosViewState } from './session.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
-type Tab = 'immich' | 'icloud';
+type Tab = 'immich' | 'icloud' | 'storage';
+
+function formatBytes(bytes: number): string {
+  if (bytes >= GIB) return `${(bytes / GIB).toFixed(bytes >= 10 * GIB ? 0 : 1)} GB`;
+  if (bytes >= MIB) return `${Math.round(bytes / MIB)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${bytes} B`;
+}
 
 export function PhotosAccountsDialog({
   session,
@@ -20,15 +41,21 @@ export function PhotosAccountsDialog({
 }): React.ReactElement {
   const localize = useLocalize();
   const t = useTranslation();
-  const [tab, setTab] = React.useState<Tab>('immich');
+  const [tab, setTab] = React.useState<Tab>('icloud');
   const [immichUrl, setImmichUrl] = React.useState(state.immich.serverUrl || 'https://');
   const [immichKey, setImmichKey] = React.useState('');
+
+  React.useEffect(() => {
+    void session.refreshCacheStats();
+  }, [session]);
 
   const connectImmich = (): void => {
     if (!immichUrl.trim() || !immichKey.trim()) return;
     void session.connectImmich({ serverUrl: immichUrl.trim(), apiKey: immichKey.trim() });
     setImmichKey('');
   };
+
+  const cache = state.cacheStats;
 
   return (
     <AlertDialog
@@ -45,7 +72,7 @@ export function PhotosAccountsDialog({
           </Button>
         </Row>
       }
-      style={{ layout: { width: px(460) } }}
+      style={{ layout: { width: px(480) } }}
     >
       <Stack gapPx={14}>
         <Text size={12} tone="secondary">
@@ -69,8 +96,9 @@ export function PhotosAccountsDialog({
         >
           {(
             [
-              ['immich', 'Immich', state.immich.connected],
               ['icloud', 'iCloud Photos', state.icloud.connected],
+              ['immich', 'Immich', state.immich.connected],
+              ['storage', 'Cache & Storage', Boolean(cache && cache.totalBytes > 0)],
             ] as const
           ).map(([id, label, connected]) => {
             const active = tab === id;
@@ -95,15 +123,17 @@ export function PhotosAccountsDialog({
                   ),
                 }}
               >
-                <Box
-                  style={{
-                    layout: { width: px(7), height: px(7) },
-                    corners: corners(4, 'round'),
-                    material: new SolidMaterial(
-                      connected ? colorToken('hueGreen') : colorToken('textMuted', 0.35),
-                    ),
-                  }}
-                />
+                {id !== 'storage' && (
+                  <Box
+                    style={{
+                      layout: { width: px(7), height: px(7) },
+                      corners: corners(4, 'round'),
+                      material: new SolidMaterial(
+                        connected ? colorToken('hueGreen') : colorToken('textMuted', 0.35),
+                      ),
+                    }}
+                  />
+                )}
                 <Text size={12} weight={active ? 600 : 500} tone={active ? 'primary' : 'secondary'}>
                   {localize(label)}
                 </Text>
@@ -182,7 +212,7 @@ export function PhotosAccountsDialog({
               </Text>
             )}
           </Stack>
-        ) : (
+        ) : tab === 'icloud' ? (
           <Stack gapPx={10}>
             {session.apple ? (
               <AppleAccountCard account={session.apple} />
@@ -206,6 +236,64 @@ export function PhotosAccountsDialog({
               </Row>
             )}
             <AppleProblemText problem={state.icloud.problem} />
+          </Stack>
+        ) : (
+          <Stack gapPx={10}>
+            {cache ? (
+              <>
+                <Section>
+                  <Picker
+                    label={t('Storage Mode')}
+                    selection={cache.config.mode}
+                    options={[
+                      { value: 'optimize', label: t('Optimize Storage') },
+                      { value: 'originals', label: t('Keep Originals') },
+                    ]}
+                    onSelectionChange={(value) =>
+                      void session.configureCache({ mode: value as PhotoCacheMode })
+                    }
+                  />
+                  <Picker
+                    label={t('Cache Size Limit')}
+                    selection={String(cache.config.maxBytes)}
+                    options={PHOTO_CACHE_PRESETS.map((bytes) => ({
+                      value: String(bytes),
+                      label: bytes === 0 ? t('Unlimited') : formatBytes(bytes),
+                    }))}
+                    onSelectionChange={(value) =>
+                      void session.configureCache({ maxBytes: Number(value) })
+                    }
+                  />
+                  <LabeledContent label={t('Disk Cache Used')}>
+                    <Text size={12} tone="secondary">
+                      {`${formatBytes(cache.totalBytes)}${cache.config.maxBytes > 0 ? ` / ${formatBytes(cache.config.maxBytes)}` : ''}`}
+                    </Text>
+                  </LabeledContent>
+                  <LabeledContent label={t('Encrypted Hidden Cache')}>
+                    <Text size={12} tone="secondary">
+                      {`${formatBytes(cache.encryptedBytes)} (${cache.encryptedCount})`}
+                    </Text>
+                  </LabeledContent>
+                </Section>
+                <Row justify="between" align="center" gapPx={8}>
+                  <Text size={11.5} tone="secondary">
+                    {t('Hidden photos in the cache are always encrypted with AES-256-GCM.')}
+                  </Text>
+                  <Row gapPx={6}>
+                    <Button size="sm" onClick={() => void session.clearCache('originals')}>
+                      {t('Clear Originals')}
+                    </Button>
+                    <Button size="sm" onClick={() => void session.clearCache('all')}>
+                      {t('Clear Cache')}
+                    </Button>
+                  </Row>
+                </Row>
+              </>
+            ) : (
+              <Text size={12} tone="secondary">
+                {t('Disk cache is available on desktop installations.')}
+              </Text>
+            )}
           </Stack>
         )}
       </Stack>

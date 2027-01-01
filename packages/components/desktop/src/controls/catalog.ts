@@ -109,11 +109,21 @@ const CORE_CONTROLS: readonly ControlDefinition[] = [
   {
     id: 'airdrop',
     category: 'connectivity',
-    label: 'AirDrop',
+    label: 'Nearby',
     icon: 'radio',
     supportedSizes: ['1x1', '2x1'],
     defaultSize: '1x1',
     kind: 'toggle',
+  },
+  {
+    id: 'phone-mirror',
+    category: 'connectivity',
+    label: 'Phone Mirror',
+    icon: 'monitor',
+    supportedSizes: ['1x1', '2x1'],
+    defaultSize: '1x1',
+    kind: 'action',
+    suggested: true,
   },
 
   // Desktop & Finder

@@ -8,8 +8,14 @@ import { useWindowSize, type KgxWindow, type OpenWindowOptions } from '@kgx/reac
 import { KGX_CANVAS_HOST } from '@kgx/renderer-canvas/portable';
 import { KGX_CONTENT_HOST, provideFileReading } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
-import { Box, KgxUiProvider, SystemDialogHostProvider } from '@kgx/ui';
-import type { SystemDialogHost } from '@kgx/host';
+import {
+  Box,
+  KgxUiProvider,
+  SystemDialogHostProvider,
+  SystemMenuHostProvider,
+} from '@kgx/ui';
+import type { HapticPort } from '@kgx/haptics';
+import type { SystemDialogHost, SystemMenuHost } from '@kgx/host';
 import type { FsService, YuzuHost } from '@kgx/yuzu-host';
 import type { ShellLink } from '@kgx/yuzu-host/node';
 import type {
@@ -24,6 +30,7 @@ import type {
 import type { Bundle } from '@kgx/yuzu-registry/node';
 import { provideCanvas } from './canvas.js';
 import { createNativeWindowDialogHost, type NativeWindowDialogHost } from './dialogs.js';
+import { createIpcSystemMenuHost, type IpcSystemMenuHost } from './context-menu.js';
 import { loadProgram } from './load.js';
 import { readFileHere } from './dropped.js';
 import { settingsFrom } from './settings.js';
@@ -58,6 +65,8 @@ export interface RunOptions<Window extends HostWindow> {
   readonly openWindow: (options: OpenWindowOptions) => Window;
   /** The services that do not come from the shell: the clipboard, dialogs and the window itself. */
   readonly base: (window: Window) => AppHost;
+  /** Optional trackpad haptic feedback controller shared by the app's windows. */
+  readonly haptics?: HapticPort;
   /** The session of the person ends: the program closes its windows and saves. */
   readonly leave?: AbortSignal;
   readonly report: (message: string) => void;
@@ -92,20 +101,28 @@ function Frame({
   render,
   settings,
   dialogs,
+  menus,
+  haptics,
   controls,
   readActive,
   backdrop,
+  setContentProtected,
   resize,
   dragFiles,
+  transparent = false,
 }: {
   readonly render: WindowWish['render'];
   readonly settings: SettingsPort;
   readonly dialogs: SystemDialogHost;
+  readonly menus: SystemMenuHost | null;
+  readonly haptics?: HapticPort;
   readonly controls?: SpaceControls;
   readonly readActive?: () => boolean;
   readonly backdrop?: (parts: readonly SpaceRect[], look?: 'glass' | 'vibrancy') => void;
+  readonly setContentProtected?: (protectedContent: boolean) => void;
   readonly resize?: (size: { readonly width: number; readonly height: number }) => void;
   readonly dragFiles?: Space['dragFiles'];
+  readonly transparent?: boolean;
 }) {
   const { wishes } = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
   const { width, height } = useWindowSize();
@@ -128,24 +145,34 @@ function Frame({
       height,
       ...(liveControls ? { controls: liveControls } : {}),
       ...(handleBackdrop ? { backdrop: handleBackdrop } : {}),
+      ...(setContentProtected ? { setContentProtected } : {}),
       ...(resize ? { resize } : {}),
       ...(dragFiles ? { dragFiles } : {}),
     }),
-    [width, height, liveControls, handleBackdrop, resize, dragFiles],
+    [width, height, liveControls, handleBackdrop, setContentProtected, resize, dragFiles],
   );
   return (
-    <KgxUiProvider contentHost={CONTENT_HOST} design={mizu} mode={wishes.dark ? 'dark' : 'light'}>
+    <KgxUiProvider
+      contentHost={CONTENT_HOST}
+      design={mizu}
+      mode={wishes.dark ? 'dark' : 'light'}
+      {...(haptics ? { haptics } : {})}
+    >
       <Themed wishes={wishes}>
         <SystemDialogHostProvider host={dialogs}>
-          <Box
-            style={{
-              layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
-              material: new SolidMaterial(hasBackdrop ? transparentColor : colorToken('surface')),
-              typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
-            }}
-          >
-            {render(space)}
-          </Box>
+          <SystemMenuHostProvider host={menus}>
+            <Box
+              style={{
+                layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
+                material: new SolidMaterial(
+                  transparent || hasBackdrop ? transparentColor : colorToken('surface'),
+                ),
+                typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
+              }}
+            >
+              {render(space)}
+            </Box>
+          </SystemMenuHostProvider>
         </SystemDialogHostProvider>
       </Themed>
     </KgxUiProvider>
@@ -159,17 +186,25 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
   private readonly shown: Shown[] = [];
   private readonly closed = new Set<() => void>();
   private readonly dialogs: NativeWindowDialogHost;
+  private readonly menus: IpcSystemMenuHost | null;
+  private readonly dialogMenus: IpcSystemMenuHost | null;
 
   constructor(
     private readonly options: RunOptions<Window>,
     private readonly settings: SettingsPort,
   ) {
+    const appId = options.bundle.manifest.id;
+    const ipc = options.alone === true ? null : options.link.services.ipc;
+    this.menus = ipc ? createIpcSystemMenuHost(ipc, appId, 'main') : null;
+    this.dialogMenus = ipc ? createIpcSystemMenuHost(ipc, appId, 'dialog') : null;
     this.dialogs = createNativeWindowDialogHost({
-      appId: options.bundle.manifest.id,
+      appId,
       appName: options.bundle.manifest.name,
       settings,
       contentHost: CONTENT_HOST,
       openWindow: options.openWindow,
+      menus: this.dialogMenus,
+      ...(options.haptics ? { haptics: options.haptics } : {}),
       compositorBackdrop: options.alone !== true,
     });
   }
@@ -187,7 +222,7 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
     const { bundle, openWindow, base } = this.options;
     const { manifest } = bundle;
     const { title: ownTitle, maxWidth, maxHeight, ...size } = manifest.window;
-    const { frame, ...windowWish } = wish;
+    const { frame, transparent, ...windowWish } = wish;
     const clientFrame = frame === 'client' || (frame === undefined && ownTitle !== undefined);
     const resizable = maxWidth === undefined && maxHeight === undefined;
     const window = openWindow({
@@ -196,6 +231,7 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
       ...size,
       ...windowWish,
       resizable,
+      ...(transparent ? { transparent: true } : {}),
       ...(clientFrame
         ? {
             decorations: 'client',
@@ -221,6 +257,14 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
             window.resize?.(width, height)
         : undefined;
     const dragFiles = window.dragFiles && ((paths: readonly string[]) => window.dragFiles?.(paths));
+    const setContentProtected = (protectedContent: boolean): void => {
+      void this.options.link.services.ipc
+        .send('shell', 'drm:content-protected', {
+          appId: manifest.id,
+          protected: protectedContent,
+        })
+        .catch(() => undefined);
+    };
     const readActive =
       typeof window.renderer?.isWindowActive === 'function'
         ? () => window.renderer!.isWindowActive!()
@@ -232,7 +276,10 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
         return host;
       },
       focus: () => window.focus(),
-      close: () => window.close(),
+      close: () => {
+        setContentProtected(false);
+        window.close();
+      },
       onClose: (listener) => window.onClose(listener),
       render: (render) =>
         window.render(
@@ -240,17 +287,24 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
             render={render}
             settings={this.settings}
             dialogs={this.dialogs}
+            menus={this.menus}
+            {...(this.options.haptics ? { haptics: this.options.haptics } : {})}
+            setContentProtected={setContentProtected}
             {...(controls ? { controls } : {})}
             {...(readActive ? { readActive } : {})}
             {...(backdrop ? { backdrop } : {})}
             {...(resize ? { resize } : {})}
             {...(dragFiles ? { dragFiles } : {})}
+            {...(transparent ? { transparent: true } : {})}
           />,
         ),
     };
     this.shown.push(shown);
     window.onClose(() => {
-      this.shown.splice(this.shown.indexOf(shown), 1);
+      setContentProtected(false);
+      const idx = this.shown.indexOf(shown);
+      if (idx >= 0) this.shown.splice(idx, 1);
+      if (this.shown.length === 0) this.dialogs.closeAll();
       for (const listener of this.closed) listener();
     });
     return shown;
@@ -259,6 +313,8 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
   readonly onClosed = (listener: () => void): void => void this.closed.add(listener);
 
   readonly close = (): void => {
+    this.menus?.dispose();
+    this.dialogMenus?.dispose();
     this.dialogs.closeAll();
     for (const window of this.all()) window.close();
   };
@@ -379,7 +435,17 @@ export async function runBundle<Window extends HostWindow>(
     }
     for (const more of asked.splice(0)) open(more);
     await ended.promise;
-    await running.end?.();
+    windows.close();
+    if (running.end) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        Promise.resolve(running.end()).catch((error: unknown) => report(`end: ${String(error)}`)),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 2500);
+        }),
+      ]);
+      if (timer !== undefined) clearTimeout(timer);
+    }
   } catch (error) {
     windows.close();
     throw error;

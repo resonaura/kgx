@@ -237,6 +237,14 @@ export function NotePane({
         onCopy={session.host.copy}
         {...(paste ? { onPaste: paste } : {})}
         onLink={session.host.openLink}
+        {...(session.host.openFile
+          ? {
+              onOpenFile: (id) => {
+                const f = library.files[id];
+                if (f) void session.host.openFile?.(f.name, f.data);
+              },
+            }
+          : {})}
         onSave={(file) => void session.saveFile(file)}
         onFocusChange={(focused) => {
           if (focused) onHere();

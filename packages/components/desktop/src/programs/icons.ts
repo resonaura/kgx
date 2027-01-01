@@ -29,14 +29,16 @@ export class LayeredIcons {
     if (!icon) return undefined;
     const glass = look.appearance === 'clear' || look.appearance === 'tinted';
     const part = this.live[id];
+    // Bake the edge rim into the cached icon SVG for opaque themes so regular Dock icons cost
+    // zero live WGSL shaders; reserve live IconGlass + IconRim strictly for clear/tinted themes.
     const draw = (small: boolean): string =>
-      `data:image/svg+xml,${encodeURIComponent(renderLayeredIcon(icon, { ...look, glass, rim: false, small }))}`;
+      `data:image/svg+xml,${encodeURIComponent(renderLayeredIcon(icon, { ...look, glass, rim: !glass, small }))}`;
     const fine = icon.groups.some(({ layers }) => layers.some((layer) => layer.fine));
     const picture: IconPicture = {
       src: draw(false),
       ...(fine ? { small: draw(true) } : {}),
       glass: glass && !icon.unframed,
-      rim: !icon.unframed,
+      rim: glass && !icon.unframed,
       ...(part ? { live: part(look) } : {}),
     };
     this.made.set(name, picture);

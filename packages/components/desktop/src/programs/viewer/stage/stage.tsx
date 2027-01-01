@@ -11,7 +11,7 @@ import {
   SolidMaterial,
   transparentColor,
 } from '@kgx/ir';
-import type { HostSurfaceWheelEvent } from '@kgx/host';
+import type { HostSurfacePointerEvent, HostSurfaceWheelEvent, KgxScrollHandle } from '@kgx/host';
 import { Fields } from './fields.js';
 import { Box, Button, CanvasSurface, KgxIcon, Row, ScrollView, Stack, Text } from '@kgx/ui';
 import { asCanvasLike, pixelRatio, presentCanvas, sharpContext } from '../../media/types.js';
@@ -23,17 +23,25 @@ import { LockedStage } from './locked.js';
 import type { ViewerSession, ViewerState } from '../session.js';
 import type { StageBrush } from './brush.js';
 import { paintStageCanvas, stageNaturalSize } from './draw.js';
+import { usePan, panTo } from './pan.js';
+import { rasterSize, useZoom } from './zoom.js';
 import { useFilm } from './film.js';
 import { StageOverlays } from './overlays.js';
 import { useStagePointer } from './pointer.js';
 import { useTranslation } from '../../../locale/i18n.js';
 
-/** Interactive stage for Images (grade/grain/crop/split-compare/markup), Videos (60fps + grade), and PDFs. */
+/** Interactive stage for Images (grade/grain/crop/split-compare/markup), videos, and PDFs. */
 export function ViewerStage({
   session,
   state,
   brush,
+  preview,
 }: {
+  readonly preview?: {
+    readonly content: React.ReactNode;
+    readonly width?: number;
+    readonly height?: number;
+  };
   readonly session: ViewerSession;
   readonly state: ViewerState;
   readonly brush?: StageBrush;
@@ -41,19 +49,47 @@ export function ViewerStage({
   const t = useTranslation();
   const [stageSize, setStageSize] = React.useState({ width: 640, height: 480 });
   const canvasRef = React.useRef<unknown>(null);
-
-  const natural = stageNaturalSize(state);
-
-  const padY = state.kind === 'video' ? 104 : state.kind === 'pdf' ? 84 : 48;
+  const scrollRef = React.useRef<KgxScrollHandle | null>(null);
+  const stageOriginRef = React.useRef({ left: 0, top: 0 });
+  const showingPreview = state.loading && preview !== undefined && state.kind === 'image';
+  const natural =
+    showingPreview && preview.width && preview.height
+      ? { width: preview.width, height: preview.height }
+      : stageNaturalSize(state);
+  const padBottom = state.kind === 'video' ? 88 : state.kind === 'pdf' ? 64 : 24;
+  const padY = 24 + padBottom;
   const fitScale = Math.min(
     Math.max(180, stageSize.width - 48) / Math.max(1, natural.width),
     Math.max(140, stageSize.height - padY) / Math.max(1, natural.height),
     1.5,
   );
   const scale = state.zoom === 0 ? fitScale : state.zoom;
-  const displayW = Math.max(80, Math.round(natural.width * scale));
-  const displayH = Math.max(60, Math.round(natural.height * scale));
-
+  const displayW = Math.max(1, Math.round(natural.width * scale));
+  const displayH = Math.max(1, Math.round(natural.height * scale));
+  const fixed =
+    state.kind === 'image' &&
+    !brush &&
+    !state.comparing &&
+    !state.cropping &&
+    !state.markupOpen &&
+    !state.pick &&
+    !state.marking &&
+    !state.photoEdit.markup.length;
+  // A movie frame is already decoded at its own pixel size. Zoom the surface, not the buffer.
+  const movie = state.kind === 'video';
+  const {
+    width: canvasW,
+    height: canvasH,
+    factor,
+  } = rasterSize(natural, scale, movie ? 1 : pixelRatio(), fixed || movie);
+  const painted = React.useRef<{
+    node: unknown;
+    bitmap: ViewerState['bitmap'];
+    edit: ViewerState['photoEdit'];
+    original: boolean;
+    width: number;
+    height: number;
+  } | null>(null);
   // A mark that is moved, or a frame that is pulled, does not change the colours.
   const { preset, presetIntensity, adjustments, grain, levels, curves, selective, retouch } =
     state.photoEdit;
@@ -93,7 +129,7 @@ export function ViewerStage({
   const page = state.kind === 'pdf' ? state.pdf?.pages[state.pageIndex] : undefined;
   const paper = usePaper(page, scale * pixelRatio());
 
-  const seek = useFilm(session, state, canvasRef, displayW, displayH);
+  const seek = useFilm(session, state, canvasRef, canvasW, canvasH);
   const pointer = useStagePointer(session, state, displayW, displayH, brush);
   const brushSize = brush?.size;
   const { draft, line } = pointer;
@@ -102,21 +138,43 @@ export function ViewerStage({
     (node: unknown) => {
       const canvas = asCanvasLike(node);
       if (!canvas || state.kind === 'video') return;
-      const ctx = sharpContext(canvas, displayW, displayH);
+      const prev = painted.current;
+      if (
+        fixed &&
+        prev !== null &&
+        prev.node === node &&
+        prev.bitmap === state.bitmap &&
+        prev.edit === state.photoEdit &&
+        prev.original === state.original &&
+        prev.width === canvasW &&
+        prev.height === canvasH
+      )
+        return;
+      const ctx = sharpContext(canvas, canvasW, canvasH);
       if (!ctx) return;
       paintStageCanvas(
         ctx,
         state,
         gradedPhoto,
         { draft, line, brush: brushSize },
-        displayW,
-        displayH,
-        scale,
+        canvasW,
+        canvasH,
+        factor,
         paper,
       );
       presentCanvas(canvas);
+      painted.current = fixed
+        ? {
+            node,
+            bitmap: state.bitmap,
+            edit: state.photoEdit,
+            original: state.original,
+            width: canvasW,
+            height: canvasH,
+          }
+        : null;
     },
-    [state, displayW, displayH, scale, gradedPhoto, draft, line, brushSize, paper],
+    [state, canvasW, canvasH, fixed, factor, gradedPhoto, draft, line, brushSize, paper],
   );
 
   React.useLayoutEffect(() => {
@@ -129,14 +187,47 @@ export function ViewerStage({
   }, [session, state.activeId, paperId]);
 
   const turning = React.useRef({ sum: 0, at: 0 });
-  /** Zooms with Command or a pinch. A page that fits turns; what does not fit scrolls. */
+  const { zoom, pinch } = useZoom(
+    session,
+    scrollRef,
+    stageSize,
+    { width: displayW, height: displayH },
+    fitScale,
+    padBottom,
+    state.activeId,
+  );
+  /** Zooms with Command/Ctrl+wheel anchored at cursor; turns pages or triggers swipe when fitted. */
+  const canPan =
+    state.kind === 'image' &&
+    !state.cropping &&
+    !state.comparing &&
+    !state.markupOpen &&
+    !state.marking &&
+    !brush &&
+    (displayW + 48 > stageSize.width || displayH + padY > stageSize.height);
+  const pan = usePan(scrollRef, state.activeId, canPan);
   const wheel = (event: HostSurfaceWheelEvent): void => {
     const { deltaX, deltaY, deltaMode } = event;
     const by = deltaMode === 0 ? deltaY : deltaY * 16;
     if (event.zooms) {
       event.preventDefault();
       event.stopPropagation?.();
-      session.set({ zoom: Math.max(0.1, Math.min(8, scale * Math.exp(-by * 0.006))) });
+      const vx = Math.max(
+        0,
+        Math.min(stageSize.width, event.clientX - stageOriginRef.current.left),
+      );
+      const vy = Math.max(
+        0,
+        Math.min(stageSize.height, event.clientY - stageOriginRef.current.top),
+      );
+      zoom(-by * 0.006, vx, vy);
+      return;
+    }
+    if (canPan && scrollRef.current) {
+      event.preventDefault();
+      event.stopPropagation?.();
+      const node = scrollRef.current;
+      panTo(node, node.scrollLeft + deltaX * (deltaMode === 0 ? 1 : 16), node.scrollTop + by);
       return;
     }
     if (state.kind !== 'pdf' || displayH > stageSize.height) return;
@@ -150,7 +241,7 @@ export function ViewerStage({
     turning.current = { sum: 0, at: now };
   };
 
-  if (state.loading) {
+  if (state.loading && !showingPreview) {
     return (
       <Row justify="center" align="center" style={{ layout: { flexGrow: 1 } }}>
         <Text tone="secondary" size={13}>
@@ -212,6 +303,11 @@ export function ViewerStage({
   return (
     <Box
       onLayout={setStageSize}
+      onPointerMoveEvent={(event: HostSurfacePointerEvent) => {
+        stageOriginRef.current = { left: event.rect.left, top: event.rect.top };
+      }}
+      onPinchEvent={pinch}
+      onWheelEvent={wheel}
       style={{
         layout: {
           position: 'relative',
@@ -222,23 +318,31 @@ export function ViewerStage({
           height: pct(100),
           overflow: 'hidden',
         },
-        material: new SolidMaterial(colorToken('textPrimary', 0.055)),
+        material: new SolidMaterial(
+          state.kind === 'video' ? rgba(10, 11, 15) : colorToken('textPrimary', 0.055),
+        ),
       }}
     >
-      <ScrollView scrollPolicy="both" style={{ layout: { width: pct(100), height: pct(100) } }}>
+      <ScrollView
+        scrollRef={scrollRef}
+        scrollPolicy="both"
+        style={{ layout: { width: pct(100), height: pct(100) } }}
+      >
         <Row
           justify="center"
           align="center"
           style={{
             layout: {
-              minWidth: pct(100),
-              minHeight: pct(100),
-              padding: insets(24, 24, state.kind === 'video' ? 88 : 64, 24),
+              width: px(Math.max(stageSize.width, displayW + 48)),
+              height: px(Math.max(stageSize.height, displayH + padY)),
+              flexShrink: 0,
+              padding: insets(24, 24, padBottom, 24),
             },
           }}
         >
           <Box
             key={`${state.activeId ?? 'empty'}-${state.pageIndex}`}
+            {...(showingPreview ? pan : {})}
             motion={{
               initial: { opacity: 0.35, scale: 0.97 },
               animate: { opacity: 1, scale: 1 },
@@ -266,29 +370,37 @@ export function ViewerStage({
                 : [{ offsetX: 0, offsetY: 14, blurRadius: 36, color: rgba(0, 0, 0, 0.32) }],
             }}
           >
-            <CanvasSurface
-              canvasRef={canvasRef}
-              onCanvasReady={paintStatic}
-              width={displayW}
-              height={displayH}
-              ariaLabel={state.name}
-              style={{
-                layout: { width: px(displayW), height: px(displayH) },
-                material: new SolidMaterial(transparentColor),
-                cursor: brush
-                  ? 'pointer'
-                  : state.comparing
-                    ? 'ew-resize'
-                    : state.pdf && !state.markupOpen && state.letters?.spans.length
-                      ? 'text'
-                      : 'default',
-              }}
-              onPointerDownEvent={pointer.down}
-              onPointerMoveEvent={pointer.move}
-              onPointerUpEvent={pointer.up}
-              onPointerCancel={pointer.up}
-              onWheelEvent={wheel}
-            />
+            {showingPreview ? (
+              preview.content
+            ) : (
+              <CanvasSurface
+                canvasRef={canvasRef}
+                onCanvasReady={paintStatic}
+                width={canvasW}
+                height={canvasH}
+                ariaLabel={state.name}
+                style={{
+                  layout: { width: px(displayW), height: px(displayH) },
+                  material: new SolidMaterial(transparentColor),
+                  cursor: brush
+                    ? 'pointer'
+                    : state.comparing
+                      ? 'ew-resize'
+                      : state.pdf && !state.markupOpen && state.letters?.spans.length
+                        ? 'text'
+                        : 'default',
+                }}
+                {...(canPan
+                  ? pan
+                  : {
+                      onPointerDownEvent: pointer.down,
+                      onPointerMoveEvent: pointer.move,
+                      onPointerUpEvent: pointer.up,
+                      onPointerCancel: pointer.up,
+                    })}
+                onWheelEvent={wheel}
+              />
+            )}
             {page && !state.markupOpen && !state.marking && (
               <Fields
                 key={page.id}

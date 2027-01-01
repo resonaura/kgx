@@ -5,6 +5,7 @@ import type {
   Compositor,
   CompositorState,
   DesktopGesture,
+  RemoteClipboardPull,
   ShortcutEvent,
   WindowWish,
 } from '@kgx/spaces';
@@ -41,6 +42,7 @@ export function createCompositor(
   const listeners = new Set<() => void>();
   const gestures = new Set<(event: DesktopGesture) => void>();
   const wishes = new Set<(wish: WindowWish) => void>();
+  const clipboardPulls = new Set<(request: RemoteClipboardPull) => void>();
   const keys = new Map<(event: ShortcutEvent) => void, readonly string[]>();
 
   const send = (command: Readonly<Record<string, unknown>>): void => {
@@ -55,6 +57,10 @@ export function createCompositor(
     if (!('type' in report)) {
       state = report;
       for (const listener of listeners) listener();
+      return;
+    }
+    if (report.type === 'clipboard-pull') {
+      for (const listener of clipboardPulls) listener(report);
       return;
     }
     if (report.type === 'hold' || report.type === 'fill' || report.type === 'files') {
@@ -170,6 +176,23 @@ export function createCompositor(
         ...(files === undefined || files.length === 0 ? {} : { files }),
         ...(imagePngBase64 === undefined ? {} : { imagePngBase64 }),
       }),
+    offerRemoteClipboard: ({ offerId, peerId, mimeTypes }) =>
+      send({
+        type: 'offer-remote-clipboard',
+        offerId,
+        peerId,
+        mimeTypes: [...mimeTypes],
+      }),
+    resolveRemoteClipboard: (requestId, bytesBase64) =>
+      send({
+        type: 'resolve-remote-clipboard',
+        requestId,
+        ...(bytesBase64 === undefined ? {} : { bytesBase64 }),
+      }),
+    clipboardPulls: (listener) => {
+      clipboardPulls.add(listener);
+      return () => clipboardPulls.delete(listener);
+    },
     gestures: (listener) => {
       gestures.add(listener);
       return () => gestures.delete(listener);
@@ -195,6 +218,7 @@ export function createCompositor(
       keys.clear();
       gestures.clear();
       wishes.clear();
+      clipboardPulls.clear();
       renderer.stopCompositor();
     },
   };

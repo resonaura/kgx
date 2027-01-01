@@ -292,7 +292,11 @@ pub(crate) fn apply_compositor_styles<E: kgx::Styled>(mut el: E, style: &StyleDe
             saturation: part(tone.saturation),
             brightness: part(tone.brightness),
             contrast: part(tone.contrast),
-            ..Default::default()
+            noise: tone
+                .noise
+                .filter(|v| v.is_finite())
+                .map(|v| (v as f32).clamp(0.0, 0.25))
+                .unwrap_or(0.0),
         });
     }
     if let Some(blur) = style.blur {

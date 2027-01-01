@@ -38,13 +38,14 @@ pub(super) struct Coast {
     pub(super) is_mine: bool,
     /// Smoothly glides discrete mouse-wheel notches on Linux when not disabled for sync unit tests.
     pub(super) smooth_wheel: bool,
-    fingers: Option<(VelocityTracker, Point<Pixels>)>,
+    fingers: Option<(VelocityTracker, Point<Pixels>, Point<Pixels>)>,
     going: Option<Going>,
     wheel: Option<WheelGlide>,
     is_scheduled: bool,
 }
 
 struct Going {
+    origin: Point<Pixels>,
     velocity: Point<f32>,
     modifiers: Modifiers,
     last: Instant,
@@ -52,6 +53,7 @@ struct Going {
 }
 
 struct WheelGlide {
+    origin: Point<Pixels>,
     remaining: Point<Pixels>,
     modifiers: Modifiers,
     last: Instant,
@@ -91,13 +93,18 @@ impl Coast {
             TouchPhase::Started => {
                 let mut tracker = VelocityTracker::default();
                 tracker.push(now, Point::default());
-                self.fingers = Some((tracker, Point::default()));
+                self.fingers = Some((tracker, Point::default(), event.position));
                 self.step(delta, now);
             }
-            TouchPhase::Moved => self.step(delta, now),
+            TouchPhase::Moved => {
+                if let Some((_, _, origin)) = &mut self.fingers {
+                    *origin = event.position;
+                }
+                self.step(delta, now);
+            }
             TouchPhase::Cancelled => self.fingers = None,
             TouchPhase::Ended => {
-                let Some((tracker, _)) = self.fingers.take() else {
+                let Some((tracker, _, origin)) = self.fingers.take() else {
                     return;
                 };
                 let rested = tracker
@@ -107,6 +114,7 @@ impl Coast {
                 let speed = velocity.x.hypot(velocity.y);
                 if !rested && speed >= LEAST {
                     self.going = Some(Going {
+                        origin,
                         velocity: velocity * (MOST / speed).min(1.),
                         modifiers: event.modifiers,
                         last: now,
@@ -118,16 +126,28 @@ impl Coast {
     }
 
     fn step(&mut self, delta: Point<Pixels>, now: Instant) {
-        if let Some((tracker, place)) = &mut self.fingers {
+        if let Some((tracker, place, _)) = &mut self.fingers {
             *place += delta;
             tracker.push(now, *place);
         }
     }
 
     /// Enqueues a discrete mouse-wheel delta for smooth exponential gliding.
-    fn push_wheel(&mut self, delta: Point<Pixels>, modifiers: Modifiers, now: Instant) {
+    fn push_wheel(
+        &mut self,
+        origin: Point<Pixels>,
+        delta: Point<Pixels>,
+        modifiers: Modifiers,
+        now: Instant,
+    ) {
         self.going = None;
         let max_px = px(WHEEL_MAX_REMAINING_PX);
+        if let Some(wheel) = &self.wheel
+            && ((wheel.origin.x - origin.x).abs() > px(12.)
+                || (wheel.origin.y - origin.y).abs() > px(12.))
+        {
+            self.wheel = None;
+        }
         match &mut self.wheel {
             Some(wheel) => {
                 let reversed_x = (wheel.remaining.x > Pixels::ZERO && delta.x < Pixels::ZERO)
@@ -155,6 +175,7 @@ impl Coast {
             }
             None => {
                 self.wheel = Some(WheelGlide {
+                    origin,
                     remaining: point(delta.x.clamp(-max_px, max_px), delta.y.clamp(-max_px, max_px)),
                     modifiers,
                     last: now,
@@ -166,14 +187,18 @@ impl Coast {
         }
     }
 
-    /// How far it goes in this frame, and whether it begins or ends with it.
-    fn tick(&mut self, now: Instant) -> Option<(Point<Pixels>, ScrollMomentum, Modifiers)> {
+    /// How far it goes in this frame, its latched target point, and whether it begins or ends.
+    fn tick(
+        &mut self,
+        now: Instant,
+    ) -> Option<(Point<Pixels>, Point<Pixels>, ScrollMomentum, Modifiers)> {
         if let Some(wheel) = self.wheel.as_mut() {
             let passed = now.duration_since(wheel.last).min(LONGEST_STEP).as_secs_f32();
             wheel.last = now;
             let frac = 1.0 - (-passed / WHEEL_TAU_SECS).exp();
             let mut by = point(wheel.remaining.x * frac, wheel.remaining.y * frac);
             wheel.remaining -= by;
+            let origin = wheel.origin;
             let modifiers = wheel.modifiers;
             let done = wheel.remaining.x.abs() < px(WHEEL_REST_PX)
                 && wheel.remaining.y.abs() < px(WHEEL_REST_PX);
@@ -186,7 +211,7 @@ impl Coast {
             } else {
                 ScrollMomentum::Started
             };
-            return Some((by, momentum, modifiers));
+            return Some((origin, by, momentum, modifiers));
         }
         let going = self.going.as_mut()?;
         let passed = now.duration_since(going.last).min(LONGEST_STEP).as_secs_f32();
@@ -196,6 +221,7 @@ impl Coast {
         let way = (kept - 1.) / (KEPT_PER_MS.ln() * 1000.);
         let by = point(px(going.velocity.x * way), px(going.velocity.y * way));
         going.velocity *= kept;
+        let origin = going.origin;
         let modifiers = going.modifiers;
         let momentum = if going.velocity.x.hypot(going.velocity.y) < REST {
             self.going = None;
@@ -205,7 +231,7 @@ impl Coast {
         } else {
             ScrollMomentum::Started
         };
-        Some((by, momentum, modifiers))
+        Some((origin, by, momentum, modifiers))
     }
 }
 
@@ -226,7 +252,7 @@ impl Window {
             return false;
         }
         let now = cx.background_executor().now();
-        self.coast.push_wheel(delta, modifiers, now);
+        self.coast.push_wheel(self.mouse_position, delta, modifiers, now);
         self.schedule_coast();
         true
     }
@@ -257,26 +283,27 @@ impl Window {
 
     /// Stops at once, as under a finger that comes down on it.
     pub(super) fn end_coast(&mut self, cx: &mut App) {
-        let modifiers = self
+        let active = self
             .coast
             .going
             .take()
-            .map(|g| g.modifiers)
-            .or_else(|| self.coast.wheel.take().map(|w| w.modifiers));
-        if let Some(modifiers) = modifiers {
-            self.coast_by(Point::default(), ScrollMomentum::Cancelled, modifiers, cx);
+            .map(|g| (g.origin, g.modifiers))
+            .or_else(|| self.coast.wheel.take().map(|w| (w.origin, w.modifiers)));
+        if let Some((origin, modifiers)) = active {
+            self.coast_by(origin, Point::default(), ScrollMomentum::Cancelled, modifiers, cx);
         }
     }
 
     fn coast_by(
         &mut self,
+        origin: Point<Pixels>,
         by: Point<Pixels>,
         momentum: ScrollMomentum,
         modifiers: Modifiers,
         cx: &mut App,
     ) {
         let event = ScrollWheelEvent {
-            position: self.mouse_position,
+            position: origin,
             delta: ScrollDelta::Pixels(by),
             modifiers,
             touch_phase: TouchPhase::Moved,
@@ -294,8 +321,8 @@ impl Window {
         self.on_next_frame(|window, cx| {
             window.coast.is_scheduled = false;
             let now = cx.background_executor().now();
-            if let Some((by, momentum, modifiers)) = window.coast.tick(now) {
-                window.coast_by(by, momentum, modifiers, cx);
+            if let Some((origin, by, momentum, modifiers)) = window.coast.tick(now) {
+                window.coast_by(origin, by, momentum, modifiers, cx);
             }
             if window.coast.is_going() {
                 window.schedule_coast();

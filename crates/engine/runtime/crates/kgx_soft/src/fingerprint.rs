@@ -166,6 +166,7 @@ pub(crate) fn each_print(
                     .number(backdrop.tone.saturation)
                     .number(backdrop.tone.brightness)
                     .number(backdrop.tone.contrast)
+                    .number(backdrop.tone.noise)
                     .number(backdrop.opacity)
                     .bounds(&backdrop.bounds)
                     .bounds(&backdrop.content_mask.bounds)

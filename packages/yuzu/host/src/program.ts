@@ -68,6 +68,8 @@ export interface WindowWish {
   readonly height?: number;
   /** Overrides whether the program draws its own titlebar (`client`) or leaves it to the shell (`server`). */
   readonly frame?: 'client' | 'server';
+  /** Enables per-pixel alpha transparency for custom-shaped floating windows (e.g. Phone Mirror). */
+  readonly transparent?: boolean;
   readonly render: (space: Space) => ReactNode;
 }
 

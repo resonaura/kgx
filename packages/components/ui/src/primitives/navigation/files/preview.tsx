@@ -9,12 +9,14 @@ import {
   rgba,
   SolidMaterial,
   transparentColor,
+  type ColorValue,
 } from '@kgx/ir';
 import { Box, Pressable, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
+import type { SemanticIconName } from '../../icons/types.js';
 import { normalizeSystemIcon } from '../../layout/style-context.js';
 import { readToken } from '@kgx/theme';
-import { FolderIcon } from './folder.js';
+import { FolderEngraving, FolderIcon } from './folder.js';
 import { useKgxUi } from '../../context.js';
 import { resolveWindowColors } from '../../../tokens/window.js';
 import { buttonInk, inkOn } from '../../kit/button/contrast.js';
@@ -134,6 +136,119 @@ function PreviewTags({ item, onTag }: { item: FileItem; onTag?: (item: FileItem)
   );
 }
 
+const ENGRAVED_FOLDERS: Readonly<Record<string, SemanticIconName>> = {
+  desktop: 'monitor', documents: 'file', downloads: 'download', pictures: 'image',
+  photos: 'image', music: 'music', movies: 'film', videos: 'film',
+  applications: 'app-window', public: 'users', developer: 'terminal',
+  'icloud drive': 'cloud', library: 'book-open',
+};
+
+function folderEngravingOf(name: string): SemanticIconName | undefined {
+  return ENGRAVED_FOLDERS[name.trim().toLowerCase()];
+}
+
+function fileIconSpec(name: string): { readonly icon: SemanticIconName; readonly tone: ColorValue } {
+  const lower = name.toLowerCase();
+  if (/\.(mp3|m4a|wav|flac|ogg|opus|aac|aiff?)$/.test(lower))
+    return { icon: 'music', tone: colorToken('hueRose') };
+  if (/\.(mp4|mov|mkv|webm|avi|m4v|ogv)$/.test(lower))
+    return { icon: 'film', tone: colorToken('hueViolet') };
+  if (/\.(png|jpe?g|webp|gif|svg|bmp|avif|heic|heif|ico|icns|tiff?|psd)$/.test(lower))
+    return { icon: 'image', tone: colorToken('hueTeal') };
+  if (/\.(zip|tar|gz|tgz|bz2|xz|zst|7z|rar|dmg|iso|pkg|deb|rpm)$/.test(lower))
+    return { icon: 'archive', tone: colorToken('hueOrange') };
+  if (/\.(tsx?|jsx?|mjs|cjs|rs|py|go|c|h|cpp|hpp|java|kt|swift|rb|php|sh|zsh|bash|sql|css|scss|html?|xml|jsonc?|ya?ml|toml|wgsl|glsl)$/.test(lower))
+    return { icon: 'terminal', tone: colorToken('hueBlue') };
+  if (/\.(csv|tsv|xlsx?|ods|numbers)$/.test(lower))
+    return { icon: 'table', tone: colorToken('hueGreen') };
+  if (/\.(pptx?|odp|key)$/.test(lower))
+    return { icon: 'layers', tone: colorToken('hueOrange') };
+  if (/\.(ttf|otf|woff2?|ttc)$/.test(lower))
+    return { icon: 'paintbrush', tone: colorToken('hueViolet') };
+  if (/\.(pdf|docx?|odt|rtf|md|markdown|txt|log)$/.test(lower))
+    return { icon: 'book-open', tone: colorToken('hueBlue') };
+  if (/\.(app|appimage|exe|bin|elf|so|dylib)$/.test(lower))
+    return { icon: 'package', tone: colorToken('hueViolet') };
+  return { icon: 'file', tone: colorToken('textSecondary') };
+}
+
+/** Crisp macOS-style circular pie/ring progress SVG for iCloud sync and download badges. */
+export function CloudPieIcon({
+  progress,
+  size = 13,
+  color = colorToken('textSecondary'),
+}: {
+  readonly progress: number;
+  readonly size?: number;
+  readonly color?: ColorValue;
+}): React.ReactElement {
+  const clamped = Math.max(0.05, Math.min(1, progress));
+  const r = 5;
+  const angle = clamped * Math.PI * 2 - Math.PI / 2;
+  const x = 8 + r * Math.cos(angle);
+  const y = 8 + r * Math.sin(angle);
+  const large = clamped > 0.5 ? 1 : 0;
+  const slice =
+    clamped >= 0.999
+      ? '<circle cx="8" cy="8" r="5" fill="currentColor"/>'
+      : `<path d="M8 8 L8 3 A5 5 0 ${large} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" fill="currentColor"/>`;
+  return (
+    <KgxIcon
+      icon={{
+        width: 16,
+        height: 16,
+        body: `<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.35" opacity="0.65"/>${slice}`,
+      }}
+      size={size}
+      color={color}
+    />
+  );
+}
+
+const CLOUD_DOWN_ICON = {
+  width: 16,
+  height: 16,
+  body: '<path d="M4.5 11.5h-1a2.5 2.5 0 0 1-.4-4.96A4 4 0 0 1 11 5.5a3 3 0 0 1 .5 5.96" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M8 7.5v5.2m0 0-1.8-1.8M8 12.7l1.8-1.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',
+} as const;
+
+export function CloudStatusBadge({
+  item,
+  active,
+  size = 13,
+}: {
+  readonly item: FileItem;
+  readonly active?: boolean;
+  readonly size?: number;
+}): React.ReactElement | null {
+  const { theme } = useKgxUi();
+  if (!item.cloudStatus) return null;
+  const color = active
+    ? inkOn(resolveWindowColors(theme).selection, theme)
+    : colorToken('textSecondary');
+  if (item.cloudStatus === 'downloading' || item.cloudStatus === 'uploading') {
+    return (
+      <Box dataKind="cloud-status" style={{ layout: { flexShrink: 0 } }}>
+        <CloudPieIcon progress={item.cloudProgress ?? 0.35} size={size} color={color} />
+      </Box>
+    );
+  }
+  if (item.cloudStatus === 'cloud') {
+    return (
+      <Box dataKind="cloud-status" style={{ layout: { flexShrink: 0 } }}>
+        <KgxIcon icon={CLOUD_DOWN_ICON} size={size} color={color} />
+      </Box>
+    );
+  }
+  if (item.cloudStatus === 'pinned') {
+    return (
+      <Box dataKind="cloud-status" style={{ layout: { flexShrink: 0 } }}>
+        <KgxIcon name="pin" size={size - 2} color={active ? color : colorToken('accent')} />
+      </Box>
+    );
+  }
+  return null;
+}
+
 export function FileIcon({
   item,
   size,
@@ -159,16 +274,13 @@ export function FileIcon({
     );
   }
   if (item.children) {
-    const badgeSize = size * 0.43;
+    const badgeSize = size * 0.44;
+    const engraved = item.badge ?? folderEngravingOf(item.name);
     const badgeNode =
-      item.badge === undefined ? undefined : typeof item.badge === 'function' ? (
-        item.badge(badgeSize)
+      engraved === undefined ? undefined : typeof engraved === 'function' ? (
+        engraved(badgeSize)
       ) : (
-        <KgxIcon
-          icon={normalizeSystemIcon(item.badge)}
-          size={badgeSize}
-          color={rgba(0, 0, 0, 0.3)}
-        />
+        <FolderEngraving icon={normalizeSystemIcon(engraved)} size={badgeSize} />
       );
     return (
       <FolderIcon
@@ -180,7 +292,8 @@ export function FileIcon({
       </FolderIcon>
     );
   }
-  return <KgxIcon name="file" size={size} color={ink} />;
+  const spec = fileIconSpec(item.name);
+  return <KgxIcon name={spec.icon} size={size} color={selected ? ink : (item.color ?? spec.tone)} />;
 }
 
 export function FilePreview({

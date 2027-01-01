@@ -59,6 +59,7 @@ export function FileStrip({ session, state }: PartProps): React.ReactElement {
                 }}
               >
                 <FileThumbnail
+                  fileBytes={entry.size}
                   id={entry.id}
                   name={entry.name}
                   bridge={session.currentBridge}

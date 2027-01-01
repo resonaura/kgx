@@ -21,6 +21,7 @@ export { Combobox, KgxCombobox, type ComboboxItem, type ComboboxProps } from './
 export {
   ContextMenu as KitContextMenu,
   KgxContextMenu,
+  MenuLayer,
   type ContextMenuProps,
 } from './context-menu.js';
 export {
@@ -48,10 +49,19 @@ export {
 export {
   ActionMenu,
   KgxActionMenu,
+  MenuCardRows,
   type ActionMenuProps,
   type MenuActionItem,
   type MenuEntry,
 } from './menu.js';
+export {
+  hydrateSystemMenuEntries,
+  serializeMenuEntries,
+  SystemMenuHostProvider,
+  useSystemMenuHost,
+  type SerializedSystemMenu,
+  type SystemMenuHostProviderProps,
+} from './popup/system-menu.js';
 export { PopoverShield } from './popup/shield.js';
 export { useMenuSurfaceStyle } from './popup/submenu.js';
 export { themedEntranceTransform, useThemedPresence } from './popup/motion.js';

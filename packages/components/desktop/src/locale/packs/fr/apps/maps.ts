@@ -42,6 +42,7 @@ export const mapsWords = {
   mapHere: 'Ma position',
   mapNoHere: 'Votre position est introuvable. Choisissez un point de départ.',
   mapSwap: 'Inverser départ et arrivée',
+  mapAvoidBorders: 'Éviter les passages frontaliers',
   mapFindingWay: 'Recherche d’itinéraires…',
   mapNoWay: 'Il n’y a pas d’itinéraire entre ces lieux.',
   mapArrival: 'Arrivée : {time}',

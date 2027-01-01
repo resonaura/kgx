@@ -14,6 +14,7 @@ import {
   type PhotoEditState,
   type ViewerState,
 } from '../viewer/index.js';
+import { INITIAL_VIEWER_STATE } from '../viewer/session-state.js';
 import { croppedFrom, mapMarkup } from '../viewer/markup/map.js';
 import { computeAutoEnhance } from '../viewer/presets.js';
 import { placeInSource } from '../viewer/select/place.js';
@@ -36,12 +37,28 @@ export class PhotoDesk extends ViewerSession {
     this.set({ sidebar: false, inspector: false });
   }
 
+  useMovies(media: MediaBridge | undefined, path: (id: string) => string | undefined): void {
+    if (media?.openMovie)
+      this.setBridge({ ...this.currentBridge, openMovie: media.openMovie, moviePath: path });
+  }
+
+  /** Leave no original, history or decoded media on the desk behind the library grid. */
+  release(): void {
+    this.loadToken += 1;
+    this.original = null;
+    this.edit = null;
+    this.resetHistory();
+    const source = this.state().bitmap?.whole?.source;
+    if (source && 'close' in source && typeof source.close === 'function') source.close();
+    this.set({ ...INITIAL_VIEWER_STATE, sidebar: false, inspector: false });
+  }
+
   /** Lays another photo on it. Nothing is asked: what was not kept was given up. */
   async lay(entry: MediaEntry, edit: PhotoEditState | null): Promise<void> {
     this.edit = edit;
     this.set({ dirty: false, cropping: false, markupOpen: false, comparing: false });
     if (this.state().activeId === entry.id) this.put(edit);
-    else await this.openEntry(entry, [entry]);
+    else await this.load(entry, [entry], entry.folder ?? '');
   }
 
   protected override first(): Partial<ViewerState> {

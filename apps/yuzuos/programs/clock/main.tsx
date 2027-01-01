@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isMessage, say } from '@kgx/desktop/data';
@@ -20,9 +21,18 @@ export default defineProgram({
     const settings = settingsFrom(desktop, report);
     const teller = new Teller(SELF);
     let told = 0;
+    const soundsDir = join(resources, 'Sounds');
     const session = openClock(openStore(clockFile(process.env), report), {
       seedDefaults: false,
-      soundBaseUrl: pathToFileURL(join(resources, 'Sounds')).href,
+      soundBaseUrl: pathToFileURL(soundsDir).href,
+      loadSoundAsset: async (asset) => {
+        try {
+          const bytes = await readFile(join(soundsDir, asset));
+          return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        } catch {
+          return null;
+        }
+      },
       notify: ({ title, body, actions }) => {
         const id = `clock-${(told += 1)}`;
         const words = (text: string): string =>
@@ -31,6 +41,7 @@ export default defineProgram({
           .tell({
             title,
             body,
+            persistent: true,
             actions: actions.map((one) => ({ id: one.id, label: words(one.label) })),
             act: (action) => {
               if (action === 'default') show();

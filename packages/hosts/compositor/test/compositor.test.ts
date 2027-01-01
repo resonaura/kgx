@@ -272,3 +272,64 @@ it('decodes DRM outputs, lock state, captures, and dispatches native DRM command
   ]);
   compositor.stop();
 });
+
+it('handles lazy remote clipboard offers, pull-on-paste requests, and remote snapshot flags', () => {
+  const { renderer, sent, tell } = engine();
+  const compositor = createCompositor(renderer);
+  const pulls = vi.fn();
+  const stopPulls = compositor.clipboardPulls?.(pulls);
+
+  compositor.offerRemoteClipboard?.({
+    offerId: 'offer-42',
+    peerId: 'iphone-andrii',
+    mimeTypes: ['text/plain;charset=utf-8', 'image/png'],
+  });
+  tell({
+    clipboard: {
+      sequence: 9,
+      kind: 'text',
+      text: 'hello',
+      mimeTypes: ['text/plain;charset=utf-8', 'image/png'],
+      remote: true,
+    },
+    windows: [],
+  });
+  expect(compositor.state().clipboard).toMatchObject({
+    sequence: 9,
+    kind: 'text',
+    text: 'hello',
+    remote: true,
+  });
+
+  tell({
+    clipboardPull: 7,
+    offerId: 'offer-42',
+    peerId: 'iphone-andrii',
+    mime: 'text/plain;charset=utf-8',
+  });
+  expect(pulls).toHaveBeenCalledWith({
+    type: 'clipboard-pull',
+    requestId: 7,
+    offerId: 'offer-42',
+    peerId: 'iphone-andrii',
+    mime: 'text/plain;charset=utf-8',
+  });
+
+  compositor.resolveRemoteClipboard?.(7, 'aGVsbG8=');
+
+  expect(sent).toEqual([
+    {
+      type: 'offer-remote-clipboard',
+      offerId: 'offer-42',
+      peerId: 'iphone-andrii',
+      mimeTypes: ['text/plain;charset=utf-8', 'image/png'],
+    },
+    {
+      type: 'resolve-remote-clipboard',
+      requestId: 7,
+      bytesBase64: 'aGVsbG8=',
+    },
+  ]);
+  stopPulls?.();
+  compositor.stop();
+});

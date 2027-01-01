@@ -129,26 +129,69 @@ export function InputPanel({
   );
 }
 
+export interface FocusModeItem {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: 'moon' | 'briefcase' | 'bed' | 'user';
+}
+
 export interface FocusPanelProps {
   readonly enabled: boolean;
+  readonly activeMode?: string;
+  readonly modes?: readonly FocusModeItem[];
+  readonly shareStatus?: boolean;
   readonly onToggle: (enabled: boolean) => void;
+  readonly onSelectMode?: (modeId: string) => void;
   readonly onSettings?: () => void;
 }
 
-export function FocusPanel({ enabled, onToggle, onSettings }: FocusPanelProps) {
+const DEFAULT_FOCUS_MODES: readonly FocusModeItem[] = [
+  { id: 'dnd', label: 'Do Not Disturb', icon: 'moon' },
+  { id: 'work', label: 'Work', icon: 'briefcase' },
+  { id: 'sleep', label: 'Sleep', icon: 'bed' },
+  { id: 'personal', label: 'Personal', icon: 'user' },
+];
+
+export function FocusPanel({
+  enabled,
+  activeMode,
+  modes = DEFAULT_FOCUS_MODES,
+  shareStatus,
+  onToggle,
+  onSelectMode,
+  onSettings,
+}: FocusPanelProps) {
   const t = useSay();
+  const current = enabled ? (activeMode && activeMode !== 'off' ? activeMode : 'dnd') : 'off';
 
   return (
     <Panel label={t('Focus')}>
-      <PanelHeader title={t('Focus')} />
-      <PanelRow
-        label={t('Do Not Disturb')}
-        detail={enabled ? t('On') : undefined}
-        on={enabled}
-        symbol={<KgxIcon name="moon" size={15} />}
-        onActivate={() => onToggle(!enabled)}
-      />
-      <Settings onSettings={onSettings}>{t('Notification Settings…')}</Settings>
+      <PanelHeader title={t('Focus')} detail={enabled ? t('On') : t('Off')} />
+      {modes.map((mode) => {
+        const isOn = current === mode.id;
+        return (
+          <PanelRow
+            key={mode.id}
+            label={t(mode.label)}
+            detail={isOn ? t('On') : undefined}
+            on={isOn}
+            symbol={<KgxIcon name={mode.icon} size={15} />}
+            onActivate={() => {
+              if (onSelectMode) onSelectMode(isOn ? 'off' : mode.id);
+              else onToggle(!enabled);
+            }}
+          />
+        );
+      })}
+      {shareStatus !== undefined && (
+        <>
+          <PanelLine />
+          <PanelNote>
+            {shareStatus ? t('Share Focus Status: On') : t('Share Focus Status: Off')}
+          </PanelNote>
+        </>
+      )}
+      <Settings onSettings={onSettings}>{t('Focus Settings…')}</Settings>
     </Panel>
   );
 }

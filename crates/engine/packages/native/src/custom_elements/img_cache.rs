@@ -4,11 +4,11 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 use std::sync::Arc;
 
-const MAX_IDLE_ENTRIES: usize = 32;
+const MAX_IDLE_ENTRIES: usize = 128;
 #[cfg(feature = "windows-legacy-win95")]
 const MAX_IDLE_BYTES: usize = 12 * 1024 * 1024;
 #[cfg(not(feature = "windows-legacy-win95"))]
-const MAX_IDLE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_IDLE_BYTES: usize = 48 * 1024 * 1024;
 const MAX_DATA_IDLE_IMAGE_BYTES: usize = 512 * 1024;
 #[cfg(feature = "windows-legacy-win95")]
 const MAX_RESOURCE_IDLE_IMAGE_BYTES: usize = 2 * 1024 * 1024;

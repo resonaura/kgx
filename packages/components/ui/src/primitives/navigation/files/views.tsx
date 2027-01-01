@@ -8,7 +8,7 @@ import { Entry, EntryName, fill, flexible, selection, type View } from './entry.
 import { Field } from './field.js';
 import { gridOf, ICON_SIZES, NAME_HEIGHT } from './groups.js';
 import { filePath, formatSize, itemCount, sortFiles, type FileItem } from './model.js';
-import { FileIcon, FilePreview, FileTagDots } from './preview.js';
+import { CloudStatusBadge, FileIcon, FilePreview, FileTagDots } from './preview.js';
 import { useUiLanguage, type UiLanguage } from '../../provider/language.js';
 
 const HEADING = 30;
@@ -117,7 +117,7 @@ export function Grid({ view }: { view: View }) {
                           }),
                     }}
                   >
-                    <Row gapPx={5} justify="center">
+                    <Row gapPx={4} justify="center" align="center">
                       <FileTagDots item={item} active={active} />
                       <EntryName
                         item={item}
@@ -129,6 +129,7 @@ export function Grid({ view }: { view: View }) {
                           typography: { align: 'center', color: view.ink(active), lineHeight: 1.3 },
                         }}
                       />
+                      <CloudStatusBadge item={item} active={active} size={12} />
                     </Row>
                   </Box>
                   {showInfo &&
@@ -246,6 +247,7 @@ export function Columns({ view }: { view: View }) {
                     }}
                   />
                   <FileTagDots item={item} active={active} />
+                  <CloudStatusBadge item={item} active={active} size={12} />
                   {item.children && (
                     <KgxIcon name="chevron-right" size={10} color={view.ink(active)} />
                   )}

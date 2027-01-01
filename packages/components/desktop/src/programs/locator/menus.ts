@@ -58,7 +58,7 @@ export function locatorMenus(session: LocatorSession): readonly BarMenu[] {
           onSelect: () => session.toggleMap3d(),
         },
         { label: 'Center on Me', onSelect: () => session.centerOnMe() },
-        { label: 'Refresh', shortcut: '⌘R', onSelect: () => void session.refresh() },
+        { label: 'Refresh', shortcut: '⌘R', onSelect: () => void session.manualRefresh() },
       ],
     },
   ];

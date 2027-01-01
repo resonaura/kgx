@@ -81,12 +81,15 @@ export const initials = (name: string) => {
 export function UserAvatar({
   account,
   size = 'login',
+  diameterPx,
   glassRim = true,
   still = false,
   onWallpaper = false,
 }: {
   account: Account;
   size?: keyof typeof sizes;
+  /** Exact diameter override when embedding Lock Screen avatars in compact lists (e.g. Locator). */
+  diameterPx?: number;
   glassRim?: boolean;
   still?: boolean;
   /** It lies on a picture and not on a surface of the theme, as on the lock screen. */
@@ -94,14 +97,18 @@ export function UserAvatar({
 }) {
   const { viewport, theme } = useKgxUi();
   const rim = glassRim && !viewport.reducedTransparency;
-  const outer = sizes[size];
+  const outer = diameterPx ?? sizes[size];
   const { art, avatar, name } = account;
   const token = ground(account.color);
   const plain = token === 'controlFill';
   const bright = !plain && isBright(resolveColorToRgbaTuple(colorToken(token), theme));
   const ink = bright ? shade : plain && !onWallpaper ? colorToken('textPrimary') : shine;
   const look = !isColourful(token) ? 'colour' : bright ? 'smoke' : 'clear';
-  const emoji = art?.kind === 'emoji' ? emojiArt(art.text, look) : undefined;
+  const configuredEmoji = theme.palette.fontFamilies.emoji?.trim() ?? '';
+  const usesBundledFluentEmoji =
+    configuredEmoji === '' ||
+    /^["']?yuzu color emoji["']?(?:,|$)/i.test(configuredEmoji);
+  const emoji = art?.kind === 'emoji' && usesBundledFluentEmoji ? emojiArt(art.text, look) : undefined;
   const zoom = art?.zoom ?? 1;
   const mediaSize = outer * zoom;
   const style = {
@@ -203,7 +210,9 @@ export function UserAvatar({
           weight={600}
           style={{
             typography: {
-              fontFamilyName: art?.kind === 'monogram' ? art.font : undefined,
+              ...(art?.kind === 'emoji'
+                ? { fontFamily: 'emoji' as const }
+                : { fontFamilyName: art?.kind === 'monogram' ? art.font : undefined }),
               color: ink,
               lineHeight: 1,
               whiteSpace: 'nowrap',

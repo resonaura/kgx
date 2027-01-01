@@ -50,6 +50,19 @@ interface Shift {
 const STIFFNESS = 42 * 42;
 const DAMPING = 84;
 
+// Time in milliseconds. A launch that completes in mid-air still gets to land.
+const FLIGHT = 510;
+const REBOUND = 160;
+const PERIOD = 920;
+const arc = (t: number) => 4 * t * (1 - t);
+function lift(elapsed: number, tile: number): number {
+  const phase = elapsed % PERIOD;
+  const peak = Math.min(36, tile * 0.6);
+  if (phase < FLIGHT) return peak * arc(phase / FLIGHT);
+  if (phase < FLIGHT + REBOUND) return peak * 0.1 * arc((phase - FLIGHT) / REBOUND);
+  return 0;
+}
+
 export interface DockWatchPlace {
   readonly id: string;
   readonly onChange: (offset: {
@@ -71,6 +84,8 @@ export interface DockShape {
   readonly drawn: number;
   /** Publish the initial geometry even before the native plates subscribe. */
   readonly publishPlates?: boolean;
+  /** Restrict published plate offsets to these glass-plated tile ids (avoids spurious React re-renders). */
+  readonly plateIds?: ReadonlySet<string>;
   /** Optional live magnification observer for a single tile (e.g. adaptive Trash foreground). */
   readonly watchPlace?: DockWatchPlace;
 }
@@ -124,6 +139,8 @@ export class DockMotion {
   private readonly written = new Map<string, WrittenLayer>();
   private readonly refs = new Map<string, (handle: HostMotionLayerHandle | null) => void>();
   private readonly shifts = new Map<string, Shift>();
+  private readonly jumps = new Map<string, { start: number; end: number }>();
+  private cancelJumpFrame?: () => void;
   private readonly swell: Spring;
   private readonly still: () => boolean;
   private large = false;
@@ -180,10 +197,26 @@ export class DockMotion {
     handle.set(values);
   }
 
-  update(shape: DockShape): void {
+  update(shape: DockShape, items: readonly { id: string; bouncing?: boolean }[] = []): void {
     const resized = this.shape.slots.length > 0 && Math.abs(shape.tile - this.shape.tile) > 1e-4;
     this.shape = shape;
     const ids = new Set(shape.slots.map(({ id }) => id));
+    const now = performance.now();
+    const launching = new Set(items.filter((item) => item.bouncing).map((item) => item.id));
+    for (const [id, jump] of this.jumps) {
+      if (!ids.has(id) || this.still()) this.jumps.delete(id);
+      else if (!launching.has(id) && jump.end === Infinity) {
+        jump.end = now - ((now - jump.start) % PERIOD) + FLIGHT + REBOUND;
+      }
+    }
+    if (!this.still()) {
+      for (const id of launching) {
+        const jump = this.jumps.get(id);
+        if (jump) jump.end = Infinity;
+        else this.jumps.set(id, { start: now, end: Infinity });
+      }
+    }
+    this.scheduleJump();
     for (const [id, { spring }] of this.shifts) {
       if (ids.has(id)) continue;
       spring.stop();
@@ -265,6 +298,9 @@ export class DockMotion {
   }
 
   dispose(): void {
+    this.cancelJumpFrame?.();
+    this.cancelJumpFrame = undefined;
+    this.jumps.clear();
     this.locked = false;
     this.held = null;
     this.hovered = null;
@@ -286,7 +322,33 @@ export class DockMotion {
     return placeSlots(slots, this.pointer, strength, { gap, max, reach: DOCK.reach * tile });
   }
 
-  private readonly paint = (): DockPlaces => {
+  private scheduleJump(): void {
+    if (!this.jumps.size) {
+      this.cancelJumpFrame?.();
+      this.cancelJumpFrame = undefined;
+      return;
+    }
+    if (this.cancelJumpFrame) return;
+    if (typeof globalThis.requestAnimationFrame === 'function') {
+      const frame = globalThis.requestAnimationFrame(this.jumpFrame);
+      this.cancelJumpFrame = () => globalThis.cancelAnimationFrame(frame);
+    } else {
+      const timer = setTimeout(this.jumpFrame, 16);
+      this.cancelJumpFrame = () => clearTimeout(timer);
+    }
+  }
+
+  private readonly jumpFrame = (): void => {
+    this.cancelJumpFrame = undefined;
+    const now = performance.now();
+    for (const [id, jump] of this.jumps) {
+      if (now >= jump.end || this.still()) this.jumps.delete(id);
+    }
+    this.paint(this.last);
+    this.scheduleJump();
+  };
+
+  private readonly paint = (layout = this.places()): DockPlaces => {
     const large = this.held !== null || this.swell.target !== 0 || this.swell.value !== 0;
     if (large !== this.large) {
       this.large = large;
@@ -294,10 +356,12 @@ export class DockMotion {
       this.onLarge(large);
     }
     const { side = 'bottom', slots, tile, paddingX, gap } = this.shape;
-    const layout = this.places();
     this.last = layout;
+    const now = this.jumps.size ? performance.now() : 0;
     const { places, left, right } = layout;
-    const plates = this.shape.publishPlates ? new Map<string, Plate>() : null;
+    const plateIds = this.shape.plateIds;
+    const trackPlates = (plateIds && plateIds.size > 0) || this.shape.publishPlates === true;
+    const plates = trackPlates ? new Map<string, Plate>() : null;
     let changed = false;
     let start = 0;
     slots.forEach(({ id, width }, index) => {
@@ -309,7 +373,11 @@ export class DockMotion {
       const along = held
         ? held.x - rest
         : place.x - rest + (this.shifts.get(id)?.spring.value ?? 0);
-      const { x, y } = turned(side, along, held ? held.y : ((1 - place.scale) * tile) / 2);
+      // Move the centre and the caption by the same screen-space amount. A
+      // caption mounted halfway through a jump reads this exact offset too.
+      const jump = this.jumps.get(id);
+      const rise = jump && !held ? lift(now - jump.start, tile) : 0;
+      const { x, y } = turned(side, along, held ? held.y : ((1 - place.scale) * tile) / 2 - rise);
       const size = tile * place.scale;
       const transform = { x, y, scale: place.scale };
       this.writeLayer(id, transform);
@@ -323,23 +391,27 @@ export class DockMotion {
           watched.onChange(next);
         }
       }
-      if (plates) {
+      if (plates && (!plateIds || plateIds.has(id))) {
+        // Snap native plate coordinates to half-point (1px at 2x) to prevent micro-oscillation re-renders.
+        const qx = plateIds ? Math.round(x * 2) / 2 : x;
+        const qy = plateIds ? Math.round(y * 2) / 2 : y;
+        const qsize = plateIds ? Math.round(size * 2) / 2 : size;
         const previous = this.plates.get(id);
         if (
           previous &&
-          sameNum(previous.x, x) &&
-          sameNum(previous.y, y) &&
-          sameNum(previous.size, size)
+          sameNum(previous.x, qx) &&
+          sameNum(previous.y, qy) &&
+          sameNum(previous.size, qsize)
         ) {
           plates.set(id, previous);
         } else {
-          plates.set(id, { x, y, size });
+          plates.set(id, { x: qx, y: qy, size: qsize });
           changed = true;
         }
       }
       this.writeLayer(`dot:${id}`, { ...turned(side, along, 0), opacity: held ? 0 : 1 });
       const label = `label:${id}`;
-      const offset = turned(side, along, -(place.scale - 1) * tile);
+      const offset = turned(side, along, -(place.scale - 1) * tile - rise);
       const prevLabel = this.labels.get(label);
       if (!prevLabel || !sameNum(prevLabel.x, offset.x) || !sameNum(prevLabel.y, offset.y)) {
         this.labels.set(label, offset);

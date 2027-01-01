@@ -5,7 +5,7 @@ import * as React from 'react';
 import { colorToken } from '@kgx/ir';
 import { Button, KgxIcon, LabeledContent, Picker, Row, Section, Shortcut, Text } from '@kgx/ui';
 import type { AppEntry } from '../core/ports.js';
-import type { Keyboard } from '../core/wishes.js';
+import type { FnKeyAction, Keyboard } from '../core/wishes.js';
 import { ShortcutManager } from '../shortcuts/manager.js';
 import { KeyboardShortcutsModal } from '../shortcuts/settings.js';
 import type { PageProps } from './settings.js';
@@ -14,6 +14,11 @@ const STYLES: readonly { readonly value: Keyboard; readonly label: string }[] = 
   { value: 'auto', label: 'Automatic' },
   { value: 'command', label: 'Command' },
   { value: 'control', label: 'Control' },
+];
+const FN_ACTIONS: readonly { readonly value: FnKeyAction; readonly label: string }[] = [
+  { value: 'input-source', label: 'Change Input Source' },
+  { value: 'emoji', label: 'Show Emoji & Symbols' },
+  { value: 'none', label: 'Do Nothing' },
 ];
 const SAMPLES = [
   ['Copy', '⌘C'],
@@ -51,6 +56,12 @@ export function KeyboardPage({
           selection={state.wishes.keyboard}
           options={STYLES.map((opt) => ({ ...opt, label: localize(opt.label) }))}
           onSelectionChange={(keyboard) => change({ wishes: { keyboard } })}
+        />
+        <Picker
+          label={t('Press Fn (🌐) key to')}
+          selection={state.wishes.fnKeyAction}
+          options={FN_ACTIONS.map((opt) => ({ ...opt, label: localize(opt.label) }))}
+          onSelectionChange={(fnKeyAction) => change({ wishes: { fnKeyAction } })}
         />
       </Section>
 

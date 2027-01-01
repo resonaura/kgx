@@ -34,6 +34,7 @@ export class Shelf {
       ),
     }));
     this.session.choose(id);
+    void this.session.icloud?.push(id);
   }
   async duplicate(id: string): Promise<void> {
     const recording = this.session.recording(id);
@@ -87,6 +88,7 @@ export class Shelf {
   }
   /** Lets go of recordings for good. */
   async forget(ids: readonly string[]): Promise<void> {
+    for (const id of ids) this.session.icloud?.remove(id);
     this.next(ids);
     this.session.store.set((library) => ({
       ...library,

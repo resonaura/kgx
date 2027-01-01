@@ -6,6 +6,7 @@ import type { MediaBridge } from '../media/types.js';
 import { deduplicatePhotos, type AppleAccount, type DeduplicationStats } from '../sync/index.js';
 import type { PhotoEditState } from '../viewer/types.js';
 import { NO_ACCOUNTS, type AccountsState } from './accounts.js';
+import type { PhotoCachePort, PhotoCacheStats } from './cache.js';
 import type { Album, Collection, LibraryPhoto } from './library/types.js';
 
 export interface PhotosViewState extends AccountsState {
@@ -38,6 +39,7 @@ export interface PhotosViewState extends AccountsState {
   readonly reading: { readonly done: number; readonly all: number } | null;
   readonly loaded: boolean;
   readonly stats: DeduplicationStats;
+  readonly cacheStats: PhotoCacheStats | null;
   readonly notice: Phrase | null;
 }
 
@@ -45,6 +47,8 @@ export interface PhotosSessionOptions {
   readonly media?: MediaBridge;
   /** Where the albums stay, and all that was done to photos. */
   readonly store?: StorePort;
+  /** Persistent disk cache (thumbnails, originals, encrypted Hidden storage). */
+  readonly cache?: PhotoCachePort;
   readonly onOpenInViewer?: (path: string) => void;
   /** Whether the person is who the desktop is locked for. Without it hidden photos open at a press. */
   readonly verify?: (password: string) => Promise<boolean>;
@@ -77,5 +81,6 @@ export const FIRST_STATE: PhotosViewState = {
   reading: null,
   loaded: false,
   stats: deduplicatePhotos([]).stats,
+  cacheStats: null,
   notice: null,
 };

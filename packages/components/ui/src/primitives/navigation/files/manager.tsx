@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
+import { pct } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
 import { Row, Stack, Text, Box } from '../../elements.js';
+import { Spinner } from '../../spinner.js';
 import { Button } from '../../kit/button.js';
 import { useControllable } from '../../kit/controllable.js';
 import { FileBrowser, type FileBrowserProps } from './browser.js';
@@ -55,6 +57,7 @@ export interface FileManagerProps extends Pick<
   | 'preview'
   | 'empty'
   | 'banner'
+  | 'page'
   | 'menu'
   | 'foldersFirst'
   | 'endings'
@@ -76,6 +79,8 @@ export interface FileManagerProps extends Pick<
   readonly onOperation?: (operation: FileOperation, result: FileEntry | null) => void;
   /** As `onDragOut` of a view, with the entries themselves. */
   readonly onDragOut?: (entries: readonly FileEntry[], ...rest: DragOutRest) => boolean | 'away';
+  /** Gives the chosen entries to someone else. */
+  readonly onSend?: (entries: readonly FileEntry[]) => void;
   /** Files are taken from other programs, by their paths; true moves them, and false copies. */
   readonly ownDrag?: (paths: readonly string[]) => boolean;
 }
@@ -88,6 +93,7 @@ export function FileManager({
   onError,
   onDragOut,
   ownDrag,
+  onSend,
   handle,
   confirmEmpty = true,
   returnKey = 'open',
@@ -385,22 +391,20 @@ export function FileManager({
         onExpand={expand}
         onFileKeyDown={key}
         onQuickView={onQuickView && (() => commands.quickView?.())}
-        onShare={can('setShared') && canEdit ? show('setShared') : undefined}
+        onShare={onSend ? () => onSend(entries) : can('setShared') && canEdit ? show('setShared') : undefined}
         onTag={can('setTags') && source.tags?.length && canEdit ? show('setTags') : undefined}
         menu={(item, folder) => [
           ...fileCommands(commands, item && !selected.includes(item.id) ? [] : item ? entries : []),
           ...(props.menu?.(item, folder) ?? []),
         ]}
         empty={
-          query || loading || error ? (
+          loading ? (
+            <Row justify="center" align="center" style={{ layout: { width: pct(100), height: pct(100) } }}>
+              <Spinner size="md" aria-label={t('Loading…')} />
+            </Row>
+          ) : query || error ? (
             <Box paddingPx={16}>
-              <Text tone="secondary">
-                {loading
-                  ? t('Loading…')
-                  : error
-                    ? t('Unable to read folder')
-                    : t('No matching files')}
-              </Text>
+              <Text tone="secondary">{error ? t('Unable to read folder') : t('No matching files')}</Text>
             </Box>
           ) : (
             props.empty
@@ -461,9 +465,10 @@ export function FileManager({
           action={t(deleting === 'trash' ? 'Empty Trash' : 'Delete')}
           onAnswer={(sure) => {
             discard(null);
-            if (!sure) return;
-            if (deleting === 'trash') perform([{ type: 'emptyTrash' }]);
-            else each('delete');
+            if (sure) {
+              if (deleting === 'trash') perform([{ type: 'emptyTrash' }]);
+              else each('delete');
+            }
           }}
         />
       )}
@@ -472,12 +477,7 @@ export function FileManager({
           source={source}
           entry={info}
           item={itemOf(info, directory)}
-          where={
-            path
-              .filter(({ id }) => id !== info.id)
-              .map(({ name }) => name)
-              .join(' › ') || info.name
-          }
+          where={path.filter(({ id }) => id !== info.id).map(({ name }) => name).join(' › ') || info.name}
           openers={openers}
           onOpener={source.setOpener ? always(info) : undefined}
           onChange={again}

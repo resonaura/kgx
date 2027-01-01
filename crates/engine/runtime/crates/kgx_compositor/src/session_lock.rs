@@ -260,11 +260,16 @@ impl SessionLockHandler for State {
             .screens
             .named_area(&name)
             .unwrap_or_else(|| self.screen());
+        let wl_surface = surface.wl_surface().clone();
+        // Announce wl_output + HiDPI scale before the initial configure so GTK/WebKit lays out the
+        // lock screen at the exact native scale on its very first frame.
+        output_obj.enter(&wl_surface);
+        let touched = self.screens.touched(area.to_f64());
+        self.screens.show_on(&wl_surface, &touched);
         surface.with_pending_state(|state| {
             state.size = Some((area.size.w.max(1) as u32, area.size.h.max(1) as u32).into());
         });
         surface.send_configure();
-        let wl_surface = surface.wl_surface().clone();
         self.lock_gate.surfaces.insert(name, surface);
         if self.keyboard.current_focus().is_none() {
             self.focus_lock_surface(Some(wl_surface));

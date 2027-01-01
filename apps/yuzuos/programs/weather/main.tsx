@@ -8,6 +8,7 @@ import { defineProgram } from '@kgx/yuzu-host/program';
 import { stateFile } from '../../src/apps/folders.js';
 import { provideMaps } from '../../src/host/maps.js';
 import { shareMenus } from '../../src/host/menus.js';
+import { placeBy } from '../../src/services/locator/place.js';
 import { openStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Weather: ${String(error)}`);
@@ -18,7 +19,7 @@ export default defineProgram({
     const session = openWeather(
       openStore(join(dirname(stateFile(process.env)), 'weather.json'), report),
       undefined,
-      { seedDemoLocations: false },
+      { seedDemoLocations: false, locate: () => placeBy([]) },
     );
     const stop = shareMenus(
       host.applicationMenu,
@@ -36,7 +37,9 @@ export default defineProgram({
         const locs = session.state.state().locations;
         return [
           { value: 'auto', label: 'Current Location' },
-          ...locs.map((loc) => ({ value: loc.id, label: loc.name })),
+          ...locs
+            .filter((loc) => loc.id !== 'current')
+            .map((loc) => ({ value: loc.id, label: loc.name })),
         ];
       },
     });

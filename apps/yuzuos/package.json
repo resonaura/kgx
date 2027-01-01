@@ -6,6 +6,7 @@
   "type": "module",
   "description": "YuzuOS: the desktop of @kgx/desktop on the Wayland compositor of KGX, with the services of a Linux system.",
   "scripts": {
+    "build:daemons": "cd daemons && cargo build --release --workspace && mkdir -p ../dist/daemons && cp -f target/release/yuzu-continuityd target/release/yuzu-msgd target/release/yuzu-mirrord ../dist/daemons/",
     "build:programs": "bun --conditions=development build/main.ts",
     "build:whole": "bun --conditions=development build/main.ts --whole",
     "start": "pnpm run build:programs && bin/yuzuos",
@@ -15,6 +16,7 @@
     "@kgx/app": "workspace:*",
     "@kgx/compositor": "workspace:*",
     "@kgx/desktop": "workspace:*",
+    "@kgx/haptics": "workspace:*",
     "@kgx/host": "workspace:*",
     "@kgx/icons": "workspace:*",
     "@kgx/ir": "workspace:*",

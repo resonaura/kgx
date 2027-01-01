@@ -27,7 +27,9 @@ import { castWords } from './connections/cast.js';
 import { audioWords } from './connections/audio.js';
 import { midiWords } from './connections/midi.js';
 import { locatorWords } from './programs/apps/locator.js';
+import { messagesWords } from './programs/apps/messages.js';
 const messages = {
+  ...messagesWords,
   ...locatorWords,
   ...midiWords,
   ...audioWords,

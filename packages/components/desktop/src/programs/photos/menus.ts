@@ -14,6 +14,7 @@ export function photosMenus(session: PhotosSession): readonly BarMenu[] {
   const picked = s.photos.filter(({ id }) => ids.includes(id));
   const none = picked.length === 0 || editing;
   const deleted = collection === 'deleted';
+  const hiddenMode = collection === 'hidden' || picked.some(({ hidden }) => hidden);
   const pictures = picked.some(({ mediaType }) => mediaType === 'image');
   const loved = !none && picked.every(({ favorite }) => favorite);
   return [
@@ -35,11 +36,15 @@ export function photosMenus(session: PhotosSession): readonly BarMenu[] {
           disabled: !session.media?.importLocal,
           onSelect: () => void session.importFiles(),
         },
-        { label: 'Export…', disabled: none, onSelect: () => void sharePhotos(session, picked) },
+        {
+          label: 'Export…',
+          disabled: none || hiddenMode,
+          onSelect: () => void sharePhotos(session, picked),
+        },
         {
           label: 'Print…',
           shortcut: '⌘P',
-          disabled: none || !pictures || !session.media?.print,
+          disabled: none || hiddenMode || !pictures || !session.media?.print,
           onSelect: () => printPhotos(session, picked),
         },
         RULE,
@@ -94,7 +99,7 @@ export function photosMenus(session: PhotosSession): readonly BarMenu[] {
         },
         {
           label: 'Duplicate',
-          disabled: none || deleted,
+          disabled: none || deleted || hiddenMode,
           onSelect: () => void duplicate(session, picked),
         },
         {
@@ -160,7 +165,7 @@ export function photosMenus(session: PhotosSession): readonly BarMenu[] {
         },
         {
           label: 'Slideshow',
-          disabled: editing || s.photos.length === 0,
+          disabled: editing || hiddenMode || s.photos.length === 0,
           onSelect: () =>
             session.set({ slideshow: none ? session.shown().map(({ id }) => id) : ids }),
         },

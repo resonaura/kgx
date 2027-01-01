@@ -4,11 +4,15 @@ import type {
   AudioFxPort,
   CameraFxPort,
   MediaPrivacyPort,
+  MediaStreamKind,
   PrivacyCategoryId,
   PrivacyPort,
+  TccService,
 } from '@kgx/desktop';
+import { isTccService } from '@kgx/desktop';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import type { Compositor } from '@kgx/spaces';
+import type { IpcService } from '@kgx/yuzu-host';
 import type { Program } from '@kgx/yuzu-registry';
 import { openLinuxAudioFx } from '../audiofx/index.js';
 import { openLinuxCameraFx } from '../camfx/index.js';
@@ -23,6 +27,7 @@ export interface LinuxPrivacyStackOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Whose screens other programs may be shown. */
   readonly compositor?: Compositor;
+  readonly ipc?: IpcService;
   readonly sessionBus?: DBusConnection | null;
   readonly modelsDir: string;
   /** The programs that are installed, and where. */
@@ -36,6 +41,7 @@ export interface LinuxPrivacyStack {
   readonly mediaPrivacy: MediaPrivacyPort;
   readonly audioFx: AudioFxPort;
   readonly cameraFx: CameraFxPort;
+  readonly setRecording: (active: boolean, withMic: boolean) => void;
   readonly stop: () => void;
 }
 
@@ -47,19 +53,10 @@ export interface LinuxPrivacyStack {
 export async function openLinuxPrivacyStack(
   options: LinuxPrivacyStackOptions,
 ): Promise<LinuxPrivacyStack> {
-  const { env, compositor, sessionBus, modelsDir, programs, onOpenCategoryInSettings, report } =
+  const { env, compositor, ipc, sessionBus, modelsDir, programs, onOpenCategoryInSettings, report } =
     options;
   const stops: (() => void)[] = [];
   const nameOf = (id: string): string => programs().find((one) => one.id === id)?.name ?? id;
-
-  const tccd = await openTccDaemon({
-    userDbPath: defaultUserTccDbPath(env),
-    ...(sessionBus ? { bus: sessionBus } : {}),
-    wireplumber: { env, report },
-    onOpenCategoryInSettings,
-    report,
-  });
-  stops.push(tccd.stop);
 
   const monitor = openLinuxMediaPrivacyMonitor({
     resolveApp: ({ appId, binary, pid }) => {
@@ -70,6 +67,107 @@ export async function openLinuxPrivacyStack(
     report,
   });
   stops.push(monitor.stop);
+
+  const tccd = await openTccDaemon({
+    userDbPath: defaultUserTccDbPath(env),
+    ...(sessionBus ? { bus: sessionBus } : {}),
+    wireplumber: { env, report },
+    onRevoke: (service, client) => {
+      if (service === 'microphone') monitor.unregisterClientActivity(client, 'microphone');
+      if (service === 'camera') monitor.unregisterClientActivity(client, 'camera');
+      if (service === 'screen-recording') monitor.unregisterClientActivity(client, 'screen');
+    },
+    onOpenCategoryInSettings,
+    report,
+  });
+  stops.push(tccd.stop);
+
+  // Enforce TCC uniformly across ALL camera & microphone streams (bundled system apps AND third-party apps).
+  const prompting = new Set<string>();
+  const enforceActiveStreams = (): void => {
+    for (const session of monitor.port.state().active) {
+      if (session.kind !== 'microphone' && session.kind !== 'camera') continue;
+      if (!session.client || session.client === 'unknown') continue;
+      const service: TccService = session.kind;
+      const auth = tccd.port.check(service, session.client);
+      if (auth === 'denied') {
+        monitor.port.stopSession(session.id);
+        void tccd.wireplumber.revokeActiveStreams(session.client, service).catch(() => undefined);
+      } else if (auth === 'unknown') {
+        const key = `${service}\0${session.client}`;
+        if (prompting.has(key)) continue;
+        prompting.add(key);
+        void tccd.port
+          .request({
+            service,
+            client: session.client,
+            clientType: session.client.includes('.') ? 'bundle_id' : 'executable_path',
+            appName: session.appName || nameOf(session.client),
+          })
+          .then((outcome) => {
+            if (outcome.authValue === 'denied') {
+              monitor.port.stopSession(session.id);
+              void tccd.wireplumber.revokeActiveStreams(session.client, service).catch(() => undefined);
+            }
+          })
+          .finally(() => prompting.delete(key));
+      }
+    }
+  };
+  stops.push(monitor.port.subscribe(enforceActiveStreams));
+  enforceActiveStreams();
+
+  if (ipc) {
+    stops.push(
+      ipc.on('privacy:activity', ({ from, data }) => {
+        if (typeof data !== 'object' || data === null) return;
+        const kindRaw = Reflect.get(data, 'kind');
+        const active = Reflect.get(data, 'active') === true;
+        if (
+          kindRaw !== 'microphone' &&
+          kindRaw !== 'camera' &&
+          kindRaw !== 'screen' &&
+          kindRaw !== 'system-audio'
+        ) {
+          return;
+        }
+        const kind: MediaStreamKind = kindRaw;
+        const appId = typeof Reflect.get(data, 'appId') === 'string' ? String(Reflect.get(data, 'appId')) : from;
+        const appName =
+          typeof Reflect.get(data, 'appName') === 'string'
+            ? String(Reflect.get(data, 'appName'))
+            : nameOf(appId);
+        const id =
+          typeof Reflect.get(data, 'id') === 'string'
+            ? String(Reflect.get(data, 'id'))
+            : `${appId}:${kind}`;
+        const deviceName =
+          typeof Reflect.get(data, 'deviceName') === 'string'
+            ? String(Reflect.get(data, 'deviceName'))
+            : undefined;
+        if (active) {
+          monitor.registerAppActivity({ id, kind, client: appId, appName, ...(deviceName ? { deviceName } : {}) });
+        } else {
+          monitor.unregisterAppActivity(id);
+        }
+      }),
+      ipc.on('privacy:request', ({ from, data }) => {
+        if (typeof data !== 'object' || data === null) return;
+        const rawSvc = Reflect.get(data, 'service');
+        const replyTopic = Reflect.get(data, 'replyTopic');
+        if (typeof rawSvc !== 'string' || !isTccService(rawSvc) || typeof replyTopic !== 'string') return;
+        const client = typeof Reflect.get(data, 'client') === 'string' ? String(Reflect.get(data, 'client')) : from;
+        const appName =
+          typeof Reflect.get(data, 'appName') === 'string'
+            ? String(Reflect.get(data, 'appName'))
+            : nameOf(client);
+        void tccd.port
+          .request({ service: rawSvc, client, clientType: 'bundle_id', appName })
+          .then((outcome) => ipc.send(from, replyTopic, { authValue: outcome.authValue }))
+          .catch(() => ipc.send(from, replyTopic, { authValue: 'denied' }).catch(() => undefined));
+      }),
+    );
+  }
 
   if (sessionBus) {
     const shares = compositor && new ScreenShares(compositor, report);
@@ -115,11 +213,27 @@ export async function openLinuxPrivacyStack(
   });
   stops.push(cameraFx.stop);
 
+  const setRecording = (active: boolean, withMic: boolean): void => {
+    if (active) {
+      monitor.registerScreenCast({ id: 'yuzuos-capture', client: 'com.kazumigx.yuzuos.screenshot', appName: 'Screenshot' });
+      if (withMic) {
+        monitor.registerAppActivity({
+          id: 'yuzuos-capture:mic', kind: 'microphone',
+          client: 'com.kazumigx.yuzuos.screenshot', appName: 'Screenshot',
+        });
+      }
+    } else {
+      monitor.unregisterScreenCast('yuzuos-capture');
+      monitor.unregisterAppActivity('yuzuos-capture:mic');
+    }
+  };
+
   return {
     privacy: tccd.port,
     mediaPrivacy: monitor.port,
     audioFx: audioFx.port,
     cameraFx: cameraFx.port,
+    setRecording,
     stop: () => {
       for (const fn of stops.toReversed()) fn();
     },

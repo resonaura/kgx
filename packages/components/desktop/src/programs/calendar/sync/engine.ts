@@ -199,6 +199,18 @@ export class CalendarSyncManager {
     return meta ? meta.remote.readOnly : false;
   }
 
+  /** Returns the primary writable external calendar (preferring Apple iCloud CalDAV) when connected. */
+  defaultWritableListId(): string | null {
+    const accounts = this.state.state().accounts.filter((a) => a.enabled && a.mode === 'caldav');
+    const icloud = accounts.find((a) => a.provider === 'icloud');
+    const ordered = icloud ? [icloud, ...accounts.filter((a) => a !== icloud)] : accounts;
+    for (const acc of ordered) {
+      const cal = acc.calendars.find((c) => !c.readOnly);
+      if (cal) return cal.listId;
+    }
+    return null;
+  }
+
   /** Connects a new Google, Apple iCloud, CalDAV, webcal/.ics, or local-folder calendar account. */
   async connectAccount(draft: NewAccountDraft): Promise<CalendarAccount> {
     const id = `acc-${newId()}`;

@@ -8,14 +8,15 @@ import type {
   CalendarSecretsPort,
   CalendarSyncHost,
 } from '@kgx/desktop/programs';
-import { createKeyringEntry, type KeyringEntryFactory } from '@kgx/platform-desktop';
+import type { KeyringEntryFactory } from '@kgx/platform-desktop';
+import { createYuzuKeyringEntry } from '../access/keyring.js';
 
 const USER_AGENT = 'YuzuOS-Calendar/1.0';
 const MAX_FOLDER_FILES = 250;
 
-/** Stores external calendar passwords/app-passwords strictly in the OS system keyring. */
+/** Stores external calendar passwords/app-passwords strictly in the native YuzuOS keychain. */
 export function calendarSecretsHere(
-  open: KeyringEntryFactory = createKeyringEntry,
+  open: KeyringEntryFactory = createYuzuKeyringEntry,
 ): CalendarSecretsPort {
   const entry = (accountId: string) => open('com.kazumigx.yuzuos', `calendar/${accountId}`);
   return {

@@ -22,6 +22,9 @@ export interface SystemWindowsPortOptions {
 const isDialogWindow = (appId: string | undefined): boolean =>
   appId !== undefined && appId.endsWith(DIALOG_APP_ID_SUFFIX);
 
+const isShapedWindow = (appId: string | undefined): boolean =>
+  appId !== undefined && (appId === 'phone-mirror' || appId.endsWith('.phone-mirror'));
+
 /**
  * Wraps the Wayland compositor into `WindowsPort`:
  * - Strips server frames for bundled apps that render their own chrome (`manifest.window.title`).
@@ -70,7 +73,11 @@ export function createSystemWindowsPort({
     papers?.keep(raw.windows);
     for (const id of over.keys()) if (!raw.windows.some((w) => w.id === id)) over.delete(id);
     const needsAdjust = raw.windows.some(
-      (w) => isDialogWindow(w.appId) || isPaper(w) || (w.wantsFrame && ownChrome(w.appId)),
+      (w) =>
+        isDialogWindow(w.appId) ||
+        isShapedWindow(w.appId) ||
+        isPaper(w) ||
+        (w.wantsFrame && ownChrome(w.appId)),
     );
     cachedAdjusted = needsAdjust
       ? {
@@ -80,6 +87,13 @@ export function createSystemWindowsPort({
               return {
                 ...w,
                 ...parentOf(w, raw.windows),
+                wantsFrame: false,
+                backdropLook: 'vibrancy' as const,
+              };
+            }
+            if (isShapedWindow(w.appId)) {
+              return {
+                ...w,
                 wantsFrame: false,
                 backdropLook: 'vibrancy' as const,
               };
@@ -107,8 +121,9 @@ export function createSystemWindowsPort({
     },
     content: (window: number) => {
       const state = readWindows().windows.find(({ id }) => id === window);
+      const shaped = state !== undefined && ownerOf(state).endsWith('.phone-mirror');
       const radius =
-        state?.fullscreen === true
+        state?.fullscreen === true || shaped
           ? 0
           : Number((FRAME.radius * superellipseToContinuousRadiusRatio(1.4)).toFixed(2));
       return createElement(ClientWindow, {

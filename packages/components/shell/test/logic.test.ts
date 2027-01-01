@@ -27,6 +27,47 @@ describe('the row of a dock', () => {
   ];
   const options = { gap: 4, max: 2, reach: 144 };
 
+  it('keeps the caption on the moving tile edge across late hover and landing', () => {
+    vi.useFakeTimers();
+    let reduced = false;
+    const motion = new DockMotion(() => reduced, vi.fn());
+    const shape = { slots, gap: 4, tile: 48, paddingX: 10, max: 2, drawn: 1 };
+    const tile = vi.fn<(values: ImperativeLayerValues) => void>();
+    const caption = vi.fn<(values: ImperativeLayerValues) => void>();
+    const launching = [{ id: 'a', bouncing: true }];
+    const check = () => {
+      const frame = tile.mock.lastCall?.[0];
+      const text = caption.mock.lastCall?.[0];
+      expect(text).toEqual(motion.readLabelOffset('a'));
+      expect(text?.x).toBeCloseTo(frame?.x ?? 0);
+      expect(text?.y).toBeCloseTo((frame?.y ?? 0) - ((frame?.scale ?? 1) - 1) * 24);
+    };
+    try {
+      motion.layer('a')({ set: tile });
+      motion.update(shape, launching);
+      vi.advanceTimersByTime(240);
+      expect(motion.readLabelOffset('a').y).toBeLessThan(-8);
+      motion.point(24);
+      motion.layer('label:a')({ set: caption });
+      check();
+      for (const ms of [48, 80, 140, 80]) {
+        vi.advanceTimersByTime(ms);
+        check();
+      }
+      motion.update(shape);
+      vi.advanceTimersByTime(900);
+      check();
+      reduced = true;
+      motion.update(shape, launching);
+      const rest = motion.readLabelOffset('a');
+      vi.advanceTimersByTime(256);
+      expect(motion.readLabelOffset('a')).toEqual(rest);
+    } finally {
+      motion.dispose();
+      vi.useRealTimers();
+    }
+  });
+
   it.each([false, true])('moves 16 tiles in one pass per tick (reduced motion: %s)', (still) => {
     vi.useFakeTimers();
     const motion = new DockMotion(() => still, vi.fn());

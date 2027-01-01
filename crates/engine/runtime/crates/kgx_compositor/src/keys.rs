@@ -189,6 +189,51 @@ impl Compositor {
         self.send();
     }
 
+    /// Keeps Smithay's keyboard modifiers aligned with the host window before pointer input
+    /// reaches a Wayland client so stale Ctrl/Cmd modifiers cannot leak into clicks or scrolls.
+    pub(crate) fn sync_pointer_modifiers(&mut self, modifiers: Modifiers) {
+        if !modifiers.platform {
+            self.state.remapped_cmd_keys.clear();
+        }
+        let effective = if !self.state.remapped_cmd_keys.is_empty() {
+            let mut translated = modifiers;
+            translated.platform = false;
+            translated.control = true;
+            translated
+        } else {
+            modifiers
+        };
+        let held = self.state.keyboard.modifier_state();
+        let keys = [
+            (held.ctrl, effective.control, CTRL_L),
+            (held.shift, effective.shift, SHIFT_L),
+            (held.alt, effective.alt, ALT_L),
+            (held.logo, effective.platform, SUPER_L),
+        ];
+        let mut changed = false;
+        for (is, wanted, code) in keys {
+            if is != wanted {
+                self.state.input(
+                    self.state.aim,
+                    Input::Key {
+                        code,
+                        pressed: wanted,
+                    },
+                );
+                changed = true;
+            }
+        }
+        if changed {
+            self.send();
+        }
+    }
+
+    /// Releases any non-locking modifiers held in Smithay's seat keyboard when a client loses focus.
+    pub(crate) fn clear_client_modifiers(&mut self) {
+        self.state.remapped_cmd_keys.clear();
+        self.sync_pointer_modifiers(Modifiers::default());
+    }
+
     fn sync_client_modifiers(&mut self, modifiers: Modifiers, capslock: Capslock) {
         let held = self.state.keyboard.modifier_state();
         // The left one of each pair.

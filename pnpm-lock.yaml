@@ -240,6 +240,9 @@ importers:
       '@kgx/desktop':
         specifier: workspace:*
         version: link:../../packages/components/desktop
+      '@kgx/haptics':
+        specifier: workspace:*
+        version: link:../../packages/platform/haptics
       '@kgx/host':
         specifier: workspace:*
         version: link:../../packages/core/host

@@ -69,24 +69,27 @@ impl ClientWindow {
         });
         // Not now, in the middle of a frame.
         let compositor = self.compositor.clone();
-        let change = move |cx: &mut App, change: fn(&mut Compositor, WindowId)| {
-            compositor.update(cx, |compositor, cx| {
-                change(compositor, id);
-                notify_if_changed(compositor, cx);
-            });
-        };
         match (before, (client, element)) {
             ((false, _), (true, false)) => {
                 let handle = handle.clone();
                 window.defer(cx, move |window, cx| window.focus(&handle, cx));
             }
-            ((_, false), (false, true)) => window.defer(cx, move |_, cx| {
-                change(cx, |compositor, id| {
+            ((_, false), (false, true)) => window.defer(cx, move |window, cx| {
+                let modifiers = window.modifiers();
+                let capslock = window.capslock();
+                compositor.update(cx, |compositor, cx| {
                     compositor.focus(id);
+                    compositor.hold_modifiers(modifiers, capslock);
+                    notify_if_changed(compositor, cx);
                 });
             }),
             ((_, true), (true, false)) => {
-                window.defer(cx, move |_, cx| change(cx, Compositor::blur));
+                window.defer(cx, move |_, cx| {
+                    compositor.update(cx, |compositor, cx| {
+                        compositor.blur(id);
+                        notify_if_changed(compositor, cx);
+                    });
+                });
             }
             _ => {}
         }

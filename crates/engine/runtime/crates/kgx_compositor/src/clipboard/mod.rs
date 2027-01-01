@@ -9,6 +9,9 @@
 pub(crate) use codec::parse_uri_list;
 
 mod codec;
+mod remote;
+
+pub use remote::RemoteClipboardRequest;
 
 use std::collections::HashMap;
 use std::os::fd::OwnedFd;
@@ -28,6 +31,7 @@ use smithay::wayland::selection::primary_selection::{
     set_primary_selection,
 };
 
+use crate::grabs::Wish;
 use crate::state::State;
 pub use codec::{ClipboardKind, ClipboardSnapshot};
 use codec::{
@@ -42,6 +46,7 @@ use codec::{
 pub(crate) enum SelectionOrigin {
     X11,
     Compositor(u64),
+    Remote { offer_id: String, peer_id: String },
 }
 
 pub(crate) struct ClipboardStore {
@@ -55,6 +60,7 @@ pub(crate) struct ClipboardStore {
     payloads: HashMap<String, Vec<u8>>,
     snapshot: Option<ClipboardSnapshot>,
     tx: Sender<ClipboardPayload>,
+    remote: remote::RemoteClipboardState,
 }
 
 impl ClipboardStore {
@@ -70,6 +76,7 @@ impl ClipboardStore {
             payloads: HashMap::new(),
             snapshot: None,
             tx,
+            remote: remote::RemoteClipboardState::default(),
         }
     }
 
@@ -91,10 +98,10 @@ impl ClipboardStore {
         None
     }
 
-    fn rebuild_snapshot(&mut self) -> Option<ClipboardItem> {
+    fn rebuild_snapshot(&mut self, remote: bool) -> Option<ClipboardItem> {
         let next_seq = self.sequence.wrapping_add(1).max(1);
         let (snap, item) =
-            build_snapshot(next_seq, &self.payloads, &self.mimes, self.source_app.clone())?;
+            build_snapshot(next_seq, &self.payloads, &self.mimes, self.source_app.clone(), remote)?;
         self.sequence = next_seq;
         self.snapshot = Some(snap);
         Some(item)
@@ -267,6 +274,52 @@ impl State {
                     write_fd_async(to, bytes.to_vec());
                 }
             }
+            SelectionOrigin::Remote { offer_id, peer_id } => {
+                if target == SelectionTarget::Clipboard {
+                    self.serve_remote_selection(offer_id, peer_id, mime, to);
+                }
+            }
+        }
+    }
+
+    fn serve_remote_selection(&mut self, offer_id: &str, peer_id: &str, mime: String, to: OwnedFd) {
+        if let Some(cached) = self.clipboard.remote.cached_bytes(offer_id, &mime) {
+            write_fd_async(to, cached.to_vec());
+            return;
+        }
+        if let Some(req) = self.clipboard.remote.queue_pull(offer_id, peer_id, mime, to) {
+            self.wish(Wish::ClipboardPull(req));
+            self.changed = true;
+        }
+    }
+
+    /// Registers a lazy virtual `wl_data_offer` advertising remote MIME types without downloading.
+    pub(crate) fn offer_remote_clipboard(
+        &mut self,
+        offer_id: String,
+        peer_id: String,
+        mime_types: Vec<String>,
+    ) {
+        if offer_id.is_empty() || peer_id.is_empty() || mime_types.is_empty() {
+            return;
+        }
+        self.clipboard
+            .remote
+            .register_offer(offer_id.clone(), peer_id.clone(), mime_types.clone());
+        set_data_device_selection(
+            &self.display,
+            &self.seat,
+            mime_types.clone(),
+            SelectionOrigin::Remote { offer_id, peer_id },
+        );
+        self.mirror_mimes_to_x11(SelectionTarget::Clipboard, Some(mime_types));
+        self.changed = true;
+    }
+
+    /// Streams pulled remote clipboard bytes directly into the requesting client's Wayland pipe.
+    pub(crate) fn resolve_remote_clipboard(&mut self, request_id: u64, bytes: Option<Vec<u8>>) {
+        if let Some((fd, data)) = self.clipboard.remote.resolve_pull(request_id, bytes) {
+            write_fd_async(fd, data);
         }
     }
 
@@ -277,16 +330,22 @@ impl State {
         mime: String,
         to: OwnedFd,
     ) {
-        if target == SelectionTarget::Clipboard
-            && matches!(
-                current_data_device_selection_userdata(&self.seat).as_deref(),
-                Some(SelectionOrigin::Compositor(_))
-            )
-        {
-            if let Some(bytes) = self.clipboard.payload_for(&mime) {
-                write_fd_async(to, bytes.to_vec());
+        if target == SelectionTarget::Clipboard {
+            if let Some(origin) = current_data_device_selection_userdata(&self.seat) {
+                match origin.as_ref() {
+                    SelectionOrigin::Compositor(_) => {
+                        if let Some(bytes) = self.clipboard.payload_for(&mime) {
+                            write_fd_async(to, bytes.to_vec());
+                        }
+                        return;
+                    }
+                    SelectionOrigin::Remote { offer_id, peer_id } => {
+                        self.serve_remote_selection(offer_id, peer_id, mime, to);
+                        return;
+                    }
+                    SelectionOrigin::X11 => {}
+                }
             }
-            return;
         }
         let result = match target {
             SelectionTarget::Clipboard => {
@@ -349,8 +408,9 @@ impl State {
         self.clipboard.source_app = source_app;
         self.clipboard.mimes = entries.iter().map(|(m, _)| m.clone()).collect();
         self.clipboard.payloads = entries.into_iter().collect();
+        self.clipboard.remote.clear_active();
 
-        let item = self.clipboard.rebuild_snapshot();
+        let item = self.clipboard.rebuild_snapshot(false);
         sync_drm_clipboard_cache(item);
         let mimes = self.clipboard.mimes.clone();
         set_data_device_selection(
@@ -380,6 +440,7 @@ impl State {
 
     fn prepare_capture(&mut self, mimes: &[String]) -> Option<(u64, Vec<String>)> {
         self.clipboard.generation = self.clipboard.generation.wrapping_add(1).max(1);
+        self.clipboard.remote.clear_active();
         let generation = self.clipboard.generation;
         self.clipboard.payloads.clear();
         self.clipboard.source_app = self.focused_source_app();
@@ -463,7 +524,7 @@ impl State {
         }
         self.clipboard.pending_mimes = self.clipboard.pending_mimes.saturating_sub(1);
         self.clipboard.mimes = offered_mimes(&self.clipboard.payloads);
-        let item = self.clipboard.rebuild_snapshot();
+        let item = self.clipboard.rebuild_snapshot(false);
         sync_drm_clipboard_cache(item);
         if self.clipboard.only_standard_mimes
             && self.clipboard.pending_mimes == 0

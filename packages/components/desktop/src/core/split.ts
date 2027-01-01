@@ -53,6 +53,7 @@ export function splitWishesConfig(wishes: Wishes): SplitSystemConfig {
       sight: wishes.sight,
       launchpad: wishes.launchpad,
       keyboard: wishes.keyboard,
+      fnKeyAction: wishes.fnKeyAction,
       keys: wishes.keys,
       quiet: wishes.quiet,
       apple: wishes.apple,

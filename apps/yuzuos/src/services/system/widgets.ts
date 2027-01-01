@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import * as React from 'react';
 import { WidgetManager, type WidgetsPort } from '@kgx/desktop';
 import {
@@ -23,7 +23,9 @@ import {
   type WidgetSelectOption,
   type WidgetUnregisterIpcPayload,
 } from '@kgx/desktop/widgets';
-import { openMonitor, type MonitorSession } from '@kgx/desktop/programs';
+import { stateFile } from '../../apps/folders.js';
+import { placeBy } from '../locator/place.js';
+import { openWeather, openMonitor, type MonitorSession } from '@kgx/desktop/programs';
 import { insets, pct } from '@kgx/ir';
 import { Box, Stack, Text } from '@kgx/ui';
 import type { Plain } from '@kgx/yuzu-host';
@@ -229,11 +231,43 @@ let market: StocksSource | undefined;
 const stocks = (): StocksSource =>
   (market ??= stocksSource(process.env, (error) => console.error(`Stocks: ${String(error)}`)));
 
+// Read the same cities and forecast cache as Weather without racing its writer. Only ask
+// for a position when a visible timeline needs the automatic location.
+function weatherWidget() {
+  const store = openStore(join(dirname(stateFile(process.env)), 'weather.json'), (message) =>
+    console.error('Weather', message),
+  );
+  const read = () =>
+    openWeather(store, undefined, {
+      seedDemoLocations: false,
+      readOnly: true,
+      locate: () => placeBy([]),
+    });
+  const base = createWeatherWidgetProvider(read());
+  return {
+    ...base,
+    subscribe: undefined,
+    loadOptions: async (key: string) =>
+      createWeatherWidgetProvider(read()).loadOptions?.(key) ?? [],
+    getTimeline: async (params: Parameters<typeof base.getTimeline>[0]) => {
+      const session = read();
+      try {
+        const id = params.config.locationId;
+        if (id && id !== 'auto') await session.refresh(id);
+        else if (!(await session.locate(false))) await session.refresh();
+        return await createWeatherWidgetProvider(session).getTimeline(params);
+      } finally {
+        session.dispose();
+      }
+    },
+  };
+}
+
 const SYSTEM_WIDGET_FACTORIES: Readonly<Record<string, () => WidgetProvider>> = {
   'com.kazumigx.yuzuos.clock.world': () => createClockWidgetProvider(),
   'com.kazumigx.yuzuos.notes.checklist': () =>
     createNotesWidgetProvider(undefined, { demo: false }),
-  'com.kazumigx.yuzuos.weather.forecast': () => createWeatherWidgetProvider(),
+  'com.kazumigx.yuzuos.weather.forecast': weatherWidget,
   'com.kazumigx.yuzuos.calendar.upcoming': () =>
     createCalendarWidgetProvider(undefined, { demo: false }),
   'com.kazumigx.yuzuos.monitor.usage': () => createMonitorWidgetProvider(loadSession()),

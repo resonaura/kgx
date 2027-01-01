@@ -2,10 +2,10 @@
 
 import * as React from 'react';
 import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
-import { corners, px, rgba, SolidMaterial } from '@kgx/ir';
+import { corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
 import { spaceOn, windowsOn, type Rect, type Screen } from '@kgx/spaces';
 import { Box, useKgxUi } from '@kgx/ui';
-import { usePortSelector, useShell, useShellSelector } from '../../view/context.js';
+import { useShell, useShellSelector } from '../../view/context.js';
 import { isCoveredBy } from '../../view/occlusion.js';
 import {
   gridSpecForScreen,
@@ -80,7 +80,7 @@ export const WidgetSnapOutline = React.memo(function WidgetSnapOutline({
 
 /**
  * Desktop surface widget layer rendering above the wallpaper (`zIndex: 0`) and below normal
- * application windows (`zIndex >= 2`), with magnetic grid snapping, collision reflow, monochrome
+ * application windows outside edit mode, with magnetic grid snapping, collision reflow, monochrome
  * desktop dimming, and in-place configuration popovers.
  */
 export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
@@ -99,7 +99,6 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
 }): React.ReactElement | null {
   const shell = useShell();
   const widgetsPort = shell.ports.widgets;
-  const lowPower = usePortSelector(shell.ports.battery, (b) => b.lowPower === true);
   const { viewport } = useKgxUi();
 
   const slice = useShellSelector(
@@ -121,7 +120,7 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
         wallpaper: wishes.wallpaper,
         widgetWishes: wishes.widgets,
         clear: wishes.icons === 'clear',
-        editMode: widgetGallery !== null,
+        editMode: widgetGallery === 'desktop' && desktop.screen === screen.id,
         bare: needsWindowCheck || needsFocusCheck ? desktop.bare : false,
         isFullSpace: activeSpace?.kind === 'full',
         locked: asking === 'lock',
@@ -150,13 +149,13 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
       a.desktopFocused === b.desktopFocused,
   );
 
-  // Resource throttling: pause background timelines when low-power, locked, full-screen, or hidden.
+  // Only pause widget timelines when desktop widgets are completely covered (locked / fullscreen).
   React.useEffect(() => {
     if (!widgetsPort) return;
-    widgetsPort.setThrottled('low-power', lowPower);
+    widgetsPort.setThrottled('low-power', false);
     widgetsPort.setThrottled('locked', slice.locked);
     widgetsPort.setThrottled('fullscreen', slice.isFullSpace);
-  }, [widgetsPort, lowPower, slice.locked, slice.isFullSpace]);
+  }, [widgetsPort, slice.locked, slice.isFullSpace]);
 
   React.useEffect(() => {
     if (
@@ -252,6 +251,11 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
         : [],
     [widgetState, screen.id, slice.isPrimary, attachedScreens],
   );
+  React.useEffect(() => {
+    if (configuringId && !instances.some((i) => i.instanceId === configuringId)) closeConfig();
+    const live = new Set(instances.map((i) => i.instanceId));
+    for (const id of layerRefs.current.keys()) if (!live.has(id)) layerRefs.current.delete(id);
+  }, [instances, configuringId, closeConfig]);
   const placements = React.useMemo<readonly GridPlacement[]>(
     () => instances.map(({ instanceId, family, col, row }) => ({ instanceId, family, col, row })),
     [instances],
@@ -364,7 +368,7 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
 
   if (!widgetsPort || !widgetState) return null;
   if (slice.view !== 'desk' || slice.isFullSpace) return null;
-  if (!slice.widgetWishes.showOnDesktop) return null;
+  if (!slice.widgetWishes.showOnDesktop && !slice.editMode) return null;
   if (
     !slice.widgetWishes.showInWindowedMode &&
     slice.hasVisibleWindows &&
@@ -387,11 +391,23 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
           width: px(frame.width),
           height: px(frame.height),
           overflow: 'hidden',
-          zIndex: 1,
+          zIndex: slice.editMode ? 3990 : 1,
         },
         pointerEvents: 'none',
       }}
     >
+      {slice.editMode && (
+        <Box
+          ariaHidden
+          dataKind="widget-edit-backdrop"
+          onPress={() => shell.set({ widgetGallery: null })}
+          style={{
+            layout: { position: 'absolute', inset: insets(0) },
+            pointerEvents: 'auto',
+            material: new SolidMaterial(rgba(0, 0, 0, 0.12)),
+          }}
+        />
+      )}
       {activePreview && <WidgetSnapOutline rect={activePreview} />}
 
       {instances.map((inst) => {

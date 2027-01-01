@@ -252,6 +252,10 @@ export const system = {
   Results: 'Resultados',
   'Keyboard Shortcuts': 'Atalhos de teclado',
   'Keyboard Shortcuts…': 'Atalhos de teclado…',
+  'Press Fn (🌐) key to': 'Pressionar a tecla Fn (🌐) para',
+  'Change Input Source': 'Alterar fonte de entrada',
+  'Show Emoji & Symbols': 'Mostrar emojis e símbolos',
+  'Do Nothing': 'Não fazer nada',
   'Customize global shortcuts for system actions, screenshots, window management, and application menu overrides.':
     'Personalize atalhos globais para ações do sistema, capturas de tela, gerenciamento de janelas e menus de apps.',
   'System & App Shortcuts': 'Atalhos do sistema e dos apps',

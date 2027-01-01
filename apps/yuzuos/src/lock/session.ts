@@ -56,6 +56,7 @@ export async function openLocker(
           account: people.state().me,
           preferences: WISHES.lock,
           wallpaper: WISHES.wallpaper,
+          fonts: WISHES.fonts,
         }),
       ).toString('base64'),
   );
@@ -93,14 +94,14 @@ export async function openLocker(
       seconds = -1,
       generation = 0;
     const sync = () => {
-      const { wallpaper, dark, timeLocale, lock: preferences } = settings.state().wishes;
+      const { wallpaper, dark, timeLocale, fonts, lock: preferences } = settings.state().wishes;
       const delay = deadline(preferences, battery.state().plugged);
       if (delay !== seconds) {
         seconds = delay;
         send('idle ' + delay);
       }
       const account = people.state().me;
-      const next = JSON.stringify({ account, preferences, wallpaper, dark, timeLocale });
+      const next = JSON.stringify({ account, preferences, wallpaper, dark, timeLocale, fonts });
       if (next === last) return;
       last = next;
       const id = ++generation;
@@ -109,7 +110,7 @@ export async function openLocker(
           send(
             'config ' +
               Buffer.from(
-                JSON.stringify({ account, preferences, wallpaper, dark, timeLocale, image }),
+                JSON.stringify({ account, preferences, wallpaper, dark, timeLocale, fonts, image }),
               ).toString('base64'),
           );
       };

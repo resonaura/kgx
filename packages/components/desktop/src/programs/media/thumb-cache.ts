@@ -14,6 +14,7 @@ export interface ThumbRecord {
   readonly duration?: string;
   readonly pageCount?: number;
   readonly lines?: readonly string[];
+  readonly fresh?: boolean;
 }
 
 /** The longer side of the pictures, for sharp screens. */
@@ -25,6 +26,7 @@ const AT_ONCE = 3;
 
 const cache = new Map<string, ThumbRecord>();
 const inflight = new Map<string, Promise<ThumbRecord>>();
+const readers = new Map<string, number>();
 /** How often each file has changed, and all of them together under no name. */
 const versions = new Map<string, number>();
 const versionListeners = new Set<() => void>();
@@ -139,10 +141,10 @@ async function decodePhoto(source: Uint8Array, name: string): Promise<ThumbRecor
   // Of the sizes of an icon, the one that is just large enough.
   const frame = frames?.findLast(({ width }) => width >= SIDE) ?? frames?.[0];
   const { bytes, mime } = frame ? fileOf(frame) : { bytes: source, mime: mimeOf(name) };
-  const plain = { src: bytesToDataUrl(bytes, mime) };
+  const plain = () => ({ src: bytesToDataUrl(bytes, mime) });
   // Small ones, drawings and what moves are shown as they are.
-  if (bytes.length < SMALL || !/^image\/(png|jpeg|webp|avif|bmp)$/.test(mime)) return plain;
-  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return plain;
+  if (bytes.length < SMALL || !/^image\/(png|jpeg|webp|avif|bmp)$/.test(mime)) return plain();
+  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return plain();
   const photo = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: mime }));
   const scale = Math.min(1, SIDE / Math.max(photo.width, photo.height));
   const canvas = document.createElement('canvas');
@@ -151,18 +153,60 @@ async function decodePhoto(source: Uint8Array, name: string): Promise<ThumbRecor
   canvas.getContext('2d')?.drawImage(photo, 0, 0, canvas.width, canvas.height);
   if ('close' in photo) photo.close();
   const src = canvas.toDataURL('image/png');
-  return src.startsWith('data:image/') ? { src } : plain;
+  return src.startsWith('data:image/') ? { src } : plain();
 }
 
-async function loadThumb(id: string, name: string, bridge: MediaBridge): Promise<ThumbRecord> {
+async function loadThumb(
+  key: string,
+  id: string,
+  name: string,
+  bridge: MediaBridge,
+  fileBytes: number | undefined,
+): Promise<ThumbRecord> {
   const kind = mediaKindOf(name);
   if (kind === 'other' && !isDocument(name)) return {};
+  if (kind === 'image' && bridge.thumbPath) {
+    try {
+      const path = await bridge.thumbPath(id, key, SIDE);
+      if (path) return { src: path };
+    } catch {
+      // Fall back to regular read/decode path below.
+    }
+  }
+  if (bridge.readThumb) {
+    try {
+      const saved = await bridge.readThumb(key);
+      if (saved) {
+        const parsed = JSON.parse(saved) as ThumbRecord;
+        if (parsed && (parsed.src || parsed.lines || parsed.pageCount)) return parsed;
+      }
+    } catch {
+      // Corrupt or unreadable disk thumbnail; regenerate cleanly.
+    }
+  }
+  if (kind === 'video' && bridge.moviePoster) {
+    const path = bridge.moviePath?.(id);
+    if (path) {
+      const src = await bridge.moviePoster(path, SIDE);
+      if (src) return { src };
+    }
+  }
+  // Path-based decoders can make a small poster even for a multi-gigabyte movie.
+  if ((fileBytes ?? 0) > LARGEST || !readers.has(key)) return {};
   const bytes = await bridge.read(id);
   if (bytes.length > LARGEST) return {};
-  if (kind === 'image') return decodePhoto(bytes, name);
-  if (kind === 'video') return decodeVideoPoster(bytes, name);
-  if (kind === 'pdf') return decodePdfPoster(bytes);
-  return { lines: await linesOf(name, bytes) };
+  const result =
+    kind === 'image'
+      ? await decodePhoto(bytes, name)
+      : kind === 'video'
+        ? await decodeVideoPoster(bytes, name)
+        : kind === 'pdf'
+          ? await decodePdfPoster(bytes)
+          : { lines: await linesOf(name, bytes) };
+  if (bridge.writeThumb && (result.src || result.lines || result.pageCount)) {
+    void bridge.writeThumb(key, JSON.stringify(result)).catch(() => undefined);
+  }
+  return result;
 }
 
 /** Reads a few files at a time, and the last that were asked for first: those are in view. */
@@ -198,24 +242,29 @@ export function useThumbnail(
   name: string,
   bridge: MediaBridge,
   revision = 0,
+  fileBytes?: number,
 ): ThumbRecord | null {
   const version = React.useCallback(() => versionOf(id), [id]);
   const globalVer = React.useSyncExternalStore(subscribeVersion, version, version);
   const key = `${globalVer}:${revision}::${id}`;
-  const [record, setRecord] = React.useState<ThumbRecord | null>(() => cache.get(key) ?? null);
+  const [result, setResult] = React.useState(() => ({ key, record: cache.get(key) }));
+  const record = result.key === key ? result.record : cache.get(key);
+  const [fresh, setFresh] = React.useState(false);
 
   React.useEffect(() => {
     const hit = cache.get(key);
     if (hit) {
-      setRecord(hit);
+      setResult({ key, record: hit });
+      setFresh(false);
       return undefined;
     }
     let alive = true;
+    readers.set(key, (readers.get(key) ?? 0) + 1);
     const job =
       inflight.get(key) ??
-      inTurn(() => loadThumb(id, name, bridge))
+      inTurn(async () => (readers.has(key) ? loadThumb(key, id, name, bridge, fileBytes) : {}))
         .then((res) => {
-          keep(key, res);
+          if (readers.has(key) && (res.src || res.lines || res.pageCount)) keep(key, res);
           inflight.delete(key);
           return res;
         })
@@ -225,12 +274,18 @@ export function useThumbnail(
         });
     inflight.set(key, job);
     void job.then((res) => {
-      if (alive) setRecord(res);
+      if (alive) {
+        setFresh(true);
+        setResult({ key, record: res });
+      }
     });
     return () => {
       alive = false;
+      const count = (readers.get(key) ?? 1) - 1;
+      if (count) readers.set(key, count);
+      else readers.delete(key);
     };
-  }, [key, id, name, bridge]);
+  }, [key, id, name, bridge, fileBytes]);
 
-  return record;
+  return record ? { ...record, ...(fresh ? { fresh: true } : {}) } : null;
 }

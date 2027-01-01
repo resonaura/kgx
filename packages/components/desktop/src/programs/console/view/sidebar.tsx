@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Box, KgxIcon, Pressable, ScrollView, Text } from '@kgx/ui';
+import { Box, KgxIcon, Pressable, Text } from '@kgx/ui';
 import { REPORT_KINDS } from '../../../core/log/types.js';
 import { useTranslation } from '../../../locale/i18n.js';
 import { KIND_NAMES } from '../names.js';
@@ -92,7 +92,7 @@ export function ConsoleSidebar({
   const { place, running } = useLook(session);
   const { device } = session.port;
   return (
-    <ScrollView style={{ layout: { height: pct(100), padding: insets(0, 10, 10, 10) } }}>
+    <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 10, 0) } }}>
       <Title>{t('Devices')}</Title>
       <Place
         label={device.name}
@@ -112,6 +112,6 @@ export function ConsoleSidebar({
           action={() => session.go(kind)}
         />
       ))}
-    </ScrollView>
+    </Box>
   );
 }

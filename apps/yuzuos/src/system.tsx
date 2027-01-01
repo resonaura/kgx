@@ -23,7 +23,6 @@ import { remembered } from '@kgx/yuzu-files';
 import { Hub, LocalFiles, openLink } from '@kgx/yuzu-host/node';
 import { appInfoOf } from '@kgx/yuzu-registry';
 import { dataFolders, type Env } from '@kgx/yuzu-registry/node';
-import { bundles as searchBundles } from '@kgx/yuzu-search';
 import {
   cacheFolder,
   calendarFile,
@@ -36,7 +35,7 @@ import {
 } from './apps/folders.js';
 import { openAssociations } from './apps/mime.js';
 import { withTakers } from './apps/takers.js';
-import { ownerOf, createApps, programEnv } from './apps/port.js';
+import { createApps } from './apps/port.js';
 import { openPrograms } from './apps/programs.js';
 import { openRecents } from './apps/recents.js';
 import { IconThemes } from './apps/theme.js';
@@ -44,27 +43,36 @@ import { createSystemWindowsPort } from './apps/windows.js';
 import { plainOf } from './host/settings.js';
 import { appIdOf, FILES } from './programs/names.js';
 import { createPapers } from './programs/stickies.js';
-import { tellEnvironment } from './services/environment.js';
 import { offerAudioContext } from './services/audio/web.js';
 import { openRings } from './services/kept/rings.js';
-import { absent } from './services/absent.js';
 import { openShortcutsPort } from './services/shortcuts/shell.js';
 import { mediaControlOn, openRadio } from './services/bluetooth/open.js';
 import { Service, systemBus } from './services/bus.js';
 import { openLink as openPage } from './services/links.js';
-import { lookOf } from './services/look.js';
 import { openWifi } from './services/network/manager.js';
 import { openNotices } from './services/notices.js';
-import { openLookPortal } from './services/portal.js';
 import { openBattery } from './services/power.js';
 import { openSearch } from './services/search.js';
 import { openSecret } from './services/secret.js';
 import { openDisplay, openSession, withRestart } from './services/session.js';
 import { openLayeredConfigStore } from './services/system/config.js';
+import {
+  absentBattery,
+  absentBluetooth,
+  absentDisplay,
+  absentNotifications,
+  absentWifi,
+  attachSessionPortals,
+  makeAppOwner,
+  makeBundleSearch,
+  makeClockRing,
+  privacyPortsOf,
+} from './services/system/fallbacks.js';
 import { ACCOUNTS, openPeople } from './lock/people.js';
 import { createInputPort, openSessionLocker, resolveSessionPort } from './services/system/drm.js';
 import { followSettings, isChange } from './services/settings.js';
 import { linuxCasting } from './services/cast/providers.js';
+import { openLinuxNearby } from './services/nearby/open.js';
 import { openSound, unavailableSound } from './services/sound.js';
 import { agentOfSession } from './services/access/polkit.js';
 import { readerOn } from './services/access/voiceover.js';
@@ -72,14 +80,19 @@ import { openStore } from './services/store.js';
 import { openTahoePorts } from './services/system/shortcuts-config.js';
 import { readSystemAbout } from './services/system/about.js';
 import { openClipboardHistory } from './services/system/clipboard.js';
+import { desktopItems } from './services/system/items.js';
 import { openTrash } from './services/trash.js';
 import { openTexts } from './services/texts.js';
 import { syncBundledLinuxFonts, writeLinuxFontconfig } from './services/fonts.js';
 import { openAppMenu } from './services/appmenu/index.js';
 import { keepWallpapers } from './services/system/wallpapers.js';
 import { openWidgets } from './services/system/widgets.js';
+import { openSystemMenus } from './services/system/menus.js';
 import { followToolkitThemes } from './services/toolkit/sync.js';
 import { appleParts, lend } from './services/own.js';
+import { openEcosystem } from './services/continuity/open.js';
+import { startAppleBackgroundSync } from './services/apple/background-sync.js';
+import { createDrmContentGuard } from './services/privacy/drm-guard.js';
 import { openLinuxPrivacyStack } from './services/privacy/index.js';
 
 export interface SystemOptions {
@@ -106,8 +119,6 @@ export interface System {
 }
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
-
-const nothing = (): void => undefined;
 
 /** The ports of a Linux system. A service that is missing leaves the others alone. */
 export async function openSystem(options: SystemOptions): Promise<System> {
@@ -177,9 +188,27 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   stops.push(() => hub.dispose());
   const widgets = openWidgets({ env, bundles, hub, registry, report });
   stops.push(widgets.stop);
+  const { ipc } = hub.services('shell');
+  const systemMenus = openSystemMenus(ipc, compositor);
+  const drmGuard = createDrmContentGuard(ipc, compositor);
+  stops.push(systemMenus.stop, drmGuard.stop);
+  const privacyStack = await attempt('Privacy & Media FX', () =>
+    openLinuxPrivacyStack({
+      env,
+      compositor,
+      ipc,
+      sessionBus: session,
+      modelsDir: here('../share/yuzuos/models/media-fx'),
+      programs: () => registry.state().programs,
+      report,
+    }),
+  );
+  if (privacyStack) stops.push(privacyStack.stop);
   const tahoe = openTahoePorts({
     env,
     compositor,
+    drmGuard,
+    onRecording: privacyStack?.setRecording,
     places,
     revealInFiles: (path) => apps.open(FILES, [path]),
     report,
@@ -211,17 +240,6 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     session &&
     (await attempt('Application menus', () => openAppMenu({ bus: session, compositor, report })));
   if (appMenu) stops.push(appMenu.stop);
-  const privacyStack = await attempt('Privacy & Media FX', () =>
-    openLinuxPrivacyStack({
-      env,
-      compositor,
-      sessionBus: session,
-      modelsDir: here('../share/yuzuos/models/media-fx'),
-      programs: () => registry.state().programs,
-      report,
-    }),
-  );
-  if (privacyStack) stops.push(privacyStack.stop);
   const apps = createApps({
     registry,
     ...(link ? { bundled: { link, hub } } : {}),
@@ -288,21 +306,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   // The shell brings the wishes of the person later than the first notice may come.
   let timeLocale = (): TimeLocale => TIME_LOCALE;
   const clock = (): string => formatSystemTime(timeLocale(), new Date());
-  const owner = (appId: string | undefined): string =>
-    ownerOf(registry.state().programs, {
-      id: 0,
-      kind: 'wayland',
-      appId,
-      x: 0,
-      y: 0,
-      width: 0,
-      height: 0,
-      focused: false,
-      minimized: false,
-      maximized: false,
-      fullscreen: false,
-      wantsFrame: false,
-    });
+  const owner = makeAppOwner(() => registry.state().programs);
   const windowsPort = createSystemWindowsPort({
     compositor,
     programs: () => registry.state().programs,
@@ -313,11 +317,39 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const notices =
     session && (await attempt('Notifications', () => openNotices(session, owner, clock)));
   if (notices) stops.push(notices.stop);
+  const ecosystem = openEcosystem({
+    root: here('..'),
+    env,
+    compositor,
+    notices,
+    report,
+    openMessages: (g) =>
+      void apps.open(appIdOf('messages'), g ? [`imessage://${encodeURIComponent(g)}`] : []),
+  });
+  stops.push(ecosystem.stop);
   const clipboard = openClipboardHistory({ compositor, env, copy: options.copy, report });
   stops.push(clipboard.stop);
 
-  const { ipc } = hub.services('shell');
-  const own = { cast, sound: sound ?? unavailableSound, privacy: privacyStack?.privacy };
+  const nearby = openLinuxNearby({
+    env,
+    system,
+    session,
+    downloads: places.downloads,
+    openLink: (url) => openPage(url, report),
+    systemDialogs,
+    report,
+  });
+  stops.push(
+    () => void nearby.stop().catch((error: unknown) => report(`Nearby: ${String(error)}`)),
+  );
+  const own = {
+    cast,
+    sound: sound ?? unavailableSound,
+    nearby: nearby.port,
+    privacy: privacyStack?.privacy,
+    focus: ecosystem.focus,
+    continuity: ecosystem.continuity,
+  };
   stops.push(lend({ ipc, ...own, apps, report }));
   const shortcuts = openShortcutsPort({
     ipc,
@@ -341,6 +373,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const recents =
     data === undefined ? null : await attempt('Recents', () => openRecents(data, report));
   if (recents) stops.push(recents.close);
+  const openFile = (path: string) => apps.open(FILES, [path]);
   const search = openSearch({
     fs: files,
     opening: recents ? remembered(opening, recents, report) : opening,
@@ -349,14 +382,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     pathOf: (id) => registry.state().programs.find((program) => program.id === id)?.path,
     copy: options.copy,
     openLink: (url) => openPage(url, report),
-    ring: ({ title }) =>
-      notices?.tell({
-        appId: appIdOf('clock'),
-        appName: 'Clock',
-        title,
-        body: 'The time is up.',
-        open: () => apps.launch(appIdOf('clock')),
-      }),
+    ring: makeClockRing(notices, apps.launch),
     secret,
     files: {
       notes: notesFile(env),
@@ -370,16 +396,11 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       rates: kept('rates.json'),
     },
     more: [
-      searchBundles({
-        programs: () =>
-          registry
-            .state()
-            .programs.flatMap(({ id, name, manifest }) =>
-              manifest && manifest.search.length > 0 ? [{ id, name, words: manifest.search }] : [],
-            ),
-        ask: async (app, query, signal) => (await link?.search(app, query, signal)) ?? null,
-        open: apps.open,
-      }),
+      makeBundleSearch(
+        () => registry.state().programs,
+        async (app, query, signal) => (await link?.search(app, query, signal)) ?? null,
+        apps.open,
+      ),
     ],
     report,
   });
@@ -391,12 +412,21 @@ export async function openSystem(options: SystemOptions): Promise<System> {
 
   return {
     begin: (shell) => {
+      drmGuard.attachShell(shell);
       stops.push(tahoe.watchShortcuts((raw) => shell.shortcuts.reloadJson(raw)));
       search.begin(shell);
       shortcuts.begin(shell);
       const port = settingsOf(shell);
       settings.set(() => port);
       stops.push(apple.begin(port, cast));
+      stops.push(
+        startAppleBackgroundSync({
+          env,
+          settings: port,
+          isAppRunning: (id) => apps.state().running.includes(id),
+          report,
+        }),
+      );
       if (locker) stops.push(locker.follow(port, shell.ports.battery));
       stops.push(wallpapers(port));
       timeLocale = () => port.state().wishes.timeLocale;
@@ -417,27 +447,16 @@ export async function openSystem(options: SystemOptions): Promise<System> {
             system: () => port.state().wishes.timeLocale,
           }),
         );
-      if (!session) return;
-      void attempt('The look for other programs', () =>
-        openLookPortal({
-          bus: session,
-          state: () => lookOf(port.state().wishes),
-          subscribe: port.subscribe,
-        }),
-      ).then((stop) => stop && stops.push(stop));
-      if (options.nested === true) return;
-      // The socket may open after the shell is drawn.
-      const tell = (): void => {
-        const { socket, display } = compositor.state();
-        if (socket === undefined) return;
-        leaveSocket();
-        void attempt('The environment of services', () =>
-          tellEnvironment(session, programEnv({}, socket, display)),
-        );
-      };
-      const leaveSocket = compositor.subscribe(tell);
-      stops.push(leaveSocket);
-      tell();
+      if (session) {
+        attachSessionPortals({
+          session,
+          port,
+          compositor,
+          nested: options.nested === true,
+          stops,
+          attempt,
+        });
+      }
     },
     stop: () => {
       for (const stop of stops.toReversed()) stop();
@@ -448,49 +467,31 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       shortcuts: shortcuts.port,
       search: search.port,
       systemDialogs,
+      systemMenus: systemMenus.port,
       windows: windowsPort,
-      wifi: wifi ?? {
-        ...absent({ available: false, enabled: false, networks: [] }),
-        enable: nothing,
-        connect: nothing,
-      },
-      bluetooth: bluetooth ?? {
-        ...absent({ available: false, enabled: false, devices: [] }),
-        enable: nothing,
-        connect: nothing,
-      },
-      battery: battery ?? {
-        ...absent({ available: false, level: 0, charging: false, plugged: true }),
-        setLowPower: nothing,
-      },
+      wifi: wifi ?? absentWifi(),
+      bluetooth: bluetooth ?? absentBluetooth(),
+      nearby: nearby.port,
+      battery: battery ?? absentBattery(),
       cast,
       ...(session ? { mediaControl: mediaControlOn(session, report) } : {}),
       sound: sound ?? unavailableSound,
       ...(options.displays ? { displays: options.displays } : {}),
-      display: display ?? { ...absent({}), setBrightness: nothing },
+      display: display ?? absentDisplay(),
       input: createInputPort(compositor),
-      notifications: notices?.port ?? {
-        ...absent([]),
-        open: nothing,
-        dismiss: nothing,
-        act: nothing,
-      },
+      notifications: notices?.port ?? absentNotifications(),
       session: withRestart(
         resolveSessionPort(locker?.port, ending, compositor, leave),
         options.restart,
       ),
       store: openLayeredConfigStore(env, report),
       clipboard: clipboard.port,
+      focus: ecosystem.focus,
+      continuity: ecosystem.continuity,
       ...tahoe.ports,
       widgets: widgets.port,
-      ...(privacyStack
-        ? {
-            privacy: privacyStack.privacy,
-            mediaPrivacy: privacyStack.mediaPrivacy,
-            audioFx: privacyStack.audioFx,
-            cameraFx: privacyStack.cameraFx,
-          }
-        : {}),
+      ...privacyPortsOf(privacyStack),
+      items: desktopItems(files, opening, openFile, report, compositor, recents),
       trash: trash.port,
       voiceover,
     },

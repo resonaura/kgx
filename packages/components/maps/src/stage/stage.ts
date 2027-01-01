@@ -6,6 +6,7 @@ import { composeStyle, type MapDepth, type MapLook } from '../style/compose.js';
 import { overlayData, NO_OVERLAY, type LngLat, type MapOverlay } from '../style/overlay.js';
 import { Glide } from './glide.js';
 import { PictureBook, type DrawPicture } from './pictures.js';
+import { animateMapZoomAround, applyMapZoomAround } from './zoom.js';
 
 export interface MapCamera {
   readonly center: LngLat;
@@ -98,6 +99,15 @@ export class MapStage {
   readonly #listeners = new Set<() => void>();
   readonly #report: (error: unknown) => void;
   #size: MapSize;
+  #pendingFrame: ReturnType<typeof setTimeout> | number | undefined;
+  #cancelZoomAnim: (() => void) | undefined;
+  #pendingPanX = 0;
+  #pendingPanY = 0;
+  #pendingTurnDeg = 0;
+  #pendingLeanDeg = 0;
+  #pendingZoomDelta = 0;
+  #pendingRotDeg = 0;
+  #pendingAround: MapPoint | undefined;
   #insets: MapInsets = { top: 0, right: 0, bottom: 0, left: 0 };
   #look: MapLook;
   #overlay: MapOverlay = NO_OVERLAY;
@@ -123,11 +133,19 @@ export class MapStage {
       attributionControl: false,
       trackResize: false,
       validateStyle: false,
-      fadeDuration: 180,
+      fadeDuration: 120,
+      // The native map shares memory with the compositor and every other application.
+      maxTileCacheZoomLevels: 3,
       canvasContextAttributes: { antialias: true, powerPreference: 'high-performance' },
     });
     this.#screen = host.screen(this.#map, surface);
-    this.#pictures = new PictureBook(this.#map, host, () => this.#size.ratio, draw);
+    this.#pictures = new PictureBook(
+      this.#map,
+      host,
+      () => this.#size.ratio,
+      () => this.#look.dark,
+      draw,
+    );
     this.#glide = new Glide((by) => this.#map.panBy([by.x, by.y], { duration: 0 }));
     this.#map.on('render', () => this.#screen.show());
     this.#map.on('move', this.#tell);
@@ -178,6 +196,73 @@ export class MapStage {
     if (ratio !== size.ratio) this.#map.setPixelRatio(size.ratio);
     else this.#map.resize();
   }
+
+  /** Coalesces high-frequency 120Hz+ trackpad/pointer deltas into one smooth WebGL2 render per frame. */
+  #scheduleGestureFlush(): void {
+    if (this.#pendingFrame !== undefined) return;
+    const flush = (): void => {
+      this.#pendingFrame = undefined;
+      const panX = this.#pendingPanX;
+      const panY = this.#pendingPanY;
+      const turn = this.#pendingTurnDeg;
+      const lean = this.#pendingLeanDeg;
+      const zoomDelta = this.#pendingZoomDelta;
+      const rot = this.#pendingRotDeg;
+      const around = this.#pendingAround;
+      this.#pendingPanX = 0;
+      this.#pendingPanY = 0;
+      this.#pendingTurnDeg = 0;
+      this.#pendingLeanDeg = 0;
+      this.#pendingZoomDelta = 0;
+      this.#pendingRotDeg = 0;
+      this.#pendingAround = undefined;
+
+      if (panX !== 0 || panY !== 0) {
+        this.#map.panBy([panX, panY], { duration: 0 });
+      }
+      if (turn !== 0 || lean !== 0) {
+        this.#map.jumpTo({
+          bearing: this.#map.getBearing() + turn,
+          pitch: Math.max(0, Math.min(MAX_PITCH, this.#map.getPitch() + lean)),
+        });
+      }
+      if (zoomDelta !== 0 || rot !== 0) {
+        const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.#map.getZoom() + zoomDelta));
+        const bearing =
+          Math.abs(rot) > 0.001 ? this.#map.getBearing() - rot : this.#map.getBearing();
+        applyMapZoomAround(this.#map, zoom, bearing, around);
+      }
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      this.#pendingFrame = requestAnimationFrame(flush);
+    } else {
+      this.#pendingFrame = setTimeout(flush, 12);
+    }
+  }
+
+  #stopZoomAnim(): void {
+    this.#cancelZoomAnim?.();
+    this.#cancelZoomAnim = undefined;
+  }
+
+  #cancelGestureFlush(): void {
+    this.#stopZoomAnim();
+    if (this.#pendingFrame !== undefined) {
+      if (typeof cancelAnimationFrame === 'function' && typeof this.#pendingFrame === 'number') {
+        cancelAnimationFrame(this.#pendingFrame);
+      } else {
+        clearTimeout(this.#pendingFrame);
+      }
+      this.#pendingFrame = undefined;
+    }
+    this.#pendingPanX = 0;
+    this.#pendingPanY = 0;
+    this.#pendingTurnDeg = 0;
+    this.#pendingLeanDeg = 0;
+    this.#pendingZoomDelta = 0;
+    this.#pendingRotDeg = 0;
+    this.#pendingAround = undefined;
+  }
   /** Motion is left out for a person who asked for less of it. */
   setStill(still: boolean): void {
     this.#still = still;
@@ -219,6 +304,7 @@ export class MapStage {
   /** Goes to a place in an arc, the way one would fly there. */
   fly(to: Partial<MapCamera>): void {
     this.#glide.stop();
+    this.#stopZoomAnim();
     const { center, ...rest } = to;
     const goal = { ...rest, ...(center ? { center: { lng: center[0], lat: center[1] } } : {}) };
     if (this.#still) this.#map.jumpTo(goal);
@@ -240,40 +326,65 @@ export class MapStage {
 
   /** Follows the hand. */
   drag(by: MapPoint, atMs: number): void {
-    this.#map.panBy([-by.x, -by.y], { duration: 0 });
+    this.#stopZoomAnim();
+    this.#pendingPanX -= by.x;
+    this.#pendingPanY -= by.y;
+    this.#scheduleGestureFlush();
     this.#glide.feel({ x: -by.x, y: -by.y }, atMs);
+  }
+  /** Two-finger trackpad pan without mouse drag inertia (the trackpad provides its own momentum). */
+  pan(by: MapPoint): void {
+    this.#glide.stop();
+    this.#stopZoomAnim();
+    this.#pendingPanX -= by.x;
+    this.#pendingPanY -= by.y;
+    this.#scheduleGestureFlush();
   }
   /** A step to one side, as with the keys. */
   slide(by: MapPoint): void {
     this.#glide.stop();
+    this.#cancelGestureFlush();
     this.#map.panBy([-by.x, -by.y], { duration: this.#still ? 0 : 160 });
   }
   /** The hand is on the map: whatever moved on its own stops. */
   hold(): void {
     this.#glide.stop();
+    this.#cancelGestureFlush();
     this.#map.stop();
   }
   /** The hand has left, and the map goes on with its speed until that is spent. */
   release(atMs: number): void {
-    if (!this.#still) this.#glide.go(atMs);
+    if (!this.#still) {
+      this.#glide.go(atMs);
+    }
   }
   turn(byDegrees: number, leanDegrees: number): void {
-    this.#map.jumpTo({
-      bearing: this.#map.getBearing() + byDegrees,
-      pitch: Math.max(0, Math.min(MAX_PITCH, this.#map.getPitch() + leanDegrees)),
-    });
+    this.#glide.stop();
+    this.#pendingTurnDeg += byDegrees;
+    this.#pendingLeanDeg += leanDegrees;
+    this.#scheduleGestureFlush();
+  }
+  /** Simultaneous cursor-anchored pinch-to-zoom and two-finger rotation matching Apple Maps. */
+  pinch(scaleDelta: number, rotationDegrees: number, around?: MapPoint): void {
+    this.#glide.stop();
+    this.#stopZoomAnim();
+    this.#pendingZoomDelta += Math.log2(Math.max(0.2, 1 + scaleDelta * 1.35));
+    this.#pendingRotDeg += rotationDegrees;
+    if (around) this.#pendingAround = around;
+    this.#scheduleGestureFlush();
   }
   /** Comes closer to what is under a point, or to the middle. Small steps follow the fingers. */
   zoomBy(levels: number, around?: MapPoint, smoothMs = 0): void {
     this.#glide.stop();
+    this.#stopZoomAnim();
     const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.#goal(smoothMs) + levels));
     this.#zoomGoal = { zoom, until: performance.now() + smoothMs };
-    this.#map.easeTo({
+    this.#cancelZoomAnim = animateMapZoomAround(
+      this.#map,
       zoom,
-      duration: this.#still ? 0 : smoothMs,
-      ...(around ? { around: this.#map.unproject([around.x, around.y]) } : {}),
-      easing: (part) => 1 - (1 - part) ** 3,
-    });
+      around,
+      this.#still ? 0 : smoothMs,
+    );
   }
   #zoomGoal = { zoom: 0, until: 0 };
   /** Clicks of a wheel add up although the map is still on its way. */
@@ -329,9 +440,13 @@ export class MapStage {
   }
 
   end(): void {
+    this.#cancelGestureFlush();
     this.#glide.stop();
     this.#listeners.clear();
-    this.#screen.end();
-    this.#map.remove();
+    try {
+      this.#map.remove();
+    } finally {
+      this.#screen.end();
+    }
   }
 }

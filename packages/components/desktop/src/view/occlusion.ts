@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { isShapedWindowApp } from '../core/bridge.js';
 import { FRAME } from '@kgx/shell';
 import type { ClientWindowState, ModelWindow, Rect } from '@kgx/spaces';
 
@@ -161,6 +162,8 @@ export function computeDesktopOcclusion(
       occludedIds.add(window.id);
       continue;
     }
+    // The transparent sleeve of a shaped window cannot hide the client under it.
+    if (isShapedWindowApp(window.app)) continue;
     const client = clients.get(window.id);
     const radius = client?.fullscreen ? 0 : cornerRadius;
     const parts = occluderRectsOf(window, client, radius);

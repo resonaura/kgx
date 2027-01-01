@@ -87,7 +87,7 @@ function Note({
     const wait = setTimeout(() => setFronts((count) => count + 1), 0);
     return () => clearTimeout(wait);
   }, [active, session, id]);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     backdrop?.(clear ? [{ x: 0, y: 0, width, height }] : [], 'glass');
   }, [backdrop, clear, width, height]);
 

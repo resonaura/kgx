@@ -11,6 +11,14 @@ import {
 } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { defineProgram, type ProgramWindows } from '@kgx/yuzu-host/program';
+import {
+  APPLICATIONS,
+  ICLOUD_DRIVE,
+  NETWORK,
+  RECENTS,
+  TAG,
+  TRASH,
+} from '@kgx/yuzu-files';
 import { shortcutsFile } from '../../src/apps/folders.js';
 import { patternsOf } from '../../src/apps/mime.js';
 import { shareMenus } from '../../src/host/menus.js';
@@ -21,6 +29,7 @@ import { Chooser } from '../../src/programs/chooser.js';
 import { FileDrags } from '../../src/programs/drags.js';
 import { openComputer, type Computer } from '../../src/programs/computer.js';
 import { systemBus } from '../../src/services/bus.js';
+import { borrowNearby } from '../../src/services/nearby/shared.js';
 import {
   openChooserPortal,
   type ChooserRequest,
@@ -121,12 +130,14 @@ export default defineProgram({
           .catch(report),
     };
     const drags = new FileDrags();
+    const nearby = borrowNearby(host.ipc, report);
     const show = (at?: string, chosen?: readonly string[]): void => {
       windows.open({
         render: (space) => (
           <FilesApp
             window={space}
             {...computer}
+            nearby={nearby.port}
             quick={quick}
             disk={diskWithClipboard}
             onNewWindow={() => show()}
@@ -143,11 +154,24 @@ export default defineProgram({
       openReveal({ bus: session, show }).catch((error: unknown) =>
         report(`Showing files for other programs: ${String(error)}`),
       );
+    const isVirtualPlace = (path: string): boolean =>
+      path === TRASH ||
+      path === RECENTS ||
+      path === APPLICATIONS ||
+      path === NETWORK ||
+      path === ICLOUD_DRIVE ||
+      path.startsWith(`${ICLOUD_DRIVE}/`) ||
+      path.startsWith(TAG);
+
     /** A folder is opened, and a file is shown in the one that it is in. */
     const take = async (words: readonly string[]): Promise<void> => {
       const { links, files } = splitLinks(words);
       const shown = links.flatMap(({ kind, name }) => (kind === 'reveal' ? [name] : []));
       for (const path of files) {
+        if (isVirtualPlace(path)) {
+          show(path);
+          continue;
+        }
         const entry = await host.fs.stat(path);
         if (!entry || entry.kind === 'folder') show(path);
         else shown.push(path);
@@ -167,6 +191,7 @@ export default defineProgram({
       },
       end: async () => {
         stop();
+        nearby.stop();
         await computer.close();
         session?.close();
         system?.close();

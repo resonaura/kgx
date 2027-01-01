@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.messages"
+name = "Messages"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["messages", "imessage", "sms", "mms", "chat", "matrix", "text", "сообщения", "чат", "смс", "переписка", "повідомлення"]
+categories = ["Network", "Office"]
+opens = ["x-scheme-handler/imessage", "x-scheme-handler/sms"]
+permissions = ["desktop", "ipc", "network"]
+single = true
+many = true
+stays = true
+
+[window]
+width = 980
+height = 660
+minWidth = 560
+minHeight = 400
+title = 52

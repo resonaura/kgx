@@ -25,7 +25,9 @@ that part transparent and says where it is; the compositor and the shell do the 
 2. The window has it in its state as `backdrop`: places only, no radius and no colour.
 3. The shell puts a KGX material there, below the pixels of the client. It is `LiquidGlassMaterial`
    (`haus.liquid-glass.v1`), a vibrancy (`BackdropMaterial`) or a colour, as the person wishes.
-   Vibrancy is the default: always fully blurred, whatever the strength of the shell's glass.
+   Vibrancy is the default. The focused window samples the live scene. An inactive window uses
+   an opaque gradient tinted by the wallpaper of its space, so it needs no backdrop pass.
+   Disabling wallpaper tint keeps the two theme colours. Explicit glass stays live.
 
 The material is the same data on each renderer. The engine draws it with `liquid-glass.wgsl` and
 samples the scene, which has the windows of other clients in it; a browser uses its own path for the

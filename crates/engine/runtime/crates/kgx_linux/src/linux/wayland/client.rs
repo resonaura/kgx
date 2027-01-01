@@ -1883,12 +1883,41 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for WaylandClientStatePtr {
                 state.repeat.current_id += 1;
                 state.restore_cursor_after_hide();
 
+                // Clear depressed/latched modifiers on keyboard leave so subsequent pointer clicks
+                // before the next `wl_keyboard::modifiers` cannot see stale Ctrl/Cmd state.
+                let previous_modifiers = state.modifiers;
+                let (next_modifiers, next_capslock) =
+                    if let Some(keymap_state) = state.keymap_state.as_mut() {
+                        let locked = keymap_state.serialize_mods(xkbcommon::xkb::STATE_MODS_LOCKED);
+                        let layout =
+                            keymap_state.serialize_layout(xkbcommon::xkb::STATE_LAYOUT_EFFECTIVE);
+                        keymap_state.update_mask(0, 0, locked, 0, 0, layout);
+                        (
+                            modifiers_from_xkb(keymap_state),
+                            capslock_from_xkb(keymap_state),
+                        )
+                    } else {
+                        (Modifiers::default(), state.capslock)
+                    };
+                state.modifiers = next_modifiers;
+                state.capslock = next_capslock;
+                let modifiers_changed = state.modifiers != previous_modifiers;
+                let mod_input = modifiers_changed.then_some(PlatformInput::ModifiersChanged(
+                    ModifiersChangedEvent {
+                        modifiers: state.modifiers,
+                        capslock: state.capslock,
+                    },
+                ));
+
                 if let Some(window) = keyboard_focused_window {
                     if let Some(ref mut compose) = state.compose_state {
                         compose.reset();
                     }
                     state.pre_edit_text.take();
                     drop(state);
+                    if let Some(input) = mod_input {
+                        window.handle_input(input);
+                    }
                     window.handle_ime(ImeInput::DeleteText);
                     window.set_focused(false);
                 }
@@ -2637,13 +2666,19 @@ impl Dispatch<zwp_pointer_gesture_pinch_v1::ZwpPointerGesturePinchV1, ()>
                 let input = PlatformInput::Pinch(PinchEvent {
                     position: state.mouse_location.unwrap_or(point(px(0.0), px(0.0))),
                     delta: 0.0,
+                    rotation: 0.0,
                     modifiers: state.modifiers,
                     phase: TouchPhase::Started,
                 });
                 drop(state);
                 window.handle_input(input);
             }
-            zwp_pointer_gesture_pinch_v1::Event::Update { time: _, scale, .. } => {
+            zwp_pointer_gesture_pinch_v1::Event::Update {
+                time: _,
+                scale,
+                rotation,
+                ..
+            } => {
                 let new_absolute_scale = scale as f32;
                 let previous_scale = state.pinch_scale;
                 let zoom_delta = new_absolute_scale - previous_scale;
@@ -2652,6 +2687,7 @@ impl Dispatch<zwp_pointer_gesture_pinch_v1::ZwpPointerGesturePinchV1, ()>
                 let input = PlatformInput::Pinch(PinchEvent {
                     position: state.mouse_location.unwrap_or(point(px(0.0), px(0.0))),
                     delta: zoom_delta,
+                    rotation: rotation as f32,
                     modifiers: state.modifiers,
                     phase: TouchPhase::Moved,
                 });
@@ -2661,14 +2697,19 @@ impl Dispatch<zwp_pointer_gesture_pinch_v1::ZwpPointerGesturePinchV1, ()>
             zwp_pointer_gesture_pinch_v1::Event::End {
                 serial: _,
                 time: _,
-                cancelled: _,
+                cancelled,
             } => {
                 state.pinch_scale = 1.0;
                 let input = PlatformInput::Pinch(PinchEvent {
                     position: state.mouse_location.unwrap_or(point(px(0.0), px(0.0))),
                     delta: 0.0,
+                    rotation: 0.0,
                     modifiers: state.modifiers,
-                    phase: TouchPhase::Ended,
+                    phase: if cancelled != 0 {
+                        TouchPhase::Cancelled
+                    } else {
+                        TouchPhase::Ended
+                    },
                 });
                 drop(state);
                 window.handle_input(input);

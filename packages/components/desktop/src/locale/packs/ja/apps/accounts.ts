@@ -49,6 +49,9 @@ export const accounts = {
   'Send Again': '再送信',
   'Text {number}': '{number}にSMSを送信',
   'Waiting for the keyring…': 'キーチェーンを待っています…',
+  Reconnect: '再接続',
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    'サインイン情報と信頼トークンはこのコンピュータのキーリングに暗号化して保存され、セッションが自動的に更新されます。',
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     'パスワードは読み取れない形でAppleにのみ送信され、保存されません。サインイン情報はこのコンピュータのキーチェーンに保管されます。',
   'Enter the code that came to your phone in a message.':
@@ -112,4 +115,11 @@ export const accounts = {
   'This could not be changed.': '変更できませんでした。',
   'Choose a name of small Latin letters and digits.':
     'ラテン文字の小文字と数字で名前を付けてください。',
+  "Sync notes and attachments two-way with iCloud Notes.": "メモと添付ファイルをiCloudメモと双方向で同期します。",
+  "Sync lists and reminders two-way with iCloud Reminders.": "リストとリマインダーをiCloudリマインダーと双方向で同期します。",
+  "Browse, cache, and edit your iCloud Drive files inside Files.": "「ファイル」でiCloud Driveのファイルを閲覧、キャッシュ、編集します。",
+  "Sync iCloud calendars and events in Calendar.": "iCloudのカレンダーと予定を「カレンダー」で同期します。",
+  "Background Sync": "バックグラウンド同期",
+  "Keep iCloud services, calendars, notes, and photos refreshed in the background.": "iCloudサービス、カレンダー、メモ、写真をバックグラウンドで最新の状態に保ちます。",
+  "iCloud Drive": "iCloud Drive",
 };

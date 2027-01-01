@@ -22,7 +22,12 @@ import {
   type UiStyleSpec,
   type UiTheme,
 } from '@kgx/ir';
-import { buildBackdropFilterCss, renderSvgShaderDefs, tagForNodeKind } from './dom-helpers.js';
+import {
+  buildBackdropFilterCss,
+  buildBackdropNoiseCss,
+  renderSvgShaderDefs,
+  tagForNodeKind,
+} from './dom-helpers.js';
 import {
   applyBorderSidesCss,
   applyTypographyCss,
@@ -259,6 +264,11 @@ function applyMaterialCss(
         const bf = buildBackdropFilterCss(material.backdrop);
         target.backdropFilter = bf;
         target.WebkitBackdropFilter = bf;
+        const noise = material.backdrop.noiseOpacity ?? 0;
+        if (noise > 0) {
+          target.backgroundImage = buildBackdropNoiseCss(noise);
+          target.backgroundSize = '128px 128px';
+        }
       }
       if (material.rimLighting) {
         extraShadows.push(buildRimLightShadow(material.rimLighting, theme));
@@ -453,9 +463,7 @@ export class ReactDomRenderer implements UiRenderer<React.ReactElement> {
       domProps.placeholder = node.props.placeholder;
       domProps.disabled = node.props.disabled;
       if (node.events.onInput) {
-        domProps.onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-          node.events.onInput?.(e.target.value);
-        };
+        domProps.onChange = (e: React.ChangeEvent<HTMLInputElement>) => node.events.onInput?.(e.target.value);
       }
       return React.createElement(tag, domProps);
     }
@@ -463,20 +471,15 @@ export class ReactDomRenderer implements UiRenderer<React.ReactElement> {
       domProps.value = node.props.value ?? '';
       domProps.disabled = node.props.disabled;
       if (node.events.onChange) {
-        domProps.onChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-          node.events.onChange?.(e.target.value);
-        };
+        domProps.onChange = (e: React.ChangeEvent<HTMLSelectElement>) => node.events.onChange?.(e.target.value);
       }
       const optionElements = (node.props.options ?? []).map((opt) =>
         React.createElement('option', { key: opt.value, value: opt.value }, opt.label),
       );
       return React.createElement(tag, domProps, ...optionElements);
     }
-
     if (node.events.onPress && !node.props.disabled) {
-      domProps.onClick = () => {
-        node.events.onPress?.();
-      };
+      domProps.onClick = () => node.events.onPress?.();
     }
 
     const childElements: React.ReactNode[] = [];

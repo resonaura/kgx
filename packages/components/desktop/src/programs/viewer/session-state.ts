@@ -109,6 +109,8 @@ export interface ViewerState {
   readonly cropShape: number | null;
   readonly clip: CinemaClip | null;
   readonly videoBytes: Uint8Array | null;
+  readonly moviePath: string | null;
+  readonly videoSize: { readonly width: number; readonly height: number } | null;
   readonly playing: boolean;
   readonly time: number;
   readonly duration: number;
@@ -215,6 +217,8 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   cropShape: null,
   clip: null,
   videoBytes: null,
+  moviePath: null,
+  videoSize: null,
   playing: false,
   time: 0,
   duration: 0,
@@ -362,6 +366,8 @@ export async function decodeMediaIntoPatch(
     about: NOTHING,
     clip: null,
     videoBytes: null,
+    moviePath: null,
+    videoSize: null,
     pdf: null,
     textContent: null,
     playing: false,
@@ -426,4 +432,48 @@ export function restoreSnapshotPatch(
     };
   }
   return null;
+}
+
+export function openingPatch(
+  entry: MediaEntry,
+  siblings: readonly MediaEntry[],
+  folder: string,
+): Partial<ViewerState> {
+  return {
+    activeId: entry.id,
+    name: entry.name,
+    kind: entry.kind,
+    size: entry.size ?? 0,
+    modified: entry.modified,
+    folder,
+    siblings: siblings.length > 0 ? siblings : [entry],
+    loading: true,
+    error: null,
+    dirty: false,
+    comparing: false,
+    cropping: false,
+    contactSheet: false,
+    selectedMarkupId: null,
+    pick: null,
+    textPrompt: null,
+    pdfSearchOpen: false,
+    pdfSearchQuery: '',
+    pdfMatches: [],
+    letters: null,
+    words: null,
+    marking: false,
+    bitmap: null,
+    videoBytes: null,
+    moviePath: null,
+    videoSize: null,
+    clip: null,
+    playing: false,
+    duration: 0,
+    time: 0,
+    pdf: null,
+    locked: null,
+    password: null,
+    exportSheet: null,
+    zoom: 0,
+  };
 }

@@ -50,12 +50,39 @@ function screen(map: LibraryMap, surface: unknown): MapScreen {
   };
 }
 
+const webImages = new Map<string, CanvasImageSource>();
+const webInflight = new Map<string, Promise<CanvasImageSource | null>>();
+
+function loadWebImage(src: string): Promise<CanvasImageSource | null> {
+  const hit = webImages.get(src);
+  if (hit) return Promise.resolve(hit);
+  const pending = webInflight.get(src);
+  if (pending) return pending;
+  const job = new Promise<CanvasImageSource | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (webImages.size >= 96) {
+        const oldest = webImages.keys().next().value;
+        if (oldest !== undefined) webImages.delete(oldest);
+      }
+      webImages.set(src, img);
+      resolve(img);
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  }).finally(() => webInflight.delete(src));
+  webInflight.set(src, job);
+  return job;
+}
+
 async function open(): Promise<MapHost> {
   const library = await import('maplibre-gl');
   library.setWorkerUrl(WORKER);
   return {
     library,
     board,
+    loadImage: loadWebImage,
     screen,
     box: (size) => {
       const box = document.createElement('div');

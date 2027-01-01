@@ -16,6 +16,7 @@ import { useKgxUi } from '../context.js';
 import { Box } from '../elements.js';
 import { useMenuMetrics } from './picker/metrics.js';
 import { MenuCardRows, type MenuEntry } from './menu.js';
+import { serializeMenuEntries, useSystemMenuHost } from './popup/system-menu.js';
 import { useMenuSurfaceStyle } from './popup/submenu.js';
 import { useShielded } from './popup/shield.js';
 
@@ -41,33 +42,84 @@ export function ContextMenu({
   children,
 }: ContextMenuProps): React.ReactElement {
   const ctx = useKgxUi();
+  const menuHost = useSystemMenuHost();
+  const menuId = React.useId();
   const { row } = useMenuMetrics();
   const [open, setOpen] = React.useState(false);
+  const [hostedOpen, setHostedOpen] = React.useState(false);
+  const hostedOpenRef = React.useRef(false);
   const [point, setPoint] = React.useState({ x: 80, y: 80 });
-  const { shown, surfaceStyle, skin, retro, radius } = useMenuSurfaceStyle(open, 0.86);
+  const localOpen = open && !hostedOpen;
+  const { shown, surfaceStyle, skin, retro, radius } = useMenuSurfaceStyle(localOpen, 0.86);
   const holdTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartRef = React.useRef({ x: 0, y: 0 });
   const lastPointerRef = React.useRef({ x: 120, y: 120 });
 
   const updateOpen = React.useCallback(
     (next: boolean) => {
+      if (!next && hostedOpenRef.current) {
+        hostedOpenRef.current = false;
+        setHostedOpen(false);
+        menuHost?.close(menuId);
+      }
       setOpen(next);
       onOpenChange?.(next);
     },
-    [onOpenChange],
+    [menuHost, menuId, onOpenChange],
   );
 
   const openAt = (x: number, y: number) => {
+    if (items.length === 0) return;
+    if (menuHost) {
+      const serialized = serializeMenuEntries(items);
+      if (serialized) {
+        hostedOpenRef.current = true;
+        setHostedOpen(true);
+        setOpen(true);
+        onOpenChange?.(true);
+        menuHost.open({
+          id: menuId,
+          ariaLabel,
+          point: { x, y },
+          items: serialized.entries,
+          onSelect: (entryId) => {
+            hostedOpenRef.current = false;
+            setHostedOpen(false);
+            setOpen(false);
+            onOpenChange?.(false);
+            serialized.handlers.get(entryId)?.();
+          },
+          onClose: () => {
+            hostedOpenRef.current = false;
+            setHostedOpen(false);
+            setOpen(false);
+            onOpenChange?.(false);
+          },
+        });
+        return;
+      }
+    }
+    hostedOpenRef.current = false;
+    setHostedOpen(false);
     setPoint({ x, y });
     updateOpen(true);
   };
   React.useEffect(() => {
-    if (!open) return undefined;
+    if (!localOpen) return undefined;
     const unsub = ctx.host.subscribeEscape?.(() => updateOpen(false));
     return () => {
       unsub?.();
     };
-  }, [ctx.host, open, updateOpen]);
+  }, [ctx.host, localOpen, updateOpen]);
+  React.useEffect(
+    () => () => {
+      if (hostedOpenRef.current) {
+        hostedOpenRef.current = false;
+        menuHost?.close(menuId);
+      }
+    },
+    [menuHost, menuId],
+  );
 
   const cancelTouchHold = () => {
     if (holdTimerRef.current !== null) {
@@ -80,7 +132,7 @@ export function ContextMenu({
   const overlay = shown ? (
     <MenuLayer
       point={point}
-      closing={!open}
+      closing={!localOpen}
       onOpenChange={updateOpen}
       style={composeStyles(surfaceStyle, {
         layout: {

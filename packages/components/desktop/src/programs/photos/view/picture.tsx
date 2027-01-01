@@ -86,17 +86,19 @@ function Shown({ src, name, fit }: { src: string | undefined; name: string; fit:
 }
 
 function LocalPicture({
+  fileBytes,
   path,
   name,
   media,
   fit,
 }: {
+  readonly fileBytes?: number | undefined;
   readonly path: string;
   readonly name: string;
   readonly media: MediaBridge;
   readonly fit: Fit;
 }) {
-  return <Shown src={useThumbnail(path, name, media)?.src} name={name} fit={fit} />;
+  return <Shown src={useThumbnail(path, name, media, 0, fileBytes)?.src} name={name} fit={fit} />;
 }
 
 /** One that has to be fetched or made first. */
@@ -113,6 +115,7 @@ function MadePicture({
 }) {
   const [src, setSrc] = React.useState(first);
   React.useEffect(() => {
+    if (first !== undefined) return;
     let here = true;
     make().then(
       (url) => here && url && setSrc(url),
@@ -158,12 +161,20 @@ export const PhotoPicture = React.memo(function PhotoPicture({
       />
     );
   if (localPath !== undefined && session.media)
-    return <LocalPicture path={localPath} name={filename} media={session.media} fit={fit} />;
+    return (
+      <LocalPicture
+        fileBytes={photo.fileSize}
+        path={localPath}
+        name={filename}
+        media={session.media}
+        fit={fit}
+      />
+    );
   return (
     <MadePicture
-      key={id}
-      first={photo.primaryThumbnailUrl ?? photo.primaryOriginalUrl}
-      make={() => session.resolveThumbnail(photo)}
+      key={`${id}:${photo.hidden ? 'h' : 'v'}`}
+      first={session.peekThumbnail(photo)}
+      make={() => session.resolveThumbnail(photo, photo.hidden)}
       name={filename}
       fit={fit}
     />

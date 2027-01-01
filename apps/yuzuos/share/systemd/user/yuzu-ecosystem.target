@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Ecosystem Daemons Target
+After=graphical-session.target
+Wants=yuzu-apple-authd.service yuzu-continuityd.service yuzu-msgd.service yuzu-mirrord.service
+
+[Install]
+WantedBy=graphical-session.target

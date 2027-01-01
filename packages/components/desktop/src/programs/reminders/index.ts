@@ -5,4 +5,5 @@ export { followReminders } from './follow.js';
 export { remindersMenus } from './menus.js';
 export { firstReminders } from './library/samples.js';
 export { openKeptReminders, openReminders, type RemindersStore } from './library/store.js';
+export { RemindersICloudBridge } from './icloud.js';
 export { RemindersSession, type RemindersHost } from './session.js';

@@ -24,7 +24,7 @@ import type { DecodedBitmap } from './image-ops.js';
 import { pagesFrom } from './pdf/insert.js';
 import { PdfLockedError } from './pdf/paper.js';
 import { DEFAULT_PHOTO_EDIT } from './presets.js';
-import { decodeMediaIntoPatch, ZOOMS, type ViewerState } from './session-state.js';
+import { decodeMediaIntoPatch, openingPatch, ZOOMS, type ViewerState } from './session-state.js';
 import { ViewerTabs } from './tabs.js';
 import type { InspectorTab } from './types.js';
 import { phrase } from '../../locale/phrase.js';
@@ -157,38 +157,24 @@ export class ViewerSession extends ViewerTabs {
     folder: string,
   ): Promise<void> {
     const token = ++this.loadToken;
+    this.original = null;
     this.resetHistory();
-    this.set({
-      activeId: entry.id,
-      name: entry.name,
-      kind: entry.kind,
-      size: entry.size ?? 0,
-      modified: entry.modified,
-      folder,
-      siblings: siblings.length > 0 ? siblings : [entry],
-      loading: true,
-      error: null,
-      dirty: false,
-      comparing: false,
-      cropping: false,
-      contactSheet: false,
-      selectedMarkupId: null,
-      pick: null,
-      textPrompt: null,
-      pdfSearchOpen: false,
-      pdfSearchQuery: '',
-      pdfMatches: [],
-      letters: null,
-      words: null,
-      marking: false,
-      bitmap: null,
-      pdf: null,
-      locked: null,
-      password: null,
-      exportSheet: null,
-      zoom: 0,
-    });
+    this.set(openingPatch(entry, siblings, folder));
     try {
+      const path =
+        entry.kind === 'video' && this.bridge.openMovie && (entry.size ?? Infinity) > 4096
+          ? this.bridge.moviePath?.(entry.id)
+          : undefined;
+      if (path) {
+        this.set({
+          loading: false,
+          moviePath: path,
+          playing: true,
+          photoEdit: DEFAULT_PHOTO_EDIT,
+          ...this.first(entry),
+        });
+        return;
+      }
       const bytes = this.importedBytes.get(entry.id) ?? (await this.bridge.read(entry.id));
       if (token !== this.loadToken) return;
       this.original = bytes;

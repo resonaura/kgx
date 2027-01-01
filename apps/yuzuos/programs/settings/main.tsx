@@ -32,6 +32,9 @@ import { ACCOUNTS, openPeople, smallPicture } from '../../src/lock/people.js';
 import { openApple } from '../../src/services/apple/account.js';
 import { openBattery } from '../../src/services/power.js';
 import { borrowPrivacy } from '../../src/services/privacy/shared.js';
+import { borrowNearby } from '../../src/services/nearby/shared.js';
+import { borrowContinuity } from '../../src/services/continuity/shared.js';
+import { appleAuthdBinaryPath, createAppleAuthdClient } from '../../src/services/apple/daemon.js';
 import { openDisplay } from '../../src/services/session.js';
 import { followAccounts } from '../../src/services/mail/here/accounts.js';
 import { borrowAudio } from '../../src/services/cast/shared.js';
@@ -279,7 +282,13 @@ export default defineProgram({
       }),
     );
     const apple = openApple(process.env, report);
+    const nearby = borrowNearby(host.ipc, report);
     const privacy = borrowPrivacy(host.ipc, report);
+    const authdBin =
+      systemFolder(process.env, 'dist/apple/yuzu-apple-authd') ??
+      appleAuthdBinaryPath(process.cwd());
+    const authdRpc = createAppleAuthdClient({ binaryPath: authdBin, env: process.env, report });
+    const continuity = borrowContinuity(host.ipc, report, authdRpc);
     const notify = (): void => {
       host.notifications
         .notify({ tag: 'try', title: 'Tea is ready', body: 'Four minutes have passed.' })
@@ -295,7 +304,10 @@ export default defineProgram({
           battery={battery.port}
           display={display.port}
           people={people.port}
+          nearby={nearby.port}
           privacy={privacy.ports}
+          focus={continuity.focus}
+          continuity={continuity.continuity}
           copy={(text) => void host.clipboard.writeText(text).catch(report)}
           window={window}
           settings={settings}
@@ -318,7 +330,9 @@ export default defineProgram({
         battery.stop();
         display.stop();
         people.stop();
+        nearby.stop();
         privacy.stop();
+        continuity.stop();
         accounts.stop();
         disks.stop();
         stopShortcutsWatch();

@@ -92,6 +92,10 @@ export interface CaretWish {
 export const KEYBOARDS = ['auto', 'command', 'control'] as const;
 export type Keyboard = (typeof KEYBOARDS)[number];
 
+/** Action performed on a solo tap of the Fn / Globe key. */
+export const FN_KEY_ACTIONS = ['input-source', 'emoji', 'none'] as const;
+export type FnKeyAction = (typeof FN_KEY_ACTIONS)[number];
+
 /** Keys that a saved shell may still give to a desktop, and that arrange windows now. */
 const MOVED_KEYS: Readonly<Record<string, string>> = {
   'space-left': 'ctrl-alt-left',
@@ -166,6 +170,8 @@ export interface Wishes {
   readonly wifi: WifiWishes;
   readonly launchpad: LaunchpadPages;
   readonly keyboard: Keyboard;
+  /** Action triggered by a solo tap of the Fn / Globe key (`Change Input Source` by default). */
+  readonly fnKeyAction: FnKeyAction;
   /** The keys that differ from those the shell comes with, by command. */
   readonly keys: Readonly<Record<string, readonly string[]>>;
   /** No banners: they go to the Notification Center at once. */
@@ -213,6 +219,7 @@ export const WISHES: Wishes = {
   wifi: WIFI_WISHES,
   launchpad: [],
   keyboard: 'auto',
+  fnKeyAction: 'input-source',
   keys: {},
   quiet: false,
   apple: APPLE,
@@ -433,6 +440,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
       ? value.launchpad.map((page) => (Array.isArray(page) ? page.flatMap(cellOf) : []))
       : or.launchpad,
     keyboard: KEYBOARDS.find((name) => name === value.keyboard) ?? or.keyboard,
+    fnKeyAction: FN_KEY_ACTIONS.find((name) => name === value.fnKeyAction) ?? or.fnKeyAction,
     keys: Object.fromEntries(
       Object.entries(keys).flatMap(([command, names]) => {
         const list = texts(names)?.filter((name) => MOVED_KEYS[command] !== name);

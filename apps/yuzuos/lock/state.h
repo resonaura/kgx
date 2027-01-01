@@ -26,7 +26,7 @@ static inline bool confirm_lock(struct lock_state *s) {
     return true;
 }
 
-static inline void revoke(struct lock_state *s) {
+static inline void lock_revoke(struct lock_state *s) {
     s->epoch++;
     s->approved = false;
 }

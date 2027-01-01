@@ -24,6 +24,8 @@ pub(super) struct ClipboardState {
     mime_types: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     source_app: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    remote: bool,
 }
 
 impl From<ClipboardSnapshot> for ClipboardState {
@@ -47,6 +49,7 @@ impl From<ClipboardSnapshot> for ClipboardState {
             image_png_base64,
             mime_types: snap.mime_types,
             source_app: snap.source_app,
+            remote: snap.remote,
         }
     }
 }

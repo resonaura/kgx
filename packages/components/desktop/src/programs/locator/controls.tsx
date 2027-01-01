@@ -42,6 +42,7 @@ export function MapBar({
           padding: insets(0, 12),
         },
         material,
+        pointerEvents: 'auto',
         border: {
           width: 0,
           style: 'solid',
@@ -162,7 +163,7 @@ export function MapCredit({
       <Text size={9.5} style={{ typography: { color: colorToken('textPrimary', 0.55) } }}>
         {satellite
           ? 'Esri, Maxar · © OpenStreetMap'
-          : 'OpenFreeMap · OpenMapTiles · © OpenStreetMap'}
+          : 'OpenFreeMap · OpenMapTiles · © OpenStreetMap · Mapterhorn · © Open Waters'}
       </Text>
     </Row>
   );

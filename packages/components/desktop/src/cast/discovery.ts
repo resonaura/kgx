@@ -136,7 +136,7 @@ export function classifyCastDevice({
     return 'set_top_box';
   if (
     /^(?:lg|webos|samsung|tizen|bravia|sony|vizio|hisense|tcl|philips)/i.test(model) ||
-    ((video || ca & 1) && /tv/i.test(text))
+    ((video || ca & 1) && /(?:tv|odyssey|oled|qled|monitor|display)/i.test(text))
   )
     return 'tv';
   if (

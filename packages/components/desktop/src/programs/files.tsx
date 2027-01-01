@@ -11,15 +11,17 @@ import {
   type FileEntry,
   type FileItem,
   type FileManagerHandle,
-  type FileSidebarSection,
   type FileSystemAdapter,
   type MenuEntry,
 } from '@kgx/ui';
 import { corners, insets, pct, rgba, type UiStyleSpec } from '@kgx/ir';
-import type { Volume, VolumesPort } from '../core/ports.js';
+import type { Volume } from '../core/ports.js';
+import { shareEntry, pathOf, titleOf, type FilesTab, type FilesProps } from './explorer/props.js';
+import { NEARBY_PLACE, NearbyPage, NearbySendModal, withNearbyPlace } from '../nearby/view.js';
 import { FilesSettings, useFilesWishes } from './explorer/dialogs.js';
+import { icloudItemMenu, useICloudSync, withICloudSyncBadge } from './explorer/icloud.js';
 import { withNames } from './explorer/names.js';
-import { CLOSED, KEEP, localizePlaces, sectionsOf } from './explorer/places.js';
+import { PLACES, CLOSED, KEEP, localizePlaces, sectionsOf } from './explorer/places.js';
 import { ConnectDialog, UnlockDialog } from './explorer/servers.js';
 import {
   FilesSession,
@@ -27,28 +29,14 @@ import {
   type FilesFront,
   type TabAct,
 } from './explorer/session.js';
-import { quickMenu, type QuickActions } from './explorer/quick.js';
+import { quickMenu } from './explorer/quick.js';
 import type { ProgramWindow } from './host.js';
+import { ShareDialog } from './media/share.js';
 import { QuickView } from './media/quickview.js';
 import { withThumbnails } from './media/shown.js';
 import type { MediaBridge } from './media/types.js';
 import { TabButton } from './tabs.js';
 import { useTranslation, useLocalize } from '../locale/i18n.js';
-
-const PLACES: readonly FileSidebarSection[] = [
-  {
-    title: 'Favourites',
-    items: [
-      { id: 'Applications', label: 'Applications', icon: 'app-window' },
-      { id: 'Desktop', label: 'Desktop', icon: 'monitor' },
-      { id: 'Documents', label: 'Documents', icon: 'file' },
-      { id: 'Downloads', label: 'Downloads', icon: 'download' },
-      { id: 'Music', label: 'Music', icon: 'music' },
-      { id: 'Pictures', label: 'Pictures', icon: 'image' },
-    ],
-  },
-  { title: 'Locations', muted: true, items: [{ id: 'Trash', label: 'Trash', icon: 'trash' }] },
-];
 
 const SIDEBAR = 210;
 /** The place of the disks in a network. */
@@ -57,7 +45,7 @@ const NETWORK = 'Network';
 const UNDER = 2;
 /** Asks for glass behind the sidebar. */
 export function useBackdrop({ backdrop, height }: ProgramWindow, width: number): void {
-  React.useEffect(
+  React.useLayoutEffect(
     () => backdrop?.(width > 0 ? [{ x: 0, y: 0, width: width + UNDER, height }] : []),
     [backdrop, width, height],
   );
@@ -73,81 +61,45 @@ const NO_VOLUMES: readonly Volume[] = [];
 const none = (): readonly Volume[] => NO_VOLUMES;
 const never = () => () => undefined;
 
-/** Where a tab is; its number stays the same while it goes from folder to folder. */
-interface FilesTab {
-  readonly id: number;
-  readonly location: string;
-}
-
-/** Where an entry is on the disk; a program from the list is where its parts are. */
-const pathOf = (
-  disk: FileSystemAdapter,
-  item: Pick<FileItem, 'id' | 'kind'>,
-): string | undefined => (item.id.startsWith('/') ? item.id : disk.contentsOf?.(item));
-
-/** What a tab is called: the word at the side, or the last part of its path. */
-function titleOf(
-  location: string,
-  sections: readonly FileSidebarSection[],
-  { tagOf }: FileSystemAdapter,
-): string {
-  const place = sections.flatMap(({ items }) => items).find(({ id }) => id === location);
-  return place?.label ?? tagOf?.(location) ?? (location.split('/').at(-1) || location);
-}
-
-/** Files are at this point of the page; true where something takes them, as in `FileManager`. */
-export type DragOut = (
-  paths: readonly string[],
-  at: { readonly x: number; readonly y: number } | null,
-  dropped: boolean,
-) => boolean | 'away';
+export type { DragOut } from './explorer/props.js';
 
 /** The file manager of the kit as a program: its own title bar has the buttons of the window. */
-export function FilesApp({
-  window,
-  disk: whole,
-  media,
-  places = PLACES,
-  first = 'Applications',
-  at,
-  chosen,
-  volumes,
-  session: shared,
-  onTerminal,
-  onCopy,
-  onDragOut,
-  ownDrag,
-  onNewWindow,
-  quick,
-}: {
-  readonly window: ProgramWindow;
-  readonly disk: FileSystemAdapter;
-  /** What is in the files: small pictures of them, and a look inside without a program. */
-  readonly media?: MediaBridge;
-  readonly places?: readonly FileSidebarSection[];
-  /** The place it opens at. */
-  readonly first?: string;
-  /** The folder that this window was asked for. */
-  readonly at?: string;
-  /** What is chosen there. */
-  readonly chosen?: readonly string[];
-  readonly volumes?: VolumesPort;
-  /** What the windows of the program share; one of its own where it is left out. */
-  readonly session?: FilesSession;
-  /** Opens a shell in a folder. Left out where there is no terminal. */
-  readonly onTerminal?: (folder: string) => void;
-  /** Puts a text on the clipboard. Left out where there is none. */
-  readonly onCopy?: (text: string) => void;
-  /** Tells where files are dragged to, as `FileManager` does. */
-  readonly onDragOut?: DragOut;
-  /** Takes files of other programs. True for those that come from a window of this one. */
-  readonly ownDrag?: (paths: readonly string[]) => boolean;
-  readonly onNewWindow?: () => void;
-  readonly quick?: QuickActions;
-}): React.ReactElement {
+export function FilesApp(props: FilesProps): React.ReactElement {
+  const {
+    window,
+    disk: whole,
+    media: rawMedia,
+    places = PLACES,
+    first = 'Applications',
+    at,
+    chosen,
+    volumes,
+    icloudSync,
+    nearby,
+    session: shared,
+    onTerminal,
+    onCopy,
+    onDragOut,
+    ownDrag,
+    onNewWindow,
+    quick,
+  } = props;
   const t = useTranslation();
   const localize = useLocalize();
   useBackdrop(window, SIDEBAR);
+  const [sharing, share] = React.useState<FileEntry>();
+  const media = React.useMemo<MediaBridge | undefined>(
+    () =>
+      rawMedia && {
+        ...rawMedia,
+        sharing: {
+          ...rawMedia.sharing,
+          ...(nearby ? { nearby } : {}),
+          ...(onCopy ? { copyName: onCopy } : {}),
+        },
+      },
+    [rawMedia, nearby, onCopy],
+  );
   const [own] = React.useState(() => shared ?? new FilesSession());
   const session = shared ?? own;
   const disk = React.useMemo<FileSystemAdapter>(
@@ -185,6 +137,7 @@ export function FilesApp({
     }));
   const [dialog, show] = React.useState<FilesDialog | null>(null);
   const [locked, unlock] = React.useState<Volume | null>(null);
+  const [sending, setSending] = React.useState<readonly string[] | null>(null);
   const [failure, fail] = React.useState<string>();
   const [looked, look] = React.useState<{
     readonly entry: FileEntry;
@@ -243,7 +196,8 @@ export function FilesApp({
     };
   }, [session, front]);
   // The keys go to the files again after a dialog, and to those of another tab.
-  const asks = dialog !== null || locked !== null || looked !== null;
+  const asks =
+    dialog !== null || locked !== null || !!sharing || looked !== null || sending !== null;
   const before = React.useRef({ asks, active });
   React.useEffect(() => {
     const was = before.current;
@@ -267,14 +221,34 @@ export function FilesApp({
     if (volume?.locked === true) unlock(volume);
     else if (volume) attempt(volumes.mount(volume.id).then((path) => go(path)));
   };
-  const tags = wishes.tags && disk.tagOf ? (disk.tags ?? []) : [];
-  const sections = localizePlaces(
-    sectionsOf(places, wishes, disks, tags, {
-      label: ({ name }) => t('Eject {name}', { name }),
-      act: eject,
-    }),
-    localize,
+  const sync = useICloudSync(icloudSync);
+  const placesWithNearby = React.useMemo(
+    () => withNearbyPlace(places, nearby !== undefined),
+    [nearby, places],
   );
+  const tags = wishes.tags && disk.tagOf ? (disk.tags ?? []) : [];
+  const sections = withICloudSyncBadge(
+    localizePlaces(
+      sectionsOf(placesWithNearby, wishes, disks, tags, {
+        label: ({ name }) => t('Eject {name}', { name }),
+        act: eject,
+      }),
+      localize,
+    ),
+    sync,
+  );
+  const sendChosen = (entries: readonly FileEntry[]): void => {
+    if (entries.length === 1 && entries[0] && media) return share(entries[0]);
+    const paths = entries.flatMap((entry) => pathOf(disk, entry) ?? []);
+    if (
+      nearby &&
+      paths.length > 0 &&
+      paths.length === entries.length &&
+      !media?.sharing?.settings?.state().wishes.desk.disabledShares.includes('nearby')
+    )
+      setSending(paths);
+    else fail(localize('Unavailable'));
+  };
   const copyPaths = (): void => {
     const chosen = managers.current.get(active)?.chosen() ?? [];
     const paths = chosen.flatMap((entry) => pathOf(disk, entry) ?? []);
@@ -303,6 +277,19 @@ export function FilesApp({
         ...(onCopy && path !== undefined
           ? [{ label: t('Copy Path'), shortcut: '⌥⌘C', onSelect: copyPaths }]
           : []),
+        ...(media || (nearby && path !== undefined)
+          ? [
+              {
+                label: localize('Share…'),
+                onSelect: () => {
+                  const chosen = managers.current.get(active)?.chosen() ?? [];
+                  if (chosen.some((e) => e.id === item.id)) sendChosen(chosen);
+                  else sendChosen([shareEntry(item, location)]);
+                },
+              },
+            ]
+          : []),
+        ...icloudItemMenu(item, disk, t, attempt),
         ...(item.children !== undefined && item.id.startsWith('/')
           ? [
               {
@@ -371,7 +358,7 @@ export function FilesApp({
       }}
       onKeyDown={(event) => {
         // What is over the files has the keys.
-        if (looked) return;
+        if (looked || sharing) return;
         if (!event.metaKey && !event.ctrlKey) return;
         const key = event.key.toLowerCase();
         if (key === ',') show('settings');
@@ -412,6 +399,10 @@ export function FilesApp({
             locations={sections}
             location={one.location}
             onLocationChange={navigate}
+            {...(nearby && one.location === NEARBY_PLACE
+              ? { page: <NearbyPage nearby={nearby} onOpenFolder={(folder) => go(folder)} /> }
+              : {})}
+            {...(nearby || media ? { onSend: sendChosen } : {})}
             {...(media ? { onQuickView: (entry, beside) => look({ entry, beside }) } : {})}
             {...(ownDrag ? { ownDrag } : {})}
             onDragOut={
@@ -445,6 +436,9 @@ export function FilesApp({
           />
         </Box>
       ))}
+      {sharing && media && (
+        <ShareDialog entry={sharing} media={media} close={() => share(undefined)} />
+      )}
       {looked && media && (
         <QuickView
           {...looked}
@@ -476,6 +470,9 @@ export function FilesApp({
             if (path !== null) go(path);
           }}
         />
+      )}
+      {sending && nearby && (
+        <NearbySendModal nearby={nearby} paths={sending} onClose={() => setSending(null)} />
       )}
       {locked && volumes && (
         <UnlockDialog

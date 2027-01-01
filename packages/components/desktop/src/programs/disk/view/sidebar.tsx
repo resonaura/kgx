@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Box, ContextMenu, KgxIcon, Pressable, ScrollView, Text } from '@kgx/ui';
+import { Box, ContextMenu, KgxIcon, Pressable, Text } from '@kgx/ui';
 import type { DiskPlace, StorageDisk, StorageFind } from '../../../core/storage.js';
 import { localizeMenu, useLocalize, useTranslation, type Message } from '../../../locale/i18n.js';
 import { deedsMenu } from '../menus.js';
@@ -185,9 +185,7 @@ export function DiskSidebar({ session }: { readonly session: DiskSession }): Rea
   const { found } = session;
   const chosen = found && session.idOf(found);
   return (
-    <ScrollView
-      style={{ layout: { height: pct(100), minHeight: px(0), padding: insets(0, 10, 12, 10) } }}
-    >
+    <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 12, 0) } }}>
       {SECTIONS.map(([place, title]) => {
         const lines = disks
           .filter((disk) => disk.place === place)
@@ -215,6 +213,6 @@ export function DiskSidebar({ session }: { readonly session: DiskSession }): Rea
           </Box>
         );
       })}
-    </ScrollView>
+    </Box>
   );
 }

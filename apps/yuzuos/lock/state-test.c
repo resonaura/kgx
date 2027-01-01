@@ -19,7 +19,7 @@ int main(void) {
     assert(!allow_reader(&state));
     state.failed_reads = 0;
     unsigned long old = state.epoch;
-    revoke(&state);
+    lock_revoke(&state);
     assert(!approve(&state, old));
     state.sleeping = true;
     assert(!allow_reader(&state));
@@ -29,7 +29,7 @@ int main(void) {
     assert(!approve(&state, state.epoch));
     assert(may_unlock(&state));
     assert(!allow_reader(&state));
-    revoke(&state);
+    lock_revoke(&state);
     assert(!may_unlock(&state));
 }
 

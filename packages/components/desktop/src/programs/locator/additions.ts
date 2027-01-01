@@ -101,3 +101,16 @@ export const readAdded = (value: unknown): readonly LocatorEntity[] =>
   (Array.isArray(value) ? value : [])
     .filter(isEntity)
     .map((one) => (one.kind === 'person' ? one : { ...one, sound: 'idle' }));
+
+/** Strips large inline data-URL avatars before persisting remote Locator cache snapshots. */
+export const compactCached = (
+  all: readonly LocatorEntity[],
+  added: ReadonlySet<string>,
+): readonly LocatorEntity[] =>
+  all
+    .filter((one) => !added.has(one.id))
+    .map((one) =>
+      one.kind === 'person' && one.avatarUrl?.startsWith('data:')
+        ? { ...one, avatarUrl: undefined }
+        : one,
+    );

@@ -199,3 +199,21 @@ describe('an edit that is kept', () => {
     expect(desk.isChanged()).toBe(false);
   });
 });
+
+it('releases the full image and invalidates a pending read on return to the grid', async () => {
+  const picture = deskWith(slope);
+  picture.release();
+  expect(picture.state()).toMatchObject({ activeId: null, bitmap: null, histogram: null });
+  const desk = new PhotoDesk(async () => new Uint8Array(512));
+  const loaded = desk.lay({ id: 'film', name: 'film.mp4', kind: 'video' }, null);
+  expect(desk.state().loading).toBe(true);
+  desk.release();
+  await loaded;
+  expect(desk.state()).toMatchObject({
+    activeId: null,
+    loading: false,
+    videoBytes: null,
+    playing: false,
+    error: null,
+  });
+});

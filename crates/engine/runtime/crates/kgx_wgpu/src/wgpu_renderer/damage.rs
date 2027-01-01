@@ -7,7 +7,7 @@
 //! where glass looks at such a place. All else in the target is right already, to the bit.
 
 use super::layers::Batch;
-use super::occlusion::{RectF, projected_layer_capture_rect};
+use super::occlusion::RectF;
 use super::{AtlasTextureId, BackdropBlurCache};
 use collections::{FxHashMap, FxHasher};
 use kgx::{
@@ -136,16 +136,46 @@ struct Builder<'a> {
     readers: Vec<Reader>,
 }
 
+/// The layer's content mask clips its output. The backdrop samples the frame through
+/// the entire blur margin, including pixels outside that mask (see `backdrop_source`).
+pub(super) fn projected_layer_capture_rect(
+    scene: &Scene,
+    chain: &[usize],
+    clip: Option<Bounds<ScaledPixels>>,
+    frame_rect: RectF,
+) -> RectF {
+    clip.map_or(frame_rect, |region| projected_rect(scene, chain, region, frame_rect, false))
+}
+
+fn projected_rect(
+    scene: &Scene,
+    chain: &[usize],
+    mut region: Bounds<ScaledPixels>,
+    frame_rect: RectF,
+    clip_output: bool,
+) -> RectF {
+    for &idx in chain.iter().rev() {
+        let layer = scene.effects[idx];
+        if layer.filter.blurs() {
+            region = region.dilate(BlurPasses::for_sigma(layer.filter.blur).source_margin());
+        }
+        if layer.filter.transforms() {
+            let view = scene.layer_views(&[idx])[0];
+            region = view.apply_bounds(region).dilate(ScaledPixels(1.0));
+        }
+        if clip_output {
+            region = region.intersect(&layer.content_mask);
+        }
+    }
+    RectF::from_bounds(region)
+        .and_then(|r| r.intersect(frame_rect))
+        .unwrap_or(RectF::NOWHERE)
+}
+
 impl Builder<'_> {
     /// Where a thing inside of `chain` is on the screen, with a pixel for its soft edge.
     fn place(&self, chain: &[usize], bounds: Bounds<ScaledPixels>) -> RectF {
-        let bounds = bounds.dilate(ScaledPixels(1.0));
-        if !chain.is_empty() {
-            return projected_layer_capture_rect(self.scene, chain, Some(bounds), self.frame);
-        }
-        RectF::from_bounds(bounds)
-            .and_then(|rect| rect.intersect(self.frame))
-            .unwrap_or(RectF::NOWHERE)
+        projected_rect(self.scene, chain, bounds.dilate(ScaledPixels(1.0)), self.frame, true)
     }
 
     fn add(&mut self, chain: &[usize], bounds: Bounds<ScaledPixels>, hash: FxHasher) {
@@ -162,6 +192,7 @@ impl Frame {
         frame_size: (u32, u32),
         atlas_epoch: u64,
         generation: impl Fn(AtlasTextureId, TileId) -> u64,
+        mut signatures: Option<&mut super::prefix::Signatures>,
     ) -> Self {
         let mut b = Builder {
             scene,
@@ -169,7 +200,15 @@ impl Frame {
             things: Vec::new(),
             readers: Vec::new(),
         };
-        for Batch { primitive, chain } in batches {
+        let mut start = 0;
+        for (at, Batch { primitive, chain }) in batches.iter().enumerate() {
+            if let Some(index) = signatures.as_deref_mut() {
+                index.boundary(
+                    scene, batches, at, b.readers.len(),
+                    b.things[start..].iter().map(|thing| thing.name),
+                );
+                start = b.things.len();
+            }
             let mut layers = FxHasher::default();
             for &index in chain {
                 hash_layer(&mut layers, &scene.effects[index]);

@@ -5,7 +5,6 @@ import type { HostMotionLayerHandle } from '@kgx/host';
 import { colorToken, corners, insets, pct, px } from '@kgx/ir';
 import {
   Box,
-  Button,
   createSpring,
   Glass,
   KgxIcon,
@@ -18,6 +17,7 @@ import {
 } from '@kgx/ui';
 import { AppIcon, type ShellIcon } from '../parts.js';
 import { usePointerHandlers, useSwallow } from '../pointer.js';
+import { NotificationActionsRow } from './quick-reply.js';
 
 export interface NotificationAction {
   readonly id: string;
@@ -36,6 +36,13 @@ export interface ShellNotification {
   readonly time?: string;
   /** Stays until the person answers it, and a screen reader says it at once. */
   readonly critical?: boolean;
+  /** Optional sender handle or name used by Focus allowed-contact filtering. */
+  readonly sender?: string;
+  /** Enables inline Quick Reply input directly inside the notification card. */
+  readonly quickReply?: {
+    readonly placeholder?: string;
+    readonly submitLabel?: string;
+  };
   readonly actions?: readonly NotificationAction[];
 }
 
@@ -43,6 +50,7 @@ export interface NotificationHandlers {
   readonly onOpen: (id: string) => void;
   readonly onDismiss: (id: string) => void;
   readonly onAction: (id: string, action: string) => void;
+  readonly onReply?: (id: string, text: string) => void;
 }
 
 export const NOTIFICATION_WIDTH = 344;
@@ -81,12 +89,14 @@ export const NotificationCard = React.memo(function NotificationCard({
   onOpen,
   onDismiss,
   onAction,
+  onReply,
 }: NotificationCardProps): React.ReactElement {
-  const { id, appName, icon, title, body, time, critical, actions = [] } = notification;
+  const { id, appName, icon, title, body, time, critical, quickReply, actions = [] } = notification;
   const still = useKgxUi().viewport.reducedMotion;
   const calm = React.useRef(still);
   const [near, setNear] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
+  const [replyOpen, setReplyOpen] = React.useState(false);
   const layer = React.useRef<HostMotionLayerHandle | null>(null);
   const press = React.useRef<{ pointerId: number; x: number; moving: boolean } | null>(null);
   const { swallow, swallowed } = useSwallow(() => press.current?.moving === true);
@@ -103,7 +113,7 @@ export const NotificationCard = React.memo(function NotificationCard({
     calm.current = still;
   }, [still]);
   React.useEffect(() => () => spring.set(0, true), [spring]);
-  useTimeout(critical ? undefined : timeoutMs, near || focused, () => onTimeout?.(id));
+  useTimeout(critical ? undefined : timeoutMs, near || focused || replyOpen, () => onTimeout?.(id));
 
   const drop = (): void => {
     const held = press.current;
@@ -168,7 +178,7 @@ export const NotificationCard = React.memo(function NotificationCard({
               direction: 'row',
               alignItems: 'center',
               gap: px(10),
-              padding: insets(11, 14, actions.length > 0 ? 4 : 11, 12),
+              padding: insets(11, 14, actions.length > 0 || quickReply ? 4 : 11, 12),
             },
             cursor: 'default',
             selectNone: true,
@@ -205,15 +215,15 @@ export const NotificationCard = React.memo(function NotificationCard({
             )}
           </Stack>
         </Pressable>
-        {actions.length > 0 && (
-          <Row gapPx={6} justify="end" style={{ layout: { padding: insets(2, 12, 10, 12) } }}>
-            {actions.map((action) => (
-              <Button key={action.id} size="sm" onClick={() => onAction(id, action.id)}>
-                {action.label}
-              </Button>
-            ))}
-          </Row>
-        )}
+        <NotificationActionsRow
+          id={id}
+          actions={actions}
+          {...(quickReply ? { quickReply } : {})}
+          replyOpen={replyOpen}
+          onReplyOpenChange={setReplyOpen}
+          onAction={onAction}
+          {...(onReply ? { onReply } : {})}
+        />
       </Glass>
       {(near || focused) && (
         <Box style={{ layout: { position: 'absolute', inset: { left: px(-6), top: px(-6) } } }}>

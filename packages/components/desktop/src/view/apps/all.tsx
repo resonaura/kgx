@@ -13,6 +13,8 @@ import { AppsPanel } from './index.js';
 /** How much larger the panel is where it comes from: it is small, so it comes from nearer. */
 const FAR = 1.32;
 const GONE_MS = 420;
+/** Brief click-guard while Launchpad / Apps animates open so trailing clicks cannot launch an app. */
+const SETTLE_MS = 260;
 /** The start of the session has gone by then. */
 const READY_MS = 4000;
 
@@ -48,8 +50,30 @@ function useLed(): boolean {
   return React.useSyncExternalStore(travel.subscribe, travel.panel, travel.panel) === 'launchpad';
 }
 
+/** True during the brief transition window right after `open` flips true, preventing false clicks. */
+function useSettling(open: boolean): boolean {
+  const prevRef = React.useRef(open);
+  const [settling, setSettling] = React.useState(false);
+  if (open && !prevRef.current && !settling) {
+    setSettling(true);
+  }
+  prevRef.current = open;
+  React.useEffect(() => {
+    if (!open) {
+      setSettling(false);
+      return undefined;
+    }
+    setSettling(true);
+    const timer = setTimeout(() => setSettling(false), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
+  return open && settling;
+}
+
 function Whole({ screen: { frame }, open }: AllProps): React.ReactElement {
   const led = useLed();
+  const settling = useSettling(open);
+  const interactive = open && !led && !settling;
   return (
     <Box
       {...useLaunchpadLayer(open)}
@@ -65,7 +89,7 @@ function Whole({ screen: { frame }, open }: AllProps): React.ReactElement {
         height={frame.height}
         bottom={0}
       />
-      {led && <Shield />}
+      {(led || settling || !open) && !interactive && (open || led) && <Shield />}
     </Box>
   );
 }
@@ -100,6 +124,7 @@ function useGone(open: boolean): boolean {
 /** Under the dock, which stays as the menu bar does. */
 function Panel({ screen: { frame, insets: taken }, open }: AllProps): React.ReactElement {
   const led = useLed();
+  const settling = useSettling(open);
   const shown = open || led;
   const there = useThere(shown);
   const gone = useGone(shown);
@@ -116,7 +141,7 @@ function Panel({ screen: { frame, insets: taken }, open }: AllProps): React.Reac
           height: px(frame.height),
           zIndex: 4900,
         },
-        pointerEvents: shown ? 'auto' : 'none',
+        pointerEvents: open || led ? 'auto' : 'none',
       }}
     >
       {there && (
@@ -128,7 +153,7 @@ function Panel({ screen: { frame, insets: taken }, open }: AllProps): React.Reac
           bottom={taken.bottom}
         />
       )}
-      {led && <Shield />}
+      {!gone && (led || settling || !open) && <Shield />}
     </Box>
   );
 }

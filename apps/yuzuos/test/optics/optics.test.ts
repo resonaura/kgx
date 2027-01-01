@@ -130,4 +130,28 @@ describe('the cameras of Linux', () => {
     expect(sharedSource('gst', camera, 'me', 20).args).toContain('target-object=115');
     expect(sharedSource('gst', { ...camera, packed: true }, 'me', 20).args).toContain('jpegdec');
   });
+
+  it('negotiates the native FaceTime HD mode before adapting preview rate', () => {
+    const mode = {
+      format: 'YUY2',
+      framerate: { num: 30, denom: 1 },
+      size: { width: 1296, height: 736 },
+    };
+    const [camera] = sharedCameras(
+      JSON.stringify([
+        {
+          info: {
+            props: { 'media.class': 'Video/Source', 'object.serial': 7 },
+            params: { EnumFormat: [mode] },
+          },
+        },
+      ]),
+    );
+    if (!camera) throw new Error('camera missing');
+    const { args } = sharedSource('gst', camera, 'me', 20);
+    const input = args.indexOf('video/x-raw,format=YUY2,width=1296,height=736,framerate=30/1');
+    expect(input).toBeGreaterThan(args.indexOf('pipewiresrc'));
+    expect(input).toBeLessThan(args.indexOf('videorate'));
+    expect(args).toContain('video/x-raw,format=RGBA,width=1296,height=736,framerate=20/1');
+  });
 });

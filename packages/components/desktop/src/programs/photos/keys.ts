@@ -50,10 +50,10 @@ export function handlePhotosKeys(
     session.set({ chosen: new Set(session.shown().map(({ id }) => id)) });
     return true;
   }
-  if (mod && key === 'p' && ids.length > 0 && session.media?.print) {
+  if (mod && key === 'p' && ids.length > 0 && collection !== 'hidden' && session.media?.print) {
     printPhotos(
       session,
-      state.photos.filter(({ id }) => ids.includes(id)),
+      state.photos.filter(({ id, hidden }) => ids.includes(id) && !hidden),
     );
     return true;
   }

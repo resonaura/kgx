@@ -55,6 +55,7 @@ export class ClockSoundPlayer {
   private readonly synth = new ClockSynthEngine();
   private readonly classic = new ClockClassicEngine();
   private readonly baseUrl: string;
+  private readonly loadAsset: ((asset: string) => Promise<ArrayBuffer | null>) | undefined;
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
   private readonly listeners = new Set<() => void>();
   private ctx: AudioContext | null = null;
@@ -67,8 +68,12 @@ export class ClockSoundPlayer {
   private playbackToken = 0;
   private restTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(baseUrl = '/sounds/alarms') {
+  constructor(
+    baseUrl = '/sounds/alarms',
+    loadAsset?: (asset: string) => Promise<ArrayBuffer | null>,
+  ) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.loadAsset = loadAsset;
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -111,9 +116,14 @@ export class ClockSoundPlayer {
   private loadBuffer(ctx: AudioContext, asset: string): Promise<AudioBuffer | null> {
     const cached = this.buffers.get(asset);
     if (cached) return cached;
-    if (typeof fetch !== 'function') return Promise.resolve(null);
-    const pending = fetch(this.urlFor(asset))
-      .then((res) => (res.ok ? res.arrayBuffer() : null))
+    const rawPromise: Promise<ArrayBuffer | null> = this.loadAsset
+      ? this.loadAsset(asset).catch(() => null)
+      : typeof fetch === 'function'
+        ? fetch(this.urlFor(asset))
+            .then((res) => (res.ok ? res.arrayBuffer() : null))
+            .catch(() => null)
+        : Promise.resolve(null);
+    const pending = rawPromise
       .then((raw) => (raw ? ctx.decodeAudioData(raw.slice(0)) : null))
       .catch(() => null);
     this.buffers.set(asset, pending);

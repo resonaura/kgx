@@ -21,8 +21,12 @@ export interface MapHost {
   /** A box for a map. It is never shown: what is drawn in it goes on to a surface of KGX. */
   readonly box: (size: () => { readonly width: number; readonly height: number }) => HTMLElement;
   readonly board: (width: number, height: number) => DrawingBoard;
+  /** Loads an external/data-URL image for custom map pins (cached by host). */
+  readonly loadImage?: (src: string) => Promise<CanvasImageSource | null>;
   /** Brings frames of a map to the surface that `CanvasSurface` gave. */
   readonly screen: (map: LibraryMap, surface: unknown) => MapScreen;
+  /** @deprecated The ratio is now stable for the lifetime of a gesture. */
+  readonly dynamicScale?: boolean;
 }
 
 let open: (() => Promise<MapHost>) | undefined;

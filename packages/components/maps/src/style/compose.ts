@@ -4,6 +4,13 @@ import type { LayerSpecification, SourceSpecification, StyleSpecification } from
 import darkStyle from '../../styles/apple-dark.json' with { type: 'json' };
 import lightStyle from '../../styles/apple-light.json' with { type: 'json' };
 import { overlayLayers, overlaySources, type MapOverlay } from './overlay.js';
+import {
+  BATHYMETRY_SOURCE,
+  HEIGHTS_SOURCE,
+  bathymetryLayers,
+  landBiomeRelief,
+  landHillshade,
+} from './relief.js';
 import { skyOf } from './sky.js';
 
 /** What the ground looks like: drawn, or as it is seen from above with roads and names on it. */
@@ -12,6 +19,7 @@ export type MapGround = 'standard' | 'satellite';
 export type MapDepth = '2d' | '3d' | 'terrain';
 
 export interface MapLook {
+  readonly monochrome?: boolean;
   readonly ground: MapGround;
   readonly depth: MapDepth;
   readonly dark: boolean;
@@ -23,6 +31,19 @@ export interface MapLook {
   readonly places: boolean;
 }
 
+// Only transform literal paint colours. Leave numbers, labels and style expressions intact.
+function grayscale<T>(value: T): T {
+  if (typeof value === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) {
+    const n = parseInt(value.slice(1, 7), 16);
+    const gray = Math.round((n >> 16) * 0.2126 + ((n >> 8) & 255) * 0.7152 + (n & 255) * 0.0722);
+    return ('#' + gray.toString(16).padStart(2, '0').repeat(3) + value.slice(7)) as T;
+  }
+  if (Array.isArray(value)) return value.map(grayscale) as T;
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, grayscale(v)])) as T;
+  return value;
+}
+
 const IMAGERY: SourceSpecification = {
   type: 'raster',
   tiles: [
@@ -30,13 +51,6 @@ const IMAGERY: SourceSpecification = {
   ],
   tileSize: 256,
   maxzoom: 19,
-};
-const HEIGHTS: SourceSpecification = {
-  type: 'raster-dem',
-  tiles: ['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],
-  encoding: 'terrarium',
-  tileSize: 512,
-  maxzoom: 12,
 };
 
 /** What is kept over the pictures from above. */
@@ -63,6 +77,45 @@ const isName = (field: unknown): boolean =>
   Array.isArray(field) && field[0] === 'get' && field[1] === 'name';
 
 function worded(layer: LayerSpecification, look: MapLook): LayerSpecification {
+  if (layer.id === 'shield' && layer.type === 'symbol') {
+    const { layout = {}, paint = {} } = layer;
+    return {
+      ...layer,
+      minzoom: 7,
+      filter: [
+        'all',
+        ['any', ['has', 'route_1_ref'], ['has', 'ref']],
+        ['<=', ['length', ['coalesce', ['get', 'route_1_ref'], ['get', 'ref'], '']], 8],
+      ],
+      layout: {
+        ...layout,
+        'icon-image': [
+          'concat',
+          'shield|',
+          ['coalesce', ['get', 'route_1_network'], ['get', 'network'], ''],
+          '|',
+          ['coalesce', ['get', 'class'], ''],
+          '|',
+          ['coalesce', ['get', 'route_1_ref'], ['get', 'ref'], ''],
+        ],
+        'icon-text-fit': 'none',
+        'text-field': '',
+        'icon-padding': 10,
+      },
+      paint,
+    } as LayerSpecification;
+  }
+  if (layer.id === 'landcover_wood' || layer.id === 'landcover_grass') {
+    if (layer.type === 'fill') {
+      return {
+        ...layer,
+        paint: {
+          ...layer.paint,
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0.85, 8, 1],
+        },
+      };
+    }
+  }
   if (layer.type !== 'symbol') return layer;
   const { layout = {} } = layer;
   const font: unknown = layout['text-font'];
@@ -95,19 +148,6 @@ function overImagery(layer: LayerSpecification): LayerSpecification | undefined 
   };
 }
 
-const HILLS = (dark: boolean): LayerSpecification => ({
-  id: 'hills',
-  type: 'hillshade',
-  source: 'heights',
-  maxzoom: 16,
-  paint: {
-    'hillshade-exaggeration': dark ? 0.35 : 0.28,
-    'hillshade-shadow-color': dark ? '#05070b' : '#8c8672',
-    'hillshade-highlight-color': dark ? '#5d6b88' : '#ffffff',
-    'hillshade-accent-color': dark ? '#0b0f17' : '#b9b39f',
-  },
-});
-
 /** Everything that is asked for as one style: the map only draws the difference to the last one. */
 export function composeStyle(look: MapLook, overlay: MapOverlay): StyleSpecification {
   const satellite = look.ground === 'satellite';
@@ -127,18 +167,31 @@ export function composeStyle(look: MapLook, overlay: MapOverlay): StyleSpecifica
       { id: 'imagery', type: 'raster', source: 'imagery', paint: { 'raster-fade-duration': 180 } },
       ...layers.flatMap((layer) => overImagery(layer) ?? []),
     ];
-  if (relief && !satellite) {
-    const at = layers.findIndex(({ id }) => id === 'water');
-    layers.splice(at, 0, HILLS(look.dark));
+  if (!satellite && !look.monochrome) {
+    // Macro elevation biome tint sits directly above the base background for vivid globe colors.
+    const bgIndex = layers.findIndex(({ id }) => id === 'background');
+    if (bgIndex >= 0) layers.splice(bgIndex + 1, 0, landBiomeRelief(look.dark));
+    // Land hillshade sits below waterways and water so rivers and lakes stay clean on top.
+    const waterStart = layers.findIndex(({ id }) => id === 'waterway_tunnel' || id === 'water');
+    if (waterStart >= 0) layers.splice(waterStart, 0, landHillshade(look.dark, relief));
+    // Ocean depth & seafloor relief sit right over the water fill, beneath beaches, roads, and names.
+    const waterIndex = layers.findIndex(({ id }) => id === 'water');
+    if (waterIndex >= 0) layers.splice(waterIndex + 1, 0, ...bathymetryLayers(look.dark));
   }
   // What a person asked to see lies on the ground, below the names; its marks are above all.
   const { ground, marks } = overlayLayers(overlay, look);
+  if (look.monochrome)
+    layers = layers.map((layer) =>
+      'paint' in layer && layer.paint
+        ? ({ ...layer, paint: grayscale(layer.paint) } as LayerSpecification)
+        : layer,
+    );
   const names = layers.findIndex(({ type }) => type === 'symbol');
   return {
     version: 8,
     name: `${base.name ?? 'map'}${satellite ? '-hybrid' : ''}`,
     projection: { type: 'globe' },
-    sky: skyOf(look),
+    sky: look.monochrome ? grayscale(skyOf(look)) : skyOf(look),
     light: {
       anchor: 'viewport',
       color: '#ffffff',
@@ -159,7 +212,8 @@ export function composeStyle(look: MapLook, overlay: MapOverlay): StyleSpecifica
     sources: {
       ...base.sources,
       ...(satellite ? { imagery: IMAGERY } : {}),
-      ...(relief ? { heights: HEIGHTS } : {}),
+      ...((!satellite && !look.monochrome) || relief ? { heights: HEIGHTS_SOURCE } : {}),
+      ...(!satellite && !look.monochrome ? { bathymetry: BATHYMETRY_SOURCE } : {}),
       ...overlaySources(overlay),
     },
     layers: [...layers.slice(0, names), ...ground, ...layers.slice(names), ...marks],

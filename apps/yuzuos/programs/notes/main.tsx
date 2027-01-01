@@ -1,19 +1,29 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { followNotes, NotesApp, notesMenus, NotesSession, splitLinks } from '@kgx/desktop/programs';
+import { basename, dirname, extname, join } from 'node:path';
+import {
+  dataBytes,
+  followNotes,
+  NotesApp,
+  notesMenus,
+  NotesSession,
+  splitLinks,
+} from '@kgx/desktop/programs';
 import { createAppWidgetBridge, toggleNoteChecklistInBackground } from '@kgx/desktop/widgets';
 import type { Plain } from '@kgx/yuzu-host';
 import { editorDiskOf } from '@kgx/yuzu-files';
 import { defineProgram } from '@kgx/yuzu-host/program';
-import { notesFile } from '../../src/apps/folders.js';
+import { cacheFolder, notesFile } from '../../src/apps/folders.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { printingOf } from '../../src/programs/printing.js';
 import { openApple } from '../../src/services/apple/account.js';
-import { createNotesHost, openFile, openNotesOf } from '../../src/programs/notes.js';
+import { openStore } from '../../src/services/store.js';
+import { createNotesHost, freePath, openFile, openNotesOf } from '../../src/programs/notes.js';
+
+const TEXT_DOC_EXTS = new Set(['.txt', '.md', '.markdown', '.docx', '.doc', '.rtf', '.json', '.yaml', '.yml', '.toml', '.xml', '.csv']);
 
 const report = (error: unknown): void => console.error(`Notes: ${String(error)}`);
 
@@ -28,8 +38,10 @@ export default defineProgram({
       id: 'notes',
       wishes: settingsFrom(desktop, report),
     });
+    const openAttachmentCache = join(cacheFolder(process.env), 'notes-open');
     const session = new NotesSession(store, {
       apple,
+      syncState: openStore(join(dirname(notesFile(process.env)), 'sync.json'), report),
       ...createNotesHost({
         host,
         folder,
@@ -38,6 +50,16 @@ export default defineProgram({
         notesFolder,
         openInEditor: (path) => {
           void host.registry.open('com.kazumigx.yuzuos.editor', [path]).catch(report);
+        },
+        openFile: async (name, data) => {
+          await mkdir(openAttachmentCache, { recursive: true });
+          const safe = basename(name.replaceAll(/[/\\\0]/g, '-')) || 'Attachment';
+          const path = await freePath(openAttachmentCache, safe);
+          await writeFile(path, dataBytes(data), { flag: 'wx' });
+          const target = TEXT_DOC_EXTS.has(extname(path).toLowerCase())
+            ? 'com.kazumigx.yuzuos.editor'
+            : 'com.kazumigx.yuzuos.viewer';
+          await host.registry.open(target, [path]);
         },
       }),
       print: desk.askHtml,

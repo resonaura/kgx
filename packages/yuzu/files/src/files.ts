@@ -23,7 +23,7 @@ import {
 } from '@kgx/yuzu-host';
 import { describe } from './kinds.js';
 import type { Recents } from './recents.js';
-import { APPLICATIONS, NETWORK, RECENTS, TAG, TAGS, TRASH } from './places.js';
+import { APPLICATIONS, ICLOUD_DRIVE, NETWORK, RECENTS, TAG, TAGS, TRASH } from './places.js';
 
 const THROWN = `${TRASH}/`;
 /** Programs in the list of programs. */
@@ -54,6 +54,9 @@ const OPERATIONS = [
   'emptyTrash',
   'setTags',
   'undo',
+  'download',
+  'keepDownloaded',
+  'removeDownload',
 ] as const satisfies readonly FileOperation['type'][];
 
 const CODES: Readonly<Record<FsErrorCode, FileSystemError['code']>> = {
@@ -95,6 +98,8 @@ export interface FilesOptions {
   readonly fs: FsService;
   /** Lists the programs. */
   readonly programs: FileSystemAdapter;
+  /** Optional iCloud Drive adapter (`icloud:`). */
+  readonly icloud?: FileSystemAdapter;
   /** Left out where programs are not installed. */
   readonly installer?: Programs;
   readonly opening?: Opening;
@@ -132,7 +137,8 @@ const place = (id: string, name: string, childCount: number): DirectoryEntry => 
 
 /** The files of a system for the file manager of the kit. The id of an entry is its path. */
 export function openFiles(options: FilesOptions): FileSystemAdapter {
-  const { fs, programs, installer, opening, volumes, recents, wishes, launch } = options;
+  const { fs, programs, icloud, installer, opening, volumes, recents, wishes, launch } = options;
+  const isICloud = (id: string): boolean => id === ICLOUD_DRIVE || id.startsWith(`${ICLOUD_DRIVE}/`);
   const hides = (name: string): boolean => name.startsWith('.') && wishes?.state().hidden !== true;
   const mounted = (path: string): Volume | undefined =>
     volumes?.state().find((volume) => volume.path === path);
@@ -313,7 +319,9 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
     }
   };
 
-  const openers = async ({ id, type }: FileEntry): Promise<readonly FileOpener[]> => {
+  const openers = async (item: FileEntry): Promise<readonly FileOpener[]> => {
+    const { id, type } = item;
+    if (icloud && isICloud(id)) return (await icloud.openers?.(item)) ?? [];
     if (!opening || type !== 'file' || id.startsWith(PROGRAM)) return [];
     const [able, all] = await Promise.all([
       opening.typeOf(id).then((kind) => opening.appsFor(kind)),
@@ -340,6 +348,9 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
     tagOf: (id) => (id.startsWith(TAG) ? id.slice(TAG.length) : undefined),
     list: async (folder, listing) => {
       const { signal } = listing;
+      if (icloud && isICloud(folder)) {
+        return icloud.list(folder, listing);
+      }
       if (folder === APPLICATIONS) {
         const { path, entries } = await programs.list(folder, listing);
         const fixed = path.map((part) => ({ ...part, fixed: true }));
@@ -394,7 +405,15 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       signal.throwIfAborted();
       return { path, entries };
     },
-    execute: (operation, _signal, watch) => told(work(operation, watch)),
+    execute: (operation, signal, watch) => {
+      if (icloud) {
+        const hit =
+          ('id' in operation && isICloud(operation.id)) ||
+          ('parentId' in operation && isICloud(operation.parentId));
+        if (hit && icloud.execute) return told(icloud.execute(operation, signal, watch));
+      }
+      return told(work(operation, watch));
+    },
     measure: async ({ id }, signal, tell) => {
       // The whole computer has files that are none, and disks of others.
       if (!id.startsWith('/') || id === '/') return;
@@ -432,6 +451,10 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         }
       : {}),
     open: async (item, signal, app) => {
+      if (icloud && isICloud(item.id)) {
+        await icloud.open?.(item, signal, app);
+        return;
+      }
       if (item.id.startsWith(PROGRAM)) return launch?.(item.id.slice(PROGRAM.length));
       if (item.inTrash)
         throw new FileSystemError('readOnly', 'Put this item back before you open it.');
@@ -455,6 +478,7 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         recents?.subscribe(listener),
         wishes?.subscribe(listener),
         programs.subscribe?.(listener),
+        icloud?.subscribe?.(listener),
       ];
       return () => {
         for (const stop of stops) stop?.();

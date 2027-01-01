@@ -156,6 +156,21 @@ pub(crate) fn keysym_to_kgx_name(sym: Keysym) -> Option<String> {
         Keysym::End | Keysym::KP_End => "end",
         Keysym::Prior | Keysym::KP_Prior => "pageup",
         Keysym::Next | Keysym::KP_Next => "pagedown",
+        Keysym::XF86_LaunchA => "xf86launcha",
+        Keysym::XF86_LaunchB => "xf86launchb",
+        Keysym::XF86_Search => "xf86search",
+        Keysym::XF86_ScreenSaver => "xf86screensaver",
+        Keysym::XF86_AudioPlay => "xf86audioplay",
+        Keysym::XF86_AudioPause => "xf86audiopause",
+        Keysym::XF86_AudioNext => "xf86audionext",
+        Keysym::XF86_AudioPrev => "xf86audioprev",
+        Keysym::XF86_AudioRaiseVolume => "xf86audioraisevolume",
+        Keysym::XF86_AudioLowerVolume => "xf86audiolowervolume",
+        Keysym::XF86_AudioMute => "xf86audiomute",
+        Keysym::XF86_MonBrightnessUp => "xf86monbrightnessup",
+        Keysym::XF86_MonBrightnessDown => "xf86monbrightnessdown",
+        Keysym::XF86_KbdBrightnessUp => "xf86kbdbrightnessup",
+        Keysym::XF86_KbdBrightnessDown => "xf86kbdbrightnessdown",
         Keysym::Shift_L
         | Keysym::Shift_R
         | Keysym::Control_L

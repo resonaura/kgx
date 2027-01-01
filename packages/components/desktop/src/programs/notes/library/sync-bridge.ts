@@ -1,22 +1,32 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { StorePort } from '../../../core/ports.js';
 import { createValue } from '../../../core/value.js';
 import type { EditorDisk } from '../../editor/host.js';
 import {
   AppleError,
   appleNotes,
+  downloadAppleAttachments,
   ObsidianVaultClient,
   ResoMdClient,
   type AppleAccount,
+  type AppleNote,
   type AppleProblem,
+  type DownloadedAppleAttachment,
   type ResoMdConfig,
 } from '../../sync/index.js';
-import { readMarkdown } from '../text/markdown.js';
-import { textBlock } from '../text/types.js';
+import { applyPins, NotesCursor } from './cursor.js';
 import * as change from './change.js';
 import type { NotesFolderSync } from './folder-sync.js';
 import type { NotesStore } from './store.js';
-import { FIRST_FOLDER, type Library } from './types.js';
+import { NotesICloudPusher } from './sync-push.js';
+import {
+  applyExternalBatch,
+  ATT_PREFIX,
+  ICLOUD_PREFIX,
+  unrefTimer,
+  type ExternalNoteInput,
+} from './sync-helpers.js';
 
 export interface ProviderSyncStatus {
   readonly connected: boolean;
@@ -34,24 +44,13 @@ export interface NotesSyncState {
 }
 
 const NO_ICLOUD: NotesSyncState['icloud'] = { connected: false, label: '', count: 0 };
-const ICLOUD = 'icloud:';
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
-function ensureFolderByName(library: Library, name: string): readonly [Library, string] {
-  const clean = name.trim();
-  if (!clean) return [library, FIRST_FOLDER];
-  const existing = library.folders.find(
-    (f) => !f.rule && f.name.toLowerCase() === clean.toLowerCase(),
-  );
-  if (existing) return [library, existing.id];
-  return change.addFolder(library, clean);
-}
+const ACTIVE_POLL_MS = 8_000;
+const BG_POLL_MS = 60_000;
+const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
- * Coordinates iCloud Notes, Obsidian Vault, and ResoMD synchronization into `NotesStore` without
- * creating duplicates on repeat syncs (keyed by external provider note IDs).
+ * Coordinates two-way realtime iCloud Notes (with embedded attachments), Obsidian Vault,
+ * and ResoMD synchronization into `NotesStore` without creating duplicates.
  */
 export class NotesSyncBridge {
   readonly state = createValue<NotesSyncState>({
@@ -64,6 +63,12 @@ export class NotesSyncBridge {
   private obsidianClient: ObsidianVaultClient | null = null;
   private resomdClient: ResoMdClient | null = null;
   private reading: Promise<void> | undefined;
+  private active = true;
+  private pollTimer: ReturnType<typeof setInterval> | undefined;
+  private applyingRemote = false;
+  private readonly cursor: NotesCursor;
+  private readonly pusher: NotesICloudPusher;
+  private unsubLocal: (() => void) | undefined;
 
   constructor(
     private readonly store: NotesStore,
@@ -73,104 +78,234 @@ export class NotesSyncBridge {
     private readonly fetchFn?: typeof fetch,
     /** The Apple Account of the system. Nobody signs in to one here. */
     readonly apple?: AppleAccount,
-  ) {}
+    syncState?: StorePort,
+    private readonly onRemoteChange?: (noteIds: readonly string[]) => void,
+  ) {
+    this.cursor = new NotesCursor(syncState);
+    this.pusher = new NotesICloudPusher(
+      store,
+      this.cursor,
+      apple,
+      () => this.applyingRemote,
+      (fn) => {
+        this.applyingRemote = true;
+        try {
+          fn();
+        } finally {
+          this.applyingRemote = false;
+        }
+      },
+      (error) => this.set({ icloud: { ...this.state.state().icloud, error } }),
+    );
+  }
+
+  /** True when the system Apple Account is signed in with CloudKit Notes enabled. */
+  isICloudConnected(): boolean {
+    return Boolean(this.apple?.has('ckdatabasews') && this.apple.state.state().step === 'in');
+  }
+
+  /** Preferred folder id for newly created notes when iCloud Notes is connected. */
+  defaultICloudFolderId(): string | null {
+    if (!this.isICloudConnected()) return null;
+    const folders = this.store.state().folders.filter((f) => !f.rule);
+    const icloudFolder =
+      folders.find((f) => f.name.trim().toLowerCase() === 'icloud') ??
+      folders.find((f) => f.name.trim().toLowerCase() === 'notes');
+    return icloudFolder?.id ?? null;
+  }
+
+  flushPendingPushes(): Promise<void> {
+    return this.pusher.flushAll();
+  }
 
   private set(patch: Partial<NotesSyncState>): void {
     this.state.set((prev) => ({ ...prev, ...patch }));
   }
 
-  /** Puts a note of another place among those here. One that was changed only here stays. */
-  private upsertExternalNote(input: {
-    readonly key: string;
-    readonly title: string;
-    readonly folderName: string;
-    readonly markdown: string;
-    readonly pinned?: boolean;
-    readonly created?: number;
-    readonly edited?: number;
-  }): void {
-    const parsed = readMarkdown(input.markdown);
-    const first = parsed[0];
-    const hasTitle = first?.type === 'text' && first.kind === 'title';
-    const blocks =
-      parsed.length === 0
-        ? [textBlock('title', input.title)]
-        : hasTitle
-          ? parsed
-          : [textBlock('title', input.title), ...parsed];
-    const now = this.now();
-    const edited = input.edited ?? now;
-    const source = { key: input.key, edited };
+  /** Switches realtime polling cadence (8s active, 60s background) and syncs immediately on focus. */
+  setActive(active: boolean): void {
+    if (this.active === active) return;
+    this.active = active;
+    this.restartPoll();
+    if (active && this.apple?.has('ckdatabasews')) void this.syncICloud();
+  }
 
-    this.store.set((library) => {
-      const known = library.notes.find((note) => note.source?.key === input.key);
-      if (known) {
-        if (known.sealed || known.deleted !== undefined) return library;
-        // Both sides have changed it: the one that was changed last is kept.
-        if (input.edited !== undefined && known.edited > input.edited) return library;
-        return change.changeNote(library, known.id, (note) => ({
-          ...note,
-          blocks,
-          edited,
-          source,
-        }));
-      }
-      const [withFolder, folderId] = ensureFolderByName(library, input.folderName);
-      const [withNote, createdId] = change.addNote(withFolder, folderId, edited, blocks);
-      return change.changeNote(withNote, createdId, (note) => ({
-        ...note,
-        created: input.created ?? edited,
-        pinned: input.pinned ?? false,
-        source,
-      }));
-    });
+  private restartPoll(): void {
+    if (this.pollTimer !== undefined) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = undefined;
+    }
+    if (!this.apple || this.apple.state.state().step !== 'in') return;
+    this.pollTimer = setInterval(() => {
+      if (this.apple?.has('ckdatabasews') && !this.reading) void this.syncICloud();
+    }, this.active ? ACTIVE_POLL_MS : BG_POLL_MS);
+    unrefTimer(this.pollTimer);
+  }
+
+  private upsertExternalNotes(
+    items: readonly ExternalNoteInput[],
+    files: readonly DownloadedAppleAttachment[] = [],
+  ): void {
+    if (items.length === 0 && files.length === 0) return;
+    let touchedIds: readonly string[] = [];
+    this.applyingRemote = true;
+    try {
+      this.store.set((initial) => {
+        const res = applyExternalBatch(initial, items, files, this.now());
+        touchedIds = res.touchedIds;
+        return res.library;
+      });
+    } finally {
+      this.applyingRemote = false;
+    }
+    this.pusher.snapshotSyncedContent();
+    if (touchedIds.length > 0) this.onRemoteChange?.(touchedIds);
+  }
+
+  private removeRemoteDeleted(remoteIds: readonly string[]): void {
+    if (remoteIds.length === 0) return;
+    const keys = new Set(remoteIds.map((id) => `${ICLOUD_PREFIX}${id}`));
+    const now = this.now();
+    this.applyingRemote = true;
+    try {
+      this.store.set((initial) => {
+        let library = initial;
+        for (const note of initial.notes) {
+          if (note.source && keys.has(note.source.key) && note.deleted === undefined) {
+            library = change.remove(library, note.id, now);
+          }
+        }
+        return library;
+      });
+    } finally {
+      this.applyingRemote = false;
+    }
   }
 
   // ── iCloud Notes ───────────────────────────────────────────────────────────
 
-  /** Follows the Apple Account. Notes that have come stay when the account is left. */
+  /** Follows the Apple Account with realtime incremental delta sync + two-way write-back. */
   follow(): () => void {
-    return (
+    this.unsubLocal = this.pusher.watch();
+    const stopApple =
       this.apple?.follow((address) => {
-        if (address) void this.syncICloud();
-        else this.set({ icloud: NO_ICLOUD });
-      }) ?? (() => undefined)
-    );
+        if (address) {
+          this.cursor.load(address);
+          void this.syncICloud();
+          this.restartPoll();
+        } else {
+          if (this.pollTimer !== undefined) clearInterval(this.pollTimer);
+          this.pollTimer = undefined;
+          this.set({ icloud: NO_ICLOUD });
+        }
+      }) ?? (() => undefined);
+    return () => {
+      stopApple();
+      this.unsubLocal?.();
+      this.unsubLocal = undefined;
+      if (this.pollTimer !== undefined) {
+        clearInterval(this.pollTimer);
+        this.pollTimer = undefined;
+      }
+      this.pusher.dispose();
+    };
   }
 
-  syncICloud(): Promise<void> {
+  syncICloud(forceFull = false): Promise<void> {
+    if (forceFull) this.cursor.token = undefined;
     this.reading ??= this.readICloud().finally(() => {
       this.reading = undefined;
     });
     return this.reading;
   }
 
+  private async ingestAppleBatch(
+    apple: AppleAccount,
+    batch: readonly AppleNote[],
+    label: string,
+    total: number,
+  ): Promise<void> {
+    const existingFiles = new Set(
+      Object.keys(this.store.state().files)
+        .filter((k) => k.startsWith(ATT_PREFIX))
+        .map((k) => k.slice(ATT_PREFIX.length)),
+    );
+    const downloaded = await downloadAppleAttachments(
+      apple,
+      batch.flatMap((n) => n.attachments),
+      existingFiles,
+    );
+    this.upsertExternalNotes(
+      batch.map(({ id, folder, folderId, changeTag, attachments, ...note }) => ({
+        ...note,
+        key: `${ICLOUD_PREFIX}${id}`,
+        folderName: folder,
+        ...(folderId ? { folderId } : {}),
+        ...(changeTag ? { changeTag } : {}),
+        attachmentIds: attachments.map((a) => a.id),
+      })),
+      downloaded,
+    );
+    await this.store.flush();
+    this.set({ icloud: { connected: true, label, count: total } });
+  }
+
   private async readICloud(): Promise<void> {
     const { apple } = this;
     if (!apple) return;
     const { address, name } = apple.state.state();
+    this.cursor.load(address);
     const label = name || address;
-    this.set({ syncing: true, icloud: { ...this.state.state().icloud, connected: true, label } });
+    const prevCount = this.state.state().icloud.count;
+    if(!this.store.state().notes.some(n=>n.source?.key.startsWith(ICLOUD_PREFIX))) this.cursor.token = undefined;
+    const isDelta = this.cursor.token !== undefined;
+    if (!isDelta) this.set({ syncing: true, icloud: { ...this.state.state().icloud, connected: true, label } });
     try {
       const known = new Map(
-        this.store
-          .state()
-          .notes.flatMap(({ source }) =>
-            source?.key.startsWith(ICLOUD)
-              ? [[source.key.slice(ICLOUD.length), source.edited] as const]
-              : [],
-          ),
+        this.store.state().notes.flatMap(({ source }) =>
+          source?.key.startsWith(ICLOUD_PREFIX) ? [[source.key.slice(ICLOUD_PREFIX.length), source.edited] as const] : [],
+        ),
       );
-      const { all, changed } = await appleNotes(apple, known);
-      for (const { id, folder, ...note } of changed)
-        this.upsertExternalNote({ ...note, key: `${ICLOUD}${id}`, folderName: folder });
-      await this.folderSync?.syncToDisk();
-      this.set({
-        icloud: { connected: true, label, count: all.size, lastSyncAt: this.now() },
+      let streamed = false;
+      const pendingBatches: Promise<void>[] = [];
+      const result = await appleNotes(apple, known, {
+        ...(this.cursor.token ? { syncToken: this.cursor.token } : {}),
+        knownFolders: this.cursor.folders,
+        refreshPins: !this.cursor.pins,
+        knownPins: new Map(this.store.state().notes.flatMap(({source,pinned}) =>
+          source?.key.startsWith(ICLOUD_PREFIX) ? [[source.key.slice(ICLOUD_PREFIX.length),pinned] as const] : [])) ,
+        onBatch: (batch, total) => {
+          if(apple.state.state().address !== address) return;
+          streamed = true;
+          pendingBatches.push(this.ingestAppleBatch(apple, batch, label, isDelta ? Math.max(prevCount, total) : total));
+        },
       });
+      await Promise.all(pendingBatches);
+      if(apple.state.state().address !== address) return;
+      if (!streamed && result.changed.length > 0) {
+        await this.ingestAppleBatch(apple, result.changed, label, Math.max(prevCount, result.all.size));
+      }
+      if (apple.state.state().address !== address) return;
+      this.removeRemoteDeleted(result.deleted);
+      const updated = applyPins(this.store.state(),result.pins);
+      if(updated !== this.store.state()){
+        this.applyingRemote=true;
+        try{
+          this.store.set(()=>updated);
+          this.pusher.snapshotSyncedContent();
+        } finally {
+          this.applyingRemote=false;
+        }
+      }
+      await this.store.flush();
+      if(this.store.problem.state()) throw new Error('The changed notes were not saved.');
+      if(apple.state.state().address !== address) return;
+      this.cursor.advance(result.nextSyncToken,result.folders);
+      if (result.changed.length > 0 || result.deleted.length > 0) await this.folderSync?.syncToDisk();
+      const totalICloud = this.store.state().notes.filter((n) => n.source?.key.startsWith(ICLOUD_PREFIX) && n.deleted === undefined).length;
+      this.set({ icloud: { connected: true, label, count: Math.max(totalICloud, result.full ? result.all.size : prevCount), lastSyncAt: this.now() } });
     } catch (error) {
-      const problem = error instanceof AppleError ? error.problem : 'server';
-      this.set({ icloud: { ...this.state.state().icloud, problem } });
+      this.set({ icloud: { ...this.state.state().icloud, problem: error instanceof AppleError ? error.problem : 'server' } });
     } finally {
       this.set({ syncing: false });
     }
@@ -179,37 +314,12 @@ export class NotesSyncBridge {
   // ── Obsidian Vault ─────────────────────────────────────────────────────────
 
   async connectObsidian(vaultPath: string): Promise<void> {
-    if (!this.disk) {
-      this.set({
-        obsidian: {
-          connected: false,
-          label: vaultPath,
-          count: 0,
-          vaultPath,
-          error: 'No filesystem bridge available in this host.',
-        },
-      });
-      return;
-    }
-    this.set({
-      syncing: true,
-      obsidian: { ...this.state.state().obsidian, vaultPath, error: undefined },
-    });
+    const fail = (error: string): void =>
+      this.set({ syncing: false, obsidian: { connected: false, label: vaultPath, count: 0, vaultPath, error } });
+    if (!this.disk) return fail('No filesystem bridge available in this host.');
+    this.set({ syncing: true, obsidian: { ...this.state.state().obsidian, vaultPath, error: undefined } });
     const client = new ObsidianVaultClient(this.disk, vaultPath);
-    const check = await client.verifyVault();
-    if (!check.ok) {
-      this.set({
-        syncing: false,
-        obsidian: {
-          connected: false,
-          label: vaultPath,
-          count: 0,
-          vaultPath,
-          error: 'The vault folder could not be read.',
-        },
-      });
-      return;
-    }
+    if (!(await client.verifyVault()).ok) return fail('The vault folder could not be read.');
     this.obsidianClient = client;
     await this.syncObsidian();
   }
@@ -220,14 +330,14 @@ export class NotesSyncBridge {
     this.set({ syncing: true, obsidian: { ...this.state.state().obsidian, error: undefined } });
     try {
       const notes = await client.listNotes();
-      for (const item of notes) {
-        this.upsertExternalNote({
+      this.upsertExternalNotes(
+        notes.map((item) => ({
           key: `obsidian:${item.relativePath}`,
           title: item.title,
           folderName: item.folder,
           markdown: item.body,
-        });
-      }
+        })),
+      );
       await this.folderSync?.syncToDisk();
       const name = client.vaultPath.slice(client.vaultPath.lastIndexOf('/') + 1) || 'Obsidian';
       this.set({
@@ -273,14 +383,14 @@ export class NotesSyncBridge {
     this.set({ syncing: true, resomd: { ...this.state.state().resomd, error: undefined } });
     try {
       const docs = await client.pullAllDocuments();
-      for (const doc of docs) {
-        this.upsertExternalNote({
+      this.upsertExternalNotes(
+        docs.map((doc) => ({
           key: `resomd:${doc.id}`,
           title: doc.title,
           folderName: doc.folderName,
           markdown: doc.content,
-        });
-      }
+        })),
+      );
       await this.folderSync?.syncToDisk();
       this.set({
         syncing: false,

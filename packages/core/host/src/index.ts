@@ -10,6 +10,7 @@
 export type * from './access.js';
 export * from './bubble.js';
 export * from './dialog.js';
+export * from './menu.js';
 export type * from './file-drop.js';
 export * from './focus-group.js';
 export * from './contract.js';

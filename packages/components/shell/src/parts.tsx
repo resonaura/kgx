@@ -144,11 +144,14 @@ function cachedDefaultIconGlass(
 
 export const IconGlass = React.memo(function IconGlass({
   size,
+  bevelSize = size,
   left,
   top,
   shape,
 }: {
   readonly size: number;
+  /** Optional resting size used to keep bevelWidth uniform across a single GPU shader batch. */
+  readonly bevelSize?: number;
   readonly left?: number;
   readonly top?: number;
   readonly shape?: IconGlassShape;
@@ -156,7 +159,7 @@ export const IconGlass = React.memo(function IconGlass({
   const { theme, viewport } = useKgxUi();
   const { reducedTransparency } = viewport;
   const { blurRadius } = iconBacking;
-  const bevelWidth = Math.max(4, Math.min(28, size * 0.17));
+  const bevelWidth = Math.max(4, Math.min(28, bevelSize * 0.17));
   const material = React.useMemo(() => {
     if (reducedTransparency) return new SolidMaterial(theme.color('surfaceElevated'));
     const tintColor = theme.color('glassClear');

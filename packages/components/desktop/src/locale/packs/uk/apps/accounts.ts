@@ -49,6 +49,9 @@ export const accounts = {
   'Send Again': 'Надіслати ще раз',
   'Text {number}': 'SMS на {number}',
   'Waiting for the keyring…': 'Очікування в’язки ключів…',
+  Reconnect: 'Перепідключити',
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    'Дані входу та токени довіри зберігаються зашифрованими у зв’язці ключів цього комп’ютера, щоб сеанс подовжувався автоматично.',
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     'Пароль надсилається лише до Apple у нечитаному вигляді й не зберігається. Дані входу лежать у в’язці ключів цього комп’ютера.',
   'Enter the code that came to your phone in a message.':
@@ -109,4 +112,11 @@ export const accounts = {
   'This could not be changed.': 'Не вдалося змінити.',
   'Choose a name of small Latin letters and digits.':
     'Виберіть ім’я з малих латинських літер і цифр.',
+  "Sync notes and attachments two-way with iCloud Notes.": "Двостороння синхронізація нотаток і вкладень із Нотатками iCloud.",
+  "Sync lists and reminders two-way with iCloud Reminders.": "Двостороння синхронізація списків і нагадувань із Нагадуваннями iCloud.",
+  "Browse, cache, and edit your iCloud Drive files inside Files.": "Переглядайте, кешуйте та редагуйте файли iCloud Drive у Файлах.",
+  "Sync iCloud calendars and events in Calendar.": "Синхронізуйте календарі та події iCloud у Календарі.",
+  "Background Sync": "Фонова синхронізація",
+  "Keep iCloud services, calendars, notes, and photos refreshed in the background.": "Оновлюйте служби iCloud, календарі, нотатки та фото у фоні.",
+  "iCloud Drive": "iCloud Drive",
 };

@@ -209,8 +209,9 @@ const SERVER = {
   require2FA: true,
 } as const;
 
-function memory(): AppleKeep & { text: string | null } {
+function memory(secure = false): AppleKeep & { text: string | null } {
   const keep = {
+    secure,
     text: null as string | null,
     get: () => Promise.resolve(keep.text),
     set: (text: string | null) => {
@@ -225,11 +226,28 @@ const settled = (account: AppleAccount) =>
 
 describe('the sign-in to an Apple Account', () => {
   it('goes by the password and a code of a device to a session without the password', async () => {
-    const signIn = new AppleSignIn(ADDRESS, { fetchFn: createMockAppleServer(SERVER) });
+    const seen: { method: string; url: string; origin: string | null }[] = [];
+    const base = createMockAppleServer(SERVER);
+    const fetchFn: typeof fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      seen.push({
+        method: init?.method ?? 'GET',
+        url,
+        origin: new Headers(init?.headers).get('Origin'),
+      });
+      return base(input, init);
+    };
+    const signIn = new AppleSignIn(ADDRESS, { fetchFn });
     const step: AppleStep = await signIn.begin(PASSWORD);
     expect(step).toMatchObject({ kind: 'code', to: 'device', phones: [{ id: 7 }] });
+    // Must NOT automatically PUT /verify/trusteddevice/securitycode after 409 (which would invalidate the first code).
+    expect(seen.some((r) => r.method === 'PUT' && r.url.includes('securitycode'))).toBe(false);
     await expect(signIn.enter('111111')).rejects.toMatchObject({ problem: 'code' });
     const session = await signIn.enter('654 321');
+    // Every idmsa /appleauth/auth request keeps Origin = https://idmsa.apple.com.
+    for (const req of seen.filter((r) => r.url.includes('idmsa.apple.com'))) {
+      expect(req.origin).toBe('https://idmsa.apple.com');
+    }
     expect(session).toMatchObject({
       person: '987654321',
       name: 'Pat Doe',
@@ -299,7 +317,7 @@ describe('the sign-in to an Apple Account', () => {
       }
       return server(input, init);
     };
-    const account = new AppleAccount(keep, report, { fetchFn });
+    const account = new AppleAccount(keep, report, { fetchFn, srpCooldownMs: 0 });
     account.start();
     await settled(account);
     await account.signIn(ADDRESS, PASSWORD);
@@ -313,6 +331,91 @@ describe('the sign-in to an Apple Account', () => {
     // The computer is trusted, so no code is asked for.
     await account.signIn(ADDRESS, PASSWORD);
     expect(account.state.state().step).toBe('in');
+  });
+
+  it('keeps sessions alive via /validate and silent trusted SRP re-auth in a secure keyring', async () => {
+    const keep = memory(true);
+    const report = vi.fn();
+    const server = createMockAppleServer(SERVER);
+    let mode: 'ok' | 'validate-recovers' | 'fmip-450-needs-srp' | 'trust-expired' = 'ok';
+    let validateCalls = 0;
+    let srpInits = 0;
+    const fetchFn: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/signin/init')) srpInits += 1;
+      if (url.includes('ckdatabasews')) {
+        if (mode === 'validate-recovers') return Response.json({}, { status: 421 });
+        if (mode === 'fmip-450-needs-srp' || mode === 'trust-expired')
+          return Response.json({}, { status: 450 });
+        return Response.json({ fine: true }, { status: 200 });
+      }
+      if (url.endsWith('/setup/ws/1/validate')) {
+        validateCalls += 1;
+        if (mode === 'validate-recovers') {
+          mode = 'ok';
+          return Response.json(
+            { dsInfo: { dsid: '987654321', fullName: 'Pat Doe' }, webservices: { ckdatabasews: { url: 'https://p42-ckdatabasews.icloud.com' } } },
+            { status: 200, headers: { 'Set-Cookie': 'X-APPLE-WEBAUTH-TOKEN=rotated-cookie; Path=/' } },
+          );
+        }
+        return Response.json({}, { status: 421 });
+      }
+      if (url.endsWith('/setup/ws/1/accountLogin')) {
+        if (mode === 'fmip-450-needs-srp') {
+          const body = JSON.parse(String(init?.body ?? '{}')) as { dsWebAuthToken?: string };
+          // Old dsWebAuthToken fails; fresh token from silent SRP succeeds.
+          if (body.dsWebAuthToken === 'verified-ds-web-auth') {
+            return Response.json({}, { status: 421 });
+          }
+          mode = 'ok';
+        }
+        if (mode === 'trust-expired') return Response.json({}, { status: 421 });
+      }
+      if (url.includes('/signin/complete') && mode === 'trust-expired') {
+        return new Response(JSON.stringify({ authType: 'hsa2' }), {
+          status: 409,
+          headers: { 'X-Apple-ID-Session-Id': 'sess-2fa-002', scnt: 'scnt-001' },
+        });
+      }
+      return server(input, init);
+    };
+
+    const account = new AppleAccount(keep, report, { fetchFn, srpCooldownMs: 0 });
+    const stop = account.start();
+    try {
+      await settled(account);
+      await account.signIn(ADDRESS, PASSWORD);
+      await account.enter('654321');
+      expect(account.state.state()).toMatchObject({
+        step: 'in',
+        savedCredentials: true,
+        secureKeyring: true,
+      });
+
+      // Tier 1: /validate refreshes rotated cookies without SRP or logout.
+      mode = 'validate-recovers';
+      expect(await account.ask('ckdatabasews', '/x')).toEqual({ fine: true });
+      expect(validateCalls).toBe(1);
+      expect(srpInits).toBe(1);
+      expect(keep.text).toContain('rotated-cookie');
+
+      // Tier 3: when /validate & old dsWebAuthToken fail on 450, silent SRP + trustToken recovers with zero 2FA!
+      mode = 'fmip-450-needs-srp';
+      expect(await account.ask('ckdatabasews', '/x')).toEqual({ fine: true });
+      expect(srpInits).toBe(2);
+      expect(account.state.state().step).toBe('in');
+
+      // Hard trust-token expiry jumps directly to 2FA code step without asking for password again.
+      mode = 'trust-expired';
+      await expect(account.ask('ckdatabasews', '/x')).rejects.toMatchObject({ problem: 'expired' });
+      expect(account.state.state().step).toBe('code');
+
+      // Sign-out wipes credentials completely from the keyring.
+      await account.signOut();
+      expect(keep.text).toBeNull();
+    } finally {
+      stop();
+    }
   });
 });
 

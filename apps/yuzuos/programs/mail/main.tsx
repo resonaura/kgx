@@ -175,6 +175,25 @@ export default defineProgram({
     );
     return {
       open: (given) => {
+        const path = given.find((one) => one.startsWith('/'));
+        if (path && session.library.accounts.length) {
+          const name = basename(path);
+          void readFile(path)
+            .then((bytes) =>
+              session.desk.write([], name, '', {}, [
+                {
+                  id: crypto.randomUUID(),
+                  name,
+                  type: mimeOf(name),
+                  size: bytes.length,
+                  bytes,
+                  inside: null,
+                },
+              ]),
+            )
+            .catch(report);
+          return;
+        }
         const wishes = given.filter((one) => /^mailto:/i.test(one));
         // A letter that is asked for by a page comes alone, without the whole of the mail behind it.
         if (wishes.length === 0 || session.library.accounts.length === 0) show();

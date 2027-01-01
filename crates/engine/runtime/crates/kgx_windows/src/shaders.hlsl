@@ -1370,7 +1370,7 @@ struct Backdrop {
     float saturation;
     float brightness;
     float contrast;
-    float pad;
+    float noise;
 };
 
 struct BackdropVertexOutput {
@@ -1406,13 +1406,18 @@ BackdropVertexOutput backdrop_vertex(uint vertex_id: SV_VertexID, uint instance_
 // `dst *= (1 - k)`, then this one, added on top.
 // Colours of a premultiplied sample after CSS' saturate(), brightness() and contrast(), which
 // keep to what can be shown one after another.
-float4 backdrop_tone(float4 sampled, float saturation, float brightness, float contrast) {
+float4 backdrop_tone(float4 sampled, float saturation, float brightness, float contrast, float noise, float2 position) {
     float3 none = float3(0.0, 0.0, 0.0);
     float3 most = sampled.aaa;
     float luma = dot(sampled.rgb, float3(0.2126, 0.7152, 0.0722));
     float3 color = clamp(lerp(float3(luma, luma, luma), sampled.rgb, saturation), none, most);
     color = clamp(color * brightness, none, most);
     color = clamp((color - most * 0.5) * contrast + most * 0.5, none, most);
+    if (noise > 0.0) {
+        float ign = frac(52.9829189 * frac(dot(position, float2(0.06711056, 0.00583715))));
+        float grain = (ign - 0.5) * 2.0 * noise * sampled.a;
+        color = clamp(color + float3(grain, grain, grain), none, most);
+    }
     return float4(color, sampled.a);
 }
 
@@ -1423,7 +1428,7 @@ float4 backdrop_fragment(BackdropFragmentInput input): SV_Target {
     float distance = quad_sdf(position, backdrop.bounds, backdrop.corner_radii, backdrop.corner_smoothing);
     float coverage = saturate(0.5 - distance);
 
-    float4 toned = backdrop_tone(sampled, backdrop.saturation, backdrop.brightness, backdrop.contrast);
+    float4 toned = backdrop_tone(sampled, backdrop.saturation, backdrop.brightness, backdrop.contrast, backdrop.noise, position);
     return toned * coverage * backdrop.opacity;
 }
 

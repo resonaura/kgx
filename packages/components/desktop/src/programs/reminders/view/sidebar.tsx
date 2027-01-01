@@ -9,7 +9,6 @@ import {
   KgxIcon,
   Pressable,
   Row,
-  ScrollView,
   SearchField,
   Text,
   type KgxIconProps,
@@ -344,11 +343,7 @@ export function RemindersSidebar({
           onChange={(next) => session.set({ query: next })}
         />
       </Box>
-      <ScrollView
-        ariaLabel={t('Lists')}
-        shadowSizePx={0}
-        style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
-      >
+      <Box ariaLabel={t('Lists')} style={{ layout: { width: pct(100), flexShrink: 0 } }}>
         <Row wrap gapPx={GAP}>
           {TILES.map(([id, name, icon, color], index) => (
             <Tile
@@ -445,7 +440,7 @@ export function RemindersSidebar({
             </Row>
           </>
         )}
-      </ScrollView>
+      </Box>
     </Box>
   );
 }

@@ -25,6 +25,25 @@ export function LocatorApp({
   const [fallback] = React.useState(() => (externalSession ? undefined : new LocatorSession()));
   const session = externalSession ?? fallback;
   React.useEffect(() => () => fallback?.dispose(), [fallback]);
+  const windowActive = window.controls?.active;
+  React.useEffect(() => {
+    if (!session) return;
+    if (windowActive !== undefined) {
+      session.setWindowVisible(windowActive);
+      return;
+    }
+    if (
+      typeof document === 'undefined' ||
+      typeof document.addEventListener !== 'function' ||
+      typeof document.removeEventListener !== 'function'
+    ) {
+      return;
+    }
+    const sync = (): void => session.setWindowVisible(document.visibilityState !== 'hidden');
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [session, windowActive]);
   if (!session) return <Box />;
 
   const state = React.useSyncExternalStore(session.subscribe, session.state, session.state);
@@ -46,7 +65,7 @@ export function LocatorApp({
           if (targetTab) session.setTab(targetTab);
         } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'r') {
           e.preventDefault();
-          void session.refresh();
+          void session.manualRefresh();
         } else if (e.key === 'Escape') {
           if (modal !== 'none') setModal('none');
           else if (inspecting) setInspected(null);

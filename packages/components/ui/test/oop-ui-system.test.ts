@@ -214,8 +214,8 @@ describe('@kgx/ui cross-renderer OOP UI system', () => {
       ),
       qrCard.build(
         {
-          title: 'Crawford Primary Wi-Fi',
-          ssid: 'Crawford',
+          title: 'Northstar Primary Wi-Fi',
+          ssid: 'Northstar',
           isGuest: false,
           imageDataUrl:
             'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
@@ -240,12 +240,12 @@ describe('@kgx/ui cross-renderer OOP UI system', () => {
     expect(wideSplit.style.layout?.gridColumns).toBe(3);
 
     const narrowModal = modal.build(
-      { title: 'Crawford Network', size: 'adaptive', richContentCount: 4, children: [narrowSplit] },
+      { title: 'Northstar Network', size: 'adaptive', richContentCount: 4, children: [narrowSplit] },
       narrowCtx.theme,
       narrowCtx.viewport,
     );
     const wideModal = modal.build(
-      { title: 'Crawford Network', size: 'adaptive', richContentCount: 4, children: [wideSplit] },
+      { title: 'Northstar Network', size: 'adaptive', richContentCount: 4, children: [wideSplit] },
       wideCtx.theme,
       wideCtx.viewport,
     );

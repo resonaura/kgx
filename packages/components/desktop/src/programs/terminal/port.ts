@@ -39,5 +39,6 @@ export interface TerminalPort {
   /** Runs lines without a terminal, with a text as their input, and gives what they write. */
   readonly run?: (lines: string, input: string, signal: AbortSignal) => Promise<string>;
   /** Written as `~` in titles. */
+  readonly systemVolume?: string;
   readonly home?: string;
 }

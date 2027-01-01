@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { dirname, join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type {
   CalendarEvent,
   CalendarLibrary,
   CalendarRepository,
-  Library,
   MailBody,
   MailLibrary,
   MailRepository,
@@ -16,6 +16,8 @@ import type {
   VoiceLibrary,
   VoiceRepository,
 } from '@kgx/desktop/data';
+import { withFiles, type NotesIndex } from '../notes/attachments.js';
+import { Files } from '../sqlite/files.js';
 import type { NotesHit } from '../notes/data.js';
 import { fields, type Ask, type Place } from './words.js';
 
@@ -98,7 +100,12 @@ export async function connectNotes(
   return {
     ...(readOnly === undefined ? {} : { readOnly }),
     // The other end is this package itself, and has read and checked what it sends.
-    load: async () => (await ask('load')) as Library | null,
+    load: async () =>
+      withFiles(
+        (await ask('index')) as NotesIndex | null,
+        new Files(join(dirname(place.file), 'files')),
+        true,
+      ),
     save: async (change) => void (await ask('save', change)),
     search: async (query, most) => (await ask('search', query, most)) as readonly NotesHit[],
     text: async (id) => (await ask('text', id)) as string | null,

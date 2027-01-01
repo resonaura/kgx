@@ -113,8 +113,8 @@ describe('System floating vibrancy dialogs', () => {
 
     // Uses frosted vibrancy backdrop instead of Liquid Glass shader.
     const backdropFilter = dialog?.style.backdropFilter ?? '';
-    expect(backdropFilter).toContain('blur(40px)');
-    expect(backdropFilter).toContain('saturate(125%)');
+    expect(backdropFilter).toContain('blur(34px)');
+    expect(backdropFilter).toContain('saturate(135%)');
     expect(dialog?.getAttribute('data-kgx-shader')).toBeNull();
 
     // Dragging on the non-interactive title moves the floating dialog freely across the screen.

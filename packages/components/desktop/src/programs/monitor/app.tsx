@@ -233,7 +233,7 @@ export function MonitorApp({
   const height = window.height > 0 ? window.height : 600;
   const { backdrop } = window;
   const through = backdrop !== undefined && !useKgxUi().viewport.reducedTransparency;
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     backdrop?.([{ x: 0, y: 0, width, height }], 'vibrancy');
   }, [backdrop, width, height]);
   const { pids, anchor } = view.chosen;

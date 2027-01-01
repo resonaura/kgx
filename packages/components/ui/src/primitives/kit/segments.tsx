@@ -204,6 +204,7 @@ export function SegmentsEngine<T extends string = string>({
   );
 
   const gestures = {
+    stopPropagation: true,
     onPointerDownEvent: rail.onPointerDownEvent,
     onPointerMoveEvent: rail.onPointerMoveEvent,
     onPointerUpEvent: rail.onPointerUpEvent,

@@ -27,6 +27,7 @@ import { ShellProvider, usePortSelector, useShell, useShellSelector } from './co
 import { Part, ShellGuard } from '../system/panic/index.js';
 import { Watches } from '../system/watches.js';
 import { dockHome, readDockShape, withInsets, type ScreenLayout } from '../system/edge.js';
+import { DesktopGrid } from './items/grid.js';
 import { Ground, Preview } from './ground.js';
 import { useLeaving, useRestoringFromDock } from './leaving.js';
 import { computeDesktopOcclusion, NO_OCCLUSION } from './occlusion.js';
@@ -38,12 +39,14 @@ import {
   DesktopDialogOutlet,
   DesktopSystemDialogProvider,
 } from './system-dialogs.js';
+import { DesktopMenuOutlet, DesktopSystemMenuProvider } from '../system/menu-outlet.js';
 import { ShortcutsService } from '../programs/shortcuts/shell/status.js';
 import { RESTING, Slides } from './slides.js';
 import { InFront } from './themed.js';
 import { DesktopWindow } from './window.js';
 import { DesktopWidgetLayer } from '../widgets/view/desktop-layer.js';
 import { DesktopPrivacyOverlays } from '../privacy/overlays.js';
+import { NearbyIncoming } from '../nearby/chrome.js';
 import { VoiceOverLayer } from '../voiceover/view/layer.js';
 import { useTranslation } from '../locale/i18n.js';
 
@@ -231,8 +234,10 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
 
   // Every window once, over all screens, so that one in the hand goes from screen to screen.
   const shown = new Map<number, { window: ModelWindow; screen: Screen; spread?: Spread }>();
+  const shownSpaces = new Set<string>();
   for (const { screen, spreads } of views) {
     for (const id of slides.shown(desktop, screen.id)) {
+      shownSpaces.add(id);
       for (const window of windowsOn(desktop, screen.id, id)) {
         shown.set(window.id, { window, screen });
       }
@@ -244,6 +249,8 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
   }
   for (const [id, entry] of leaving) {
     const window = desktop.windows[id] ?? entry.window;
+    // Never bleed leaving/minimizing windows from another Space onto a fullscreen or other Space.
+    if (window.space !== EVERYWHERE && !shownSpaces.has(window.space)) continue;
     if (!shown.has(id)) shown.set(id, { window, screen: screenOf(desktop, window) });
   }
   // A page keeps the elements where they are and stacks them by index; the engine paints in order.
@@ -303,92 +310,111 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
     [shell, slides, travel],
   );
 
+  // Native paint follows tree order. The gallery must sit above the editable widgets,
+  // and those widgets must receive hits before a covering application.
+  const editWidgets = useShellSelector((state) => state.widgetGallery === 'desktop');
+  const widgets = screens.map((screen) => (
+    <DesktopWidgetLayer
+      key={`widgets-${screen.id}`}
+      screen={screen}
+      occluders={occlusionByScreen?.get(screen.id)?.occluders ?? EMPTY_RECTS}
+      fullOccluders={occlusionByScreen?.get(screen.id)?.fullOccluders ?? EMPTY_RECTS}
+    />
+  ));
+
   return (
     <DesktopSystemDialogProvider>
-      <Box
-        boxRef={root}
-        role="application"
-        ariaLabel={t('Desktop')}
-        dataKind="desktop"
-        dataAttrs={{ 'data-view': view }}
-        tabIndex={-1}
-        onWheelEvent={onWheelEvent}
-        style={{
-          // The layers of the shell count among themselves: menus and tips of the page lie over all.
-          layout: { position: 'absolute', inset: insets(0), overflow: 'hidden', zIndex: 0 },
-          // Text without a colour takes that of the page around, which may be of the other mode.
-          typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
-          selectNone: true,
-        }}
-      >
-        {view === 'overview' &&
-          overview.open &&
-          screens.map((screen) => <Backstage key={screen.id} screen={screen} />)}
-        {screens.map((screen) => (
-          <MinimizedBackstage key={`min-${screen.id}`} screen={screen} excluding={leaving} />
-        ))}
-        {screens.map((screen) => (
-          <Ground key={screen.id} screen={screen} slides={slides} />
-        ))}
-        {screens.map((screen) => (
-          <DesktopWidgetLayer
-            key={`widgets-${screen.id}`}
-            screen={screen}
-            occluders={occlusionByScreen?.get(screen.id)?.occluders ?? EMPTY_RECTS}
-            fullOccluders={occlusionByScreen?.get(screen.id)?.fullOccluders ?? EMPTY_RECTS}
-          />
-        ))}
-        <HeldPreview order={desktop.order} />
-        {drawn.map(({ window, screen, spread: place, z }) => {
-          const closing = leaving.get(window.id)?.kind === 'close';
-          const occluded =
-            !place &&
-            !closing &&
-            !window.minimized &&
-            window.id !== heldId &&
-            (occlusionByScreen?.get(screen.id) ?? NO_OCCLUSION).occludedIds.has(window.id);
-          return (
-            <DesktopWindow
-              key={window.id}
-              window={window}
-              frame={screen.frame}
-              dockSide={dockSide}
-              dockFrame={dockFrame}
-              z={z}
-              layer={
-                window.space === EVERYWHERE || heldId === window.id || closing
-                  ? RESTING
-                  : slides.layer(`window-${window.id}`, screen.id, window.space)
-              }
-              spread={place}
-              away={awayOf(window, screen, place)}
-              fromDock={restoring.has(window.id)}
-              inert={spread || covered || window.minimized || closing}
-              occluded={occluded}
+      <DesktopSystemMenuProvider>
+        <Box
+          boxRef={root}
+          role="application"
+          ariaLabel={t('Desktop')}
+          dataKind="desktop"
+          dataAttrs={{ 'data-view': view }}
+          tabIndex={-1}
+          onWheelEvent={onWheelEvent}
+          style={{
+            // The layers of the shell count among themselves: menus and tips of the page lie over all.
+            layout: { position: 'absolute', inset: insets(0), overflow: 'hidden', zIndex: 0 },
+            // Text without a colour takes that of the page around, which may be of the other mode.
+            typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
+            selectNone: true,
+          }}
+        >
+          {view === 'overview' &&
+            overview.open &&
+            screens.map((screen) => <Backstage key={screen.id} screen={screen} />)}
+          {screens.map((screen) => (
+            <MinimizedBackstage key={`min-${screen.id}`} screen={screen} excluding={leaving} />
+          ))}
+          {screens.map((screen, index) =>
+            view === 'desk' && index === 0 && shell.ports.items ? (
+              <DesktopGrid
+                key={screen.id}
+                screen={screen}
+                port={shell.ports.items}
+                slides={slides}
+              />
+            ) : (
+              <Ground key={screen.id} screen={screen} slides={slides} />
+            ),
+          )}
+          {!editWidgets && widgets}
+          <HeldPreview order={desktop.order} />
+          {drawn.map(({ window, screen, spread: place, z }) => {
+            const closing = leaving.get(window.id)?.kind === 'close';
+            const occluded =
+              !place &&
+              !closing &&
+              !window.minimized &&
+              window.id !== heldId &&
+              (occlusionByScreen?.get(screen.id) ?? NO_OCCLUSION).occludedIds.has(window.id);
+            return (
+              <DesktopWindow
+                key={window.id}
+                window={window}
+                frame={screen.frame}
+                dockSide={dockSide}
+                dockFrame={dockFrame}
+                z={z}
+                layer={
+                  window.space === EVERYWHERE || heldId === window.id || closing
+                    ? RESTING
+                    : slides.layer(`window-${window.id}`, screen.id, window.space)
+                }
+                spread={place}
+                away={awayOf(window, screen, place)}
+                fromDock={restoring.has(window.id)}
+                inert={spread || covered || window.minimized || closing}
+                occluded={occluded}
+              />
+            );
+          })}
+          {editWidgets && widgets}
+          {views.map(({ screen, windows, spreads }) => (
+            <Above
+              key={screen.id}
+              screen={screen}
+              windows={windows}
+              spreads={spreads}
+              overview={overview}
+              onOverview={handleOverview}
             />
-          );
-        })}
-        {views.map(({ screen, windows, spreads }) => (
-          <Above
-            key={screen.id}
-            screen={screen}
-            windows={windows}
-            spreads={spreads}
-            overview={overview}
-            onOverview={handleOverview}
-          />
-        ))}
-        <SystemFileDialog />
-        <ActiveSystemPrompts />
-        <ShortcutsService />
-        <DesktopDialogOutlet />
-        <Part name="Privacy">
-          <DesktopPrivacyOverlays />
-        </Part>
-        <Question />
-        <AppQuestions />
-        <VoiceOverLayer screens={desktop.screens} />
-      </Box>
+          ))}
+          <SystemFileDialog />
+          <ActiveSystemPrompts />
+          <ShortcutsService />
+          <DesktopDialogOutlet />
+          <DesktopMenuOutlet />
+          <Part name="Privacy">
+            <DesktopPrivacyOverlays />
+          </Part>
+          <NearbyIncoming />
+          <Question />
+          <AppQuestions />
+          <VoiceOverLayer screens={desktop.screens} />
+        </Box>
+      </DesktopSystemMenuProvider>
     </DesktopSystemDialogProvider>
   );
 });

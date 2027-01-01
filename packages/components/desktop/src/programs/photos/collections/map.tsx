@@ -1,7 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { resolveColorToCss, type HostSurfacePointerEvent } from '@kgx/host';
+import {
+  resolveColorToCss,
+  type HostSurfacePinchEvent,
+  type HostSurfacePointerEvent,
+} from '@kgx/host';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, Canvas, Pressable, Text, useKgxUi } from '@kgx/ui';
 import { useTranslation } from '../../../locale/i18n.js';
@@ -211,6 +215,15 @@ export function PhotoMap({
       }}
       onPointerUpEvent={() => {
         held.current = null;
+      }}
+      onPinchEvent={(event: HostSurfacePinchEvent) => {
+        event.preventDefault();
+        event.stopPropagation?.();
+        if (event.phase !== 'move' || event.delta === 0) return;
+        const x = event.clientX - event.rect.left;
+        const y = event.clientY - event.rect.top;
+        pointer.current = [x, y];
+        zoom(Math.exp(event.delta * 1.25), x, y);
       }}
       onWheelEvent={(event) => {
         event.preventDefault();

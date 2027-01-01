@@ -197,8 +197,14 @@ export function createPwMonRelevanceFilter(): (chunk: string) => boolean {
         if (blockAction === 'removed') watchedIds.delete(blockId);
         else watchedIds.add(blockId);
       }
-    } else if (blockType === '' && blockAction === 'removed' && blockId !== null) {
-      if (watchedIds.delete(blockId)) relevant = true;
+    } else if (blockType === '' && blockId !== null) {
+      // `pw-mon` omits `type:` on `changed:` and `removed:` blocks for existing nodes/links
+      // (including the critical `state: "suspended" -> "running"` transition for mic/camera streams!).
+      if (blockAction === 'removed') {
+        if (watchedIds.delete(blockId)) relevant = true;
+      } else if (blockAction === 'changed' && watchedIds.has(blockId)) {
+        relevant = true;
+      }
     }
     blockAction = null;
     blockId = null;
@@ -224,6 +230,12 @@ export function createPwMonRelevanceFilter(): (chunk: string) => boolean {
         if (Number.isFinite(parsed)) blockId = parsed;
         continue;
       }
+      if (trimmed.startsWith('state:')) {
+        // Any PipeWire node state change (`suspended` <-> `running` <-> `idle`) affects active indicators.
+        relevant = true;
+        if (blockId !== null && blockAction !== 'removed') watchedIds.add(blockId);
+        continue;
+      }
       if (trimmed.startsWith('type:')) {
         const match = /PipeWire:Interface:[A-Za-z0-9_]+/.exec(trimmed);
         if (match) blockType = match[0];
@@ -236,14 +248,13 @@ export function createPwMonRelevanceFilter(): (chunk: string) => boolean {
         }
       }
     }
-    if (
-      blockAction === 'removed' &&
-      blockType === '' &&
-      blockId !== null &&
-      watchedIds.has(blockId)
-    ) {
-      watchedIds.delete(blockId);
-      relevant = true;
+    if (blockType === '' && blockId !== null) {
+      if (blockAction === 'removed' && watchedIds.has(blockId)) {
+        watchedIds.delete(blockId);
+        relevant = true;
+      } else if (blockAction === 'changed' && watchedIds.has(blockId)) {
+        relevant = true;
+      }
     }
     return relevant;
   };

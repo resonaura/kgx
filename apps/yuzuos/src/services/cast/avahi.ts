@@ -65,7 +65,13 @@ export function avahi(lines: string, neighbors: string): ServiceRecord[] {
       const type = family === 'IPv4' ? 'ipv4' : 'ipv6';
       const block = new BlockList();
       block.addSubnet(address, Number(cidr.split('/')[1]), type);
-      return [{ cidr, contains: (ip: string) => block.check(ip, type) }];
+      const wantVersion = type === 'ipv4' ? 4 : 6;
+      return [
+        {
+          cidr,
+          contains: (ip: string) => isIP(ip) === wantVersion && block.check(ip, type),
+        },
+      ];
     }),
   );
   for (const row of lines.split('\n')) {
@@ -102,11 +108,18 @@ export function avahi(lines: string, neighbors: string): ServiceRecord[] {
   }
   return found;
 }
-export function discover(emit: (d: Discovery) => void, call = run) {
+export function discover(
+  emit: (d: Discovery) => void,
+  call: Run = run,
+  options?: { readonly nativeDrm?: boolean },
+) {
   let stopped = false,
     timer: ReturnType<typeof setTimeout> | undefined;
   const check = async () => {
-    const tools = ['avahi-browse', 'doubletake', 'go-chromecast', 'pactl', 'wf-recorder', 'ffmpeg'];
+    // Native Cast v2 TLS runs in-process (no `go-chromecast` needed); DRM compositor uses native capture + ffmpeg (no `wf-recorder`).
+    const tools = options?.nativeDrm
+      ? ['avahi-browse', 'doubletake', 'pactl', 'ffmpeg']
+      : ['avahi-browse', 'doubletake', 'pactl', 'wf-recorder', 'ffmpeg'];
     const receivers = ['uxplay', 'airshow'];
     const missing = (
       await Promise.all(tools.map(async (tool) => ((await installed(tool)) ? '' : tool)))

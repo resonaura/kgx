@@ -12,6 +12,7 @@ import {
   Row,
   SegmentedControl,
   Stack,
+  Switch,
   Text,
 } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
@@ -255,6 +256,17 @@ export function DirectionsPanel({
           <StopField end="to" stop={directions.to} session={session} onFound={onFound} />
         </Stack>
         <Tool label={t('mapSwap')} icon={SIGNS.swap} action={() => session.swapStops()} />
+      </Row>
+      <Row justify="between" align="center" style={{ layout: { padding: insets(2, 4) } }}>
+        <Text size={12} tone="secondary">
+          {t('mapAvoidBorders')}
+        </Text>
+        <Switch
+          size="sm"
+          aria-label={t('mapAvoidBorders')}
+          checked={directions.avoidBorders}
+          onChange={(checked) => session.setAvoidBorders(checked)}
+        />
       </Row>
       {found.places.length > 0 && (
         <Box>

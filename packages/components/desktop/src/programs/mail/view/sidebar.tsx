@@ -18,7 +18,6 @@ import {
   Pressable,
   ProgressBar,
   Row,
-  ScrollView,
   Text,
   type MenuEntry,
 } from '@kgx/ui';
@@ -292,18 +291,14 @@ export function MailSidebar({
         layout: { display: 'flex', direction: 'column', height: pct(100), minHeight: px(0) },
       }}
     >
-      <ScrollView
-        ariaLabel={t('Mailboxes')}
-        shadowSizePx={0}
-        style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
-      >
+      <Box ariaLabel={t('Mailboxes')} style={{ layout: { width: pct(100), flexShrink: 0 } }}>
         <Box
           style={{
             layout: {
               display: 'flex',
               direction: 'column',
               gap: px(1),
-              padding: insets(2, 8, 12, 8),
+              padding: insets(2, 0, 12, 0),
             },
           }}
         >
@@ -375,7 +370,7 @@ export function MailSidebar({
               );
             })}
         </Box>
-      </ScrollView>
+      </Box>
       <Activity session={session} now={now} />
     </Box>
   );

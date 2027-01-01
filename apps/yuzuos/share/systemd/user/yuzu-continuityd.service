@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Continuity Daemon (Shared Clipboard & Focus Sync)
+PartOf=yuzu-ecosystem.target
+After=yuzu-apple-authd.service bluetooth.target avahi-daemon.service
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/daemons/yuzu-continuityd
+Environment=YUZU_CONTINUITYD_SOCKET=%t/yuzu/continuityd.sock
+Environment=YUZU_MSGD_SOCKET=%t/yuzu/msgd.sock
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=yuzu-ecosystem.target

@@ -253,6 +253,10 @@ export const system = {
   Results: 'Risultati',
   'Keyboard Shortcuts': 'Abbreviazioni da tastiera',
   'Keyboard Shortcuts…': 'Abbreviazioni da tastiera…',
+  'Press Fn (🌐) key to': 'Premi il tasto Fn (🌐) per',
+  'Change Input Source': 'Cambiare sorgente di input',
+  'Show Emoji & Symbols': 'Mostrare emoji e simboli',
+  'Do Nothing': 'Non eseguire alcuna azione',
   'Customize global shortcuts for system actions, screenshots, window management, and application menu overrides.':
     'Personalizza le abbreviazioni globali per azioni di sistema, istantanee dello schermo, gestione delle finestre e menu delle app.',
   'System & App Shortcuts': 'Abbreviazioni di sistema e delle app',

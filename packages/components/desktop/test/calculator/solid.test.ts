@@ -93,3 +93,26 @@ describe('a graph in space', () => {
     expect(zReachOf([sphere], 5)).toBe(5);
   });
 });
+
+import { PerspectiveCamera, Vector3 } from 'three';
+import { geometry, positionCamera } from '../../src/programs/calculator/view/surface.js';
+
+it('uploads triangles and keeps the Three.js camera aligned with KGX labels', () => {
+  const mesh = geometry(curve('z = x y'), 5, 25);
+  const pos = mesh.getAttribute('position');
+  expect(pos.count).toBeGreaterThan(100);
+  expect(pos.count % 3).toBe(0);
+  expect(pos.array.every(Number.isFinite)).toBe(true);
+  mesh.dispose();
+  for (const size of [
+    { width: 670, height: 320 },
+    { width: 280, height: 600 },
+  ]) {
+    const view = new PerspectiveCamera();
+    positionCamera(view, FIRST_CAMERA, size);
+    const ndc = new Vector3(1, 0.4, 0.2).project(view);
+    const label = look(FIRST_CAMERA, size)([5, 2, 1]);
+    expect(((ndc.x + 1) * size.width) / 2).toBeCloseTo(label.left);
+    expect(((1 - ndc.y) * size.height) / 2).toBeCloseTo(label.top);
+  }
+});

@@ -33,6 +33,7 @@ import type {
   HostCanvasProps,
   HostImageProps,
   HostProgressiveBlurProps,
+  HostSurfacePinchEvent,
   HostSurfacePointerEvent,
   HostSurfaceWheelEvent,
   HostVariableBlurProps,
@@ -56,6 +57,7 @@ export type {
   HostCanvasProps,
   HostImageProps,
   HostProgressiveBlurProps,
+  HostSurfacePinchEvent,
   HostSurfacePointerEvent,
   HostSurfaceWheelEvent,
   HostVariableBlurProps,
@@ -126,6 +128,7 @@ export interface HostBoxProps extends HostMirrorSource, HostScrollLinks, HostFil
   readonly onPointerUpEvent?: (event: HostSurfacePointerEvent) => void;
   readonly onPointerCancel?: () => void;
   readonly onWheelEvent?: (event: HostSurfaceWheelEvent) => void;
+  readonly onPinchEvent?: (event: HostSurfacePinchEvent) => void;
   readonly onScroll?: (event: HostScrollEvent) => void;
   readonly onTouchStart?: (event: HostTouchEvent) => void;
   readonly onTouchMove?: () => void;

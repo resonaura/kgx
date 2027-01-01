@@ -105,12 +105,38 @@ export interface HostSurfaceWheelEvent {
   readonly deltaX: number;
   readonly deltaY: number;
   readonly deltaMode: number;
+  /** True when coming from a pixel-precise trackpad/touch scroll, false for discrete mouse wheel notches. */
+  readonly precise?: boolean;
+  /** Touch phase of trackpad scroll when provided by the native platform. */
+  readonly touchPhase?: 'started' | 'moved' | 'ended' | 'cancelled';
   /** Command or Control is held, or two fingers pinch: the content zooms and does not scroll. */
   readonly zooms?: boolean;
   readonly altKey?: boolean;
   readonly shiftKey?: boolean;
   readonly clientX: number;
   readonly clientY: number;
+  preventDefault(): void;
+  stopPropagation?(): void;
+}
+
+export interface HostSurfacePinchEvent {
+  /** Relative zoom scale delta for this step (positive = zoom in, negative = zoom out). */
+  readonly delta: number;
+  /** Relative clockwise rotation delta in degrees for this step (two-finger twist). */
+  readonly rotation: number;
+  readonly phase: 'start' | 'move' | 'end' | 'cancel';
+  readonly clientX: number;
+  readonly clientY: number;
+  readonly rect: {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  readonly altKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly shiftKey?: boolean;
+  readonly metaKey?: boolean;
   preventDefault(): void;
   stopPropagation?(): void;
 }

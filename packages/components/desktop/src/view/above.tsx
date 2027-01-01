@@ -98,6 +98,7 @@ const ActiveBanners = React.memo(function ActiveBanners({
         }}
         onDismiss={shell.ports.notifications.dismiss}
         onAction={shell.ports.notifications.act}
+        {...(shell.ports.notifications.reply ? { onReply: shell.ports.notifications.reply } : {})}
         onTimeout={(id) => shell.dropBanner(id)}
       />
     </Box>

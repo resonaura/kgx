@@ -31,6 +31,7 @@ export interface Directions {
   readonly from: Stop | null;
   readonly to: Stop | null;
   readonly mode: RouteMode;
+  readonly avoidBorders: boolean;
   readonly routes: readonly MapRoute[];
   readonly chosen: string | null;
   readonly finding: boolean;
@@ -326,9 +327,19 @@ export class MapsSession {
 
   startDirections(to: Stop | null = this.state().place): void {
     const mode = this.state().directions?.mode ?? 'drive';
+    const avoidBorders = this.state().directions?.avoidBorders ?? true;
     const from: Stop | null = this.canLocate && to !== 'here' ? 'here' : null;
     this.#set({
-      directions: { from, to, mode, routes: [], chosen: null, finding: false, trouble: null },
+      directions: {
+        from,
+        to,
+        mode,
+        avoidBorders,
+        routes: [],
+        chosen: null,
+        finding: false,
+        trouble: null,
+      },
       query: '',
       found: [],
     });
@@ -350,6 +361,10 @@ export class MapsSession {
   }
   setMode(mode: RouteMode): void {
     this.#direct({ mode });
+    void this.route();
+  }
+  setAvoidBorders(avoidBorders: boolean): void {
+    this.#direct({ avoidBorders });
     void this.route();
   }
   chooseRoute(id: string): void {
@@ -389,9 +404,10 @@ export class MapsSession {
         });
         return;
       }
-      const { mode } = directions;
+      const { mode, avoidBorders } = directions;
       const routes = await (this.#ports.route ?? findRoutes)([from, to], mode, {
         signal: mine.signal,
+        avoidBorders,
       });
       if (mine.signal.aborted) return;
       const [best] = routes;

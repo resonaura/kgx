@@ -11,3 +11,6 @@ Copyright (c) 2023, MapLibre contributors, and Copyright (c) 2020, Mapbox,
 under the BSD-3-Clause licence.
 
 Map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap and OpenMapTiles.
+Land elevation tiles by Mapterhorn (https://mapterhorn.com/).
+Ocean bathymetry tiles by Open Waters Seascape (https://openwaters.io/charts/seascape#license),
+licensed under CC BY 4.0 (© Open Waters).

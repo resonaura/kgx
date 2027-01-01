@@ -10,6 +10,8 @@ export interface Told {
   readonly title: string;
   readonly body: string;
   readonly actions: readonly { readonly id: string; readonly label: string }[];
+  /** Keeps the notification banner on screen until the user explicitly dismisses or acts on it. */
+  readonly persistent?: boolean;
   /** `default` when the person pressed the notification itself. */
   readonly act: (action: string) => void;
 }
@@ -42,15 +44,19 @@ export class Teller {
     });
     return service;
   }
-  async tell({ title, body, actions, act }: Told): Promise<void> {
+  async tell({ title, body, actions, persistent, act }: Told): Promise<void> {
     this.line ??= this.open();
     try {
       const service = await this.line;
       const words = ['default', '', ...actions.flatMap(({ id, label }) => [id, label])];
       const letters = body.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-      const hints = new Map([['desktop-entry', new Variant('s', this.program.id)]]);
+      const hints = new Map<string, Variant>([['desktop-entry', new Variant('s', this.program.id)]]);
+      if (persistent) {
+        hints.set('urgency', new Variant('y', 2));
+        hints.set('resident', new Variant('b', true));
+      }
       const { name, icon = 'mail-unread' } = this.program;
-      const given = [name, 0, icon, title, letters, words, hints, -1];
+      const given = [name, 0, icon, title, letters, words, hints, persistent ? 0 : -1];
       const [id] = await service.call(PATH, `${NAME}.Notify`, 'susssasa{sv}i', given);
       this.told.set(number(id), act);
     } catch (error) {

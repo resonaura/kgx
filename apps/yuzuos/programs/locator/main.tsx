@@ -1,21 +1,24 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { dirname, join } from 'node:path';
-import { speaksWithApple, type BluetoothPort } from '@kgx/desktop';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isNativeYuzuRuntime, speaksWithApple, type BluetoothPort } from '@kgx/desktop';
 import {
   AppleDevices,
   GoogleBridgeProvider,
   LocatorApp,
   LocatorSession,
   locatorMenus,
+  NativeAppleLocatorProvider,
   YuzuFinddProvider,
 } from '@kgx/desktop/programs';
 import { defineProgram } from '@kgx/yuzu-host/program';
-import { stateFile } from '../../src/apps/folders.js';
+import { stateFile, systemFolder } from '../../src/apps/folders.js';
 import { provideMaps } from '../../src/host/maps.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { settingsFrom } from '../../src/host/settings.js';
 import { openApple } from '../../src/services/apple/account.js';
+import { appleAuthdBinaryPath, createAppleAuthdClient } from '../../src/services/apple/daemon.js';
 import { openBluetooth } from '../../src/services/bluetooth/manager.js';
 import { Service, systemBus } from '../../src/services/bus.js';
 import { createLinuxFinddRpc } from '../../src/services/locator/findd.js';
@@ -74,13 +77,18 @@ export default defineProgram({
     });
     const settings = settingsFrom(desktop, report);
     const apple = openApple(process.env, report, { id: 'findMy', wishes: settings });
+    const hereUrl: string | undefined = import.meta.url;
+    const authdBinary =
+      systemFolder(process.env, 'dist/apple/yuzu-apple-authd') ??
+      (hereUrl ? appleAuthdBinaryPath(resolve(dirname(fileURLToPath(hereUrl)), '../..')) : '');
+    const authdRpc = createAppleAuthdClient({ binaryPath: authdBinary, env: process.env, report });
+    const webApple = new AppleDevices(apple.account);
+    const appleProvider = isNativeYuzuRuntime()
+      ? new NativeAppleLocatorProvider(authdRpc)
+      : webApple;
     const session: LocatorSession = new LocatorSession({
       storage: openStore(join(folder, 'locator.json'), report),
-      providers: [
-        new YuzuFinddProvider(rpc),
-        new AppleDevices(apple.account),
-        new GoogleBridgeProvider(rpc),
-      ],
+      providers: [new YuzuFinddProvider(rpc), appleProvider, new GoogleBridgeProvider(rpc)],
     });
     const useApple = (): void =>
       session.useApple(speaksWithApple(settings.state().wishes.apple, 'findMy'));

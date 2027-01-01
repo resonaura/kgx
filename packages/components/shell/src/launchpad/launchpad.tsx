@@ -58,6 +58,7 @@ export interface LaunchpadProps {
 
 const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 const LEAVE_MS = 200;
+const OPEN_SETTLE_MS = 240;
 /** It lies on glass over a dimmed wallpaper in both modes, as the names of the programs do. */
 const HINT = rgba(255, 255, 255, 0.9);
 
@@ -100,7 +101,7 @@ function LaunchpadScreen({
 }: LaunchpadProps): React.ReactElement {
   const t = useSay();
   const ariaLabel = ownAriaLabel ?? t('Launchpad');
-  const { viewport } = useKgxUi();
+  const { viewport, host } = useKgxUi();
   const still = viewport.reducedMotion;
   const baseId = React.useId();
   const input = React.useRef<unknown>(null);
@@ -108,6 +109,13 @@ function LaunchpadScreen({
   const [wanted, setPage] = React.useState(0);
   const [chosen, setChosen] = React.useState<string | null>(null);
   const [opened, setOpened] = React.useState<string | null>(null);
+  const readyAtRef = React.useRef<number>(open ? Date.now() + (still ? 0 : OPEN_SETTLE_MS) : 0);
+  const prevOpenRef = React.useRef(open);
+  if (open && !prevOpenRef.current) {
+    readyAtRef.current = Date.now() + (still ? 0 : OPEN_SETTLE_MS);
+  }
+  prevOpenRef.current = open;
+  const interactionReady = (): boolean => open && Date.now() >= readyAtRef.current;
 
   const grid = React.useMemo(
     () => launchpadGrid(width, height, { columns, rows, bottom }),
@@ -165,6 +173,7 @@ function LaunchpadScreen({
     isFolder(cell) ? cell.name : (byId.get(cell)?.name ?? cell);
 
   const activate = (id: string): void => {
+    if (!interactionReady()) return;
     if (cells.some((cell) => isFolder(cell) && cell.id === id)) {
       setOpened(id);
       setChosen(null);
@@ -262,6 +271,16 @@ function LaunchpadScreen({
   const held = drag.id === null ? undefined : cells.find((cell) => cellId(cell) === drag.id);
   const dark = rgba(18, 20, 28, 0.97);
 
+  React.useEffect(() => {
+    if (!open) return undefined;
+    return host.subscribeEscape?.(() => {
+      if (opened !== null) closeFolder();
+      else if (editing) setEditing(false);
+      else if (query !== '') setQuery('');
+      else onClose();
+    });
+  }, [open, host, opened, editing, query, onClose]);
+
   return (
     <Box
       role="dialog"
@@ -271,7 +290,7 @@ function LaunchpadScreen({
       inert={!open}
       onWheelEvent={wheel}
       onPress={() => {
-        if (drag.swallowed()) return;
+        if (!interactionReady() || drag.swallowed()) return;
         if (editing) setEditing(false);
         else onClose();
       }}
@@ -299,6 +318,7 @@ function LaunchpadScreen({
           height: px(height),
           overflow: 'hidden',
         },
+        pointerEvents: open ? 'auto' : 'none',
         material: viewport.reducedTransparency
           ? new SolidMaterial(dark)
           : new BackdropMaterial({

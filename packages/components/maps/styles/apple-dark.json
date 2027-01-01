@@ -33,7 +33,7 @@
     false
    ],
    "paint": {
-    "fill-color": "#1a3a36",
+    "fill-color": "#1a4937",
     "fill-antialias": false,
     "fill-opacity": [
      "interpolate",
@@ -85,7 +85,7 @@
     "wood"
    ],
    "paint": {
-    "fill-color": "#183531",
+    "fill-color": "#153f30",
     "fill-antialias": false,
     "fill-opacity": [
      "interpolate",
@@ -117,7 +117,7 @@
     "grass"
    ],
    "paint": {
-    "fill-color": "#1a3a36",
+    "fill-color": "#1a4937",
     "fill-antialias": false,
     "fill-opacity": [
      "interpolate",
@@ -169,7 +169,7 @@
     "wetland"
    ],
    "paint": {
-    "fill-color": "#1a3a36",
+    "fill-color": "#1a4937",
     "fill-antialias": false,
     "fill-opacity": [
      "interpolate",
@@ -201,7 +201,7 @@
     "pitch"
    ],
    "paint": {
-    "fill-color": "#1a3a36",
+    "fill-color": "#1a4937",
     "fill-antialias": false
    },
    "layout": {}
@@ -220,7 +220,7 @@
     "track"
    ],
    "paint": {
-    "fill-color": "#1a3a36",
+    "fill-color": "#1a4937",
     "fill-antialias": false
    },
    "layout": {}
@@ -239,7 +239,7 @@
     "cemetery"
    ],
    "paint": {
-    "fill-color": "#1a3a36",
+    "fill-color": "#1a4937",
     "fill-antialias": false
    },
    "layout": {}

@@ -171,6 +171,14 @@ export interface SoundOutput {
   readonly id: string;
   readonly name: string;
   readonly selected?: boolean;
+  /** End-to-end output latency in milliseconds used for automatic A/V and multi-room sync. */
+  readonly latencyMs?: number;
+  /** Transport class when known (wired, AirPlay, Google Cast, Bluetooth, virtual). */
+  readonly transport?: 'wired' | 'airplay' | 'cast' | 'bluetooth' | 'virtual';
+  /** Active wireless codec when reported by the audio server (e.g. `aac`, `ldac`, `lc3`). */
+  readonly codec?: string;
+  /** How `latencyMs` was obtained (`reported` by hardware/protocol, `profile` default, or `calibrated`). */
+  readonly latencySource?: 'reported' | 'profile' | 'calibrated';
 }
 
 export interface SoundInput {

@@ -46,7 +46,7 @@ export const castWords = {
   castGoogle: ['Google Cast', 'Google Cast'],
   castAvailable: ['{route} available', 'Доступен {route}'],
   castExtra: ['Simulate extra receiver (MacBook Pro)', 'Симулировать доп. приёмник (MacBook Pro)'],
-  'AirDrop & Handoff': ['AirDrop & Handoff', 'AirDrop и Handoff'],
+  'Nearby & Casting': ['Nearby & Casting', 'Рядом и трансляция'],
   castReceiver: ['AirPlay Receiver', 'Приёмник AirPlay'],
   castReceiverDesc: [
     'Receive video and audio content from nearby Apple or YuzuOS devices.',

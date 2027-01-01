@@ -27,7 +27,7 @@ use smithay::wayland::selection::wlr_data_control::{
 use smithay::wayland::tablet_manager::TabletSeatHandler;
 use smithay::{
     delegate_cursor_shape, delegate_data_control, delegate_data_device, delegate_ext_data_control,
-    delegate_output, delegate_primary_selection, delegate_seat,
+    delegate_output, delegate_pointer_gestures, delegate_primary_selection, delegate_seat,
 };
 
 use crate::focus::KeyboardFocus;
@@ -202,3 +202,4 @@ delegate_primary_selection!(State);
 delegate_data_control!(State);
 delegate_ext_data_control!(State);
 delegate_cursor_shape!(State);
+delegate_pointer_gestures!(State);

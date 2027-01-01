@@ -41,6 +41,42 @@ function services(first = NOW - 500 * DAY) {
       return tell(rows);
     }
     if (url.pathname === '/v1/currencies') return tell({ EUR: 'Euro', GBP: 'British Pound' });
+    if (url.pathname.startsWith('/v1/finance/search')) {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      return tell({
+        quotes: q.includes('apple')
+          ? [{ symbol: 'AAPL', shortname: 'Apple Inc.', exchDisp: 'NASDAQ', quoteType: 'EQUITY' }]
+          : [],
+      });
+    }
+    if (url.pathname === '/v8/finance/chart/AAPL')
+      return tell({
+        chart: {
+          result: [
+            {
+              meta: {
+                symbol: 'AAPL',
+                shortName: 'Apple Inc.',
+                exchangeName: 'NMS',
+                currency: 'USD',
+                exchangeTimezoneName: 'America/New_York',
+                regularMarketPrice: 230.5,
+                chartPreviousClose: 228.0,
+                regularMarketDayHigh: 232.0,
+                regularMarketDayLow: 227.5,
+                regularMarketVolume: 51_000_000,
+                regularMarketTime: Math.floor(NOW / 1000),
+              },
+              timestamp: [Math.floor(NOW / 1000) - 3600, Math.floor(NOW / 1000)],
+              indicators: {
+                quote: [
+                  { open: [228.5, 229.0], high: [231.0, 232.0], low: [227.5, 228.8], close: [229.0, 230.5], volume: [20_000_000, 31_000_000] },
+                ],
+              },
+            },
+          ],
+        },
+      });
     if (url.pathname.startsWith('/v1/'))
       return tell({ rates: { '2026-12-29': { USD: 1.07 }, '2026-12-28': { USD: 1.06 } } });
     return tell({ message: 'NotFound' }, 404);
@@ -54,13 +90,13 @@ describe('the market without a key', () => {
     expect(['BTC-USD', 'EURUSD=X', 'AAPL', 'BRK-B'].map((one) => isReal(market, one))).toEqual([
       true,
       true,
-      false,
-      false,
+      true,
+      true,
     ]);
   });
 
-  it('has the price of a coin and of a currency from those who tell them', async () => {
-    const { market, asked } = services();
+  it('has real prices for coins, currencies, and shares without a key', async () => {
+    const { market } = services();
     expect(await market.quote('BTC-USD', none)).toMatchObject({
       name: 'Bitcoin',
       price: 110,
@@ -74,9 +110,12 @@ describe('the market without a key', () => {
       exchange: 'ECB',
       at: Date.UTC(2026, 11, 29, 15),
     });
-    const before = asked.length;
-    expect((await market.quote('AAPL', none))?.name).toContain('Apple');
-    expect(asked).toHaveLength(before);
+    expect(await market.quote('AAPL', none)).toMatchObject({
+      symbol: 'AAPL',
+      name: 'Apple Inc.',
+      price: 230.5,
+      before: 228.0,
+    });
   });
 
   it('does not know a coin that is not traded, and says when a service is away', async () => {
@@ -109,18 +148,16 @@ describe('the market without a key', () => {
     expect(await find('apple')).toContain('AAPL');
   });
 
-  it('finds shares also without the network', async () => {
+  it('handles offline search gracefully without crashing', async () => {
     const { market, get } = services();
     get.mockRejectedValue(new TypeError('no network'));
-    expect((await market.find('apple', none)).map(({ symbol }) => symbol)).toContain('AAPL');
+    expect(await market.find('apple', none)).toEqual([]);
   });
 
   it('makes nothing up about what is real', async () => {
     const { market } = services();
     expect(await market.stories?.(['BTC-USD'], none)).toEqual([]);
-    const told = JSON.stringify(await market.stories?.([], none));
-    expect(told).not.toBe('[]');
-    expect(told).not.toContain('BTC-USD');
+    expect(await market.stories?.([], none)).toEqual([]);
   });
 });
 

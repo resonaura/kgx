@@ -10,6 +10,8 @@ export const TRASH = 'Trash';
 export const RECENTS = 'Recents';
 /** The disks that are reached over a network. */
 export const NETWORK = 'Network';
+/** Apple iCloud Drive virtual root in Files. */
+export const ICLOUD_DRIVE = 'icloud:';
 /** `tag:Red` is the place of all that is red. */
 export const TAG = 'tag:';
 
@@ -21,11 +23,15 @@ export const TAGS: readonly FileTag[] = [
 ];
 
 /** The places at the side that are always there. Disks and tags come from elsewhere. */
-export const placesOf = (places: FsPlaces): readonly FileSidebarSection[] => [
+export const placesOf = (
+  places: FsPlaces,
+  options?: { readonly icloud?: boolean },
+): readonly FileSidebarSection[] => [
   {
     title: 'Favourites',
     items: [
       { id: RECENTS, label: 'Recents', icon: 'clock' },
+      ...(options?.icloud ? [{ id: ICLOUD_DRIVE, label: 'iCloud Drive', icon: 'cloud' as const }] : []),
       { id: APPLICATIONS, label: 'Applications', icon: 'app-window' },
       { id: places.home, label: 'Home', icon: 'home' },
       { id: places.desktop, label: 'Desktop', icon: 'monitor' },

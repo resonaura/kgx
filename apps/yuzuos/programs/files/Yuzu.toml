@@ -8,7 +8,7 @@ icon = "icon.svg"
 keywords = ["folder", "documents", "файлы", "папки", "проводник", "файли", "провідник"]
 categories = ["System"]
 opens = ["inode/directory"]
-permissions = ["files"]
+permissions = ["files", "ipc"]
 single = true
 many = true
 # The desktop belongs to it, and the dialogs for files of all programs.

@@ -1,13 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createKeyringEntry, type KeyringEntryFactory } from '@kgx/platform-desktop';
+import type { KeyringEntryFactory } from '@kgx/platform-desktop';
+import { createYuzuKeyringEntry } from '../../access/keyring.js';
 
-/** The passwords of accounts, in the keyring of the system and nowhere else. */
+/** The passwords of accounts, in the native YuzuOS keychain and nowhere else. */
 export interface Passwords {
   readonly get: (account: string) => Promise<string | null>;
   readonly keep: (account: string, password: string | null) => Promise<void>;
 }
-export function passwordsHere(open: KeyringEntryFactory = createKeyringEntry): Passwords {
+export function passwordsHere(open: KeyringEntryFactory = createYuzuKeyringEntry): Passwords {
   const entry = (account: string) => open('com.kazumigx.yuzuos', `mail/${account}`);
   return {
     get: async (account) => (await entry(account)).getPassword(),

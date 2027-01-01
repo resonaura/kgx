@@ -21,19 +21,30 @@ async function sendTransport(
 ): Promise<void> {
   const names = await mprisNames(bus);
   if (names.length === 0) return;
-  let target = names[0]!;
-  for (const name of names) {
-    try {
-      const { PlaybackStatus } = await new Service(bus, name).properties(PATH, PLAYER);
-      if (text(PlaybackStatus) === 'Playing') {
-        target = name;
-        break;
+  const inspected = await Promise.all(
+    names.map(async (name) => {
+      try {
+        const props = await new Service(bus, name).properties(PATH, PLAYER);
+        const status = text(props.PlaybackStatus);
+        const canControl = props.CanControl !== false;
+        const rank = !canControl ? 0 : status === 'Playing' ? 3 : status === 'Paused' ? 2 : 1;
+        return { name, status, rank };
+      } catch {
+        return { name, status: '', rank: -1 };
       }
-    } catch {
-      // Ignore unresponsive MPRIS players.
-    }
+    }),
+  );
+  inspected.sort((a, b) => b.rank - a.rank);
+  const chosen = inspected[0];
+  if (!chosen || chosen.rank < 0) return;
+  const service = new Service(bus, chosen.name);
+  try {
+    await service.call(PATH, `${PLAYER}.${method}`);
+  } catch (error) {
+    if (method !== 'PlayPause') throw error;
+    const fallback = chosen.status === 'Playing' ? 'Pause' : 'Play';
+    await service.call(PATH, `${PLAYER}.${fallback}`);
   }
-  await new Service(bus, target).call(PATH, `${PLAYER}.${method}`);
 }
 
 /** Routes hardware media keys (Play/Pause, Next, Previous) to the active MPRIS player. */

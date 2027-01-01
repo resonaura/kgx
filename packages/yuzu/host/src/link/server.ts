@@ -23,6 +23,14 @@ import {
 /** What a program needs a permission for. */
 export type LinkPermission = 'ipc' | 'desktop';
 
+const SHELL_HOST_TOPICS = new Set([
+  'context-menu:open',
+  'context-menu:close',
+  'drm:content-protected',
+  'privacy:request',
+  'privacy:activity',
+]);
+
 export interface LinkOptions {
   readonly hub: Hub;
   /** The folder of the session for sockets: `$XDG_RUNTIME_DIR`. */
@@ -206,10 +214,16 @@ class Client {
         if (first !== null && typeof first !== 'number')
           throw new TypeError('A progress is a number.');
         return dock.setProgress(first);
-      case 'ipc.send':
-        // To itself a program may say what it likes.
-        if (first !== this.app) this.need('ipc');
-        return ipc.send(text(first), text(second), third ?? null);
+      case 'ipc.send': {
+        const target = text(first);
+        const topic = text(second);
+        // To itself or to core shell host channels (context menus, DRM protection, TCC privacy)
+        // a program does not need cross-app IPC permission.
+        if (target !== this.app && !(target === 'shell' && SHELL_HOST_TOPICS.has(topic))) {
+          this.need('ipc');
+        }
+        return ipc.send(target, topic, third ?? null);
+      }
       case 'ipc.listen':
         return this.listen(ipc, text(first), second === true);
       case 'registry.list':

@@ -9,10 +9,12 @@ import type { FileDialogsPort } from './dialogs.js';
 import type { SearchPort } from './search.js';
 import type { DesktopShell } from './shell.js';
 import type { SystemDialogsPort } from './system-dialogs.js';
+import type { SystemMenusPort } from '../system/menus.js';
 import type { WidgetsPort } from '../widgets/core/store.js';
 import type { CaptureBackend } from '../capture/types.js';
 import type { ClipboardPort } from '../clipboard/types.js';
 import type { AudioFxPort, CameraFxPort, MediaPrivacyPort, PrivacyPort } from '../privacy/ports.js';
+import type { ContinuityPort, FocusPort } from '../continuity/types.js';
 import type { IconAppearance, IconTintColor } from '@kgx/icons';
 import type {
   BarMenu,
@@ -207,6 +209,14 @@ export interface OwnNotice {
   readonly appName: string;
   readonly title: string;
   readonly body: string;
+  /** Persistent alert banner that stays visible until dismissed (e.g. alarms & timers). */
+  readonly critical?: boolean;
+  /** Optional sender handle or name used by Focus allowed-contact filtering. */
+  readonly sender?: string;
+  /** Enables inline Quick Reply inside the notification toast. */
+  readonly quickReply?: ShellNotification['quickReply'];
+  /** Invoked when the user submits an inline Quick Reply directly from the toast. */
+  readonly onReply?: (text: string) => void;
   /** What else can be done with it, beside opening it. */
   readonly actions?: ShellNotification['actions'];
   /** A press on the word itself, or on one of its actions by its id. */
@@ -218,6 +228,7 @@ export interface NotificationsPort extends Port<readonly ShellNotification[]> {
   readonly open: (id: string) => void;
   readonly dismiss: (id: string) => void;
   readonly act: (id: string, action: string) => void;
+  readonly reply?: (id: string, text: string) => void;
 }
 
 export type SessionEnd =
@@ -271,6 +282,7 @@ export interface SystemAboutInfo {
 
 /** All that the shell knows of the system. It is the same shell over real ports and over mocks. */
 export interface DesktopPorts {
+  readonly items?: import('../view/items/list.js').DesktopItemsPort;
   readonly about?: SystemAboutInfo;
   readonly studio?: import('../audio/studio.js').MultiVendorGroupEngine;
   readonly cast?: import('../cast/session.js').CastSessions;
@@ -293,6 +305,8 @@ export interface DesktopPorts {
   readonly dialogs?: FileDialogsPort;
   /** Optional OS-level floating vibrancy alert / prompt dialog service. */
   readonly systemDialogs?: SystemDialogsPort;
+  /** Optional OS-level context menu service rendering menus above every window. */
+  readonly systemMenus?: SystemMenusPort;
   /** Optional Desktop & Notification Center Widget manager port. */
   readonly widgets?: WidgetsPort;
   /** Optional macOS-parity TCC Privacy & Permissions port (`yuzu-tccd`). */
@@ -305,6 +319,8 @@ export interface DesktopPorts {
   readonly cameraFx?: CameraFxPort;
   /** Optional JSON config store for Global Keyboard Shortcuts (`shortcuts.json`). */
   readonly shortcutsStore?: StorePort;
+  /** Files that go to devices around and come from them. */
+  readonly nearby?: import('../nearby/port.js').NearbyPort;
   /** The screen reader; without it nobody reads the screen. */
   readonly voiceover?: import('../voiceover/port.js').VoiceOverPort;
   /** Optional platform Screenshot & Screen Recording backend (Linux Wayland or Browser). */
@@ -315,6 +331,10 @@ export interface DesktopPorts {
   readonly controlsStore?: StorePort;
   /** Optional persistent Clipboard History port (`⇧⌘V`). */
   readonly clipboard?: ClipboardPort;
+  /** Optional 3-layer Bidirectional Focus port backed by `yuzu-continuityd`. */
+  readonly focus?: FocusPort;
+  /** Optional Shared Clipboard & Continuity identity port backed by `yuzu-continuityd`. */
+  readonly continuity?: ContinuityPort;
   /** Optional shortcuts of the person, for the menu bar, the dock, their keys and what runs by itself. */
   readonly shortcuts?: import('./shortcuts.js').ShortcutsPort;
   /** What answers the search; where it is left out, programs and windows are found by name. */

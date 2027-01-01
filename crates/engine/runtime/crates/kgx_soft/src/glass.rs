@@ -10,13 +10,20 @@ use super::clip::ClipRect;
 use super::color::{blend_bgra_over, blend_bgra_u8, div255_round, u8_from_norm};
 use super::sdf::{QuadCornerShapes, rounded_rect_interior_span, rounded_rect_sdf_prepared};
 
-/// Colours after CSS' `saturate()`, `brightness()` and `contrast()`.
-fn toned(rgb: [f32; 3], tone: &BackdropTone) -> [f32; 3] {
+/// Colours after CSS' `saturate()`, `brightness()`, `contrast()`, and optional frosted grain.
+fn toned(rgb: [f32; 3], tone: &BackdropTone, px: f32, py: f32) -> [f32; 3] {
     let grey = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    let grain = if tone.noise > 0.0 {
+        let ign = (52.9829189 * (px * 0.06711056 + py * 0.00583715).fract()).fract();
+        (ign - 0.5) * 2.0 * tone.noise
+    } else {
+        0.0
+    };
     rgb.map(|channel| {
         let color = (grey + (channel - grey) * tone.saturation).clamp(0.0, 1.0);
         let color = (color * tone.brightness).clamp(0.0, 1.0);
-        ((color - 0.5) * tone.contrast + 0.5).clamp(0.0, 1.0)
+        let color = ((color - 0.5) * tone.contrast + 0.5).clamp(0.0, 1.0);
+        (color + grain).clamp(0.0, 1.0)
     })
 }
 
@@ -95,7 +102,7 @@ pub(crate) fn rasterize_backdrop(
                     let sample = captured.sample_screen_rgba(px, py);
                     let mut rgb = [sample[0], sample[1], sample[2]];
                     if !plain {
-                        rgb = toned(rgb, &backdrop.tone);
+                        rgb = toned(rgb, &backdrop.tone, px, py);
                     }
                     blend_bgra_over(dst, rgb[0], rgb[1], rgb[2], opacity * cov);
                 }

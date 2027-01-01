@@ -10,6 +10,7 @@ categories = ["Graphics"]
 opens = ["image/*", "video/*", "application/pdf"]
 permissions = ["files"]
 single = true
+stays = true
 
 [window]
 width = 1040

@@ -137,6 +137,7 @@ function toKeyEvent(event: EventPayload, flags: KeystrokeFlags): KeyEvent {
 
 const INTERACTIVE_DISPATCH_EVENTS = new Set([
   "scroll",
+  "pinch",
   "click",
   "auxClick",
   "mouseDown",

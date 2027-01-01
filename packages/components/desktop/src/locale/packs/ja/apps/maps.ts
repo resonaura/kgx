@@ -42,6 +42,7 @@ export const mapsWords = {
   mapHere: '現在地',
   mapNoHere: '現在地が見つかりませんでした。出発地を選択してください。',
   mapSwap: '出発地と目的地を入れ替える',
+  mapAvoidBorders: '国境越えを避ける',
   mapFindingWay: '経路を検索中…',
   mapNoWay: 'この2地点間の経路はありません。',
   mapArrival: '{time} 到着',

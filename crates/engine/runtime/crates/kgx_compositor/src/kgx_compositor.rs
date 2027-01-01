@@ -52,7 +52,7 @@ mod x11;
 mod xdnd;
 
 pub use appmenu::{AppMenuKind, AppMenuTarget};
-pub use clipboard::{ClipboardKind, ClipboardSnapshot};
+pub use clipboard::{ClipboardKind, ClipboardSnapshot, RemoteClipboardRequest};
 pub use compositor::{Compositor, CompositorOptions, Frame};
 #[cfg(feature = "drm-backend")]
 pub use drm::{

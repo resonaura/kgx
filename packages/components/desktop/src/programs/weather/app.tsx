@@ -77,7 +77,7 @@ export function WeatherApp({
     session.state.state,
     session.state.state,
   );
-  const unit: TempUnit = stored.unit ?? (system.temperatureUnit === 'celsius' ? 'c' : 'f');
+  const unit: TempUnit = system.temperatureUnit === 'fahrenheit' ? 'f' : 'c';
   const state = { ...stored, unit };
   useBackdrop(window, state.sidebarOpen ? WEATHER_SIDEBAR_WIDTH : 0);
   const [contentWidth, setContentWidth] = React.useState(960);
@@ -94,6 +94,7 @@ export function WeatherApp({
   const [now, setNow] = React.useState(Date.now);
   React.useEffect(() => {
     session.hydrateAll();
+    void session.locate(false);
   }, [session]);
   // The clock of the place goes on, and so does the forecast.
   React.useEffect(() => {
@@ -336,16 +337,6 @@ export function WeatherApp({
                   )}
 
                   <Row align="center" gapPx={6}>
-                    <Button
-                      variant="glass"
-                      size="sm"
-                      aria-label={t('Switch temperature unit')}
-                      title={t('Switch temperature unit')}
-                      onPress={() => session.setUnit(state.unit === 'c' ? 'f' : 'c')}
-                    >
-                      {state.unit === 'c' ? '°C' : '°F'}
-                    </Button>
-
                     <ActionMenu
                       open={atmoMenuOpen}
                       onOpenChange={setAtmoMenuOpen}

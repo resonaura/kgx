@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+scale = 1;
+if (Window.GetHeight() < 1400) scale = 2;
+center_x = Window.GetX() + Window.GetWidth() / 2;
+center_y = Window.GetY() + Window.GetHeight() / 2;
+base = Image("base.png");
+logo = Sprite(base.Scale(480 / scale, 480 / scale));
+logo.SetPosition(center_x - 240 / scale, center_y - 240 / scale, 0);
+bar = Image("bar.png");
+progress = Sprite();
+progress.SetPosition(center_x - 199 / scale, center_y + 216 / scale, 1);
+last = 0;
+fun advance(part) {
+    pixels = Math.Int(part * 398 / global.scale);
+    if (pixels > global.last) {
+        global.progress.SetImage(global.bar.Scale(pixels, 10 / global.scale));
+        global.last = pixels;
+    }
+}
+# Sampled progress can jump when initrd hands off to the root filesystem.
+# Advance at most four physical pixels per refresh and never move backwards.
+target = 0.06;
+shown = target;
+fun update(time, part) {
+    if (part > 1) part = 1;
+    next = 0.06 + 0.93 * part;
+    if (next > global.target) global.target = next;
+}
+fun refresh() {
+    gap = global.target - global.shown;
+    if (gap <= 0) return;
+    step = gap * 0.12;
+    if (step > 0.010) step = 0.010;
+    if (step < 0.001) step = 0.001;
+    if (step > gap) step = gap;
+    global.shown += step;
+    advance(global.shown);
+}
+fun finish() {
+    if (global.shown > 0.98) advance(1);
+}
+advance(shown);
+Plymouth.SetRefreshRate(60);
+Plymouth.SetRefreshFunction(refresh);
+Plymouth.SetBootProgressFunction(update);
+Plymouth.SetQuitFunction(finish);
+
+prompt = Sprite();
+fun question(label, entry) {
+    image = Image.Text(label + "  " + entry, 1, 1, 1);
+    global.prompt.SetImage(image);
+    global.prompt.SetPosition(global.center_x - image.GetWidth() / 2, global.center_y + 250 / global.scale, 2);
+    global.prompt.SetOpacity(1);
+}
+fun password(label, count) {
+    dots = "";
+    for (i = 0; i < count; i++) dots += "*";
+    question(label, dots);
+}
+fun normal() { global.prompt.SetOpacity(0); }
+Plymouth.SetDisplayQuestionFunction(question);
+Plymouth.SetDisplayPasswordFunction(password);
+Plymouth.SetDisplayNormalFunction(normal);

@@ -11,6 +11,8 @@ export const FIRST: Partial<Wishes> = {
     side: 'bottom',
     apps: [
       'files',
+      'messages',
+      'phone-mirror',
       'notes',
       'calendar',
       'weather',

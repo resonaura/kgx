@@ -1,15 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { Readable } from 'node:stream';
-import type {
-  AirPlayEndpoint,
-  AirPlayProvider,
-  CastStream,
-  Connection,
-  ConnectResult,
-  SoundPort,
-  StreamEvents,
-  TransportControl,
+import {
+  resolveAirPlayLatencyMs,
+  type AirPlayEndpoint,
+  type AirPlayProvider,
+  type CastStream,
+  type Connection,
+  type ConnectResult,
+  type SoundPort,
+  type StreamEvents,
+  type TransportControl,
 } from '@kgx/desktop';
 import type { Compositor } from '@kgx/spaces';
 import { run as runTool, type Run } from './avahi.js';
@@ -22,7 +23,13 @@ import {
   type Report,
 } from './capture.js';
 import { ownShares, type OwnShares } from './screen.js';
-import { chooseSink, raopSink, SharedSpeaker, speaksRaop } from './speaker.js';
+import {
+  applyPipeWireSinkLatency,
+  chooseSink,
+  raopSink,
+  SharedSpeaker,
+  speaksRaop,
+} from './speaker.js';
 
 const PATIENCE = 90_000;
 /** What `doubletake` says on its way. */
@@ -115,13 +122,16 @@ export class NativeLinuxAirPlayProvider implements AirPlayProvider {
         const { outputs, volume } = this.sound.state();
         const sink = raopSink(outputs, e);
         if (sink) {
+          const latencyMs = sink.latencyMs ?? resolveAirPlayLatencyMs(e, { transport: 'raop' }).ms;
+          await applyPipeWireSinkLatency(this.run, sink.id, latencyMs);
           resources.add(await chooseSink(this.run, sink.id, volume));
           events.status({ volume: Math.min(60, volume) / 100 });
           return this.stream(resources, events, sink.id);
         }
       }
       if (s.purpose === 'audio') {
-        const release = await this.speaker.take(this.sound.state().volume);
+        const latencyMs = resolveAirPlayLatencyMs(e, { transport: 'doubletake' }).ms;
+        const release = await this.speaker.take(this.sound.state().volume, latencyMs);
         resources.add(release);
       }
       const attempt = { resources, events, ended: disconnected, pin };

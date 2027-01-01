@@ -283,6 +283,24 @@ export function buildBackdropFilterCss(effect: BackdropEffect): string {
   return parts.join(' ');
 }
 
+const backdropNoiseCache = new Map<string, string>();
+
+/** Subtle monochrome frosted micro-grain tile matching the native GPU backdrop noise pass. */
+export function buildBackdropNoiseCss(opacity: number): string {
+  const clamped = Math.max(0, Math.min(0.25, opacity));
+  const key = clamped.toFixed(3);
+  const cached = backdropNoiseCache.get(key);
+  if (cached) return cached;
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'>` +
+    `<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/>` +
+    `<feColorMatrix type='saturate' values='0'/></filter>` +
+    `<rect width='128' height='128' filter='url(%23n)' opacity='${key}'/></svg>`;
+  const value = `url("data:image/svg+xml,${svg}")`;
+  backdropNoiseCache.set(key, value);
+  return value;
+}
+
 /**
  * Retained for host-adapter compatibility. Live per-surface SVG `<filter>` graphs are
  * compiled directly from each surface's WGSL/GLSL shader by `DomShaderBackdropManager`.

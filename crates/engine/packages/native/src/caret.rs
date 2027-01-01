@@ -16,6 +16,9 @@ const PRISMATIC_MAX_CHROMA: f32 = 0.30;
 /// The least change of opacity that is worth a frame.
 const OPACITY_STEP: f32 = 1.0 / 16.0;
 const FRAME_MS: f64 = 1000.0 / 60.0;
+/// Steady hold after typing/activity before `Pulse` begins breathing down from 1.0, preventing
+/// visible caret flicker while typing continuously.
+const TYPING_HOLD_MS: f64 = 450.0;
 /// The colours of the prismatic caret turn slowly: half the frames show the same.
 const PRISMATIC_FRAME_MS: u64 = 33;
 
@@ -248,8 +251,11 @@ impl CaretStyle {
         match self.animation {
             CaretAnimation::Steady => 1.0,
             CaretAnimation::Pulse => {
+                if elapsed_ms < TYPING_HOLD_MS {
+                    return 1.0;
+                }
                 let period = f64::from(self.period_ms.max(1.0));
-                let phase = (elapsed_ms / period).rem_euclid(1.0);
+                let phase = ((elapsed_ms - TYPING_HOLD_MS) / period).rem_euclid(1.0);
                 let wave = 0.5 * (1.0 + (std::f64::consts::TAU * phase).cos());
                 self.min_opacity + (1.0 - self.min_opacity) * wave as f32
             }
@@ -276,6 +282,8 @@ impl CaretStyle {
         let half = f64::from(self.period_ms.max(1.0)) * 0.5;
         let wait = if self.animation == CaretAnimation::Blink {
             half - elapsed_ms.rem_euclid(half)
+        } else if elapsed_ms < TYPING_HOLD_MS {
+            TYPING_HOLD_MS - elapsed_ms
         } else {
             let now = self.opacity_at(elapsed_ms, false);
             let mut wait = FRAME_MS;
@@ -411,7 +419,8 @@ mod tests {
     fn defaults_match_the_documented_caret() {
         let style = CaretStyle::default();
         assert_eq!(style.variant, CaretVariant::Plain);
-        assert_eq!(style.opacity_at(530.0, false), 0.0);
+        assert_eq!(style.opacity_at(200.0, false), 1.0);
+        assert_eq!(style.opacity_at(TYPING_HOLD_MS + 530.0, false), 0.0);
         assert_eq!(style.animation, CaretAnimation::Pulse);
         assert_eq!(style.width, 2.0);
         assert_eq!(style.resolved_radius(), 1.0);
@@ -470,9 +479,10 @@ mod tests {
         style.period_ms = 1000.0;
         style.min_opacity = 0.2;
         assert!((style.opacity_at(0.0, false) - 1.0).abs() < 1e-5);
-        assert!((style.opacity_at(500.0, false) - 0.2).abs() < 1e-5);
-        assert!((style.opacity_at(250.0, false) - 0.6).abs() < 1e-5);
-        assert!((style.opacity_at(1000.0, false) - 1.0).abs() < 1e-5);
+        assert!((style.opacity_at(TYPING_HOLD_MS - 1.0, false) - 1.0).abs() < 1e-5);
+        assert!((style.opacity_at(TYPING_HOLD_MS + 500.0, false) - 0.2).abs() < 1e-5);
+        assert!((style.opacity_at(TYPING_HOLD_MS + 250.0, false) - 0.6).abs() < 1e-5);
+        assert!((style.opacity_at(TYPING_HOLD_MS + 1000.0, false) - 1.0).abs() < 1e-5);
 
         style.animation = CaretAnimation::Blink;
         assert_eq!(style.opacity_at(0.0, false), 1.0);
@@ -485,14 +495,19 @@ mod tests {
         assert_eq!(style.opacity_at(250.0, false), 1.0);
 
         style.animation = CaretAnimation::Pulse;
-        assert_eq!(style.opacity_at(500.0, true), 1.0);
+        assert_eq!(style.opacity_at(TYPING_HOLD_MS + 500.0, true), 1.0);
     }
 
     #[test]
     fn a_caret_asks_for_a_frame_only_when_it_changes() {
         let mut style = CaretStyle::default();
-        let (mut at, mut frames, mut last) = (0.0, 0, style.opacity_at(0.0, false));
-        while at < f64::from(style.period_ms) {
+        assert_eq!(
+            style.next_change(100.0, false).unwrap().as_millis(),
+            (TYPING_HOLD_MS - 100.0) as u128
+        );
+        let (mut at, mut frames, mut last) =
+            (TYPING_HOLD_MS, 0, style.opacity_at(TYPING_HOLD_MS, false));
+        while at < TYPING_HOLD_MS + f64::from(style.period_ms) {
             at += style.next_change(at, false).unwrap().as_secs_f64() * 1000.0;
             let opacity = style.opacity_at(at, false);
             assert!((opacity - last).abs() < 0.13, "a jump at {at}: {last} to {opacity}");

@@ -21,6 +21,7 @@ import {
   createDialogVibrancyMaterial,
   DialogDragFrame,
   readDialogMaxWidthPx,
+  stripIndependentDialogLimits,
   useSystemDialogHost,
   useSystemDialogPortal,
 } from './popup/dialog-surface.js';
@@ -137,9 +138,10 @@ export function AlertDialog({
                     direction: 'column',
                     gap: px(12),
                     width: pct(100),
-                    ...(!independent ? { maxWidth: px(maxWidthPx) } : {}),
+                    ...(independent
+                      ? { minHeight: pct(100), flexGrow: 1 }
+                      : { maxWidth: px(maxWidthPx), overflow: 'hidden' }),
                     padding: insets(20),
-                    overflow: 'hidden',
                   },
                   material: compositorBacked
                     ? new SolidMaterial(transparentColor)
@@ -166,7 +168,7 @@ export function AlertDialog({
                 },
                 ['overlay', 'surface', 'card'],
               ),
-              style,
+              independent ? stripIndependentDialogLimits(style) : style,
             )}
           >
             {caption ? (
@@ -212,7 +214,7 @@ export function AlertDialog({
   };
 
   const hosted = useSystemDialogPortal(
-    shown
+    open
       ? {
           id: baseId,
           kind: 'alert',

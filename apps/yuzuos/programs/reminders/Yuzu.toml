@@ -7,7 +7,7 @@ host = 1
 icon = "icon.svg"
 keywords = ["tasks", "to do", "todo", "list", "напоминания", "задачи", "дела", "нагадування"]
 categories = ["Office"]
-permissions = []
+permissions = ["desktop", "network"]
 single = true
 
 [window]

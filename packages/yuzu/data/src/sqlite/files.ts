@@ -42,9 +42,14 @@ export class Files {
     return name;
   }
 
-  get(name: string): Buffer | undefined {
+  pathOf(name: string): string | undefined {
     const path = join(this.folder, name);
-    return NAME.test(name) && existsSync(path) ? readFileSync(path) : undefined;
+    return NAME.test(name) && existsSync(path) ? path : undefined;
+  }
+
+  get(name: string): Buffer | undefined {
+    const path = this.pathOf(name);
+    return path ? readFileSync(path) : undefined;
   }
 
   /** Removes what nobody names. A new file may be one that is about to be named. */

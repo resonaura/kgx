@@ -8,7 +8,6 @@ import {
   Image,
   KgxIcon,
   Pressable,
-  ScrollView,
   Text,
   useUiLanguage,
 } from '@kgx/ui';
@@ -124,8 +123,7 @@ export function MagnifierSidebar({
   const { shots } = useKept(session);
   const { shot, beside } = useView(session);
   return (
-    <ScrollView style={{ layout: { height: pct(100), width: pct(100) } }}>
-      <Box style={{ layout: { ...column.layout, padding: insets(0, 8, 12, 8), width: pct(100) } }}>
+    <Box style={{ layout: { ...column.layout, padding: insets(0, 0, 12, 0), width: pct(100) } }}>
         <Head>{t('Look Through')}</Head>
         {sources.map((one) => (
           <Item
@@ -154,7 +152,6 @@ export function MagnifierSidebar({
             />
           ))
         )}
-      </Box>
-    </ScrollView>
+    </Box>
   );
 }

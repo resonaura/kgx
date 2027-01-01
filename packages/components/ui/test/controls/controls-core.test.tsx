@@ -195,6 +195,60 @@ describe('Core controls interaction, boundaries, and multi-theme rendering', () 
     expect(onChecks).toHaveBeenCalledWith(['a', 'b']);
   });
 
+  it('supports sequential typing, formatted paste, overwrite paste, and glass rims in InputOTP', () => {
+    const onChange = vi.fn();
+    const onComplete = vi.fn();
+    const { container } = mountUi(
+      <InputOTP
+        maxLength={6}
+        pattern="^[0-9]+$"
+        pasteTransformer={(raw) => raw.replaceAll(/\D/g, '')}
+        onChange={onChange}
+        onComplete={onComplete}
+      />,
+    );
+
+    const input = container.querySelector('input');
+    expect(input).not.toBeNull();
+    const slots = container.querySelectorAll('[data-kgx-kind="input-otp-slot"]');
+    expect(slots).toHaveLength(6);
+
+    const typeValue = (next: string) => {
+      if (!input) return;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      act(() => {
+        setter?.call(input, next);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    };
+
+    // Typing when the hidden caret landed before the end still appends sequentially instead of scrambling slots.
+    typeValue('1');
+    typeValue('12');
+    typeValue('312');
+    expect(onChange).toHaveBeenLastCalledWith('123');
+    expect(Array.from(slots).map((s) => s.textContent)).toEqual(['1', '2', '3', '', '', '']);
+
+    // Typing a non-digit does not desync the input and keeps the current digits intact.
+    typeValue('123a');
+    expect(input?.value).toBe('123');
+
+    // Backspace always removes the rightmost digit even if triggered from an earlier caret position.
+    typeValue('23');
+    expect(onChange).toHaveBeenLastCalledWith('12');
+
+    // Pasting formatted "123 456" cleans non-digits and completes all 6 slots.
+    typeValue('12123 456');
+    expect(onChange).toHaveBeenLastCalledWith('123456');
+    expect(onComplete).toHaveBeenLastCalledWith('123456');
+    expect(Array.from(slots).map((s) => s.textContent)).toEqual(['1', '2', '3', '4', '5', '6']);
+
+    // Pasting a new full 6-digit code onto an already-filled field replaces it cleanly.
+    typeValue('123456654-321');
+    expect(onChange).toHaveBeenLastCalledWith('654321');
+    expect(onComplete).toHaveBeenLastCalledWith('654321');
+  });
+
   it('navigates Tabs, Accordion, Pagination, DatePicker Calendar, Select, ComboBox, TagGroup, Table selection, and overlays', () => {
     const onPage = vi.fn();
     const onTab = vi.fn();

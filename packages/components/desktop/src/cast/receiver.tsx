@@ -12,7 +12,7 @@ import type { ReceiverPolicy } from './transport.js';
 const POLICIES: readonly ReceiverPolicy[] = ['current_user', 'same_network', 'everyone'];
 
 /**
- * macOS-parity `Settings -> General -> AirDrop & Handoff` AirPlay & Cast Receiver controls.
+ * macOS-parity `Settings -> General -> Nearby & Casting` AirPlay & Cast Receiver controls.
  * Detects installed external receivers (`uxplay` / `airshow`) on Linux and works interactively
  * in Web/demo mode without vendoring any proprietary binaries.
  */

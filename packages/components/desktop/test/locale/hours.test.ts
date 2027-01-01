@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { compassPoint } from '../../src/locale/time/compass.js';
 import { hourText, periodName, timeParts, timeText } from '../../src/locale/time/hours.js';
 import { TIME_LOCALE, type TimeLocale } from '../../src/locale/state.js';
-import { dayName } from '../../src/locale/system.js';
+import { dayName, formatSystemTime } from '../../src/locale/system.js';
 
 const person = (language: string, region: string, is24HourTime = false): TimeLocale => ({
   ...TIME_LOCALE,
@@ -31,6 +31,16 @@ describe('times in the language of the person', () => {
     expect(periodName(person('zh-Hans', 'CN', true), 'AM')).toBe('上午');
     expect(dayName(person('en-US', 'US'), 1)).toBe('Tomorrow');
     expect(dayName(person('uk', 'UA'), -1)).toBe('Учора');
+  });
+
+  it('normalizes dotted lowercase Canadian/Commonwealth a.m./p.m. to crisp uppercase AM/PM', () => {
+    const ca = person('en-CA', 'CA', false);
+    const morning = formatSystemTime(ca, new Date(2026, 11, 31, 1, 31));
+    const evening = formatSystemTime(ca, new Date(2026, 11, 31, 19, 22));
+    expect(morning).toMatch(/1:31\s+AM$/);
+    expect(evening).toMatch(/7:22\s+PM$/);
+    expect(morning).not.toContain('a.m.');
+    expect(evening).not.toContain('p.m.');
   });
 });
 

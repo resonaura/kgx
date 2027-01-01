@@ -96,6 +96,19 @@ pub(crate) enum Command {
         files: Option<Vec<String>>,
         image_png_base64: Option<String>,
     },
+    /// Registers a lazy virtual Wayland data offer for a remote Shared Clipboard peer.
+    #[serde(rename_all = "camelCase")]
+    OfferRemoteClipboard {
+        offer_id: String,
+        peer_id: String,
+        mime_types: Vec<String>,
+    },
+    /// Streams pulled remote clipboard bytes back into the awaiting client pipe fd.
+    #[serde(rename_all = "camelCase")]
+    ResolveRemoteClipboard {
+        request_id: u64,
+        bytes_base64: Option<String>,
+    },
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -251,6 +264,28 @@ pub(crate) fn parse(json: &str) -> Result<Command, String> {
                 && (text.is_some()
                     || files.as_ref().is_some_and(|l| !l.is_empty())
                     || image_png_base64.is_some())
+        }
+        Command::OfferRemoteClipboard {
+            ref offer_id,
+            ref peer_id,
+            ref mime_types,
+        } => {
+            !offer_id.is_empty()
+                && offer_id.len() <= 128
+                && !peer_id.is_empty()
+                && peer_id.len() <= 128
+                && !mime_types.is_empty()
+                && mime_types.len() <= 32
+                && mime_types.iter().all(|m| !m.is_empty() && m.len() <= 128)
+        }
+        Command::ResolveRemoteClipboard {
+            request_id,
+            ref bytes_base64,
+        } => {
+            request_id > 0
+                && bytes_base64
+                    .as_ref()
+                    .is_none_or(|b| b.len() <= 12 * 1024 * 1024)
         }
         _ => true,
     };

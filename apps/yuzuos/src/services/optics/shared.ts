@@ -13,6 +13,8 @@ export interface SharedCamera {
   readonly height: number;
   /** It sends its pictures as JPEG. */
   readonly packed: boolean;
+  /** An exact mode advertised by fixed-rate V4L2 cameras. */
+  readonly inputCaps?: string;
   /** Somebody looks through it now. */
   readonly runs: boolean;
 }
@@ -29,7 +31,7 @@ const text = (value: unknown): string =>
 /** Larger pictures cost more than one sees of them. */
 const WIDEST = 1920;
 
-type Shape = Pick<SharedCamera, 'width' | 'height' | 'packed'>;
+type Shape = Pick<SharedCamera, 'width' | 'height' | 'packed' | 'inputCaps'>;
 
 /**
  * The largest size that is not too large. A format gives one, or the one it likes and others.
@@ -42,7 +44,21 @@ function shapeOf(params: Fields): Shape | null {
       const size = fields(format.size);
       const one = 'default' in size ? fields(size.default) : size;
       const packed = format.mediaSubtype === 'mjpg';
-      return { width: Number(one.width), height: Number(one.height), packed };
+      const width = Number(one.width);
+      const height = Number(one.height);
+      const rate = fields(format.framerate);
+      const pixel = text(format.format);
+      const valid = [width, height, rate.num, rate.denom].every(
+        (v) => typeof v === 'number' && Number.isSafeInteger(v) && v > 0,
+      );
+      if (!packed && valid && /^[a-zA-Z0-9_]+$/.test(pixel))
+        return {
+          width,
+          height,
+          packed,
+          inputCaps: `video/x-raw,format=${pixel},width=${width},height=${height},framerate=${String(rate.num)}/${String(rate.denom)}`,
+        };
+      return { width, height, packed };
     })
     .filter(({ width, height }) => width > 0 && height > 0)
     .toSorted(
@@ -71,7 +87,7 @@ export function sharedCameras(dump: string): readonly SharedCamera[] {
 /** Looks through a camera of PipeWire. `as` is how the stream names itself there. */
 export function sharedSource(
   gstreamer: string,
-  camera: Pick<SharedCamera, 'serial' | 'width' | 'height' | 'packed'>,
+  camera: Pick<SharedCamera, 'serial' | 'width' | 'height' | 'packed' | 'inputCaps'>,
   as: string,
   perSecond: number,
 ): Source {
@@ -85,6 +101,7 @@ export function sharedSource(
       `target-object=${serial}`,
       'do-timestamp=true',
       `stream-properties=props,node.name=${as},media.role=Camera`,
+      ...(!packed && camera.inputCaps ? ['!', camera.inputCaps] : []),
       ...'! queue leaky=downstream max-size-buffers=2 !'.split(' '),
       ...(packed ? 'image/jpeg ! jpegdec !'.split(' ') : []),
       ...'videorate ! videoscale ! videoconvert !'.split(' '),

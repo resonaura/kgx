@@ -39,8 +39,8 @@ export function EntityDetailPopover({
   React.useEffect(() => setPanel('none'), [entity.id]);
 
   const freshness = useFreshness()(entity.updatedAt);
-  const address = useAddress(entity.coord);
-  const place = address ?? entity.place;
+  const address = useAddress(entity.place ? undefined : entity.coord);
+  const place = entity.place ?? address;
   const km = entity.coord && state.meKnown ? distanceKm(state.me.coord, entity.coord) : null;
   const distLabel = km !== null ? formatDistance(locale, km, t('locNearby')) : t('locNoLocation');
   const etaMins = km !== null ? estimateDriveMins(km) : null;
@@ -62,6 +62,7 @@ export function EntityDetailPopover({
           display: 'flex',
           direction: 'column',
         },
+        pointerEvents: 'none',
       }}
     >
       <QuestionPanel
@@ -73,6 +74,7 @@ export function EntityDetailPopover({
             padding: insets(13),
             alignItems: 'stretch',
           },
+          pointerEvents: 'auto',
         }}
       >
         <Stack

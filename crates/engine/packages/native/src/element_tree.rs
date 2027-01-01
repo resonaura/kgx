@@ -101,9 +101,13 @@ pub struct EventPayload {
     /// Populated for: scroll.
     pub precise: Option<bool>,
 
-    /// Touch phase for scroll: "started", "moved", "ended".
-    /// Populated for: scroll (trackpad gestures).
+    /// Touch phase for scroll/pinch: "started", "moved", "ended", "cancelled".
+    /// Populated for: scroll, pinch (trackpad gestures).
     pub touch_phase: Option<String>,
+
+    /// Relative clockwise rotation delta in degrees (two-finger twist).
+    /// Populated for: pinch.
+    pub rotation: Option<f64>,
 
     // ── Hover ────────────────────────────────────────────────────────
     /// true = mouse entered element, false = mouse left element.
@@ -184,6 +188,7 @@ impl Default for EventPayload {
             delta_y: None,
             precise: None,
             touch_phase: None,
+            rotation: None,
             hovered: None,
             value: None,
             old_line: None,

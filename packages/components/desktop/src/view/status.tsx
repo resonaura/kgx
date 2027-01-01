@@ -7,6 +7,7 @@ import {
   BatteryIcon,
   BatteryPanel,
   BluetoothPanel,
+  ControlCenterIcon,
   FocusPanel,
   InputBadge,
   InputPanel,
@@ -20,6 +21,7 @@ import {
   type MenuBarOpenOptions,
 } from '@kgx/shell';
 import { Box, KgxIcon, Text, Row, Stack, Toggle } from '@kgx/ui';
+import { FOCUS_MODES, INITIAL_FOCUS_STATE, type FocusPort } from '../continuity/types.js';
 import { BarClock } from '../controls/clock.js';
 import { useMediaPrivacyStatus } from '../privacy/indicators.js';
 import { NotificationCenterWidgets } from '../widgets/view/nc-stack.js';
@@ -60,9 +62,16 @@ function ConnectedNotificationCenter({ show }: { readonly show: (id: string | nu
     <NotificationCenter
       notifications={list}
       widgets={widgets ? <NotificationCenterWidgets hideEditButton /> : undefined}
-      onOpen={port.open}
+      onOpen={(id) => {
+        show(null);
+        port.open(id);
+      }}
       onDismiss={port.dismiss}
-      onAction={port.act}
+      onAction={(id, action) => {
+        show(null);
+        port.act(id, action);
+      }}
+      {...(port.reply ? { onReply: port.reply } : {})}
       onClear={(appId) => notifications.forEach((n) => n.appId === appId && port.dismiss(n.id))}
       onEditWidgets={
         widgets
@@ -75,6 +84,15 @@ function ConnectedNotificationCenter({ show }: { readonly show: (id: string | nu
       onClose={() => show(null)}
     />
   );
+}
+
+function useFocusState(port: FocusPort | undefined) {
+  const subscribe = React.useCallback(
+    (onChange: () => void) => (port ? port.subscribe(onChange) : () => {}),
+    [port],
+  );
+  const get = React.useCallback(() => (port ? port.state() : INITIAL_FOCUS_STATE), [port]);
+  return React.useSyncExternalStore(subscribe, get, get);
 }
 
 function formatRecTime(ms: number): string {
@@ -104,7 +122,15 @@ export function useStatus(
   const battery = usePort(ports.battery);
   const sources = usePort(ports.input);
   const input = sources.find(({ selected }) => selected) ?? sources[0];
-  const quiet = React.useCallback((on: boolean): void => shell.wish({ quiet: on }), [shell]);
+  const focusState = useFocusState(ports.focus);
+  const focusActive = ports.focus ? focusState.active && focusState.modeId !== 'off' : quietOn;
+  const quiet = React.useCallback(
+    (on: boolean): void => {
+      if (ports.focus) ports.focus.setMode(on ? 'dnd' : 'off', on, 'yuzu');
+      else shell.wish({ quiet: on });
+    },
+    [ports.focus, shell],
+  );
   const mediaPrivacy = useMediaPrivacyStatus(open, show, locked);
   const captureState = React.useSyncExternalStore(
     shell.capture.subscribe,
@@ -197,16 +223,23 @@ export function useStatus(
           panel: open === 'access' ? <AccessPanel /> : null,
         },
       !locked &&
-        visible('focus', quietOn) && {
+        visible('focus', focusActive) && {
           id: 'focus',
           label: t('Focus'),
           symbol: <KgxIcon name="moon" size={16} />,
           panel:
             open === 'focus' ? (
               <FocusPanel
-                enabled={quietOn}
+                enabled={focusActive}
+                activeMode={focusActive ? (ports.focus ? focusState.modeId : 'dnd') : 'off'}
+                shareStatus={ports.focus ? focusState.shareStatus : undefined}
                 onToggle={quiet}
-                onSettings={settings('Notifications')}
+                onSelectMode={(mode) => {
+                  const id = FOCUS_MODES.find((m) => m === mode) ?? 'off';
+                  if (ports.focus) ports.focus.setMode(id, id !== 'off', 'yuzu');
+                  else shell.wish({ quiet: id !== 'off' });
+                }}
+                onSettings={settings('Focus')}
               />
             ) : null,
         },
@@ -335,7 +368,7 @@ export function useStatus(
         label: t('Control Center'),
         symbol: (
           <Row align="center" gapPx={5}>
-            <KgxIcon name="sliders" size={17} />
+            <ControlCenterIcon size={16} />
             {mediaPrivacy.dotTone && (
               <PrivacyDot
                 tone={mediaPrivacy.dotTone}
@@ -372,6 +405,9 @@ export function useStatus(
     alt,
     t,
     quietOn,
+    focusActive,
+    focusState.modeId,
+    focusState.shareStatus,
     wifi,
     sound,
     cast,

@@ -7,13 +7,18 @@ import {
   CodeHighlight,
   FolderIcon,
   Image,
-  KgxIcon,
   ScrollView,
   Stack,
   Text,
   type FileEntry,
 } from '@kgx/ui';
+import { FileArt } from './art/paper.js';
+import { VolumeIcon } from './art/volume.js';
 import { PageItems } from '../editor/view/page.js';
+import { Listen } from './listen.js';
+import type { MediaBridge } from './types.js';
+import { ViewerSession } from '../viewer/session.js';
+import { ViewerStage } from '../viewer/stage/stage.js';
 import type { Preview } from './preview.js';
 import { QuickApp } from './quickview-app.js';
 import { QuickPdfCanvas, QuickVideoPlayer } from './quickview-media.js';
@@ -30,20 +35,24 @@ function Cut(): React.ReactElement {
 
 /** What is in one entry, as large as the room allows. */
 export function QuickViewBody({
+  media,
   entry,
   loaded,
   meta,
   room,
   pdfPage,
   onPdfPage,
+  angle,
   onSize,
 }: {
+  readonly media: MediaBridge;
   readonly entry: FileEntry;
   readonly loaded: Preview;
   readonly meta: string;
   readonly room: { readonly width: number; readonly height: number };
   readonly pdfPage: number;
   readonly onPdfPage: (index: number) => void;
+  readonly angle: number;
   readonly onSize: (size: { width: number; height: number }) => void;
 }): React.ReactElement {
   switch (loaded.kind) {
@@ -57,9 +66,19 @@ export function QuickViewBody({
           alt={entry.name}
           objectFit="contain"
           onLoad={onSize}
-          style={{ layout: { width: pct(100), height: pct(100) } }}
+          style={{
+            layout:
+              angle % 180
+                ? { width: px(room.height), height: px(room.width), flexShrink: 0 }
+                : { width: pct(100), height: pct(100) },
+            transform: { rotateDeg: angle },
+          }}
         />
       );
+    case 'audio':
+      return <Listen name={entry.name} source={loaded.source} media={media} width={room.width} />;
+    case 'movie':
+      return <QuickMovie entry={entry} path={loaded.path} media={media} />;
     case 'video':
       return (
         <QuickVideoPlayer clip={loaded.clip} bytes={loaded.bytes} name={entry.name} room={room} />
@@ -111,9 +130,15 @@ export function QuickViewBody({
       return (
         <Stack align="center" gapPx={10}>
           {loaded.kind === 'folder' ? (
-            <FolderIcon size={128} filled />
+            typeof entry.icon === 'function' ? (
+              entry.icon(128)
+            ) : entry.id === '/' || entry.id === 'volume' ? (
+              <VolumeIcon design="system" size={128} />
+            ) : (
+              <FolderIcon size={128} filled />
+            )
           ) : (
-            <KgxIcon name="file" size={84} color={colorToken('textSecondary')} />
+            <FileArt name={entry.name} size={112} />
           )}
           <Text size={17} weight={600}>
             {entry.name}
@@ -124,4 +149,33 @@ export function QuickViewBody({
         </Stack>
       );
   }
+}
+
+function QuickMovie({
+  media,
+  path,
+  entry,
+}: {
+  readonly media: MediaBridge;
+  readonly path: string;
+  readonly entry: FileEntry;
+}) {
+  const [session] = React.useState(() => {
+    const viewer = new ViewerSession(media);
+    viewer.set({
+      activeId: entry.id,
+      kind: 'video',
+      moviePath: path,
+      name: entry.name,
+      playing: true,
+      loading: false,
+    });
+    return viewer;
+  });
+  const frame = React.useSyncExternalStore(
+    session.view.subscribe,
+    session.view.state,
+    session.view.state,
+  );
+  return <ViewerStage session={session} state={frame} />;
 }

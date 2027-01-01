@@ -33,15 +33,16 @@ export function putInto(session: PhotosSession, album: Album, ids: readonly stri
   session.notify(phrase('Added to “{name}”', { name: album.name }));
 }
 
-/** A copy with a file of its own, beside the first one. */
+/** A copy with a file of its own, beside the first one. Hidden photos cannot be duplicated out. */
 export async function duplicate(
   session: PhotosSession,
   photos: readonly LibraryPhoto[],
 ): Promise<void> {
   const { media } = session;
-  if (!media?.write) return;
+  const safe = photos.filter((p) => !p.hidden);
+  if (!media?.write || safe.length === 0) return;
   const taken = new Set(session.state.state().photos.map(({ localPath }) => localPath));
-  for (const { localPath } of photos) {
+  for (const { localPath } of safe) {
     if (localPath === undefined) continue;
     const dot = localPath.lastIndexOf('.');
     const [stem, end] = [localPath.slice(0, dot), localPath.slice(dot)];
@@ -57,12 +58,14 @@ export async function exportOriginals(
   session: PhotosSession,
   photos: readonly LibraryPhoto[],
 ): Promise<void> {
-  for (const photo of photos)
+  for (const photo of photos) {
+    if (photo.hidden) continue;
     await session.media?.exportLocal?.(
       photo.filename,
       await session.bytesOf(photo),
       photo.mimeType ?? mimeOf(photo.filename),
     );
+  }
 }
 
 /** All that can be done with the photos that are chosen. */
@@ -87,13 +90,22 @@ export function photoMenu(
   const album = albums.find(({ id }) => collection === `album:${id}`);
   const loved = !none && photos.every(({ favorite }) => favorite);
   const pictures = photos.filter(({ mediaType }) => mediaType === 'image');
+  const isHidden = collection === 'hidden' || photos.some(({ hidden }) => hidden);
   return [
     {
       label: t('Open'),
       disabled: photos.length !== 1,
       onSelect: () => session.open(first?.id ?? null),
     },
-    { label: t('Slideshow'), disabled: none, onSelect: () => session.set({ slideshow: ids }) },
+    ...(!isHidden
+      ? [
+          {
+            label: t('Slideshow'),
+            disabled: none,
+            onSelect: () => session.set({ slideshow: ids }),
+          },
+        ]
+      : []),
     'separator',
     {
       label: loved ? t('Remove from Favorites') : t('Add to Favorites'),
@@ -120,41 +132,45 @@ export function photoMenu(
       disabled: !photos.some(({ edit }) => edit !== null),
       onSelect: () => session.setEdit(ids, null),
     },
-    'separator',
-    {
-      label: t('Add to Album'),
-      disabled: none,
-      submenu: [
-        {
-          label: t('New Album…'),
-          onSelect: () => session.set({ albumSheet: { id: null, smart: false } }),
-        },
-        ...albums
-          .filter(({ rules }) => rules === undefined)
-          .map((one) => ({ label: one.name, onSelect: () => putInto(session, one, ids) })),
-      ],
-    },
-    ...(album && album.rules === undefined
+    ...(!isHidden
       ? [
+          'separator' as const,
           {
-            label: t('Remove from Album'),
+            label: t('Add to Album'),
             disabled: none,
-            onSelect: () => session.takeOut(album.id, ids),
+            submenu: [
+              {
+                label: t('New Album…'),
+                onSelect: () => session.set({ albumSheet: { id: null, smart: false } }),
+              },
+              ...albums
+                .filter(({ rules }) => rules === undefined)
+                .map((one) => ({ label: one.name, onSelect: () => putInto(session, one, ids) })),
+            ],
           },
+          ...(album && album.rules === undefined
+            ? [
+                {
+                  label: t('Remove from Album'),
+                  disabled: none,
+                  onSelect: () => session.takeOut(album.id, ids),
+                },
+              ]
+            : []),
+          {
+            label: t('Duplicate'),
+            disabled: !photos.some(({ localPath }) => localPath !== undefined),
+            onSelect: () => void duplicate(session, photos),
+          },
+          {
+            label: t('Export Unmodified Original'),
+            disabled: none || !session.media?.exportLocal,
+            onSelect: () => void exportOriginals(session, photos),
+          },
+          ...(first && photos.length === 1 && session.canOpenInViewer(first)
+            ? [{ label: t('Open in Viewer'), onSelect: () => session.openInViewer(first) }]
+            : []),
         ]
-      : []),
-    {
-      label: t('Duplicate'),
-      disabled: !photos.some(({ localPath }) => localPath !== undefined),
-      onSelect: () => void duplicate(session, photos),
-    },
-    {
-      label: t('Export Unmodified Original'),
-      disabled: none || !session.media?.exportLocal,
-      onSelect: () => void exportOriginals(session, photos),
-    },
-    ...(first && photos.length === 1 && session.canOpenInViewer(first)
-      ? [{ label: t('Open in Viewer'), onSelect: () => session.openInViewer(first) }]
       : []),
     'separator',
     {
@@ -172,6 +188,7 @@ export async function sharePhotos(
   photos: readonly LibraryPhoto[],
 ): Promise<void> {
   for (const photo of photos) {
+    if (photo.hidden) continue;
     if (photo.mediaType === 'video' || !photo.edit) {
       await exportOriginals(session, [photo]);
       continue;
@@ -185,7 +202,7 @@ export async function sharePhotos(
 
 /** The photos with their changes, each on a page of its own. */
 export function printPhotos(session: PhotosSession, photos: readonly LibraryPhoto[]): void {
-  const pictures = photos.filter(({ mediaType }) => mediaType === 'image');
+  const pictures = photos.filter(({ mediaType, hidden }) => mediaType === 'image' && !hidden);
   const [first] = pictures;
   if (!first) return;
   session.media?.print?.(

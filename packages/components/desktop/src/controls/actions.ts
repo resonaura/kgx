@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { NEARBY_WHILE_MS, type NearbyPort } from '../nearby/port.js';
+import { FOCUS_MODE_META } from '../continuity/types.js';
 import type { DesktopShell } from '../core/shell.js';
 import { linkTo } from '../programs/links.js';
 import { nightNow, switchNight, type SightWishes } from '../system/sight.js';
@@ -23,6 +25,13 @@ export const openSettings = (shell: DesktopShell, name: string): void => {
 };
 
 /** Computes live active highlight and subtitle detail for any Control Center tile. */
+/** No one, everyone for a while, everyone, and from the beginning. */
+function nextVisible(nearby: NearbyPort): void {
+  const { visible } = nearby.state().wishes;
+  if (visible === 'off') nearby.change({ visible: 'while', until: Date.now() + NEARBY_WHILE_MS });
+  else nearby.change({ visible: visible === 'while' ? 'everyone' : 'off' });
+}
+
 export function resolveControlStatus(
   controlId: string,
   shell: DesktopShell,
@@ -59,18 +68,37 @@ export function resolveControlStatus(
         detail: !bt.available ? 'Unavailable' : !bt.enabled ? 'Off' : (linked?.name ?? 'On'),
       };
     }
-    case 'airdrop':
+    // The id is that of layouts that people have arranged before it had this name.
+    case 'airdrop': {
+      const visible = shell.ports.nearby?.state().wishes.visible;
       return {
-        active: cc.display.airdrop !== 'off',
+        active: visible !== undefined && visible !== 'off',
         detail:
-          cc.display.airdrop === 'everyone'
-            ? 'Everyone'
-            : cc.display.airdrop === 'contacts'
-              ? 'Contacts Only'
-              : 'Off',
+          visible === undefined
+            ? 'Unavailable'
+            : visible === 'everyone'
+              ? 'Everyone'
+              : visible === 'while'
+                ? '10 Minutes'
+                : 'Off',
       };
-    case 'focus':
+    }
+    case 'phone-mirror': {
+      const open = shell.ports.apps
+        .state()
+        .running.some((id) => id === 'phone-mirror' || id.endsWith('.phone-mirror'));
+      return { active: open, detail: open ? 'Active' : 'Ready' };
+    }
+    case 'focus': {
+      const f = shell.ports.focus?.state();
+      if (f) {
+        return {
+          active: f.active && f.modeId !== 'off',
+          detail: f.active && f.modeId !== 'off' ? FOCUS_MODE_META[f.modeId].label : 'Off',
+        };
+      }
       return { active: wishes.quiet, detail: wishes.quiet ? 'On' : 'Off' };
+    }
     case 'dark-mode':
       return { active: wishes.dark, detail: wishes.dark ? 'Dark' : 'Light' };
     case 'night-shift':
@@ -168,10 +196,24 @@ export function runControlAction(
       ports.bluetooth.enable(!ports.bluetooth.state().enabled);
       return;
     case 'airdrop':
-      controls.cycleAirDrop();
+      if (ports.nearby) nextVisible(ports.nearby);
       return;
+    case 'phone-mirror': {
+      closeBar();
+      const installed = ports.apps.state().installed;
+      const app = installed.find(
+        ({ id }) => id === 'phone-mirror' || id.endsWith('.phone-mirror'),
+      )?.id;
+      shell.open(app ?? 'phone-mirror');
+      return;
+    }
     case 'focus':
-      shell.wish({ quiet: !wishes.quiet });
+      if (ports.focus) {
+        const cur = ports.focus.state();
+        ports.focus.setMode(cur.active ? 'off' : 'dnd', !cur.active, 'yuzu');
+      } else {
+        shell.wish({ quiet: !wishes.quiet });
+      }
       return;
     case 'dark-mode':
       shell.wish({ autoAppearance: false, dark: !wishes.dark });

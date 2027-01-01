@@ -47,6 +47,8 @@ pub struct DrmPlatform {
     window: Rc<RefCell<Option<(AnyWindowHandle, Weak<DrmWindowInner>)>>>,
     quit_requested: Rc<Cell<bool>>,
     cursor_image_dirty: Rc<Cell<bool>>,
+    cursor_hidden_by_typing: Rc<Cell<bool>>,
+    desired_cursor_style: Rc<Cell<CursorStyle>>,
     clipboard: RefCell<Option<ClipboardItem>>,
     primary: RefCell<Option<ClipboardItem>>,
     quit_callback: RefCell<Option<Box<dyn FnMut() -> bool>>>,
@@ -104,6 +106,8 @@ impl DrmPlatform {
         let quit_requested = Rc::new(Cell::new(false));
         let cursor_dirty = Rc::new(Cell::new(false));
         let cursor_image_dirty = Rc::new(Cell::new(false));
+        let cursor_hidden_by_typing = Rc::new(Cell::new(false));
+        let desired_cursor_style = Rc::new(Cell::new(CursorStyle::Arrow));
         let keyboard_layout_cb = Rc::new(RefCell::new(None));
 
         let loop_state = LoopState {
@@ -119,6 +123,8 @@ impl DrmPlatform {
             quit_requested: Rc::clone(&quit_requested),
             cursor_dirty: Rc::clone(&cursor_dirty),
             cursor_image_dirty: Rc::clone(&cursor_image_dirty),
+            cursor_hidden_by_typing: Rc::clone(&cursor_hidden_by_typing),
+            desired_cursor_style: Rc::clone(&desired_cursor_style),
             pending_pointer_move: None,
             last_pointer_dispatch: Instant::now(),
             last_activity: Instant::now(),
@@ -140,6 +146,8 @@ impl DrmPlatform {
             window,
             quit_requested,
             cursor_image_dirty,
+            cursor_hidden_by_typing,
+            desired_cursor_style,
             clipboard: RefCell::new(None),
             primary: RefCell::new(None),
             quit_callback: RefCell::new(None),
@@ -331,6 +339,12 @@ impl Platform for DrmPlatform {
     }
 
     fn set_cursor_style(&self, style: CursorStyle) {
+        if style != CursorStyle::Hidden {
+            self.desired_cursor_style.set(style);
+            if self.cursor_hidden_by_typing.get() {
+                return;
+            }
+        }
         self.bridge
             .set_client_cursor(None, style == CursorStyle::Hidden);
         if self.backend.borrow_mut().set_cursor_style(style) {
@@ -340,6 +354,7 @@ impl Platform for DrmPlatform {
     }
 
     fn hide_cursor_until_mouse_moves(&self) {
+        self.cursor_hidden_by_typing.set(true);
         self.set_cursor_style(CursorStyle::Hidden);
     }
 

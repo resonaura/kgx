@@ -3446,8 +3446,8 @@ pub struct BackdropTone {
     pub brightness: f32,
     /// How far colours are from the middle grey.
     pub contrast: f32,
-    /// Keeps the size a multiple of what every shading language aligns to.
-    pub pad: f32,
+    /// Subtle frosted monochrome grain amplitude (`0.0` = none, ~`0.024` = vibrancy film grain).
+    pub noise: f32,
 }
 
 impl Default for BackdropTone {
@@ -3456,7 +3456,7 @@ impl Default for BackdropTone {
             saturation: 1.0,
             brightness: 1.0,
             contrast: 1.0,
-            pad: 0.0,
+            noise: 0.0,
         }
     }
 }

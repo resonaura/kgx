@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use super::*;
 use crate::{Context, IntoElement, MouseButton, MouseDownEvent, Render, TestAppContext, div};
-use crate::{InteractiveElement as _, Styled as _};
+use crate::{InteractiveElement as _, ParentElement as _, Styled as _};
 
 type Heard = Rc<RefCell<Vec<ScrollWheelEvent>>>;
 
@@ -181,6 +181,69 @@ fn mouse_wheel_glides_smoothly_to_exact_distance_and_reverses_immediately(cx: &m
         frame(window, cx, 16);
         let next_step = heard.borrow()[before].delta.pixel_delta(px(1.)).y;
         assert!(next_step > px(0.), "reversed direction moves immediately");
+    })
+    .unwrap();
+}
+
+struct SplitPanes {
+    left: Heard,
+    right: Heard,
+}
+
+impl Render for SplitPanes {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let left = self.left.clone();
+        let right = self.right.clone();
+        div()
+            .flex()
+            .flex_row()
+            .size_full()
+            .child(
+                div()
+                    .w(px(200.))
+                    .h_full()
+                    .on_scroll_wheel(move |event, _, _| left.borrow_mut().push(event.clone())),
+            )
+            .child(
+                div()
+                    .w(px(200.))
+                    .h_full()
+                    .on_scroll_wheel(move |event, _, _| right.borrow_mut().push(event.clone())),
+            )
+    }
+}
+
+#[crate::test]
+fn moving_mouse_during_inertia_never_bleeds_into_another_container(cx: &mut TestAppContext) {
+    let left = Heard::default();
+    let right = Heard::default();
+    let window = cx.add_window({
+        let left = left.clone();
+        let right = right.clone();
+        move |_, _| SplitPanes { left, right }
+    });
+    cx.update_window(window.into(), |_, window, cx| {
+        window.draw(cx).clear(cx);
+        throw(window, cx, 4);
+        assert!(window.coast.is_going());
+        // Move the pointer into the right pane while the left pane is still coasting.
+        let moved = crate::MouseMoveEvent {
+            position: point(px(260.), px(50.)),
+            pressed_button: None,
+            modifiers: Modifiers::default(),
+        };
+        window.dispatch_event(PlatformInput::MouseMove(moved), cx);
+        while window.coast.is_going() {
+            frame(window, cx, 16);
+        }
+        let left_momentum = left
+            .borrow()
+            .iter()
+            .filter(|e| e.momentum != ScrollMomentum::None)
+            .count();
+        let right_events = right.borrow().len();
+        assert!(left_momentum > 0, "left pane kept receiving its own momentum");
+        assert_eq!(right_events, 0, "right pane received zero bled momentum");
     })
     .unwrap();
 }

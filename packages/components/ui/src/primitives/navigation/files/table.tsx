@@ -16,7 +16,7 @@ import { Entry, EntryName, fill, flexible, selection, type View } from './entry.
 
 import { fileKind, formatDate, formatSize, sortFiles, sortLabels, type FileItem } from './model.js';
 import { Field } from './field.js';
-import { FileIcon, FileTagDots } from './preview.js';
+import { CloudStatusBadge, FileIcon, FileTagDots } from './preview.js';
 import { useUiLanguage } from '../../provider/language.js';
 
 export function FileTable({ view }: { view: View }) {
@@ -272,6 +272,7 @@ export function FileTable({ view }: { view: View }) {
                         }}
                       />
                       <FileTagDots item={item} active={active} trailing />
+                      <CloudStatusBadge item={item} active={active} size={13} />
                       {visible.slice(1).map(({ key, width }) => (
                         <Text
                           key={key}

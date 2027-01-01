@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { DesktopState, ModelWindow, Rect } from '@kgx/spaces';
+import type { ShellNotification } from '@kgx/shell';
+import type { FocusPort } from '../continuity/types.js';
 import type { ShellState } from './shell.js';
 
 function sameRect(a: Rect | null, b: Rect | null): boolean {
@@ -170,4 +172,24 @@ export class WindowSubscribers {
       }
     }
   }
+}
+
+/** Computes visible notification banner IDs under active Focus and quiet rules. */
+export function nextBanners(
+  notes: readonly ShellNotification[],
+  seen: ReadonlySet<string>,
+  banners: readonly string[],
+  quiet: boolean,
+  focus?: FocusPort,
+): readonly string[] {
+  const all = notes.map(({ id }) => id);
+  const allowed = notes
+    .filter(({ id }) => !seen.has(id))
+    .filter((n) =>
+      focus
+        ? focus.shouldAllowNotification(n.appId, n.sender, n.critical === true)
+        : !quiet || n.critical === true,
+    )
+    .map(({ id }) => id);
+  return [...allowed, ...banners.filter((id) => all.includes(id))];
 }

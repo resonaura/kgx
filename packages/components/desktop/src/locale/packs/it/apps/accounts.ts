@@ -49,6 +49,9 @@ export const accounts = {
   'Send Again': 'Invia di nuovo',
   'Text {number}': 'SMS a {number}',
   'Waiting for the keyring…': 'In attesa del portachiavi…',
+  Reconnect: 'Riconnetti',
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    'I dati di accesso e i token di fiducia sono archiviati in forma cifrata nel portachiavi di questo computer per rinnovare automaticamente la sessione.',
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     'La password viene inviata solo ad Apple, in forma illeggibile, e non viene conservata. L’accesso è custodito nel portachiavi di questo computer.',
   'Enter the code that came to your phone in a message.':
@@ -111,4 +114,11 @@ export const accounts = {
   'This could not be changed.': 'Impossibile modificare.',
   'Choose a name of small Latin letters and digits.':
     'Scegli un nome con lettere latine minuscole e cifre.',
+  "Sync notes and attachments two-way with iCloud Notes.": "Sincronizza note e allegati in entrambe le direzioni con Note di iCloud.",
+  "Sync lists and reminders two-way with iCloud Reminders.": "Sincronizza elenchi e promemoria in entrambe le direzioni con Promemoria di iCloud.",
+  "Browse, cache, and edit your iCloud Drive files inside Files.": "Sfoglia, memorizza nella cache e modifica i file di iCloud Drive in File.",
+  "Sync iCloud calendars and events in Calendar.": "Sincronizza calendari ed eventi di iCloud in Calendario.",
+  "Background Sync": "Sincronizzazione in background",
+  "Keep iCloud services, calendars, notes, and photos refreshed in the background.": "Mantieni aggiornati i servizi iCloud, calendari, note e foto in background.",
+  "iCloud Drive": "iCloud Drive",
 };

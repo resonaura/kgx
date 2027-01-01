@@ -7,6 +7,7 @@ import type { Compositor } from '@kgx/spaces';
 import type { Env } from '@kgx/yuzu-registry/node';
 import { cacheFolder } from '../../apps/folders.js';
 import { openStore } from '../store.js';
+import type { DrmContentGuard } from '../privacy/drm-guard.js';
 import { createLinuxCaptureBackend } from './capture.js';
 
 export function shortcutsConfigFile(env: Env): string {
@@ -102,11 +103,13 @@ export interface TahoeSystemPorts {
 export function openTahoePorts(options: {
   readonly env: Env;
   readonly compositor?: Compositor | undefined;
+  readonly drmGuard?: DrmContentGuard | undefined;
+  readonly onRecording?: (active: boolean, withMic: boolean) => void;
   readonly places: { readonly desktop?: string; readonly documents?: string };
   readonly revealInFiles: (savedPath: string) => void;
   readonly report: (message: string) => void;
 }): TahoeSystemPorts {
-  const { env, compositor, places, revealInFiles, report } = options;
+  const { env, compositor, drmGuard, onRecording, places, revealInFiles, report } = options;
   const shortcuts = openShortcutsConfig(env, report);
   return {
     watchShortcuts: shortcuts.watch,
@@ -117,6 +120,8 @@ export function openTahoePorts(options: {
       captureBackend: createLinuxCaptureBackend({
         env,
         compositor,
+        drmGuard,
+        ...(onRecording ? { onRecording } : {}),
         places: {
           ...(places.desktop ? { desktop: places.desktop } : {}),
           ...(places.documents ? { documents: places.documents } : {}),

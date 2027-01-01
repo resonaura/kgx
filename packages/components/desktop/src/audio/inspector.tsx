@@ -40,7 +40,7 @@ function Speakers({ studio, p, d, room, close }: Props & { close: () => void }) 
   const settings = studio.state().settings[d.id] ?? standard;
   const { layout, map } = settings;
   const count = Math.max(d.outputs, layouts[layout].length);
-  const aligned = studio.sync.align(p.members, p.scene);
+  const aligned = studio.align(p);
   return (
     <Modal
       open
@@ -184,9 +184,10 @@ export function Inspector(props: Props) {
     [input, tab] = React.useState(!d.outputs);
   const state = usePort(studio),
     settings = state.settings[d.id] ?? standard;
+  const aligned = studio.align(p);
   const m =
-    studio.sync.align(p.members, p.scene).find((m) => m.id === (chosen || p.master)) ??
-    studio.sync.align(p.members, p.scene)[0];
+    aligned.find((x) => x.id === (chosen || p.master)) ??
+    aligned[0];
   const channels = Array.from(
     { length: 1 + (input ? d.inputs : d.outputs) },
     (_, i) => settings.strips[i] ?? unity,

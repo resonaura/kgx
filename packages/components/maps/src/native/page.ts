@@ -10,6 +10,7 @@ import { Pixels } from './pixels.js';
 
 /** What MapLibre draws with. The context of the system can be as large as is asked for. */
 interface Card {
+  dispose?(): void;
   resize(width: number, height: number): void;
 }
 type Frames = (width: number, height: number, pixels: Uint8Array) => void;
@@ -114,7 +115,13 @@ export class PageBox extends PageElement {
 
 const shown = new WeakMap<object, Frames>();
 /** Tells where the frames of a canvas go. */
-export const showFrames = (canvas: object, show: Frames): void => void shown.set(canvas, show);
+export function showFrames(canvas: object, show: Frames): () => void {
+  shown.set(canvas, show);
+  return () => {
+    shown.delete(canvas);
+    if (canvas instanceof PageCanvas) canvas.release();
+  };
+}
 
 /** A picture that was read. It is no canvas: MapLibre would take the `data` of one for pixels. */
 class PageImageBitmap {
@@ -176,7 +183,12 @@ class PageCanvas extends PageElement {
   set height(height: number) {
     this.#resize(this.#width, height);
   }
+  release(): void {
+    this.#card?.dispose?.();
+    this.#card = undefined;
+  }
   #resize(width: number, height: number): void {
+    if (width === this.#width && height === this.#height) return;
     this.#width = Math.max(1, Math.round(width));
     this.#height = Math.max(1, Math.round(height));
     if (this.#flat) {
@@ -192,8 +204,12 @@ class PageCanvas extends PageElement {
       return this.#pen;
     }
     if (kind !== 'webgl2') return null;
-    this.#card ??= drawing().createNativeWebGL2Context(this, how, (width, height, pixels) =>
-      shown.get(this)?.(width, height, pixels),
+    // MapLibre vector shaders already perform analytical anti-aliasing; disabling 4x MSAA on
+    // offscreen pixel-readback surfaces eliminates the per-frame MSAA resolve blit.
+    this.#card ??= drawing().createNativeWebGL2Context(
+      this,
+      { ...how, antialias: false },
+      (width, height, pixels) => shown.get(this)?.(width, height, pixels),
     );
     return this.#card;
   }
@@ -207,12 +223,35 @@ class Never {
 }
 
 const FRAME_MS = 1000 / 60;
-let due = 0;
-/** Frames that keep their pace even when one of them took long. */
-const nextFrame = (draw: (now: number) => void): ReturnType<typeof setTimeout> => {
-  const now = performance.now();
-  due = Math.max(now + 1, due + FRAME_MS > now + FRAME_MS ? now + FRAME_MS : due + FRAME_MS);
-  return setTimeout(() => draw(performance.now()), due - now);
+let frameSeq = 0;
+let frameTimer: ReturnType<typeof setTimeout> | undefined;
+let lastFrameAt = 0;
+const frameQueue = new Map<number, (now: number) => void>();
+
+/** Batches all rAF callers in the same frame tick onto one 60 Hz timer instead of halving FPS. */
+const nextFrame = (draw: (now: number) => void): number => {
+  const id = ++frameSeq;
+  frameQueue.set(id, draw);
+  if (frameTimer === undefined) {
+    const now = performance.now();
+    const wait = Math.max(1, lastFrameAt + FRAME_MS - now);
+    frameTimer = setTimeout(() => {
+      frameTimer = undefined;
+      lastFrameAt = performance.now();
+      const callbacks = [...frameQueue.values()];
+      frameQueue.clear();
+      for (const callback of callbacks) callback(lastFrameAt);
+    }, wait);
+  }
+  return id;
+};
+
+const cancelNextFrame = (id: number): void => {
+  frameQueue.delete(id);
+  if (frameQueue.size === 0 && frameTimer !== undefined) {
+    clearTimeout(frameTimer);
+    frameTimer = undefined;
+  }
 };
 
 class Page extends PageElement {
@@ -242,8 +281,7 @@ class PageWindow extends EventTarget {
   readonly location = { href: 'file:///map', origin: 'file://', protocol: 'file:', hash: '' };
   readonly devicePixelRatio = 1;
   readonly requestAnimationFrame = nextFrame;
-  readonly cancelAnimationFrame = (frame: ReturnType<typeof setTimeout>): void =>
-    clearTimeout(frame);
+  readonly cancelAnimationFrame = cancelNextFrame;
   readonly setTimeout = globalThis.setTimeout;
   readonly clearTimeout = globalThis.clearTimeout;
   readonly matchMedia = () => ({

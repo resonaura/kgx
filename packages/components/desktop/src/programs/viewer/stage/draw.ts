@@ -34,7 +34,9 @@ export function stageNaturalSize(state: ViewerState): {
     if (page) return effectivePageSize(page);
   }
   if (state.kind === 'video') {
-    return { width: state.clip?.width ?? 960, height: state.clip?.height ?? 540 };
+    return (
+      state.videoSize ?? { width: state.clip?.width ?? 960, height: state.clip?.height ?? 540 }
+    );
   }
   return { width: 600, height: 420 };
 }
@@ -142,10 +144,20 @@ export function paintStageCanvas(
     const plain = bitmap.whole?.source;
     const draw = (source: Uint8ClampedArray | CanvasImageSource): void => {
       const size = source instanceof Uint8ClampedArray ? bitmap : (bitmap.whole ?? bitmap);
-      const photo = turnedPhoto(size, source, transform);
+      const straight =
+        !transform.rotation &&
+        !transform.flipH &&
+        !transform.flipV &&
+        !transform.straighten &&
+        !transform.vertical &&
+        !transform.horizontal;
+      // The original can be tens of megapixels. Draw it directly, without a second full-size canvas.
+      const direct = straight && !(source instanceof Uint8ClampedArray);
+      const turned = direct ? null : turnedPhoto(size, source, transform);
+      const photo = direct ? source : turned;
       if (!photo) return;
       const { x, y, width, height } = crop ?? { x: 0, y: 0, width: 1, height: 1 };
-      const { width: wide, height: high } = photo;
+      const { width: wide, height: high } = turned ?? size;
       ctx.drawImage(
         photo,
         ...([x * wide, y * high, width * wide, height * high] as const),

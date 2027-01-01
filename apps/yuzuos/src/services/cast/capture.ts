@@ -10,10 +10,11 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { Connection, StreamEvents } from '@kgx/desktop';
+import { CAST_HLS_LATENCY_MS, type Connection, type StreamEvents } from '@kgx/desktop';
 import type { Compositor, CompositorCapture, CompositorOutput } from '@kgx/spaces';
 import { readOutputs } from '../displays/sway.js';
 import { run, type Run } from './avahi.js';
+import { createCompensatedNullSink } from './speaker.js';
 
 /** Ends a program together with the one that started it. */
 const BOUND = '/usr/bin/setpriv';
@@ -285,13 +286,18 @@ export async function castPlaylist(
   const sink = 'yuzu_' + randomUUID().replaceAll('-', '');
   if (audio) {
     const old = await run('pactl', 'get-default-sink');
-    const module = await run('pactl', 'load-module', 'module-null-sink', 'sink_name=' + sink);
+    const virtualSink = await createCompensatedNullSink(
+      run,
+      sink,
+      'GoogleCast',
+      CAST_HLS_LATENCY_MS,
+    );
     resources.add(async () => {
       try {
         if ((await run('pactl', 'get-default-sink')) === sink)
           await run('pactl', 'set-default-sink', old);
       } finally {
-        await run('pactl', 'unload-module', module);
+        await virtualSink.unload();
       }
     });
     await run('pactl', 'set-default-sink', sink);

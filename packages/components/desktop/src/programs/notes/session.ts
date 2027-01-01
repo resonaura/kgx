@@ -6,6 +6,7 @@ import { hitsIn, type Hit } from './editor/find.js';
 import { dataText, textData, type NotesHost, type OpenedFile } from './host.js';
 import * as change from './library/change.js';
 import { NotesFolderSync } from './library/folder-sync.js';
+import { unrefTimer } from './library/sync-helpers.js';
 import { NotesSyncBridge } from './library/sync-bridge.js';
 import { canLock, seal, unseal } from './library/lock.js';
 import type { NotesStore } from './library/store.js';
@@ -116,11 +117,24 @@ export class NotesSession {
       const root =
         host.notesFolder ?? notesPlace?.path ?? `${homePlace?.path ?? '/home/yuzu'}/Notes`;
       this.folderSync = new NotesFolderSync({ store, disk: host.disk, root, now });
-      void this.folderSync.start();
+      // Defer disk markdown scan so Notes opens instantaneously from SQLite without blocking first paint.
+      unrefTimer(
+        setTimeout(() => {
+          void this.folderSync?.start();
+        }, 800),
+      );
     } else {
       this.folderSync = null;
     }
-    this.sync = new NotesSyncBridge(store, host.disk, this.folderSync, now, undefined, host.apple);
+    this.sync = new NotesSyncBridge(
+      store, host.disk, this.folderSync, now, undefined, host.apple, host.syncState,
+      (ids) => {
+        if (this.open && ids.includes(this.open.id)) {
+          this.open = null;
+          this.set({ locks: this.view.state().locks + 1 });
+        }
+      },
+    );
     this.unfollow = this.sync.follow();
   }
 
@@ -128,22 +142,14 @@ export class NotesSession {
     this.view.set((view) => ({ ...view, ...next }));
   }
 
-  private get library(): Library {
-    return this.store.state();
-  }
-
+  private get library(): Library { return this.store.state(); }
   note(id: string | null = this.view.state().note): Note | undefined {
     return this.library.notes.find((note) => note.id === id);
   }
-
-  /** The text of a note, where it can be read now. */
   blocksOf(note: Note): readonly Block[] | null {
     return note.sealed ? (this.opened.get(note.id)?.blocks ?? null) : note.blocks;
   }
-
-  isOpen(note: Note): boolean {
-    return note.sealed !== undefined && this.opened.has(note.id);
-  }
+  isOpen(note: Note): boolean { return note.sealed !== undefined && this.opened.has(note.id); }
 
   groups(system?: TimeLocale): readonly Group[] {
     const { place, query } = this.view.state();
@@ -255,13 +261,15 @@ export class NotesSession {
 
   create(blocks?: readonly Block[]): void {
     const { place } = this.view.state();
-    const [library, id] = change.addNote(this.library, place, this.now(), blocks);
+    const target =
+      (place === ALL || place === FIRST_FOLDER ? this.sync.defaultICloudFolderId() : null) ?? place;
+    const [library, id] = change.addNote(this.library, target, this.now(), blocks);
     this.leave(id);
     this.store.set(() => library);
     if (!blocks) this.fresh.add(id);
     const stays = notesIn(library, place, this.now()).some((note) => note.id === id);
     this.select(id, {
-      place: stays ? place : FIRST_FOLDER,
+      place: stays ? place : target,
       query: '',
       files: false,
       reading: true,
@@ -287,18 +295,9 @@ export class NotesSession {
     this.follow((library) => change.remove(library, id, this.now()), id);
   }
 
-  restore(id: string): void {
-    this.follow((library) => change.restore(library, id), id);
-  }
-
-  move(id: string, folder: string): void {
-    this.follow((library) => change.move(library, id, folder), id);
-  }
-
-  pin(id: string): void {
-    this.store.set((library) => change.pin(library, id));
-  }
-
+  restore(id: string): void { this.follow((library) => change.restore(library, id), id); }
+  move(id: string, folder: string): void { this.follow((library) => change.move(library, id, folder), id); }
+  pin(id: string): void { this.store.set((library) => change.pin(library, id)); }
   emptyTrash(): void {
     this.store.set(change.emptyTrash);
     if (this.view.state().place === TRASH) this.select(null);
@@ -489,6 +488,7 @@ export class NotesSession {
   /** Saves what waits, before the program ends. */
   async end(): Promise<void> {
     this.leave(null);
+    await this.sync.flushPendingPushes();
     this.unfollow();
     await this.folderSync?.syncToDisk();
     this.folderSync?.dispose();

@@ -68,3 +68,21 @@ export async function decodeHere(ffmpeg: string, path: string, rate: number): Pr
   for (let at = 0; at < samples.length; at += 1) samples[at] = out.readInt16LE(at * 2);
   return { rate, samples };
 }
+
+/** Decodes in-memory audio bytes (e.g. `.m4a` pulled from iCloud Drive) via `ffmpeg`. */
+export async function decodeBytesHere(
+  ffmpeg: string,
+  bytes: Uint8Array,
+  name: string,
+  rate: number,
+): Promise<Sound> {
+  const folder = await mkdtemp(join(tmpdir(), 'yuzu-voice-dec-'));
+  try {
+    const ext = /(\.[a-z0-9]{2,5})$/i.exec(name)?.[1] ?? '.m4a';
+    const file = join(folder, `in${ext}`);
+    await writeFile(file, bytes, { mode: 0o600 });
+    return await decodeHere(ffmpeg, file, rate);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}

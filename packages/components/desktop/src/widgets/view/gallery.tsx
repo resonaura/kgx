@@ -95,12 +95,19 @@ export const WidgetGallery = React.memo(function WidgetGallery({
   const [query, setQuery] = React.useState('');
   const [selectedApp, setSelectedApp] = React.useState<string>('all');
   const [drag, setDrag] = React.useState<GalleryDrag | null>(null);
+  // Native presses may precede pointer-up. Browser clicks follow it.
+  const gesture = React.useRef<GalleryDrag | null>(null);
+  const dropped = React.useRef(false);
+  const resetDrag = (): void => {
+    gesture.current = null;
+    setDrag(null);
+  };
 
   React.useEffect(() => {
     if (!target) {
       setQuery('');
       setSelectedApp('all');
-      setDrag(null);
+      resetDrag();
     }
   }, [target]);
 
@@ -131,6 +138,7 @@ export const WidgetGallery = React.memo(function WidgetGallery({
   const close = (): void => shell.set({ widgetGallery: null });
 
   const handleAdd = (widgetId: string, family: WidgetFamily, config?: WidgetConfig): void => {
+    if (gesture.current?.active || dropped.current) return;
     widgetsPort.addWidget({
       widgetId,
       family,
@@ -147,7 +155,8 @@ export const WidgetGallery = React.memo(function WidgetGallery({
     config?: WidgetConfig,
   ): void => {
     if (event.button !== 0) return;
-    setDrag({
+    dropped.current = false;
+    gesture.current = {
       widgetId,
       family,
       ...(config ? { config } : {}),
@@ -158,10 +167,11 @@ export const WidgetGallery = React.memo(function WidgetGallery({
       clientY: event.clientY,
       active: false,
       previewRect: null,
-    });
+    };
   };
 
   const handleDragMove = (event: HostSurfacePointerEvent): void => {
+    const drag = gesture.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const moved =
       drag.active || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 10;
@@ -175,20 +185,24 @@ export const WidgetGallery = React.memo(function WidgetGallery({
       x: event.clientX - screen.frame.x - metrics.width / 2,
       y: event.clientY - screen.frame.y - metrics.height / 2,
     });
-    setDrag({
+    gesture.current = {
       ...drag,
       active: true,
       clientX: event.clientX,
       clientY: event.clientY,
       previewRect: snap.rect,
-    });
+    };
+    setDrag(gesture.current);
   };
 
   const handleDragEnd = (): void => {
-    if (!drag) return;
-    const finished = drag;
-    setDrag(null);
-    if (!finished.active) return;
+    const finished = gesture.current;
+    resetDrag();
+    if (!finished?.active) return;
+    dropped.current = true;
+    setTimeout(() => {
+      dropped.current = false;
+    }, 0);
     const trayHeight = Math.min(450, Math.max(320, Math.round(screen.frame.height * 0.52)));
     const trayTop = screen.frame.height - trayHeight - 18;
     const localY = finished.clientY - screen.frame.y;
@@ -230,13 +244,13 @@ export const WidgetGallery = React.memo(function WidgetGallery({
       }}
       onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
-      onDragCancel={() => setDrag(null)}
+      onDragCancel={resetDrag}
       style={{
         layout: { position: 'absolute', inset: insets(0), zIndex: 6700 },
         pointerEvents: 'none',
       }}
     >
-      {!drag?.active && (
+      {target === 'notificationCenter' && !drag?.active && (
         <Box
           ariaHidden
           onPress={close}

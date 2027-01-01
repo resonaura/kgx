@@ -3,22 +3,24 @@
 import { dirname, join } from 'node:path';
 import { speaksWithApple, type ApplePart, type SettingsPort } from '@kgx/desktop';
 import { AppleAccount, type AppleKeep } from '@kgx/desktop/programs';
-import { createKeyringEntry, type KeyringEntryFactory } from '@kgx/platform-desktop';
+import type { KeyringEntryFactory } from '@kgx/platform-desktop';
 import { stateFile } from '../../apps/folders.js';
+import { createYuzuKeyringEntry } from '../access/keyring.js';
 import { openShared } from '../store.js';
 
 /**
- * The session of the Apple Account in the keyring of the system. The keyring does not tell of a
- * change, so a file beside the other states does. Nothing of the account is in that file.
+ * The session of the Apple Account in the native YuzuOS encrypted keychain. A small marker file
+ * notifies other processes when the session rotates. Nothing of the account is in that file.
  */
 export function appleKeep(
   env: NodeJS.ProcessEnv,
   report: (error: unknown) => void,
-  open: KeyringEntryFactory = createKeyringEntry,
+  open: KeyringEntryFactory = createYuzuKeyringEntry,
 ): AppleKeep {
   const entry = () => open('com.kazumigx.yuzuos', 'apple');
   const mark = openShared(join(dirname(stateFile(env)), 'apple.json'), report);
   return {
+    secure: true,
     get: async () => (await entry()).getPassword(),
     set: async (text) => {
       const one = await entry();

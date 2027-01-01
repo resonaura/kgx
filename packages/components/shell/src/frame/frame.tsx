@@ -59,6 +59,8 @@ export interface WindowFrameProps {
   readonly resizable?: boolean;
   /** A program that draws its own title gets no bar, only the edges to resize it by. */
   readonly bare?: boolean;
+  /** Custom-shaped floating surface (e.g. Phone Mirror): omits outer 17px box, fill, border, and shadow. */
+  readonly chromeless?: boolean;
   /**
    * How high the title is that a `bare` program draws itself. The window moves by it too, where
    * the program does not ask for that by itself.
@@ -140,7 +142,7 @@ function useHold(steps: {
   return usePointerHandlers({
     down: (event) => {
       steps.begin();
-      if (event.button !== 0) return;
+      if (event.button !== 0 || event.fromControl) return;
       const { pointerId, clientX: x, clientY: y, rect: at } = event;
       if (steps.reach !== undefined && y - at.top > steps.reach) return;
       const origin = { x: at.left - steps.rect.x, y: at.top - steps.rect.y };
@@ -151,6 +153,8 @@ function useHold(steps: {
       const hold = held.current;
       if (!hold || hold.pointerId !== event.pointerId) return;
       if (!hold.moving && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) < 3) return;
+      event.preventDefault?.();
+      event.stopPropagation?.();
       hold.last = drag(hold, event);
       if (!hold.moving) {
         event.setPointerCapture();
@@ -203,6 +207,8 @@ const Grip = React.memo(function Grip({
       {...handlers}
       style={{
         cursor: CURSORS[edge],
+        selectNone: true,
+        pointerEvents: 'auto',
         layout: {
           position: 'absolute',
           inset,
@@ -221,8 +227,9 @@ export const WindowFrame = React.memo(function WindowFrame(
   const { title, icon, rect, active, snapped = false, full = false, resizable = true } = props;
   const { onFocus, onDrag, onResize, onTitleDoublePress, onClose, onMinimize, onZoom, zoomMenu } =
     props;
-  const { theme } = useKgxUi();
-  const bare = props.bare === true || full;
+  const { theme, viewport } = useKgxUi();
+  const chromeless = props.chromeless === true && !full;
+  const bare = props.bare === true || chromeless || full;
   const occluded = props.occluded === true;
   const frameBorder = resolveWindowColors(theme).windowBorder;
   const backdrop =
@@ -273,7 +280,7 @@ export const WindowFrame = React.memo(function WindowFrame(
           width: px(rect.width),
           height: px(rect.height),
         },
-        pointerEvents: props.inert || occluded ? 'none' : 'auto',
+        pointerEvents: props.inert || occluded || chromeless ? 'none' : 'auto',
       }}
     >
       <Box
@@ -284,12 +291,12 @@ export const WindowFrame = React.memo(function WindowFrame(
             height: pct(100),
             display: 'flex',
             direction: 'column',
-            overflow: 'hidden',
+            overflow: chromeless ? 'visible' : 'hidden',
           },
-          corners: full ? corners(0) : corners(FRAME.radius, 'superellipse', 1.4),
+          corners: full || chromeless ? corners(0) : corners(FRAME.radius, 'superellipse', 1.4),
           // With a ground of its own the window would hide what the program wants to be seen.
-          ...(backdrop.length === 0 ? { material: SURFACE } : {}),
-          ...(full || occluded
+          ...(backdrop.length === 0 && !chromeless ? { material: SURFACE } : {}),
+          ...(full || occluded || chromeless
             ? {}
             : {
                 border: { width: 0.5, style: 'solid', color: frameBorder },
@@ -339,26 +346,47 @@ export const WindowFrame = React.memo(function WindowFrame(
         <Box
           {...(bare ? drag : {})}
           style={{
-            layout: { position: 'relative', flexGrow: 1, minHeight: px(0), overflow: 'hidden' },
+            layout: {
+              position: 'relative',
+              flexGrow: 1,
+              minHeight: px(0),
+              overflow: chromeless ? 'visible' : 'hidden',
+            },
           }}
         >
           {backdrop.map((part) => {
-            const r = full ? 0 : FRAME.radius;
             const touchesLeft = part.x <= 0.5;
             const touchesTop = part.y <= 0.5;
             const touchesRight = part.x + part.width >= rect.width - 0.5;
             const touchesBottom = part.y + part.height >= rect.height - 0.5;
-            const cr = {
-              topLeft: touchesLeft && touchesTop ? r : 0,
-              topRight: touchesRight && touchesTop ? r : 0,
-              bottomRight: touchesRight && touchesBottom ? r : 0,
-              bottomLeft: touchesLeft && touchesBottom ? r : 0,
+            let cr: {
+              readonly topLeft: number;
+              readonly topRight: number;
+              readonly bottomRight: number;
+              readonly bottomLeft: number;
             };
+            if (chromeless) {
+              const phoneMin = touchesTop
+                ? Math.min(Math.max(120, part.width - 10), Math.max(120, part.height - 43))
+                : Math.min(part.width, part.height);
+              const phoneR = Math.max(24, Math.round(phoneMin * 0.148));
+              cr = touchesTop
+                ? { topLeft: 24, topRight: 24, bottomRight: phoneR + 5, bottomLeft: phoneR + 5 }
+                : { topLeft: phoneR, topRight: phoneR, bottomRight: phoneR, bottomLeft: phoneR };
+            } else {
+              const r = full ? 0 : FRAME.radius;
+              cr = {
+                topLeft: touchesLeft && touchesTop ? r : 0,
+                topRight: touchesRight && touchesTop ? r : 0,
+                bottomRight: touchesRight && touchesBottom ? r : 0,
+                bottomLeft: touchesLeft && touchesBottom ? r : 0,
+              };
+            }
             const hasCorners =
               cr.topLeft > 0 || cr.topRight > 0 || cr.bottomRight > 0 || cr.bottomLeft > 0;
             return (
               <Box
-                key={`${part.x} ${part.y}`}
+                key={chromeless ? 'sleeve' : `${part.x} ${part.y}`}
                 ariaHidden
                 dataKind="window-backdrop"
                 style={{
@@ -375,12 +403,62 @@ export const WindowFrame = React.memo(function WindowFrame(
                     zIndex: 0,
                   },
                   ...(hasCorners
-                    ? { corners: { ...cr, shape: 'superellipse' as const, exponent: 1.4 } }
+                    ? {
+                        corners: {
+                          ...cr,
+                          shape: 'superellipse' as const,
+                          exponent: chromeless ? 1.5 : 1.4,
+                        },
+                      }
+                    : {}),
+                  ...(chromeless && !full && !occluded
+                    ? {
+                        shadows: [
+                          {
+                            offsetX: 0,
+                            offsetY: active ? 16 : 8,
+                            blurRadius: active ? 38 : 22,
+                            color: rgba(0, 0, 0, active ? 0.34 : 0.2),
+                          },
+                        ],
+                      }
                     : {}),
                   material: props.material,
                   pointerEvents: 'none',
                 }}
-              />
+              >
+                {active &&
+                  !viewport.reducedMotion &&
+                  !viewport.reducedTransparency &&
+                  (props.material?.kind === 'backdrop' ||
+                    props.material?.kind === 'shader' ||
+                    props.material?.kind === 'blur') && (
+                    <Box
+                      dataKind="window-material-reveal"
+                      ariaHidden
+                      motion={{
+                        initial: { opacity: 0.78 },
+                        animate: { opacity: 0 },
+                        durationMs: 165,
+                        ease: 'easeOut',
+                      }}
+                      style={{
+                        layout: { position: 'absolute', inset: insets(0) },
+                        pointerEvents: 'none',
+                        ...(hasCorners
+                          ? {
+                              corners: {
+                                ...cr,
+                                shape: 'superellipse' as const,
+                                exponent: chromeless ? 1.5 : 1.4,
+                              },
+                            }
+                          : {}),
+                        material: new SolidMaterial(colorToken('surfaceElevated')),
+                      }}
+                    />
+                  )}
+              </Box>
             );
           })}
           <Box

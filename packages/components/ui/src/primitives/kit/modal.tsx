@@ -27,7 +27,9 @@ import { GlassWithinContext, ModalControlSizeContext, useControllable } from './
 import {
   createDialogVibrancyMaterial,
   DialogDragFrame,
+  readDialogHeightPx,
   readDialogMaxWidthPx,
+  stripIndependentDialogLimits,
   useSystemDialogHost,
   useSystemDialogPortal,
 } from './popup/dialog-surface.js';
@@ -164,11 +166,7 @@ export function ModalBody({
   );
 }
 
-export function ModalFooter({
-  className,
-  style,
-  children,
-}: {
+export function ModalFooter({ className, style, children }: {
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
@@ -180,10 +178,7 @@ export function ModalFooter({
       align="center"
       gapPx={8}
       style={composeStyles(
-        {
-          layout: { padding: insets(12, 20, 18, 20), flexShrink: 0 },
-          border: { width: 0.5, style: 'solid', color: colorToken('separator') },
-        },
+        { layout: { padding: insets(12, 20, 18, 20), flexShrink: 0 }, border: { width: 0.5, style: 'solid', color: colorToken('separator') } },
         style,
       )}
     >
@@ -209,28 +204,15 @@ export interface ModalProps {
   readonly children?: React.ReactNode;
 }
 
-const isPart = (
-  node: React.ReactNode,
-  partType: unknown,
-): node is React.ReactElement<{ children?: React.ReactNode }> =>
+const isPart = (node: React.ReactNode, partType: unknown): node is React.ReactElement<{ children?: React.ReactNode }> =>
   React.isValidElement(node) && node.type === partType;
 
-function ModalRoot({
-  id,
-  open: controlled,
-  defaultOpen = false,
-  title,
-  closeButton = true,
-  action,
-  footer,
-  dismissible = true,
-  size,
-  'aria-label': ariaLabel,
-  className,
-  style,
-  onOpenChange,
-  children,
-}: ModalProps): React.ReactElement | null {
+function ModalRoot(props: ModalProps): React.ReactElement | null {
+  const {
+    id, open: controlled, defaultOpen = false, title, closeButton = true,
+    action, footer, dismissible = true, size, 'aria-label': ariaLabel,
+    className, style, onOpenChange, children,
+  } = props;
   const ctx = useKgxUi();
   const systemHost = useSystemDialogHost();
   const windowSkin = useSkin(windowContract.name);
@@ -244,7 +226,14 @@ function ModalRoot({
     return ctx.host.subscribeEscape?.(() => setOpen(false));
   }, [ctx.host, dismissible, open, setOpen, shown, systemHost]);
 
-  const maxWidthPx = readDialogMaxWidthPx(style, 520);
+  const maxWidthPx = readDialogMaxWidthPx(
+    style,
+    size === 'lg' ? 680 : size === 'sm' ? 420 : 540,
+  );
+  const preferredHeightPx = readDialogHeightPx(
+    style,
+    size === 'lg' ? 560 : size === 'sm' ? 340 : 480,
+  );
   const vibrancyMaterial = createDialogVibrancyMaterial(
     ctx.theme,
     ctx.viewport.reducedTransparency,
@@ -374,6 +363,7 @@ function ModalRoot({
                           display: 'flex',
                           direction: 'column',
                           width: pct(100),
+                          ...(independent ? { height: pct(100), minHeight: px(0) } : {}),
                           overflow: 'hidden',
                         },
                       }
@@ -384,9 +374,9 @@ function ModalRoot({
                           display: 'flex',
                           direction: 'column',
                           width: pct(100),
-                          ...(!independent
-                            ? { maxWidth: px(maxWidthPx), flexShrink: 1, minHeight: px(0) }
-                            : {}),
+                          ...(independent
+                            ? { height: pct(100), minHeight: px(0) }
+                            : { maxWidth: px(maxWidthPx), flexShrink: 1, minHeight: px(0) }),
                           overflow: 'hidden',
                         },
                         corners: panelCorners,
@@ -402,7 +392,7 @@ function ModalRoot({
                               ...(motionBlur !== undefined ? { blur: motionBlur } : {}),
                             }),
                       }),
-                  style,
+                  independent ? stripIndependentDialogLimits(style) : style,
                 )}
               >
                 <Box
@@ -446,13 +436,14 @@ function ModalRoot({
   };
 
   const hosted = useSystemDialogPortal(
-    shown
+    open
       ? {
           id: baseId,
           kind: 'modal',
           title: typeof title === 'string' ? title : ariaLabel,
           dismissible,
           maxWidth: maxWidthPx,
+          preferredHeight: preferredHeightPx,
           onClose: () => {
             if (open) setOpen(false);
           },

@@ -7,6 +7,8 @@ import { useTranslation } from '../locale/i18n.js';
 import type { AppleWishes, ApplePart } from '../system/apple.js';
 import { AppleAccountCard } from '../system/apple-account.js';
 import type { AppleAccount } from '../programs/sync/index.js';
+import type { ContinuityPort } from '../continuity/types.js';
+import { ContinuitySettingsCard } from './continuity-card.js';
 import { LinkRow } from './navigation.js';
 
 const WORDS = {
@@ -16,19 +18,28 @@ const WORDS = {
     'Noise control, the charge of each part and pausing when they are taken out.',
   ],
   photos: ['Photos', 'Show the photos and videos of iCloud in Photos.'],
-  notes: ['Notes', 'Bring the notes of iCloud to Notes. Changes made here stay here.'],
+  notes: ['Notes', 'Sync notes and attachments two-way with iCloud Notes.'],
+  reminders: ['Reminders', 'Sync lists and reminders two-way with iCloud Reminders.'],
+  drive: ['iCloud Drive', 'Browse, cache, and edit your iCloud Drive files inside Files.'],
+  calendar: ['Calendar', 'Sync iCloud calendars and events in Calendar.'],
   findMy: ['Find My Devices', 'Show the devices of an Apple Account and of its family in Locator.'],
+  backgroundSync: [
+    'Background Sync',
+    'Keep iCloud services, calendars, notes, and photos refreshed in the background.',
+  ],
 } as const satisfies Record<ApplePart, readonly [string, string]>;
 
 /** One place for all that speaks with devices and services of Apple. */
 export function AppleIntegration({
   account,
+  continuity,
   apple,
   change,
   go,
 }: {
   /** Left out where nothing reaches Apple. */
   readonly account: AppleAccount | undefined;
+  readonly continuity?: ContinuityPort | undefined;
   readonly apple: AppleWishes;
   readonly change: SettingsPort['change'];
   readonly go: (id: string) => void;
@@ -67,6 +78,7 @@ export function AppleIntegration({
         {part('headphones')}
       </Section>
       {account && apple.on && <AppleAccountCard account={account} />}
+      {continuity && <ContinuitySettingsCard continuity={continuity} />}
       <Section
         footer={t(
           'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.',
@@ -74,8 +86,12 @@ export function AppleIntegration({
       >
         {part('photos')}
         {part('notes')}
+        {part('reminders')}
+        {part('drive')}
+        {part('calendar')}
         {part('findMy')}
       </Section>
+      <Section>{part('backgroundSync')}</Section>
       {apple.on && (
         <Section
           footer={t(
@@ -83,7 +99,7 @@ export function AppleIntegration({
           )}
         >
           {apple.airplay && (
-            <LinkRow id="AirDrop & Handoff" onActivate={() => go('AirDrop & Handoff')} />
+            <LinkRow id="Nearby & Casting" onActivate={() => go('Nearby & Casting')} />
           )}
           {apple.headphones && <LinkRow id="Bluetooth" onActivate={() => go('Bluetooth')} />}
           <LinkRow id="Internet Accounts" onActivate={() => go('Internet Accounts')} />

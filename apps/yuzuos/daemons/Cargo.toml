@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+[workspace]
+members = ["yuzu-continuityd", "yuzu-msgd", "yuzu-mirrord"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"

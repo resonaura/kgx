@@ -54,6 +54,8 @@ export interface LocatorPerson {
   readonly name: string;
   readonly initials: string;
   readonly avatarTone: 'accent' | 'info' | 'success' | 'warning' | 'critical';
+  readonly avatarUrl?: string;
+  readonly avatarEmoji?: string;
   readonly handle: string;
   readonly favorite: boolean;
   readonly coord?: GeoCoord;
@@ -70,10 +72,12 @@ export interface LocatorDevice {
   readonly id: string;
   readonly provider: LocatorProviderKind;
   readonly group: 'mine' | 'shared';
+  readonly ownerId?: string;
   readonly ownerName?: string;
   readonly name: string;
   readonly model: string;
   readonly form: DeviceForm;
+  readonly imageUrl?: string;
   readonly online: boolean;
   readonly battery?: BatteryState;
   readonly coord?: GeoCoord;
@@ -160,6 +164,22 @@ export interface LocatorState {
   readonly activeChimeId: string | null;
 }
 
+export interface ProviderDiagnostics {
+  readonly adiProvisioned: boolean;
+  readonly libsInstalled: boolean;
+  readonly deviceIdPrefix: string;
+  readonly appleId: string;
+  readonly idmsTokenStatus: 'valid' | 'reauth_required' | 'none';
+  readonly silentRefreshCount: number;
+  readonly lastRenewedAt?: string;
+  readonly fmipHost?: string;
+  readonly fmfHost?: string;
+  readonly offlineKeyCount: number;
+  readonly backoffUntil?: string;
+  readonly lastError?: string;
+  readonly clockOk: boolean;
+}
+
 export interface ProviderHealth {
   readonly id: LocatorProviderKind;
   readonly name: string;
@@ -173,6 +193,7 @@ export interface ProviderHealth {
   readonly installHint?: string;
   readonly cachedSession?: boolean;
   readonly offlineBeaconReady?: boolean;
+  readonly diagnostics?: ProviderDiagnostics;
 }
 
 export interface ProviderSnapshot {

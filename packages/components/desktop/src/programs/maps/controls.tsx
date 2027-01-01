@@ -116,7 +116,10 @@ export function MapKnobs({
   return (
     <Stack
       gapPx={8}
-      style={{ layout: { position: 'absolute', inset: { top: px(10), right: px(12) } } }}
+      style={{
+        layout: { position: 'absolute', inset: { top: px(10), right: px(12) } },
+        pointerEvents: 'auto',
+      }}
     >
       <Pill>
         <ActionMenu
@@ -237,8 +240,23 @@ export function MapFoot({
   readonly left: number;
 }): React.ReactElement {
   const locale = useSystemTimeLocale();
-  const metres = useCamera(stage, (one) => one.scale(), 0);
-  const scale = metres > 0 ? scaleOf(locale, metres, 96) : null;
+  // Quantize to displayed label + whole pixel width so panning never triggers 60fps React re-renders.
+  const scaleKey = useCamera(
+    stage,
+    (one) => {
+      const m = one.scale();
+      if (m <= 0) return '';
+      const bar = scaleOf(locale, m, 96);
+      return `${Math.round(bar.width)}|${bar.label}`;
+    },
+    '',
+  );
+  const scale = React.useMemo(() => {
+    if (!scaleKey) return null;
+    const sep = scaleKey.indexOf('|');
+    if (sep <= 0) return null;
+    return { width: Number(scaleKey.slice(0, sep)), label: scaleKey.slice(sep + 1) };
+  }, [scaleKey]);
   const material = useGlass();
   const ink = colorToken('textPrimary', 0.78);
   const credit = [
@@ -246,7 +264,8 @@ export function MapFoot({
     '© OpenMapTiles',
     '© OpenStreetMap',
     ...(state.ground === 'satellite' ? ['Esri, Maxar'] : []),
-    ...(state.depth === 'terrain' ? ['Mapterhorn'] : []),
+    ...(state.ground !== 'satellite' || state.depth === 'terrain' ? ['Mapterhorn'] : []),
+    ...(state.ground !== 'satellite' ? ['© Open Waters'] : []),
   ].join(' · ');
   return (
     <Row

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  EMPTY,
   dataText,
   openKeptNotes,
   readLibrary,
@@ -135,6 +136,23 @@ describe.each([
 });
 
 describe('notes in SQLite', () => {
+  it('loads attachment metadata without serializing a copy of its bytes', () => {
+    const db = openNotesData({ file });
+    try {
+      const data = 'data:text/plain;base64,' + Buffer.alloc(262144, 65).toString('base64');
+      db.save({
+        folders: EMPTY.folders,
+        files: [{ id: 'a', name: 'a.txt', mime: 'text/plain', size: 262144, data }],
+      });
+      const index = db.index();
+      expect(index?.files[0]?.size).toBe(262144);
+      expect(JSON.stringify(index).length).toBeLessThan(4096);
+      expect(db.load()?.files['a']?.data).toBe(data);
+    } finally {
+      db.close();
+    }
+  });
+
   it('writes a document that other editors read, and takes it back the same', () => {
     const { notes } = firstNotes(NOW);
     for (const { blocks } of notes) expect(fromDocument(toDocument(blocks))).toEqual(blocks);

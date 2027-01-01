@@ -121,6 +121,8 @@ function readNote(value: unknown): readonly Note[] {
   const seal = isFields(value.sealed) ? value.sealed : {};
   const from = isFields(value.source) ? value.source : {};
   const key = text(from.key);
+  const tag = text(from.tag);
+  const folderId = text(from.folderId);
   const [salt, iv, sealed] = [text(seal.salt), text(seal.iv), text(seal.text)];
   return [
     {
@@ -134,7 +136,16 @@ function readNote(value: unknown): readonly Note[] {
       ...(salt !== undefined && iv !== undefined && sealed !== undefined
         ? { sealed: { salt, iv, text: sealed } }
         : {}),
-      ...(key === undefined ? {} : { source: { key, edited: count(from.edited, 0) } }),
+      ...(key === undefined
+        ? {}
+        : {
+            source: {
+              key,
+              edited: count(from.edited, 0),
+              ...(tag === undefined ? {} : { tag }),
+              ...(folderId === undefined ? {} : { folderId }),
+            },
+          }),
     },
   ];
 }

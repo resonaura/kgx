@@ -24,3 +24,14 @@ describe('the box around places', () => {
     expect([across, down]).toEqual([0, 0]);
   });
 });
+
+import { MapRotation } from '../src/stage/rotation.js';
+
+it('spends the rotation threshold once per pinch without a jump', () => {
+  const rotation = new MapRotation();
+  for (const by of [3, -3, 4, 3]) expect(rotation.move(by)).toBe(0);
+  expect(rotation.move(1)).toBeCloseTo(0.7);
+  expect(rotation.move(-2)).toBeCloseTo(-1.4);
+  rotation.reset();
+  expect(rotation.move(-8)).toBeCloseTo(-0.7);
+});

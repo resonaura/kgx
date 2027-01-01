@@ -24,6 +24,7 @@ import { disk } from './apps/disk.js';
 import { consoles } from './apps/console.js';
 import { print } from './apps/print.js';
 import { sysinfo } from './apps/sysinfo.js';
+import { NEARBY_WORDS } from './apps/nearby.js';
 import { mapsWords } from './apps/maps.js';
 import { accounts } from './apps/accounts.js';
 import { panic } from './apps/panic.js';
@@ -34,6 +35,8 @@ import { meter } from './apps/meter.js';
 import { colorsync } from './apps/colorsync.js';
 import { stocks } from './apps/stocks.js';
 import { locatorWords } from './apps/locator.js';
+import { messagesWords } from './apps/messages.js';
+import { phoneMirrorWords } from './apps/phone-mirror.js';
 
 const words = {
   ...desk,
@@ -60,6 +63,7 @@ const words = {
   ...consoles,
   ...print,
   ...sysinfo,
+  ...NEARBY_WORDS,
   ...mapsWords,
   ...accounts,
   ...panic,
@@ -70,6 +74,8 @@ const words = {
   ...colorsync,
   ...stocks,
   ...locatorWords,
+  ...messagesWords,
+  ...phoneMirrorWords,
 };
 
 /** What the programs themselves say. Of one type each, or the union of them all is too large. */

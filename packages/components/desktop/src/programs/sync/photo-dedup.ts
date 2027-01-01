@@ -11,7 +11,10 @@ export type PhotoSourceKind = 'local' | 'immich' | 'icloud';
 export interface PhotoSourceRef {
   readonly source: PhotoSourceKind;
   readonly sourceId: string;
+  readonly changeTag?: string;
+  readonly hidden?: boolean;
   readonly thumbnailUrl?: string;
+  readonly previewUrl?: string;
   readonly originalUrl?: string;
   readonly localPath?: string;
   readonly fileSize?: number;
@@ -23,6 +26,8 @@ export interface PhotoRecord {
   readonly id: string;
   readonly source: PhotoSourceKind;
   readonly sourceId: string;
+  readonly changeTag?: string;
+  readonly hidden?: boolean;
   readonly filename: string;
   readonly mimeType?: string;
   readonly mediaType: 'image' | 'video';
@@ -39,6 +44,7 @@ export interface PhotoRecord {
   readonly favorite: boolean;
   readonly albums?: readonly string[];
   readonly thumbnailUrl?: string;
+  readonly previewUrl?: string;
   readonly originalUrl?: string;
   readonly localPath?: string;
 }
@@ -59,6 +65,7 @@ export interface UnifiedPhoto {
   readonly cameraModel?: string;
   readonly locationLabel?: string;
   readonly favorite: boolean;
+  readonly hidden?: boolean;
   readonly albums: readonly string[];
   /** All deduplicated source kinds containing this exact asset (e.g. `['immich', 'icloud']`). */
   readonly sources: readonly PhotoSourceKind[];
@@ -181,6 +188,47 @@ function pickBestRecord(records: readonly PhotoRecord[]): PhotoRecord {
   })[0]!;
 }
 
+/** Fast single-record projection avoiding Set/sort overhead for unmatched iCloud items (40k+ libraries). */
+function singleUnifiedPhoto(item: PhotoRecord): UnifiedPhoto {
+  return {
+    id: item.id,
+    filename: item.filename,
+    mediaType: item.mediaType,
+    ...(item.mimeType ? { mimeType: item.mimeType } : {}),
+    takenAt: item.takenAt,
+    ...(item.width !== undefined ? { width: item.width } : {}),
+    ...(item.height !== undefined ? { height: item.height } : {}),
+    ...(item.fileSize !== undefined ? { fileSize: item.fileSize } : {}),
+    ...(item.checksum ? { checksum: item.checksum } : {}),
+    ...(item.cameraMake ? { cameraMake: item.cameraMake } : {}),
+    ...(item.cameraModel ? { cameraModel: item.cameraModel } : {}),
+    ...(item.locationLabel ? { locationLabel: item.locationLabel } : {}),
+    favorite: item.favorite,
+    ...(item.hidden ? { hidden: true } : {}),
+    albums: item.albums ? [...item.albums] : [],
+    sources: [item.source],
+    refs: [
+      {
+        source: item.source,
+        sourceId: item.sourceId,
+        ...(item.changeTag ? { changeTag: item.changeTag } : {}),
+        ...(item.hidden ? { hidden: true } : {}),
+        ...(item.previewUrl ? { previewUrl: item.previewUrl } : {}),
+        ...(item.thumbnailUrl ? { thumbnailUrl: item.thumbnailUrl } : {}),
+        ...(item.originalUrl ? { originalUrl: item.originalUrl } : {}),
+        ...(item.localPath ? { localPath: item.localPath } : {}),
+        ...(item.fileSize !== undefined ? { fileSize: item.fileSize } : {}),
+        ...(item.width !== undefined ? { width: item.width } : {}),
+        ...(item.height !== undefined ? { height: item.height } : {}),
+      },
+    ],
+    ...(item.thumbnailUrl ? { primaryThumbnailUrl: item.thumbnailUrl } : {}),
+    ...(item.originalUrl ? { primaryOriginalUrl: item.originalUrl } : {}),
+    ...(item.localPath ? { localPath: item.localPath } : {}),
+    matchReasons: [],
+  };
+}
+
 /**
  * Deduplicates photo records across Local, Immich, and iCloud providers into a clean chronological
  * library sorted newest-first, preserving all source badges and exact deduplication telemetry.
@@ -192,7 +240,9 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
   }[] = [];
 
   const checksumIndex = new Map<string, number>();
-  const stemIndex = new Map<string, number[]>();
+  // A shared master can have several distinct Apple assets. Match those only to
+  // another provider, never collapse two library entries because the bytes agree.
+  const appleIds = new Set<string>();
   const timeBucketIndex = new Map<number, number[]>();
 
   const reasonCounts: Record<DedupMatchReason, number> = {
@@ -201,7 +251,16 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
     'exif-time-dims': 0,
   };
 
+  // Process non-iCloud records first so iCloud items only match against them in O(1) without
+  // bloating checksum/time indexes or allocating sets across 40,000+ iCloud library entries.
+  const nonICloud: PhotoRecord[] = [];
+  const icloudOnly: PhotoRecord[] = [];
   for (const record of input) {
+    if (record.source === 'icloud') icloudOnly.push(record);
+    else nonICloud.push(record);
+  }
+
+  for (const record of nonICloud) {
     let matchedIdx = -1;
     let matchedReason: DedupMatchReason | null = null;
 
@@ -215,9 +274,7 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
     }
 
     if (matchedIdx < 0) {
-      const stem = normalizeFilenameStem(record.filename);
       const candidates = new Set<number>();
-      for (const idx of stemIndex.get(stem) ?? []) candidates.add(idx);
       const secBucket = Math.floor(record.takenAt / 2_000);
       for (let offset = -1; offset <= 1; offset += 1) {
         for (const idx of timeBucketIndex.get(secBucket + offset) ?? []) candidates.add(idx);
@@ -243,12 +300,6 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
       const newIdx = buckets.length;
       buckets.push({ items: [record], reasons: new Set() });
       if (checksum) checksumIndex.set(checksum, newIdx);
-      const stem = normalizeFilenameStem(record.filename);
-      if (stem) {
-        const arr = stemIndex.get(stem) ?? [];
-        arr.push(newIdx);
-        stemIndex.set(stem, arr);
-      }
       const secBucket = Math.floor(record.takenAt / 2_000);
       const tArr = timeBucketIndex.get(secBucket) ?? [];
       tArr.push(newIdx);
@@ -256,13 +307,64 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
     }
   }
 
+  const standaloneICloud: UnifiedPhoto[] = [];
+  const hasNonICloud = buckets.length > 0;
+  for (const record of icloudOnly) {
+    if (appleIds.has(record.sourceId)) continue;
+    appleIds.add(record.sourceId);
+    if (!hasNonICloud) {
+      standaloneICloud.push(singleUnifiedPhoto(record));
+      continue;
+    }
+    let matchedIdx = -1;
+    let matchedReason: DedupMatchReason | null = null;
+    const checksum = normalizeChecksum(record.checksum);
+    if (checksum) {
+      const idx = checksumIndex.get(checksum);
+      if (
+        idx !== undefined &&
+        !buckets[idx]!.items.some((item) => item.source === 'icloud') &&
+        buckets[idx]!.items[0]!.mediaType === record.mediaType
+      ) {
+        matchedIdx = idx;
+        matchedReason = 'checksum';
+      }
+    }
+    if (matchedIdx < 0) {
+      const secBucket = Math.floor(record.takenAt / 2_000);
+      for (let offset = -1; offset <= 1 && matchedIdx < 0; offset += 1) {
+        const list = timeBucketIndex.get(secBucket + offset);
+        if (!list) continue;
+        for (const idx of list) {
+          if (buckets[idx]!.items.some((item) => item.source === 'icloud')) continue;
+          const reason = matchRecords(buckets[idx]!.items[0]!, record);
+          if (reason) {
+            matchedIdx = idx;
+            matchedReason = reason;
+            break;
+          }
+        }
+      }
+    }
+    if (matchedIdx >= 0 && matchedReason) {
+      const bucket = buckets[matchedIdx]!;
+      bucket.items.push(record);
+      bucket.reasons.add(matchedReason);
+      reasonCounts[matchedReason] += 1;
+    } else {
+      standaloneICloud.push(singleUnifiedPhoto(record));
+    }
+  }
+
   let crossProviderDuplicates = 0;
   const photos: UnifiedPhoto[] = buckets.map(({ items, reasons }) => {
+    if (items.length === 1) return singleUnifiedPhoto(items[0]!);
     const primary = pickBestRecord(items);
     const sourceSet = new Set<PhotoSourceKind>();
     const albumSet = new Set<string>();
     const refs: PhotoSourceRef[] = [];
     let favorite = false;
+    let hidden = false;
     let localPath: string | undefined;
     let cameraMake: string | undefined;
     let cameraModel: string | undefined;
@@ -272,6 +374,7 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
     for (const item of items) {
       sourceSet.add(item.source);
       if (item.favorite) favorite = true;
+      if (item.hidden) hidden = true;
       for (const album of item.albums ?? []) albumSet.add(album);
       if (!localPath && item.localPath) localPath = item.localPath;
       if (!cameraMake && item.cameraMake) cameraMake = item.cameraMake;
@@ -281,6 +384,9 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
       refs.push({
         source: item.source,
         sourceId: item.sourceId,
+        ...(item.changeTag ? { changeTag: item.changeTag } : {}),
+        ...(item.hidden ? { hidden: true } : {}),
+        ...(item.previewUrl ? { previewUrl: item.previewUrl } : {}),
         ...(item.thumbnailUrl ? { thumbnailUrl: item.thumbnailUrl } : {}),
         ...(item.originalUrl ? { originalUrl: item.originalUrl } : {}),
         ...(item.localPath ? { localPath: item.localPath } : {}),
@@ -309,6 +415,7 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
       ...(cameraModel ? { cameraModel } : {}),
       ...(locationLabel ? { locationLabel } : {}),
       favorite,
+      ...(hidden ? { hidden: true } : {}),
       albums: [...albumSet],
       sources: [...sourceSet].sort((a, b) => SOURCE_PRIORITY[b] - SOURCE_PRIORITY[a]),
       refs,
@@ -318,6 +425,7 @@ export function deduplicatePhotos(input: readonly PhotoRecord[]): DeduplicationR
       matchReasons: [...reasons],
     };
   });
+  for (const photo of standaloneICloud) photos.push(photo);
 
   photos.sort((a, b) => b.takenAt - a.takenAt);
 

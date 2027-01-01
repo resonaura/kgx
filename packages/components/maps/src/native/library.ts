@@ -33,12 +33,53 @@ function board(width: number, height: number): DrawingBoard {
 
 function screen(map: LibraryMap, surface: unknown): MapScreen {
   if (!takesPixels(surface)) throw new Error('A map needs a surface that takes pixels.');
-  let over = false;
+  const canvas = map.getCanvas();
   // The context hands a frame on by itself as soon as it is whole.
-  showFrames(map.getCanvas(), (width, height, pixels) => {
-    if (!over) surface.presentPixels(width, height, pixels, 'bgra-bottom-up');
+  const end = showFrames(canvas, (width, height, pixels) => {
+    surface.presentPixels(width, height, pixels, 'bgra-bottom-up');
   });
-  return { show: () => undefined, end: () => void (over = true) };
+  return { show: () => undefined, end };
+}
+
+const nativeImages = new Map<string, CanvasImageSource>();
+const nativeInflight = new Map<string, Promise<CanvasImageSource | null>>();
+
+function loadNativeImage(src: string): Promise<CanvasImageSource | null> {
+  const hit = nativeImages.get(src);
+  if (hit) return Promise.resolve(hit);
+  const pending = nativeInflight.get(src);
+  if (pending) return pending;
+  const job = (async (): Promise<CanvasImageSource | null> => {
+    try {
+      let bytes: Buffer;
+      if (src.startsWith('data:')) {
+        const comma = src.indexOf(',');
+        if (comma < 0) return null;
+        const meta = src.slice(5, comma);
+        const body = src.slice(comma + 1);
+        bytes = meta.includes(';base64')
+          ? Buffer.from(body, 'base64')
+          : Buffer.from(decodeURIComponent(body), 'utf8');
+      } else {
+        const res = await fetch(src, { signal: AbortSignal.timeout(7000) });
+        if (!res.ok) return null;
+        bytes = Buffer.from(await res.arrayBuffer());
+      }
+      if (bytes.length === 0) return null;
+      const decoded: unknown = await drawing().loadImage(bytes);
+      const source = decoded as CanvasImageSource;
+      if (nativeImages.size >= 96) {
+        const oldest = nativeImages.keys().next().value;
+        if (oldest !== undefined) nativeImages.delete(oldest);
+      }
+      nativeImages.set(src, source);
+      return source;
+    } catch {
+      return null;
+    }
+  })().finally(() => nativeInflight.delete(src));
+  nativeInflight.set(src, job);
+  return job;
 }
 
 export function openLibrary({ drawing: given, worker }: NativeLibraryOptions): MapHost {
@@ -47,6 +88,7 @@ export function openLibrary({ drawing: given, worker }: NativeLibraryOptions): M
   return {
     library,
     board,
+    loadImage: loadNativeImage,
     screen,
     box: (size) => {
       const box: unknown = new PageBox(size);

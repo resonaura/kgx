@@ -528,7 +528,11 @@ impl State {
         }
     }
 
-    fn effective_frame_mode_for(&self, toplevel: &ToplevelSurface, wish: Option<Mode>) -> Mode {
+    pub(crate) fn effective_frame_mode_for(
+        &self,
+        toplevel: &ToplevelSurface,
+        wish: Option<Mode>,
+    ) -> Mode {
         if self.decoration_policy == DecorationPolicy::ForceServer
             && Self::is_shell_app(Self::toplevel_app_id(toplevel).as_deref())
         {

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { VolumeIcon } from '../media/art/volume.js';
 import * as React from 'react';
 import {
   colorToken,
@@ -41,14 +42,23 @@ const useTab = ({ state }: Tab) =>
   React.useSyncExternalStore(state.subscribe, state.state, state.state);
 
 /** The last part of a folder, with the home of the person as `~`. */
-function folderName(folder: string, home: string | undefined): string {
+function folderName(folder: string, home: string | undefined, volume = 'Yuzu HD'): string {
+  if (folder === '/') return volume;
   if (folder === home) return '~';
   return folder.slice(folder.lastIndexOf('/') + 1) || '/';
 }
 
-function TabName({ tab, home }: { readonly tab: Tab; readonly home: string | undefined }) {
+function TabName({
+  tab,
+  home,
+  volume,
+}: {
+  readonly volume: string;
+  readonly tab: Tab;
+  readonly home: string | undefined;
+}) {
   const { title, folder, rang } = useTab(tab);
-  const name = title || (folder === undefined ? 'Terminal' : folderName(folder, home));
+  const name = title || (folder === undefined ? 'Terminal' : folderName(folder, home, volume));
   return (
     <Text size={12.5} style={{ typography: { truncate: true } }}>
       {rang ? `● ${name}` : name}
@@ -57,18 +67,26 @@ function TabName({ tab, home }: { readonly tab: Tab; readonly home: string | und
 }
 
 /** Where the shell is, what runs in it, and how many letters fit. */
-function WindowTitle({ tab, home }: { readonly tab: Tab; readonly home: string | undefined }) {
+function WindowTitle({
+  tab,
+  home,
+  volume,
+}: {
+  readonly volume: string;
+  readonly tab: Tab;
+  readonly home: string | undefined;
+}) {
   const { title, folder } = useTab(tab);
   const { screen } = tab;
   const size = React.useSyncExternalStore(
     screen.subscribe,
     () => `${screen.term.cols}×${screen.term.rows}`,
   );
-  const place = folder === undefined ? undefined : folderName(folder, home);
+  const place = folder === undefined ? undefined : folderName(folder, home, volume);
   const parts = [place, title === place ? undefined : title, size].filter(Boolean);
   return (
     <Row gapPx={5} style={{ layout: { flexGrow: 1, flexShrink: 1, minWidth: px(0) } }}>
-      <FolderIcon size={17} filled />
+      {folder === '/' ? <VolumeIcon design="system" size={17} /> : <FolderIcon size={17} filled />}
       <Text size={12.5} weight={600} tone="secondary" style={{ typography: { truncate: true } }}>
         {parts.join(' — ')}
       </Text>
@@ -195,7 +213,7 @@ export function TerminalApp({
   const { background, foreground } = palette;
   const { backdrop, width, height } = window;
   const { ground: under, cover } = wishes;
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (under === 'solid') backdrop?.([]);
     else backdrop?.([{ x: 0, y: 0, width, height }], under);
   }, [backdrop, width, height, under]);
@@ -238,7 +256,13 @@ export function TerminalApp({
                 onClose={() => ask('window', undefined, () => controls.onClose?.())}
               />
             )}
-            {tab && <WindowTitle tab={tab} home={session.port.home} />}
+            {tab && (
+              <WindowTitle
+                tab={tab}
+                home={session.port.home}
+                volume={session.port.systemVolume ?? 'Yuzu HD'}
+              />
+            )}
           </Row>
           <Row gapPx={6}>
             <Box style={{ layout: { flexGrow: 1, flexShrink: 1, minWidth: px(0) } }}>
@@ -253,7 +277,13 @@ export function TerminalApp({
                 deleteLabel="Close Tab"
                 items={tabs.map((one) => ({
                   value: String(one.id),
-                  label: <TabName tab={one} home={session.port.home} />,
+                  label: (
+                    <TabName
+                      tab={one}
+                      home={session.port.home}
+                      volume={session.port.systemVolume ?? 'Yuzu HD'}
+                    />
+                  ),
                 }))}
               />
             </Box>

@@ -3,7 +3,9 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
-import { Box, KgxIcon, Row, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
+import { Box, Image, KgxIcon, Row, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
+import { UserAvatar } from '../../lock/avatar.js';
+import type { Ground } from '../../lock/colors.js';
 import type {
   BatteryState,
   LocatorDevice,
@@ -14,6 +16,14 @@ import type {
 import { DeviceSilhouette, ItemSilhouette } from './device-glyphs.js';
 
 export { DeviceSilhouette, ItemSilhouette };
+
+const PERSON_GROUND: Readonly<Record<LocatorPerson['avatarTone'], Ground>> = {
+  accent: 'accent',
+  info: 'hueBlue',
+  success: 'hueGreen',
+  warning: 'hueOrange',
+  critical: 'hueRose',
+};
 
 /** Inline battery percentage + icon with semantic low-battery / charging states. */
 export function BatteryGauge({
@@ -92,37 +102,39 @@ export function EntityThumb({
   readonly size?: number;
   readonly selected?: boolean;
 }): React.ReactElement {
+  const imageSrc =
+    entity.kind === 'person'
+      ? entity.avatarUrl
+      : entity.kind === 'device'
+        ? entity.imageUrl
+        : undefined;
+  const [imgLoaded, setImgLoaded] = React.useState(false);
+  React.useEffect(() => {
+    setImgLoaded(false);
+  }, [imageSrc]);
+
   if (entity.kind === 'person') {
     const p: LocatorPerson = entity;
-    const bg = colorToken(p.avatarTone, selected ? 0.95 : 0.85);
     return (
       <Box
         style={{
           layout: { position: 'relative', width: px(size), height: px(size), flexShrink: 0 },
         }}
       >
-        <Box
-          style={{
-            layout: {
-              width: px(size),
-              height: px(size),
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-            corners: corners(size / 2, 'round'),
-            material: new SolidMaterial(bg),
-            border: { width: 1.5, style: 'solid', color: colorToken('accentForeground', 0.28) },
+        <UserAvatar
+          diameterPx={size}
+          glassRim
+          still
+          account={{
+            id: p.id,
+            name: p.name,
+            color: PERSON_GROUND[p.avatarTone],
+            ...(p.avatarUrl ? { avatar: p.avatarUrl } : {}),
+            ...(!p.avatarUrl && p.avatarEmoji
+              ? { art: { kind: 'emoji', text: p.avatarEmoji, font: '', zoom: 1, x: 0.5, y: 0.5 } }
+              : {}),
           }}
-        >
-          <Text
-            size={Math.round(size * 0.36)}
-            weight={700}
-            style={{ typography: { color: colorToken('accentForeground') } }}
-          >
-            {p.initials}
-          </Text>
-        </Box>
+        />
         {p.favorite && (
           <Box
             ariaHidden
@@ -179,11 +191,33 @@ export function EntityThumb({
       }}
     >
       {entity.kind === 'device' ? (
-        <DeviceSilhouette
-          form={(entity as LocatorDevice).form}
-          size={Math.round(size * 0.52)}
-          color={iconColor}
-        />
+        <>
+          {(!(entity as LocatorDevice).imageUrl || !imgLoaded) && (
+            <DeviceSilhouette
+              form={(entity as LocatorDevice).form}
+              size={Math.round(size * 0.52)}
+              color={iconColor}
+            />
+          )}
+          {(entity as LocatorDevice).imageUrl && (
+            <Image
+              src={(entity as LocatorDevice).imageUrl!}
+              alt={entity.name}
+              objectFit="contain"
+              onLoad={(dim) => {
+                if (dim.width > 0 && dim.height > 0) setImgLoaded(true);
+              }}
+              style={{
+                layout: {
+                  position: 'absolute',
+                  width: px(Math.round(size * 0.78)),
+                  height: px(Math.round(size * 0.78)),
+                },
+                opacity: imgLoaded ? 1 : 0,
+              }}
+            />
+          )}
+        </>
       ) : (entity as LocatorItem).badgeEmoji ? (
         <Text size={Math.round(size * 0.48)}>{(entity as LocatorItem).badgeEmoji}</Text>
       ) : (

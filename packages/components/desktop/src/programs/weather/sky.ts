@@ -22,6 +22,24 @@ export {
   type SkyPalette,
 } from './palette.js';
 
+/** Precomputed fast exponential decay table for `[0, 12]` replacing 80k+ per-frame `Math.exp` calls. */
+const EXP_LUT_MAX = 12;
+const EXP_LUT_SIZE = 1024;
+const EXP_LUT_SCALE = (EXP_LUT_SIZE - 1) / EXP_LUT_MAX;
+const EXP_LUT = (() => {
+  const out = new Float32Array(EXP_LUT_SIZE);
+  for (let i = 0; i < EXP_LUT_SIZE; i += 1) {
+    out[i] = Math.exp(-((i / (EXP_LUT_SIZE - 1)) * EXP_LUT_MAX));
+  }
+  return out;
+})();
+
+function fastExpNeg(x: number): number {
+  if (x <= 0) return 1;
+  if (x >= EXP_LUT_MAX) return 0;
+  return EXP_LUT[(x * EXP_LUT_SCALE) | 0]!;
+}
+
 function seeded(n: number): number {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -332,17 +350,17 @@ export class SkyRenderer {
         if (hasSun || hasMoon) {
           const du = (u - sunU) * aspect;
           const dist = Math.sqrt(du * du + dv * dv);
-          if (hasSun) {
+          if (hasSun && dist < 3.6) {
             const s = Math.min(
               1,
-              (Math.exp(-dist * 3.2) * 0.45 + Math.exp(-dist * 14) * 0.82) * palette.sunOpacity,
+              (fastExpNeg(dist * 3.2) * 0.45 + fastExpNeg(dist * 14) * 0.82) * palette.sunOpacity,
             );
             r += (palette.sunRgb[0] - r) * s;
             g += (palette.sunRgb[1] - g) * s;
             b += (palette.sunRgb[2] - b) * s;
           }
-          if (hasMoon) {
-            const halo = Math.exp(-dist * 4.4) * 0.3 * palette.moonGlow;
+          if (hasMoon && dist < 2.7) {
+            const halo = fastExpNeg(dist * 4.4) * 0.3 * palette.moonGlow;
             r += (210 - r) * halo;
             g += (228 - g) * halo;
             b += (252 - b) * halo;

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { describe, expect, it } from 'vitest';
+import { sweepStepMs } from '../../src/widgets/builtin/clock-hands.js';
 import { resolveDialSpec } from '../../src/widgets/builtin/clock-faces.js';
 
 describe('macOS-inspired clock faces', () => {
@@ -57,4 +58,12 @@ it('keeps California monochrome in light and dark', () => {
     for (const color of [spec.canvas.tickMinor, spec.canvas.hairline])
       expect(color).toMatch(/^rgba\((\d+),\1,\1,/);
   }
+});
+
+it('paces idle clock requests using actual hand length and dial size', () => {
+  expect(sweepStepMs(170, 60000, 'needle')).toBe(62.5);
+  expect(sweepStepMs(0, 60000, 'ring')).toBe(62.5);
+  const wide = sweepStepMs(340, 60000, 'counterweight');
+  expect((wide * 2 * Math.PI * 340 * 0.42) / 60000).toBeCloseTo(0.5);
+  expect(sweepStepMs(340, 60000, 'lollipop')).toBeGreaterThan(wide);
 });

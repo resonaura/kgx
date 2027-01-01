@@ -12,11 +12,22 @@ import {
   type StreamEvents,
 } from '@kgx/desktop';
 import type { Compositor } from '@kgx/spaces';
-import { fields, text } from '../bus.js';
 import { NativeLinuxAirPlayProvider } from './airplay.js';
-import { discover, run } from './avahi.js';
+import { discover } from './avahi.js';
 export { offerAudio } from './shared.js';
-import { castPlaylist, nativeStream, type Report } from './capture.js';
+import { castPlaylist, isNativeDrm, nativeStream, type Report } from './capture.js';
+import { CastV2Client } from './chromecast.js';
+
+function contentTypeFor(url: string): string {
+  const lower = url.toLowerCase();
+  if (lower.includes('.m3u8')) return 'application/x-mpegURL';
+  if (lower.includes('.mp3')) return 'audio/mpeg';
+  if (lower.includes('.m4a') || lower.includes('.aac')) return 'audio/mp4';
+  if (lower.includes('.wav')) return 'audio/wav';
+  if (lower.includes('.ogg')) return 'audio/ogg';
+  if (lower.includes('.webm')) return 'video/webm';
+  return 'video/mp4';
+}
 
 export class NativeLinuxChromecastProvider implements ChromecastProvider {
   constructor(
@@ -30,48 +41,38 @@ export class NativeLinuxChromecastProvider implements ChromecastProvider {
     signal: AbortSignal,
   ): Promise<ConnectResult> {
     const { resources, disconnected } = nativeStream(signal, events, this.report);
-    const cast = (...args: string[]) =>
-      run('go-chromecast', '--addr', e.ipAddress, '--port', String(e.port), ...args);
     try {
       const url =
         s.media?.url ??
         (await castPlaylist(e.ipAddress, s, resources, disconnected, this.compositor));
       if (resources.closed) return 'unavailable';
-      await cast('load', '--detach', '--transcode=false', url);
-      resources.add(() => cast('stop'));
-      let busy = false;
-      const poll = async () => {
-        if (busy || resources.closed) return;
-        busy = true;
-        try {
-          const state = fields(JSON.parse(await cast('status', '--json')));
-          const media = fields(state.media),
-            level = fields(state.volume);
-          if (!state.app || text(media.playerState) === 'IDLE') {
+      const client = new CastV2Client(
+        e.ipAddress,
+        e.port || 8009,
+        (status) => {
+          if (status.idle) {
             disconnected();
             return;
           }
           events.status({
-            playing: media.playerState === 'PLAYING',
-            position: typeof media.currentTime === 'number' ? media.currentTime : undefined,
-            volume:
-              level.muted === true ? 0 : typeof level.level === 'number' ? level.level : undefined,
+            ...(status.playing !== undefined ? { playing: status.playing } : {}),
+            ...(status.position !== undefined ? { position: status.position } : {}),
+            ...(status.volume !== undefined ? { volume: status.volume } : {}),
           });
-        } catch {
-          disconnected();
-        } finally {
-          busy = false;
-        }
-      };
-      const timer = setInterval(() => void poll(), 1500);
-      resources.add(() => clearInterval(timer));
+        },
+        disconnected,
+      );
+      await client.connect(signal);
+      resources.add(() => client.stopPlayback());
+      await client.load(url, contentTypeFor(url), s.media?.title ?? 'YuzuOS');
       return {
         stop: resources.close,
         async control(c) {
-          if (c.action === 'seek') await cast('seek-to', String(c.value));
-          else if (c.action === 'volume') await cast('volume', String(c.value));
-          else await cast(c.action === 'pause' ? 'pause' : 'unpause');
-          await poll();
+          if (c.action === 'seek' && typeof c.value === 'number') await client.seek(c.value);
+          else if (c.action === 'volume' && typeof c.value === 'number')
+            await client.setVolume(c.value);
+          else if (c.action === 'pause') await client.pause();
+          else if (c.action === 'play') await client.play();
         },
       };
     } catch {
@@ -87,9 +88,10 @@ export function linuxCasting(sound: SoundPort | null, report: Report, compositor
     if (receiverProc && receiverProc.exitCode === null) receiverProc.kill('SIGTERM');
     receiverProc = undefined;
   };
+  const nativeDrm = isNativeDrm(compositor);
   return new CastSessions(
     {
-      watch: discover,
+      watch: (emit) => discover(emit, undefined, { nativeDrm }),
       airplay: new NativeLinuxAirPlayProvider(sound, report, compositor),
       cast: new NativeLinuxChromecastProvider(report, compositor),
       applyReceiver: (state: ReceiverState) => {

@@ -212,10 +212,14 @@ export class CalendarSession {
 
   // Events
 
-  /** A calendar that can be written to: this one, or else the first that can. */
+  /** A calendar that can be written to: prefers connected iCloud/CalDAV over default local calendar. */
   writable(id = this.library.preferences.calendar): string {
     const good = (one: string): boolean =>
       !this.sync.isReadOnlyList(one) && this.library.lists.some((list) => list.id === one);
+    if (id === this.library.preferences.calendar && !this.sync.listMeta(id)) {
+      const cloud = this.sync.defaultWritableListId();
+      if (cloud && good(cloud)) return cloud;
+    }
     return good(id) ? id : (this.library.lists.find((list) => good(list.id))?.id ?? id);
   }
 

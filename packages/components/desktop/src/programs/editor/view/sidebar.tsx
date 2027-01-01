@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, KgxIcon, Pressable, ScrollView, Text } from '@kgx/ui';
+import { Box, KgxIcon, Pressable, Text } from '@kgx/ui';
 import type { DiskEntry } from '../host.js';
 import { extractOutline } from '../model/outline.js';
 import type { EditorSession } from '../session.js';
@@ -379,13 +379,13 @@ export function EditorSidebar({ session }: { readonly session: EditorSession }) 
         hasDisk={session.host.disk !== undefined}
         onChange={(next) => session.set({ sidebarTab: next })}
       />
-      <ScrollView style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}>
+      <Box style={{ layout: { width: pct(100), flexShrink: 0 } }}>
         {sidebarTab === 'outline' ? (
           <OutlinePane session={session} />
         ) : (
           <FilesPane session={session} />
         )}
-      </ScrollView>
+      </Box>
     </Box>
   );
 }

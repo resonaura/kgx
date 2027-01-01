@@ -10,7 +10,6 @@ import {
   KgxIcon,
   Pressable,
   Row,
-  ScrollView,
   SearchField,
   Stack,
   Text,
@@ -232,7 +231,7 @@ export function StocksSidebar({
   const t = useTranslation();
   const localize = useLocalize();
   const { preferences } = useStocks(session);
-  const { query, searching, real } = useLook(session);
+  const { query, searching, real, customKey } = useLook(session);
   const [open, setOpen] = React.useState(false);
   const news = preferences.symbol === null;
   const name = localize(session.list.name);
@@ -311,15 +310,11 @@ export function StocksSidebar({
           </Row>
         </>
       )}
-      <ScrollView
-        ariaLabel={name}
-        shadowSizePx={0}
-        style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
-      >
+      <Box ariaLabel={name} style={{ layout: { width: pct(100), flexShrink: 0 } }}>
         <Rows session={session} />
-      </ScrollView>
+      </Box>
       <Pressable
-        ariaLabel={t(real ? 'Prices from Twelve Data' : 'Simulated prices')}
+        ariaLabel={t(customKey ? 'Prices from Twelve Data' : real ? 'Market Data' : 'Simulated prices')}
         onActivate={() => session.set({ dialog: { kind: 'settings' } })}
         style={{
           layout: { width: pct(100), padding: insets(7, 8), flexShrink: 0 },
@@ -330,7 +325,7 @@ export function StocksSidebar({
       >
         <Stack gapPx={1}>
           <Text size={11.5} weight={600} tone="secondary">
-            {t(real ? 'Prices from Twelve Data' : 'Simulated prices')}
+            {t(customKey ? 'Prices from Twelve Data' : real ? 'Market Data' : 'Simulated prices')}
           </Text>
           {!real && (
             <Text size={11.5} tone="accent">

@@ -13,7 +13,22 @@ export {
   MockLocatorProvider,
 } from './mock-provider.js';
 export { GoogleBridgeProvider, YuzuFinddProvider, type FinddRpcClient } from './providers.js';
+export {
+  NativeAppleLocatorProvider,
+  type NativeAppleAuthRpc,
+  type NativeAppleAuthStatus,
+  type NativeApplePhone,
+} from './native-apple.js';
+export {
+  createAdaptivePoller,
+  LOCATOR_ACTIVE_POLL_MS,
+  LOCATOR_BACKGROUND_POLL_MS,
+  LOCATOR_MANUAL_COOLDOWN_MS,
+  type AdaptivePollController,
+} from './polling.js';
 export { distanceKm, estimateDriveMins, formatDistance, formatFreshness } from './geo.js';
+export { formatReverseAddress, geoCacheKey, ReverseGeocoder } from './map/geocode.js';
+export { compactCached } from './additions.js';
 export type {
   BatteryState,
   BeaconKeyConfig,
@@ -31,6 +46,7 @@ export type {
   LocatorTab,
   LostModeConfig,
   MapStyle,
+  ProviderDiagnostics,
   ProviderHealth,
   ProviderSnapshot,
   RoutePreview,

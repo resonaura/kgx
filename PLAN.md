@@ -926,8 +926,18 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   GPU execution and Wayland remain unverified.
 - [~] K10.12k Skip invisible shadow interiors in WGPU, preserve inset and rounded edges,
   and compare pixel output and dock sweeps over eight windows.
-- [~] K10.12l Limit repeated work across stacked window glass while preserving changing
+- [+] K10.12l Limit repeated work across stacked window glass while preserving changing
   backgrounds, layered transforms, live surfaces and animated effects.
+  Compare a retained stack of lower windows with full redraws on Linux and in Studio WASM.
+  Check wallpaper-based inactive Vibrancy against live glass on focus changes.
+  Keep the Dock caption attached to the bouncing tile throughout magnification and launch.
+  Checked kgx_wgpu tests and Iris Plus stack timings, Studio WebGPU and WebGL2, desktop/view and shell/dock.
+  Sustained frame rate on a thermally throttled laptop is still variable.
+- [~] K10.12m Keep window materials and paint stable while dragging and reduce working memory.
+  Desktop view/window and occlusion retain same-size blur regions during drag and respect shaped windows.
+  Stack tests cover focus, missing regions and release. Intermittent native flicker still needs a reproduction.
+  Services/apple and photos compare a recent snapshot before loading the full library in the background.
+  Tested against 41,023 records and a changed Hidden item. Retest overnight memory growth on the laptop.
 - [~] K10.13 Regions for effects: `ext-background-effect-v1` and `org_kde_kwin_blur` in
   `kgx_compositor`; the shell draws Liquid Glass there.
 - [+] K10.14 Notes: a program for notes in `@kgx/desktop`, for a page and for Linux, with one caret, one
@@ -1007,6 +1017,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   dragging a hit out of the list. A picture of the screen is a command only in the page of the engine:
   on Linux the engine cannot read its picture back yet (`render_to_image`). `bin/yuzuos` starts the shell
   again after `Restart Shell`. Not tried on real Linux.
+- [+] K11.9a Skip tagged cache trees during background indexing after login.
+  Checked yuzu/search/src/index/data.ts with tagged Cargo directories and a fresh laptop login.
 - [+] K11.10 Search: creating things, providers of bundles (`search` in `Yuzu.toml`), rates and an assistant
   that are off until they are set up. The assistant is tested with a server of the tests, not a model.
 - [~] K11.11 The editor of text, and the ways between all programs.
@@ -1200,6 +1212,31 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [~] K11.45 One Apple Account for the system: the password goes to Apple only, a code of a device or of a phone
       is asked for, the session is in the keyring. Photos, notes (read only) and devices come through it.
       Not tried with a real account yet. People and AirTags are not told to computers.
+- [+] K11.45a Restore cached Notes startup and pins, historical Photos, nearby discovery and camera capture.
+      Checked yuzu/data, desktop/programs/{notes,photos,sync}, services/{nearby,optics,photos} on Linux.
+      Historical photo decode, pins, camera and local discovery passed. Peer transfer needs a phone.
+      Services/privacy/monitor resumes PipeWire events and safety sweeps after a manual poll, covered by Vitest.
+- [~] K11.47 Restore a working AirPlay receiver and report actual phone connection capabilities.
+      yuzu-mirrord, systemd/user and services/{continuity,mirror} use UxPlay with a local PIN prompt.
+      Tested Wi-Fi announcement, RTSP, local PIN notification expiry, child failure and shell restart on Linux.
+      Actual iPhone pairing, input and a direct locked-device session remain unverified or unsupported.
+- [+] K11.48 Make widget editing reachable above windows and apply each add or drop once.
+      Checked desktop/widgets/view and view/desktop with UI tests and pointer gestures in Studio WASM.
+      Physical trackpad gestures need review.
+- [+] K11.49 Play real video on Linux and keep viewer zoom responsive while loading and resizing.
+      Checked desktop/programs/{viewer,photos,media} and host/media, services/photos/video with FFmpeg
+      on synthetic MP4 files, native Viewer and Studio WASM. Other codecs need device review.
+- [+] K11.43a Keep map resolution stable in motion and strengthen vegetation colours.
+      maps/src/{stage,native} and styles checked with tests and a native Retina pan, zoom and resize.
+      Uncached remote tiles can still take time to arrive.
+- [~] K11.50 Build Yuzu, a KGX preboot picker and quiet YuzuOS startup with verbose and recovery paths.
+- [~] K11.51 Reduce idle and app memory use, improve Messages, media preview, Photos and viewer gestures.
+- [~] K11.52 Resize Calculator reliably and render spatial graphs using Three.js.
+- [~] K11.53 Follow system units and current position in Weather, improve sky and map gestures.
+- [~] K11.54 Show live desktop files and volumes by default, use shared disk art and persist visibility options.
+- [~] K11.55 Draw shared file icons and play local audio inside them with progress and pause.
+- [~] K11.56 Keep shaped windows backed, smooth activation and avoid startup flashes.
+- [~] K11.57 Refine Quick View and share files with configurable system extensions.
 - [+] K11.46 People of the computer in Settings: added, changed and removed, with groups and a new password. On
       Linux through AccountsService, and Polkit asks in a dialog of the shell, also for any other program.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as

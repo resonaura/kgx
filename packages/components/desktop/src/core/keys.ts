@@ -3,6 +3,7 @@
 import type { HostKeyEvent } from '@kgx/host';
 import { detectKeyStyle, type KeyStyle, type MenuEntry } from '@kgx/ui';
 import type { DesktopShell } from './shell.js';
+import { changeSource } from './sources.js';
 import { keyStyle, type Wishes } from './wishes.js';
 
 const MODIFIERS = ['ctrl', 'alt', 'shift', 'super'] as const;
@@ -67,6 +68,7 @@ export const KEYS: Readonly<Record<string, readonly string[]>> = {
   'media-play': ['mediaplaypause', 'xf86audioplay', 'xf86audiopause'],
   'media-next': ['mediatracknext', 'xf86audionext'],
   'media-prev': ['mediatrackprevious', 'xf86audioprev'],
+  'fn-press': ['xf86fn'],
   tile: ['alt-super-t'],
   float: ['alt-super-f'],
   'focus:left': ['alt-super-left'],
@@ -319,6 +321,12 @@ export function runHardwareKey(shell: DesktopShell, name: string): boolean {
     case 'media-prev':
       shell.ports.mediaControl?.previous();
       return true;
+    case 'fn-press': {
+      const action = shell.state().wishes.fnKeyAction;
+      if (action === 'input-source') changeSource(shell.ports.input, 'next');
+      else if (action === 'emoji') shell.command('emoji-picker');
+      return true;
+    }
     default:
       return false;
   }

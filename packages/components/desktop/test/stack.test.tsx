@@ -101,3 +101,38 @@ it('keeps equal glass regions stable and updates only the changed window', () =>
   expect(width()).toBeUndefined();
   page.close();
 });
+
+it('uses the wallpaper for inactive vibrancy and restores the live backdrop on focus', () => {
+  const { compositor, front, back, shell, page, node } = open();
+  const area = { x: 0, y: 0, width: 90, height: 120 };
+  act(() => {
+    for (const id of [front, back]) compositor.change(id, { backdrop: [area] });
+  });
+  const style = (id: number) =>
+    node(id).querySelector<HTMLElement>('[data-kgx-kind="window-backdrop"]')?.style;
+  expect(style(front)?.backdropFilter).toContain('blur(');
+  expect(style(back)?.backdropFilter).toBeFalsy();
+  expect(style(back)?.cssText).toContain('linear-gradient');
+  act(() => shell.open('photos'));
+  expect(style(back)?.backdropFilter).toContain('blur(');
+  expect(style(front)?.backdropFilter).toBeFalsy();
+  act(() => shell.wish({ material: 'solid' }));
+  expect(style(front)?.cssText).not.toContain('linear-gradient');
+  page.close();
+});
+
+it('holds the glass through a missing client update only during the drag', () => {
+  const { compositor, front, shell, page, node } = open();
+  const from = { x: 600, y: 200 };
+  const glass = () => node(front).querySelector('[data-kgx-kind="window-backdrop"]');
+  const drag = (phase: 'start' | 'end') =>
+    act(() => shell.drag(front, { phase, from, to: { x: 630, y: 220 }, alt: false, free: true }));
+  act(() => compositor.change(front, { backdrop: [{ x: 0, y: 0, width: 100, height: 180 }] }));
+  expect(glass()).toBeTruthy();
+  drag('start');
+  act(() => compositor.change(front, { backdrop: [] }));
+  expect(glass()).toBeTruthy();
+  drag('end');
+  expect(glass()).toBeNull();
+  page.close();
+});

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Phone Mirror and AirPlay receiver
+PartOf=yuzu-ecosystem.target
+After=yuzu-continuityd.service bluetooth.target avahi-daemon.service pipewire.service
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/daemons/yuzu-mirrord
+Environment=YUZU_MIRRORD_SOCKET=%t/yuzu/mirrord.sock
+Environment=YUZU_CONTINUITYD_SOCKET=%t/yuzu/continuityd.sock
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target yuzu-ecosystem.target

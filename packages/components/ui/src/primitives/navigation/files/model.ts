@@ -65,6 +65,10 @@ export interface FileItem {
   readonly color?: ColorValue;
   readonly icon?: FileItemIcon;
   readonly badge?: FileItemIcon;
+  /** Cloud synchronization status for iCloud Drive / remote cloud items. */
+  readonly cloudStatus?: 'cloud' | 'downloading' | 'uploading' | 'downloaded' | 'pinned';
+  /** Fractional transfer progress `0..1` while `cloudStatus` is `'downloading' | 'uploading'`. */
+  readonly cloudProgress?: number;
   readonly info?: Readonly<Record<string, string>>;
 }
 

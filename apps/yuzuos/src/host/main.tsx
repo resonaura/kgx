@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { homedir } from 'node:os';
+import { openDesktopHaptics } from '@kgx/haptics/desktop';
 import { createNativeAppHost } from '@kgx/app/native';
 import * as desktop from '@kgx/platform-desktop';
 import { openWindow } from '@kgx/react';
@@ -8,8 +9,9 @@ import { missingFs, type FsService } from '@kgx/yuzu-host';
 import { connectShell, LocalFiles } from '@kgx/yuzu-host/node';
 import type { Manifest } from '@kgx/yuzu-registry';
 import { dataFolders, readBundle } from '@kgx/yuzu-registry/node';
-import { aloneFile, userPlaces } from '../apps/folders.js';
+import { aloneFile, configFolder, userPlaces } from '../apps/folders.js';
 import { offerAudioContext } from '../services/audio/web.js';
+import { createYuzuKeyringEntry } from '../services/access/keyring.js';
 import { openStore } from '../services/store.js';
 import { runAlone } from './alone.js';
 import { bundleAround } from './place.js';
@@ -66,6 +68,9 @@ async function main(): Promise<void> {
     alone?.link ?? (await connectShell({ path: path ?? '', token: token ?? '', report }));
   const leave = new AbortController();
   process.once('SIGTERM', () => leave.abort());
+  const haptics = await openDesktopHaptics(configFolder(env), () => !leave.signal.aborted).catch(
+    () => undefined,
+  );
   try {
     await runBundle({
       bundle,
@@ -76,11 +81,19 @@ async function main(): Promise<void> {
       fs: await filesFor(bundle.manifest),
       openWindow: (options) => openWindow(null, options),
       base: ({ renderer }) =>
-        createNativeAppHost({ renderer, appId: id, appName: bundle.manifest.name, desktop }),
+        createNativeAppHost({
+          renderer,
+          appId: id,
+          appName: bundle.manifest.name,
+          desktop,
+          secrets: createYuzuKeyringEntry,
+        }),
+      ...(haptics ? { haptics } : {}),
       leave: leave.signal,
       report,
     });
   } finally {
+    haptics?.close();
     link.close();
     await alone?.stop();
   }

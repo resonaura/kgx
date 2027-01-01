@@ -34,7 +34,10 @@ import { ClockApp, clockMenus, type ClockSession } from '../programs/clock/index
 import { ViewerApp, viewerMenus, type ViewerSession } from '../programs/viewer/index.js';
 import { WeatherApp, weatherMenus, type WeatherSession } from '../programs/weather/index.js';
 import { LocatorApp, locatorMenus, type LocatorSession } from '../programs/locator/index.js';
+import { messagesMenus, type MessagesSession } from '../programs/messages/index.js';
+import { phoneMirrorMenus, type PhoneMirrorSession } from '../programs/phone-mirror/index.js';
 import { AudioSetup } from '../audio/app.js';
+import { MessagesView, PhoneMirrorView, testbenchMirrorSession } from './guests/comm.js';
 import { usePort, useShell } from '../view/context.js';
 import { pageMeter } from '../programs/monitor/page/meter.js';
 import { monitorIn, MonitorView, type PageMonitor } from './monitor.js';
@@ -65,7 +68,9 @@ const Files = React.memo(function Files({
   ...props
 }: Props & { readonly files: ProgramFiles; readonly terminal: TerminalSession }) {
   const { apps } = props.system.ports;
-  const { tiles, ports } = useShell();
+  const shell = useShell();
+  const { tiles, ports } = shell;
+  const sharing = React.useMemo(() => ({ settings: settingsOf(shell) }), [shell]);
   const { shortcuts } = ports;
   const { takers, openWith, over, ...rest } = files;
   /** Who takes what is in the hand. It is asked once for each drag. */
@@ -107,6 +112,8 @@ const Files = React.memo(function Files({
     <FilesApp
       window={useProgramWindow(props)}
       {...rest}
+      {...(rest.media ? { media: { ...rest.media, sharing } } : {})}
+      nearby={props.system.ports.nearby}
       {...(shortcuts
         ? {
             quick: {
@@ -309,6 +316,8 @@ export function resolveProgramMenus(
     readonly photos: PhotosSession;
     readonly weather: WeatherSession;
     readonly locator: LocatorSession;
+    readonly messages?: MessagesSession;
+    readonly phoneMirror?: PhoneMirrorSession;
     readonly calculator: CalculatorSession;
     readonly clock: ClockSession;
     readonly fonts: FontsSession;
@@ -327,6 +336,9 @@ export function resolveProgramMenus(
   if (app === 'photos') return photosMenus(sessions.photos);
   if (app === 'weather') return wrap(weatherMenus(sessions.weather));
   if (app === 'locator') return wrap(locatorMenus(sessions.locator));
+  if (app === 'messages' && sessions.messages) return wrap(messagesMenus(sessions.messages));
+  if (app === 'phone-mirror')
+    return phoneMirrorMenus(sessions.phoneMirror ?? testbenchMirrorSession());
   if (app === 'calculator') return wrap(calculatorMenus(sessions.calculator));
   if (app === 'clock') return wrap(clockMenus(sessions.clock));
   if (app === 'monitor') return monitorIn(sessions.monitor);
@@ -406,6 +418,10 @@ export function createPrograms(
         return <Weather id={id} system={system} session={weather} />;
       case 'locator':
         return <LocatorView id={id} system={system} session={locator} />;
+      case 'messages':
+        return <MessagesView id={id} system={system} />;
+      case 'phone-mirror':
+        return <PhoneMirrorView id={id} system={system} />;
       case 'photos':
         return <PhotosView id={id} system={system} {...(photos ? { session: photos } : {})} />;
       case 'clock':

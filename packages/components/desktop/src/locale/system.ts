@@ -76,11 +76,15 @@ export function formatSystemTime(
   })
     .formatToParts(wallDate(now, options.zone ?? s.timeZone))
     .filter((p) => p.type !== 'dayPeriod' || options.period !== false)
-    .map((p) =>
-      options.flash && now.getSeconds() % 2 && p.type === 'literal'
+    .map((p) => {
+      if (p.type === 'dayPeriod') {
+        const cleaned = p.value.replaceAll('.', '').trim();
+        if (/^[ap]m$/i.test(cleaned)) return cleaned.toUpperCase();
+      }
+      return options.flash && now.getSeconds() % 2 && p.type === 'literal'
         ? p.value.replaceAll(':', '\u2008')
-        : p.value,
-    )
+        : p.value;
+    })
     .join('')
     .trim();
 }

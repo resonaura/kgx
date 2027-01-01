@@ -3,7 +3,7 @@
 import { createValue, type BatteryPoint, type BatteryPort } from '@kgx/desktop';
 import type { BatteryState } from '@kgx/shell';
 import { Variant } from '@kgx/platform-desktop';
-import { number, text, texts, type Properties, type Service } from './bus.js';
+import { fields, number, text, texts, type Properties, type Service } from './bus.js';
 
 const ROOT = '/org/freedesktop/UPower';
 const DEVICE = `${ROOT}/devices/DisplayDevice`;
@@ -11,6 +11,14 @@ const FACE = 'org.freedesktop.UPower.Device';
 const PROFILES = 'org.freedesktop.UPower.PowerProfiles';
 const PROFILES_PATH = '/org/freedesktop/UPower/PowerProfiles';
 const SAVER = 'power-saver';
+const BALANCED = 'balanced';
+const PERFORMANCE = 'performance';
+
+function hasPerformanceProfile(profile: Properties | undefined): boolean {
+  const list = profile?.Profiles;
+  if (!Array.isArray(list)) return false;
+  return list.some((entry) => text(fields(entry).Profile) === PERFORMANCE);
+}
 /** `State` of a device. */
 const CHARGING = 1;
 const FULL = 4;
@@ -104,6 +112,8 @@ export async function openBattery(
 ): Promise<{ readonly port: BatteryPort; readonly stop: () => void }> {
   const state = createValue(batteryOf({}, undefined));
   let real: string | undefined;
+  let normalProfile = BALANCED;
+  let promoted = false;
   const read = async (): Promise<void> => {
     const [shown, { battery, onMains }] = await Promise.all([
       upower.properties(DEVICE, FACE),
@@ -116,7 +126,15 @@ export async function openBattery(
     });
     const device: Properties = { ...shown, ...Object.fromEntries(more) };
     const profile = profiles && (await profiles.properties(PROFILES_PATH, PROFILES));
-    const known = batteryOf(device, profile && text(profile.ActiveProfile));
+    if (hasPerformanceProfile(profile)) normalProfile = PERFORMANCE;
+    const active = profile && text(profile.ActiveProfile);
+    if (!promoted && profiles && normalProfile === PERFORMANCE && active === BALANCED) {
+      promoted = true;
+      void profiles
+        .set(PROFILES_PATH, PROFILES, 'ActiveProfile', new Variant('s', PERFORMANCE))
+        .catch((error: unknown) => report(`Performance profile: ${String(error)}`));
+    }
+    const known = batteryOf(device, active);
     const next = onMains === undefined ? known : { ...known, plugged: onMains || known.charging };
     state.set(() => next);
   };
@@ -137,7 +155,12 @@ export async function openBattery(
       },
       setLowPower: (on) =>
         void profiles
-          ?.set(PROFILES_PATH, PROFILES, 'ActiveProfile', new Variant('s', on ? SAVER : 'balanced'))
+          ?.set(
+            PROFILES_PATH,
+            PROFILES,
+            'ActiveProfile',
+            new Variant('s', on ? SAVER : normalProfile),
+          )
           .catch((error: unknown) => report(`Low Power: ${String(error)}`)),
     },
   };

@@ -16,7 +16,7 @@ import { useTranslation, useLocalize, localizeMenu } from '../../../locale/i18n.
 export function pictureOf(note: Note, library: Library): string | undefined {
   for (const block of note.blocks) {
     const file = block.type === 'file' ? library.files[block.file] : undefined;
-    if (file && isPicture(file)) return file.data;
+    if (file && isPicture(file)) return file.imagePath ?? file.data;
   }
   return undefined;
 }

@@ -250,6 +250,10 @@ export const system = {
   Results: '结果',
   'Keyboard Shortcuts': '键盘快捷键',
   'Keyboard Shortcuts…': '键盘快捷键…',
+  'Press Fn (🌐) key to': '按下 Fn (🌐) 键时',
+  'Change Input Source': '更改输入法',
+  'Show Emoji & Symbols': '显示表情与符号',
+  'Do Nothing': '不执行任何操作',
   'Customize global shortcuts for system actions, screenshots, window management, and application menu overrides.':
     '自定用于系统操作、屏幕快照、窗口管理和 App 菜单的全局快捷键。',
   'System & App Shortcuts': '系统与 App 快捷键',

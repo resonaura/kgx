@@ -43,6 +43,11 @@ export const TahoeControlCenter = React.memo(function TahoeControlCenter({
   usePort(shell.ports.wifi);
   usePort(shell.ports.bluetooth);
   usePort(shell.ports.battery);
+  React.useSyncExternalStore(
+    (cb) => (shell.ports.focus ? shell.ports.focus.subscribe(cb) : () => {}),
+    () => shell.ports.focus?.state(),
+    () => shell.ports.focus?.state(),
+  );
 
   const effectiveEdit = editControlsMode || cc.editMode;
   const effectiveCc = effectiveEdit === cc.editMode ? cc : { ...cc, editMode: true };

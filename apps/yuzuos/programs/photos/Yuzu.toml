@@ -7,7 +7,7 @@ host = 1
 icon = "icon.svg"
 keywords = ["pictures", "images", "immich", "icloud", "фото", "фотографии", "картинки", "фотографії"]
 categories = ["Graphics"]
-permissions = ["files"]
+permissions = ["files", "ipc"]
 single = true
 
 [window]

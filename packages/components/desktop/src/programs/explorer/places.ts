@@ -72,6 +72,7 @@ const KNOWN: ReadonlySet<string> = new Set([
   'Downloads',
   'Home',
   'Music',
+  'Nearby',
   'Pictures',
   'Recents',
   'Trash',
@@ -90,3 +91,18 @@ export const localizePlaces = (
     ),
     ...(section.drop ? { drop: { ...section.drop, label: localize(section.drop.label) } } : {}),
   }));
+
+export const PLACES: readonly FileSidebarSection[] = [
+  {
+    title: 'Favourites',
+    items: [
+      { id: 'Applications', label: 'Applications', icon: 'app-window' },
+      { id: 'Desktop', label: 'Desktop', icon: 'monitor' },
+      { id: 'Documents', label: 'Documents', icon: 'file' },
+      { id: 'Downloads', label: 'Downloads', icon: 'download' },
+      { id: 'Music', label: 'Music', icon: 'music' },
+      { id: 'Pictures', label: 'Pictures', icon: 'image' },
+    ],
+  },
+  { title: 'Locations', muted: true, items: [{ id: 'Trash', label: 'Trash', icon: 'trash' }] },
+];

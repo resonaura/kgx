@@ -833,10 +833,15 @@ export interface EventPayload {
    */
   precise?: boolean;
   /**
-   * Touch phase for scroll: "started", "moved", "ended".
-   * Populated for: scroll (trackpad gestures).
+   * Touch phase for scroll/pinch: "started", "moved", "ended", "cancelled".
+   * Populated for: scroll, pinch (trackpad gestures).
    */
   touchPhase?: string;
+  /**
+   * Relative clockwise rotation delta in degrees (two-finger twist).
+   * Populated for: pinch.
+   */
+  rotation?: number;
   /**
    * true = mouse entered element, false = mouse left element.
    * Populated for: mouseEnter, mouseLeave.

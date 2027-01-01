@@ -209,13 +209,10 @@ impl WgpuRenderer {
         let mut slots = Vec::with_capacity(scene.effects.len());
         slots.resize_with(scene.effects.len(), || None);
         let mut masks = Vec::with_capacity(total);
-        let clear_pipeline = self.resources().pipelines.clear.clone();
         let no_occlusion = occlusion::OcclusionMap::default();
         for (page, leaves) in pages.into_iter().enumerate() {
             let view = self.filter_view(FilterTarget::Layer(depth + page));
             let timestamps = profile::pass("independent_layers");
-            // SAFETY: every packed leaf's `rect` is explicitly cleared with `clear_pipeline`
-            // before drawing, covering the exact region its composite mask can ever sample.
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("independent_layers"),
                 timestamp_writes: profile::writes(&timestamps),
@@ -223,7 +220,7 @@ impl WgpuRenderer {
                     view: &view,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: unsafe { wgpu::LoadOp::DontCare(wgpu::LoadOpDontCare::enabled()) },
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
                         store: wgpu::StoreOp::Store,
                     },
                     depth_slice: None,
@@ -241,8 +238,6 @@ impl WgpuRenderer {
                 masks.push(mask_params(layer, layer.destination_clip()));
                 let [x, y, w, h] = leaf.rect;
                 pass.set_scissor_rect(x, y, w, h);
-                pass.set_pipeline(&clear_pipeline);
-                pass.draw(0..4, 0..1);
                 for batch in &batches[leaf.batches] {
                     match &batch.primitive {
                         PrimitiveBatch::Shaders { shader, range } => {

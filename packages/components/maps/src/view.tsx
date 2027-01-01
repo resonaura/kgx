@@ -1,8 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { MapRotation } from './stage/rotation.js';
 import * as React from 'react';
 import { GradientMaterial, insets, parseColorInput, pct, rgba } from '@kgx/ir';
-import type { HostSurfacePointerEvent, HostSurfaceWheelEvent } from '@kgx/host';
+import type {
+  HostSurfacePinchEvent,
+  HostSurfacePointerEvent,
+  HostSurfaceWheelEvent,
+} from '@kgx/host';
 import { Box, CanvasSurface, useKgxUi } from '@kgx/ui';
 import { mapHost } from './library.js';
 import {
@@ -77,10 +82,18 @@ export function MapView(props: MapViewProps): React.ReactElement {
   const ratio = Math.max(1, Math.min(2, viewport.dpr));
   const families = theme.palette.fontFamilies.sans;
   // By its parts: the object is a new one with every drawing.
-  const { ground, depth, dark, language, places, fonts } = look;
+  const { ground, depth, dark, language, places, fonts, monochrome = false } = look;
   const whole: MapLook = React.useMemo(
-    () => ({ ground, depth, dark, language, places, fonts: fonts ?? familiesOf(families) }),
-    [ground, depth, dark, language, places, fonts, families],
+    () => ({
+      ground,
+      depth,
+      dark,
+      language,
+      places,
+      monochrome,
+      fonts: fonts ?? familiesOf(families),
+    }),
+    [ground, depth, dark, language, places, fonts, families, monochrome],
   );
   const now = React.useRef({ props, whole, size, ratio });
   now.current = { props, whole, size, ratio };
@@ -156,7 +169,7 @@ export function MapView(props: MapViewProps): React.ReactElement {
     held.moved = true;
     const by = { x: point.x - held.last.x, y: point.y - held.last.y };
     held.last = point;
-    if (held.turns) stage.turn(by.x * 0.45, -by.y * 0.35);
+    if (held.turns) stage.turn(by.x * 0.28, -by.y * 0.35);
     else stage.drag(by, performance.now());
   };
   const up = (event: HostSurfacePointerEvent): void => {
@@ -170,35 +183,65 @@ export function MapView(props: MapViewProps): React.ReactElement {
       return;
     }
     const point = held.from;
-    if (event.button === 2 || held.turns) return props.onMenu?.(point);
+    if (event.button === 2) return props.onMenu?.(point);
     const before = clicked.current;
     const at = performance.now();
     clicked.current = { at, ...point };
     if (at - before.at < DOUBLE_MS && Math.hypot(point.x - before.x, point.y - before.y) < 8) {
       clicked.current = { at: 0, x: 0, y: 0 };
-      return stage.zoomBy(1, point, 320);
+      // Apple Maps parity: double-click zooms in; Option+double-click zooms out.
+      return stage.zoomBy(event.altKey ? -1 : 1, point, 320);
     }
+    if (held.turns) return props.onMenu?.(point);
     props.onClick?.(stage.hit(point), point);
   };
   const wheel = (event: HostSurfaceWheelEvent): void => {
     event.preventDefault();
+    event.stopPropagation?.();
     if (!stage) return;
-    // With Option held two fingers turn the map and lean it.
-    if (event.altKey) {
-      const size = event.deltaMode === 0 ? 0.3 : 6;
-      stage.turn(-event.deltaX * size, -event.deltaY * size);
+    // Apple Maps parity: Option (or Shift) + two-finger scroll tilts 3D pitch & rotates bearing.
+    if (event.altKey || event.shiftKey) {
+      const size = event.deltaMode === 0 ? 0.35 : 6;
+      stage.turn(-event.deltaX * size * 0.6, -event.deltaY * size);
       return;
     }
-    const steps = event.deltaMode !== 0 || (event.deltaX === 0 && Math.abs(event.deltaY) >= 100);
-    if (!event.zooms && !steps) {
-      stage.drag({ x: -event.deltaX, y: -event.deltaY }, performance.now());
+    // Use native hardware `precise` flag when available so fast trackpad swipes never hijack into zoom.
+    const discreteMouseWheel =
+      event.precise === false ||
+      event.deltaMode !== 0 ||
+      (event.precise === undefined &&
+        event.deltaX === 0 &&
+        Math.abs(event.deltaY) >= 100 &&
+        (Math.abs(event.deltaY % 120) < 1 || Math.abs(event.deltaY % 100) < 1));
+    if (!event.zooms && !discreteMouseWheel) {
+      stage.pan({ x: -event.deltaX, y: -event.deltaY });
       return;
     }
     const box = origin.current;
     const around = { x: event.clientX - box.x, y: event.clientY - box.y };
     const levels =
-      event.deltaMode !== 0 ? event.deltaY * 0.12 : event.deltaY * (steps ? 0.0035 : 0.012);
-    stage.zoomBy(-Math.max(-0.8, Math.min(0.8, levels)), around, steps ? 240 : 0);
+      event.deltaMode !== 0
+        ? event.deltaY * 0.14
+        : event.deltaY * (discreteMouseWheel ? 0.004 : 0.011);
+    stage.zoomBy(-Math.max(-0.85, Math.min(0.85, levels)), around, discreteMouseWheel ? 220 : 0);
+  };
+  const rotation = React.useMemo(() => new MapRotation(), [stage]);
+  const pinch = (event: HostSurfacePinchEvent): void => {
+    event.preventDefault();
+    event.stopPropagation?.();
+    if (!stage) return;
+    origin.current = { x: event.rect.left, y: event.rect.top };
+    if (event.phase === 'start') {
+      rotation.reset();
+      stage.hold();
+      return;
+    }
+    if (event.phase !== 'move') return;
+    const around = { x: event.clientX - event.rect.left, y: event.clientY - event.rect.top };
+    const twist = rotation.move(event.rotation);
+    if (event.delta !== 0 || twist !== 0) {
+      stage.pinch(event.delta, twist, around);
+    }
   };
   // A wheel tells where it is on the screen and not in the map, so the pointer is asked.
   const origin = React.useRef<MapPoint>({ x: 0, y: 0 });
@@ -215,6 +258,7 @@ export function MapView(props: MapViewProps): React.ReactElement {
       onPointerMoveEvent={track}
       onPointerUpEvent={up}
       onWheelEvent={wheel}
+      onPinchEvent={pinch}
       style={{
         layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
         material,

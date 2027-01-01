@@ -15,6 +15,7 @@ import { TESTS } from './rules.js';
 
 /** All that the library knows besides the files themselves. */
 export interface LibraryBook {
+  readonly visibleCount?: number;
   readonly notes: ReadonlyMap<string, PhotoNote>;
   readonly facts: ReadonlyMap<string, PhotoFacts>;
   readonly albums: readonly Album[];
@@ -151,15 +152,21 @@ export function readBook(saved: string | null): LibraryBook {
   }
   if (!isFields(value)) return EMPTY_BOOK;
   return {
+    ...(typeof value.visibleCount === 'number' &&
+    Number.isSafeInteger(value.visibleCount) &&
+    value.visibleCount >= 0
+      ? { visibleCount: value.visibleCount }
+      : {}),
     notes: mapFrom(value['notes'], noteFrom),
     facts: mapFrom(value['facts'], factsFrom),
     albums: Array.isArray(value['albums']) ? value['albums'].flatMap(albumFrom) : [],
   };
 }
 
-export const writeBook = ({ notes, facts, albums }: LibraryBook): string =>
+export const writeBook = ({ notes, facts, albums, visibleCount }: LibraryBook): string =>
   JSON.stringify({
     version: 1,
+    visibleCount,
     notes: Object.fromEntries(
       [...notes].map(([id, { edit, ...note }]) => [
         id,

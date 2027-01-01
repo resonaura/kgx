@@ -4,6 +4,8 @@ import type { AppEntry } from '../core/ports.js';
 import { AUDIO } from '../audio/entry.js';
 import { LOCATOR } from './locator/entry.js';
 import { MAPS } from './maps/entry.js';
+import { MESSAGES } from './messages/entry.js';
+import { PHONE_MIRROR } from './phone-mirror/entry.js';
 import { VOICEOVER } from './voiceover/entry.js';
 
 export interface Program extends AppEntry {
@@ -160,6 +162,8 @@ export const PROGRAMS: readonly Program[] = [
     ownTitle: 52,
     limits: { minWidth: 420, minHeight: 400 },
   },
+  MESSAGES,
+  PHONE_MIRROR,
   {
     id: 'reminders',
     categories: ['Office'],

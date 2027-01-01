@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+[package]
+name = "yuzu-apple-authd"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Persistent native Apple Grand Slam Auth (GSA) and Local Anisette v3 daemon for YuzuOS"
+
+[dependencies]
+aes = "0.8"
+aes-gcm = "0.10"
+anyhow = "1.0"
+async-trait = "0.1"
+base64 = "0.22"
+cbc = { version = "0.1", features = ["alloc"] }
+chrono = { version = "0.4", features = ["serde"] }
+env_logger = "0.11"
+hex = "0.4"
+hmac = "0.12"
+libc = "0.2"
+log = "0.4"
+num-bigint = "0.4"
+# Local Anisette v3 (`StoreServicesCoreADIProxy` + `ADIProxyAnisetteProvider`, MPL-2.0).
+# `remote-anisette` is only enabled because upstream `omnisette/src/lib.rs` has an unguarded
+# `bail!` when that feature is off; `yuzu-apple-authd` NEVER instantiates or calls remote Anisette.
+omnisette = { git = "https://github.com/SideStore/apple-private-apis", rev = "03beb1aa42991ccdad6214dee77e72282bef461f", default-features = false, features = ["async", "remote-anisette"] }
+p224 = { version = "0.13", features = ["ecdh", "pkcs8"] }
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+plist = "1.7"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "1.0"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+typenum = "1.17"
+uuid = { version = "1", features = ["v4"] }
+zeroize = { version = "1.8", features = ["derive"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"

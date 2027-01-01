@@ -42,11 +42,13 @@ export function excerptOf(
   if (note.sealed) return t('Locked');
   let title = true;
   for (const block of note.blocks) {
-    const text = blockText(block).trim();
+    const raw = blockText(block).replaceAll('\ufffc', '').trim();
     if (block.type === 'table') {
       const cells = block.rows.flat().filter((cell) => cell !== '');
       if (cells.length > 0) return cells.join(' ');
     }
+    // Skip raw markdown image/attachment syntax so sidebar snippets stay readable.
+    const text = raw.replace(/^!\[([^\]]*)\]\([^)]*\)$/, '').trim();
     if (text === '') continue;
     if (title) title = false;
     else return text;

@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  buildFontStacks,
   LockScreenController,
   LockSurfaceView,
   createValue,
@@ -10,6 +11,7 @@ import {
   SystemTimeLocaleProvider,
   resolveDesktopWallpaper,
   type Account,
+  type FontRoles,
   type LockPlatform,
   type Verdict,
   type PowerCommand,
@@ -26,6 +28,7 @@ interface Config {
   dark: boolean;
   preferences: unknown;
   timeLocale?: unknown;
+  fonts?: FontRoles;
 }
 declare global {
   interface Window {
@@ -116,19 +119,68 @@ const wallpaper = {
   primaryImage: config.image ? { src: config.image, opacity: 1 } : undefined,
   secondaryImage: undefined,
 };
+const fontFamilies = buildFontStacks(config.fonts);
+
+function readViewport(): { readonly width: number; readonly height: number } {
+  const vv = window.visualViewport;
+  const width = Math.round(vv?.width || document.documentElement.clientWidth || window.innerWidth);
+  const height = Math.round(
+    vv?.height || document.documentElement.clientHeight || window.innerHeight,
+  );
+  return { width, height };
+}
+
 function Locker() {
   const state = React.useSyncExternalStore(controller.subscribe, controller.state);
-  const [, resize] = React.useReducer((v) => v + 1, 0);
+  const [size, setSize] = React.useState(readViewport);
   React.useEffect(() => {
     const stop = controller.start();
-    window.addEventListener('resize', resize);
+    const sync = () => {
+      const next = readViewport();
+      setSize((prev) =>
+        prev.width === next.width && prev.height === next.height ? prev : next,
+      );
+    };
+    sync();
+    const raf = requestAnimationFrame(sync);
+    const settle = window.setTimeout(sync, 120);
+    window.addEventListener('resize', sync);
+    window.visualViewport?.addEventListener('resize', sync);
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : undefined;
+    observer?.observe(document.documentElement);
+    let dprQuery: MediaQueryList | null = null;
+    const watchDpr = () => {
+      dprQuery?.removeEventListener('change', onDprChange);
+      if (typeof window.matchMedia === 'function') {
+        dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+        dprQuery.addEventListener('change', onDprChange);
+      }
+    };
+    const onDprChange = () => {
+      sync();
+      watchDpr();
+    };
+    watchDpr();
     return () => {
       stop();
-      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(raf);
+      window.clearTimeout(settle);
+      window.removeEventListener('resize', sync);
+      window.visualViewport?.removeEventListener('resize', sync);
+      observer?.disconnect();
+      dprQuery?.removeEventListener('change', onDprChange);
     };
   }, []);
+  if (size.width <= 0 || size.height <= 0) return null;
   return (
-    <KgxUiProvider design={mizu} mode="dark">
+    <KgxUiProvider
+      design={mizu}
+      mode="dark"
+      fontFamilies={fontFamilies}
+      viewportWidth={size.width}
+      viewportHeight={size.height}
+    >
       <SystemTimeLocaleProvider value={readTimeLocale(config.timeLocale)}>
         <LockSurfaceView
           controller={controller}
@@ -136,7 +188,7 @@ function Locker() {
           prefs={p}
           wallpaper={wallpaper}
           primary={config.primary}
-          frame={{ x: 0, y: 0, width: innerWidth, height: innerHeight }}
+          frame={{ x: 0, y: 0, width: size.width, height: size.height }}
         />
       </SystemTimeLocaleProvider>
     </KgxUiProvider>

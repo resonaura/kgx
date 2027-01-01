@@ -96,34 +96,12 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
   }, [query, session]);
 
   const handleGeolocate = (): void => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setSearchError(t('Geolocation is unavailable in this environment.'));
-      return;
-    }
     setLocating(true);
     setSearchError(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        const lat = Number(pos.coords.latitude.toFixed(4));
-        const lon = Number(pos.coords.longitude.toFixed(4));
-        session.addLocation({
-          id: `geo-${lat}-${lon}`,
-          name: 'Current Location',
-          region: `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`,
-          country: 'GPS',
-          countryCode: 'LOC',
-          latitude: lat,
-          longitude: lon,
-          isHome: true,
-        });
-      },
-      () => {
-        setLocating(false);
-        setSearchError(t('Location permission denied or unavailable.'));
-      },
-      { timeout: 6000 },
-    );
+    void session.locate(true).then((ok) => {
+      setLocating(false);
+      if (!ok) setSearchError(t('Location permission denied or unavailable.'));
+    });
   };
 
   return (
@@ -384,7 +362,12 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
                   style={{
                     layout: {
                       width: pct(100),
-                      padding: insets(0, state.locations.length > 1 && !loc.isHome ? 22 : 0, 0, 0),
+                      padding: insets(
+                        0,
+                        state.locations.length > 1 && loc.id !== 'current' && !loc.isHome ? 22 : 0,
+                        0,
+                        0,
+                      ),
                     },
                   }}
                 >
@@ -414,7 +397,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
                 </Row>
               </Pressable>
 
-              {state.locations.length > 1 && !loc.isHome && (
+              {state.locations.length > 1 && loc.id !== 'current' && !loc.isHome && (
                 <Button
                   size="sm"
                   variant="ghost"

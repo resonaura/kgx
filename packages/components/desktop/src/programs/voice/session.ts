@@ -5,6 +5,7 @@ import { createValue } from '../../core/value.js';
 import { phrase, type Said } from '../../locale/phrase.js';
 import { Deck } from './deck.js';
 import type { VoiceHost } from './host.js';
+import { VoiceICloudBridge } from './icloud.js';
 import type { VoiceStore } from './library/store.js';
 import {
   PLAIN,
@@ -85,6 +86,7 @@ export class VoiceSession {
   readonly deck: Deck;
   /** What is done with whole recordings and folders. */
   readonly shelf: Shelf;
+  readonly icloud: VoiceICloudBridge | undefined;
   private readonly taker: Taker;
   /** The recording that the tape on the stage is of. */
   private on: string | null = null;
@@ -105,6 +107,10 @@ export class VoiceSession {
       ended: () => void this.pause(),
       keep: () => void this.keepSound(),
     });
+    if (host.apple) {
+      this.icloud = new VoiceICloudBridge(store, host, host.apple);
+      this.icloud.start();
+    }
   }
 
   set(next: Partial<VoiceLook>): void {
@@ -132,6 +138,7 @@ export class VoiceSession {
       ...library,
       recordings: library.recordings.map((one) => (one.id === id ? { ...one, ...change } : one)),
     }));
+    if (change.name !== undefined) this.icloud?.rename(id, change.name);
   }
   failed(error: unknown): void {
     const said = phrase('This did not work: {reason}', { reason: reasonOf(error) });
@@ -301,7 +308,10 @@ export class VoiceSession {
     const { tape } = this.view.state();
     const { on } = this;
     if (on !== null && (!tape || tape.seconds < SLIP)) await this.shelf.forget([on]);
-    else this.deck.put(0);
+    else {
+      this.deck.put(0);
+      if (on !== null) void this.icloud?.push(on);
+    }
   }
 
   // Listening
@@ -461,6 +471,7 @@ export class VoiceSession {
 
   /** Saves what waits, before the window goes. */
   async end(): Promise<void> {
+    this.icloud?.stop();
     this.reading?.abort();
     this.deck.stop();
     if (this.view.state().editing) await this.endEditing(true);

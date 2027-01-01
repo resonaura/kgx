@@ -23,6 +23,7 @@ import type {
   HostMotionLayerHandle,
   HostPointerEvent,
   HostScrollEvent,
+  HostSurfacePinchEvent,
   HostSurfacePointerEvent,
   HostSurfaceWheelEvent,
   HostSurfaceTokens,
@@ -87,6 +88,7 @@ export interface BoxProps extends HostMirrorSource, HostFileDrops {
   readonly onPointerUpEvent?: (event: HostSurfacePointerEvent) => void;
   readonly onPointerCancel?: () => void;
   readonly onWheelEvent?: (event: HostSurfaceWheelEvent) => void;
+  readonly onPinchEvent?: (event: HostSurfacePinchEvent) => void;
   readonly onScroll?: (event: HostScrollEvent) => void;
   readonly onTouchStart?: (event: HostTouchEvent) => void;
   readonly onTouchMove?: () => void;

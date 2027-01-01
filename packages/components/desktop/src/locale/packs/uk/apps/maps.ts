@@ -42,6 +42,7 @@ export const mapsWords = {
   mapHere: 'Моє місце',
   mapNoHere: 'Не вдалося визначити місце. Виберіть, звідки почати.',
   mapSwap: 'Поміняти місцями',
+  mapAvoidBorders: 'Уникати перетину кордонів',
   mapFindingWay: 'Пошук маршрутів…',
   mapNoWay: 'Між цими місцями немає маршруту.',
   mapArrival: 'Прибуття о {time}',

@@ -40,7 +40,6 @@ const watch = (): StorageWatch & { readonly lines: string[] } => {
 async function open(store?: StorePort) {
   const { fs } = createMemorySystem({
     image: {
-      version: 1,
       time: 0,
       entries: [
         { path: `${HOME}/Documents/plan.txt`, data: 'plan' },

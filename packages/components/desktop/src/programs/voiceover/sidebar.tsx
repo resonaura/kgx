@@ -19,7 +19,7 @@ import type { Page } from './session.js';
 import { PAGE_SIGNS } from './signs.js';
 
 const ROW = 32;
-const TILE = 21;
+const TILE = 20;
 
 /** Dark in both modes, as the tiles of what belongs to VoiceOver itself are. */
 const INK = colorToken('shadow', 1);
@@ -95,10 +95,10 @@ export function Pages({
                 display: 'flex',
                 direction: 'row',
                 alignItems: 'center',
-                gap: px(12),
+                gap: px(8),
                 width: pct(100),
                 height: px(ROW),
-                padding: insets(0, 14),
+                padding: insets(0, 9),
                 flexShrink: 0,
               },
               corners: corners(8, 'superellipse', 1.4),

@@ -24,13 +24,34 @@ import {
 } from '@kgx/ir';
 import { Box } from '../../elements.js';
 
-/** Reads an explicit pixel `maxWidth` override from a `UiStyleSpec`, or returns `fallback`. */
+/** Reads an explicit pixel `maxWidth` or `width` override from a `UiStyleSpec`, or returns `fallback`. */
 export function readDialogMaxWidthPx(style: UiStyleSpec | undefined, fallback: number): number {
-  const maxWidth = style?.layout?.maxWidth;
+  const maxWidth = style?.layout?.maxWidth ?? style?.layout?.width;
   if (maxWidth && typeof maxWidth === 'object' && 'unit' in maxWidth && maxWidth.unit === 'px') {
     return maxWidth.value;
   }
   return fallback;
+}
+
+/** Reads an explicit pixel `height` or `maxHeight` override from a `UiStyleSpec`, or returns `fallback`. */
+export function readDialogHeightPx(style: UiStyleSpec | undefined, fallback: number): number {
+  const height = style?.layout?.height ?? style?.layout?.maxHeight;
+  if (height && typeof height === 'object' && 'unit' in height && height.unit === 'px') {
+    return height.value;
+  }
+  return fallback;
+}
+
+/**
+ * Removes explicit outer width/height caps when a dialog renders inside its own independent OS
+ * window so widening or resizing the window immediately reflows content across the full surface.
+ */
+export function stripIndependentDialogLimits(
+  style: UiStyleSpec | undefined,
+): UiStyleSpec | undefined {
+  if (!style?.layout) return style;
+  const { maxWidth: _mw, maxHeight: _mh, width: _w, height: _h, ...restLayout } = style.layout;
+  return { ...style, layout: restLayout };
 }
 
 /** Matches the shell's frosted vibrancy material (`useWindowMaterial('vibrancy')`) for floating dialogs. */
@@ -43,10 +64,11 @@ export function createDialogVibrancyMaterial(
   }
   return new BackdropMaterial(
     {
-      blurRadius: 40,
-      saturation: 1.25,
+      blurRadius: 34,
+      saturation: 1.35,
       vibrancy: 'regular',
       tintColor: theme.color('glassSidebar'),
+      noiseOpacity: 0.024,
     },
     { fallbackColor: theme.color('surfaceElevated') },
   );
@@ -228,9 +250,10 @@ export function DialogDragFrame({
           display: 'flex',
           direction: 'column',
           width: pct(100),
+          ...(independent ? { height: pct(100), minHeight: px(0) } : {}),
           ...(maxWidthPx !== undefined && !independent ? { maxWidth: px(maxWidthPx) } : {}),
           ...(maxHeightPct !== undefined && !independent ? { maxHeight: pct(maxHeightPct) } : {}),
-          ...style?.layout,
+          ...(independent ? stripIndependentDialogLimits(style)?.layout : style?.layout),
         },
         ...(!independent && (offset.x !== 0 || offset.y !== 0)
           ? { transform: { translateX: offset.x, translateY: offset.y } }

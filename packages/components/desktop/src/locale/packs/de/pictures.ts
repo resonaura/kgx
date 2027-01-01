@@ -216,4 +216,19 @@ export const pictures = {
   'What to Edit': 'Was bearbeiten',
   'White Balance': 'Weißabgleich',
   'White Point': 'Weißpunkt',
+  'DRM Protected': 'DRM-geschützt',
+  'Cache & Storage': 'Cache & Speicher',
+  'Storage Mode': 'Speichermodus',
+  'Optimize Storage': 'Speicher optimieren',
+  'Keep Originals': 'Originale behalten',
+  'Cache Size Limit': 'Cache-Größenlimit',
+  Unlimited: 'Unbegrenzt',
+  'Disk Cache Used': 'Belegter Festplatten-Cache',
+  'Encrypted Hidden Cache': 'Verschlüsselter Ausgeblendet-Cache',
+  'Hidden photos in the cache are always encrypted with AES-256-GCM.':
+    'Ausgeblendete Fotos im Cache werden immer mit AES-256-GCM verschlüsselt.',
+  'Clear Originals': 'Originale leeren',
+  'Clear Cache': 'Cache leeren',
+  'Disk cache is available on desktop installations.':
+    'Der Festplatten-Cache ist auf Desktop-Installationen verfügbar.',
 };

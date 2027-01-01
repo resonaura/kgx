@@ -42,6 +42,7 @@ export const mapsWords = {
   mapHere: '나의 위치',
   mapNoHere: '위치를 찾을 수 없습니다. 출발지를 선택하세요.',
   mapSwap: '출발지와 도착지 바꾸기',
+  mapAvoidBorders: '국경 통과 피하기',
   mapFindingWay: '경로 찾는 중…',
   mapNoWay: '이 장소들 사이에는 경로가 없습니다.',
   mapArrival: '{time} 도착',

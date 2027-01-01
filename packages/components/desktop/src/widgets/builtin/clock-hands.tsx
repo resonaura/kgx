@@ -167,7 +167,7 @@ function buildHourMinutePaths(
 
 function buildSecondPaths(palette: DialHandPalette, compact: boolean): VectorHandGeometry {
   const s = compact ? 1.3 : 1;
-  const tipY = palette.tailStyle === 'lollipop' ? 36 : 16;
+  const tipY = tipOf(palette.tailStyle);
   const tailY = 123;
   const wTip = 0.75 * s;
   const wBase = 1.45 * s;
@@ -262,8 +262,15 @@ function rotateGeometry(geom: VectorHandGeometry, angleDeg: number): VectorHandG
   };
 }
 
-/** The part of a point that the end of a hand may go without anyone seeing a step. */
-const UNSEEN = 1 / 4;
+const tipOf = (tail: DialHandPalette['tailStyle']) => (tail === 'lollipop' ? 36 : 16);
+
+/** Only pace frames requested by the hand itself. Its continuous angle is sampled at
+ * full speed whenever other animations redraw the scene. Allow half a point of tip
+ * travel between requests and keep at least 16 samples per second on small dials. */
+export function sweepStepMs(size: number, periodMs: number, tail: DialHandPalette['tailStyle']) {
+  const radius = (Math.max(1, size) * (100 - tipOf(tail))) / 200;
+  return Math.min(1000 / 16, (periodMs * 0.5) / (2 * Math.PI * radius));
+}
 
 /**
  * GPU/compositor-driven continuous sweeping vector hand.
@@ -294,7 +301,7 @@ export const SweepingVectorHand = React.memo(function SweepingVectorHand({
     durationMs: periodMs,
     ease: 'linear' as const,
     repeat: 'Infinity' as const,
-    stepMs: (periodMs / (Math.PI * size)) * UNSEEN,
+    stepMs: sweepStepMs(size, periodMs, palette.tailStyle),
   }));
 
   const useQuadSecond = role === 'second' && !reducedMotion;
@@ -319,7 +326,7 @@ export const SweepingVectorHand = React.memo(function SweepingVectorHand({
     const k = size / 200;
     const color = parseColorInput(palette.second, rgba(255, 149, 0, 1));
     const fill = new SolidMaterial(color);
-    const tipY = palette.tailStyle === 'lollipop' ? 36 : 16;
+    const tipY = tipOf(palette.tailStyle);
     const tailY = 123;
     const needleW = 2.1 * s * k;
     const half = size / 2;

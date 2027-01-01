@@ -102,6 +102,36 @@ export function LocatorSidebar({
         ),
     );
 
+  const deviceGroups = () => {
+    const mine = state.devices.filter((one) => one.group === 'mine');
+    const shared = state.devices.filter((one) => one.group === 'shared');
+    const byOwner = new Map<string, LocatorEntity[]>();
+    const unnamed: LocatorEntity[] = [];
+    for (const dev of shared) {
+      const owner = dev.ownerName?.trim();
+      if (owner) {
+        const list = byOwner.get(owner) ?? [];
+        list.push(dev);
+        byOwner.set(owner, list);
+      } else {
+        unnamed.push(dev);
+      }
+    }
+    const sections: (readonly [string, readonly LocatorEntity[]])[] = [
+      ...(mine.length > 0 ? [[t('locMyDevices'), mine] as const] : []),
+      ...[...byOwner.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([owner, list]) => [owner, list] as const),
+      ...(unnamed.length > 0 ? [[t('locSharedDevices'), unnamed] as const] : []),
+    ];
+    return sections.map(([name, found]) => (
+      <React.Fragment key={name}>
+        <Heading>{name}</Heading>
+        {found.map(row)}
+      </React.Fragment>
+    ));
+  };
+
   return (
     <Box
       dataKind="locator-sidebar"
@@ -114,6 +144,7 @@ export function LocatorSidebar({
           direction: 'column',
         },
         material,
+        pointerEvents: 'auto',
         border: {
           width: 0,
           style: 'solid',
@@ -172,7 +203,7 @@ export function LocatorSidebar({
         {state.tab === 'people' && state.people.length === 0 && (
           <Empty title={t('locNoPeople')} detail={t('locNoPeopleDesc')} />
         )}
-        {state.tab === 'devices' && groups(state.devices, t('locMyDevices'), t('locSharedDevices'))}
+        {state.tab === 'devices' && deviceGroups()}
         {state.tab === 'devices' && state.devices.length === 0 && !state.refreshing && (
           <Empty title={t('locNoDevices')} detail={t('locNoDevicesDesc')} />
         )}

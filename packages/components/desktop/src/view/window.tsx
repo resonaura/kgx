@@ -15,12 +15,14 @@ import {
 } from '@kgx/spaces';
 import { Box, useKgxUi } from '@kgx/ui';
 import type { WindowsPort } from '../core/ports.js';
+import { phoneRegion } from '../programs/phone-mirror/geometry.js';
+import { isShapedWindowApp } from '../core/bridge.js';
 import { usePlacement, usePose } from '../gestures/motion.js';
 import { mirrorOf } from './backstage.js';
 import { useClientLook, useLiveWindow, useShell, useShellSelector } from './context.js';
 import { useWindowControls } from './controls.js';
 import { useLocalize } from '../locale/i18n.js';
-import { useWindowMaterial } from './material.js';
+import { useFrameMaterial } from './material.js';
 import { WindowVisibleContext } from './occlusion.js';
 import { windowMark } from '../voiceover/read/walk.js';
 
@@ -223,7 +225,7 @@ const FramedWindow = React.memo(function FramedWindow({
     undefined,
     away !== 'dock' && away !== 'closing',
   );
-  const held = shell.state().held !== null;
+  const held = mine;
   const grip = React.useMemo(
     () => windows.gripOf?.(id),
     [windows, id, focused, client?.wantsFrame, full],
@@ -235,7 +237,33 @@ const FramedWindow = React.memo(function FramedWindow({
     mine ? id : undefined,
   );
   const controls = useWindowControls(id);
-  const material = useWindowMaterial(client?.backdropLook ?? materialWish);
+  const shaped = isShapedWindowApp(window.app);
+  const material = useFrameMaterial(
+    shaped ? 'vibrancy' : (client?.backdropLook ?? materialWish),
+    mine || focused,
+    window.space,
+  );
+  // A Wayland surface may commit new geometry before its blur region arrives.
+  // While moving without resizing, keep the region that matches the painted client.
+  const regions = React.useRef({ width: rectW, height: rectH, parts: client?.backdrop });
+  const keep =
+    (mine || shaped) &&
+    !!regions.current.parts?.length &&
+    !client?.backdrop?.length &&
+    regions.current.width === rectW &&
+    regions.current.height === rectH;
+  const fallback = React.useMemo(
+    () => (shaped ? [phoneRegion(rectW, rectH)] : undefined),
+    [shaped, rectW, rectH],
+  );
+  const backdrop = keep
+    ? regions.current.parts
+    : client?.backdrop?.length
+      ? client.backdrop
+      : fallback;
+  React.useLayoutEffect(() => {
+    regions.current = { width: rectW, height: rectH, parts: backdrop };
+  }, [rectW, rectH, backdrop]);
 
   const onFocus = React.useCallback(() => {
     if (shell.state().desktop.focused !== id) shell.act((state) => focusWindow(state, id));
@@ -247,8 +275,8 @@ const FramedWindow = React.memo(function FramedWindow({
   );
   const note = client?.note === true;
   const onTitleDoublePress = React.useCallback(() => {
-    if (!note) shell.act((state) => zoomWindow(state, id));
-  }, [shell, id, note]);
+    if (!note && !shaped) shell.act((state) => zoomWindow(state, id));
+  }, [shell, id, note, shaped]);
 
   return (
     <Box
@@ -282,10 +310,11 @@ const FramedWindow = React.memo(function FramedWindow({
             snapped={window.zone === 'fill'}
             resizable={window.resizable}
             bare={client?.wantsFrame === false}
+            chromeless={shaped}
             full={full}
             inert={inert}
             occluded={occluded}
-            backdrop={client?.backdrop}
+            backdrop={backdrop}
             material={material}
             grip={grip}
             onFocus={onFocus}

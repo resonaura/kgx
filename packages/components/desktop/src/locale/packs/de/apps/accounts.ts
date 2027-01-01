@@ -49,6 +49,9 @@ export const accounts = {
   'Send Again': 'Erneut senden',
   'Text {number}': 'SMS an {number}',
   'Waiting for the keyring…': 'Warten auf den Schlüsselbund …',
+  Reconnect: 'Erneut verbinden',
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    'Anmeldedaten und Vertrauens-Tokens werden verschlüsselt im Schlüsselbund dieses Computers gespeichert, damit deine Sitzung automatisch verlängert wird.',
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     'Das Passwort geht nur an Apple, in nicht lesbarer Form, und wird nicht gespeichert. Die Anmeldung liegt im Schlüsselbund dieses Computers.',
   'Enter the code that came to your phone in a message.':
@@ -111,4 +114,11 @@ export const accounts = {
   'This could not be changed.': 'Das konnte nicht geändert werden.',
   'Choose a name of small Latin letters and digits.':
     'Wähle einen Namen aus lateinischen Kleinbuchstaben und Ziffern.',
+  "Sync notes and attachments two-way with iCloud Notes.": "Notizen und Anhänge in beide Richtungen mit iCloud-Notizen synchronisieren.",
+  "Sync lists and reminders two-way with iCloud Reminders.": "Listen und Erinnerungen in beide Richtungen mit iCloud-Erinnerungen synchronisieren.",
+  "Browse, cache, and edit your iCloud Drive files inside Files.": "iCloud Drive-Dateien in Dateien durchsuchen, zwischenspeichern und bearbeiten.",
+  "Sync iCloud calendars and events in Calendar.": "iCloud-Kalender und Ereignisse in Kalender synchronisieren.",
+  "Background Sync": "Hintergrundsynchronisierung",
+  "Keep iCloud services, calendars, notes, and photos refreshed in the background.": "iCloud-Dienste, Kalender, Notizen und Fotos im Hintergrund aktuell halten.",
+  "iCloud Drive": "iCloud Drive",
 };

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { FileArt } from './art/paper.js';
 import * as React from 'react';
 import {
   colorToken,
@@ -35,20 +36,43 @@ export const FileThumbnail = React.memo(function FileThumbnail({
   name,
   bridge,
   size,
+  fileBytes,
   revision = 0,
 }: {
   readonly id: string;
   readonly name: string;
   readonly bridge: MediaBridge;
   readonly size: number;
+  readonly fileBytes?: number | undefined;
   readonly revision?: number;
 }): React.ReactElement {
   const t = useTranslation();
   const kind = mediaKindOf(name);
-  const thumb = useThumbnail(id, name, bridge, revision);
+  const thumb = useThumbnail(id, name, bridge, revision, fileBytes);
   const tiny = size <= 20;
+  // Smooth fade-in when a thumbnail finishes loading asynchronously (instant for cache hits).
+  const [shown, setShown] = React.useState(() => Boolean(thumb?.src && !thumb.fresh));
+  React.useEffect(() => {
+    if (!thumb?.src) {
+      setShown(false);
+      return undefined;
+    }
+    if (!thumb.fresh) {
+      setShown(true);
+      return undefined;
+    }
+    setShown(false);
+    const timer = setTimeout(() => setShown(true), 16);
+    return () => clearTimeout(timer);
+  }, [thumb?.src, thumb?.fresh]);
+  const fadeStyle = {
+    layout: { width: pct(100), height: pct(100) },
+    opacity: shown ? 1 : 0,
+    transition: { durationMs: 180, easing: 'ease-out' as const, properties: ['opacity' as const] },
+  };
 
   if (kind === 'image') {
+    if (!thumb?.src) return <FileArt name={name} size={size} />;
     const radius = tiny ? 3 : Math.min(8, Math.round(size * 0.1));
     return (
       <Box
@@ -75,27 +99,13 @@ export const FileThumbnail = React.memo(function FileThumbnail({
               }),
         }}
       >
-        {thumb?.src ? (
-          <Image
-            src={thumb.src}
-            alt={name}
-            objectFit="cover"
-            style={{ layout: { width: pct(100), height: pct(100) } }}
-          />
-        ) : (
-          <Row justify="center" style={{ layout: { width: pct(100), height: pct(100) } }}>
-            <KgxIcon
-              name="image"
-              size={Math.max(10, Math.round(size * 0.42))}
-              color={colorToken('textMuted')}
-            />
-          </Row>
-        )}
+        <Image src={thumb.src} alt={name} objectFit="cover" style={fadeStyle} />
       </Box>
     );
   }
 
   if (kind === 'video') {
+    if (!thumb?.src) return <FileArt name={name} size={size} />;
     const h = Math.round(size * 0.74);
     const radius = tiny ? 3 : Math.min(9, Math.round(size * 0.12));
     return (
@@ -119,22 +129,7 @@ export const FileThumbnail = React.memo(function FileThumbnail({
               }),
         }}
       >
-        {thumb?.src ? (
-          <Image
-            src={thumb.src}
-            alt={name}
-            objectFit="cover"
-            style={{ layout: { width: pct(100), height: pct(100) } }}
-          />
-        ) : (
-          <Row justify="center" style={{ layout: { width: pct(100), height: pct(100) } }}>
-            <KgxIcon
-              name="film"
-              size={Math.max(10, Math.round(size * 0.44))}
-              color={rgba(255, 255, 255, 0.7)}
-            />
-          </Row>
-        )}
+        <Image src={thumb.src} alt={name} objectFit="cover" style={fadeStyle} />
         {size >= 36 && (
           <Row
             justify="center"
@@ -174,7 +169,7 @@ export const FileThumbnail = React.memo(function FileThumbnail({
               material: new SolidMaterial(rgba(8, 10, 16, 0.76)),
             }}
           >
-            <Text size={9} weight={600} mono style={{ typography: { color: rgba(255, 255, 255) } }}>
+            <Text size={9} weight={600} style={{ typography: { color: rgba(255, 255, 255) } }}>
               {thumb.duration}
             </Text>
           </Box>
@@ -184,6 +179,7 @@ export const FileThumbnail = React.memo(function FileThumbnail({
   }
 
   if (kind === 'pdf') {
+    if (!thumb?.src) return <FileArt name={name} size={size} />;
     const w = Math.round(size * 0.78);
     const radius = tiny ? 2 : Math.min(6, Math.round(size * 0.08));
     return (
@@ -207,35 +203,7 @@ export const FileThumbnail = React.memo(function FileThumbnail({
               }),
         }}
       >
-        {thumb?.src ? (
-          <Image
-            src={thumb.src}
-            alt={name}
-            objectFit="cover"
-            style={{ layout: { width: pct(100), height: pct(100) } }}
-          />
-        ) : (
-          <Box
-            style={{
-              layout: {
-                width: pct(100),
-                height: pct(100),
-                display: 'flex',
-                direction: 'column',
-                justifyContent: 'between',
-                padding: insets(tiny ? 2 : 5),
-              },
-            }}
-          >
-            <Box
-              style={{
-                layout: { width: pct(80), height: px(tiny ? 2 : 4) },
-                corners: corners(2),
-                material: new SolidMaterial(rgba(28, 36, 56, 0.72)),
-              }}
-            />
-          </Box>
-        )}
+        <Image src={thumb.src} alt={name} objectFit="cover" style={fadeStyle} />
         {size >= 40 && (
           <Box
             style={{
@@ -294,7 +262,7 @@ export const FileThumbnail = React.memo(function FileThumbnail({
     );
   }
 
-  return <KgxIcon name="file" size={size} color={colorToken('textSecondary')} />;
+  return <FileArt name={name} size={size} />;
 });
 
 /** A page of a PDF with its markup, as wide as it is asked to be. */

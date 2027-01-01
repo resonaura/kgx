@@ -148,6 +148,24 @@ export interface CompositorClipboard {
   readonly imagePngBase64?: string;
   readonly mimeTypes?: readonly string[];
   readonly sourceApp?: string;
+  /** True when the selection came from a remote Shared Clipboard peer (never re-broadcast). */
+  readonly remote?: boolean;
+}
+
+/** Lazy remote clipboard offer registered with the compositor without fetching bytes yet. */
+export interface RemoteClipboardOffer {
+  readonly offerId: string;
+  readonly peerId: string;
+  readonly mimeTypes: readonly string[];
+}
+
+/** Pull-on-paste request emitted by the compositor when a local client pastes a remote offer. */
+export interface RemoteClipboardPull {
+  readonly type: 'clipboard-pull';
+  readonly requestId: number;
+  readonly offerId: string;
+  readonly peerId: string;
+  readonly mime: string;
 }
 
 /** Payload written by the shell into the unified Wayland/X11/DRM clipboard. */
@@ -270,6 +288,12 @@ export interface Compositor {
   readonly stopCapture?: (id: string) => void;
   /** Writes text, file paths, and/or PNG image bytes into the unified system clipboard. */
   readonly setClipboard?: (payload: CompositorClipboardWrite) => void;
+  /** Registers a lazy virtual `wl_data_offer` for a remote peer (no payload transfer yet). */
+  readonly offerRemoteClipboard?: (offer: RemoteClipboardOffer) => void;
+  /** Streams pulled remote clipboard bytes back into the requesting client pipe. */
+  readonly resolveRemoteClipboard?: (requestId: number, bytesBase64?: string) => void;
+  /** Fires whenever a client pastes from an active lazy remote clipboard offer. */
+  readonly clipboardPulls?: (listener: (request: RemoteClipboardPull) => void) => () => void;
   /** Keeps keys such as `alt-tab` for the shell, also while a program has the keyboard. */
   readonly shortcuts: (
     keys: readonly string[],

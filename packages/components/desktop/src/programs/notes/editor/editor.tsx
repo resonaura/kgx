@@ -54,6 +54,7 @@ export interface EditorProps {
   readonly onCopy: (text: string) => void;
   readonly onPaste?: () => string | null | Promise<string | null>;
   readonly onLink: (url: string) => void;
+  readonly onOpenFile?: (file: string) => void;
   readonly onSave: (file: string) => void;
   readonly onFocusChange?: (focused: boolean) => void;
   /** The space around the text, for a window that is small. */
@@ -61,10 +62,7 @@ export interface EditorProps {
 }
 
 const canScroll = (value: unknown): value is { scrollIntoView: (how?: object) => void } =>
-  typeof value === 'object' &&
-  value !== null &&
-  'scrollIntoView' in value &&
-  typeof value.scrollIntoView === 'function';
+  typeof value === 'object' && value !== null && 'scrollIntoView' in value && typeof value.scrollIntoView === 'function';
 
 const SPACE = { side: 28, top: 0, bottom: 60 } as const;
 const NO_HITS: readonly Found[] = [];
@@ -109,6 +107,7 @@ export function Editor({
   onCopy,
   onPaste,
   onLink,
+  onOpenFile,
   onSave,
   onFocusChange,
   space = SPACE,
@@ -441,6 +440,7 @@ export function Editor({
                   chosen={chosen}
                   readOnly={readOnly}
                   onSmall={(small) => writer.act((now) => replaced(now, { ...block, small }))}
+                  {...(onOpenFile ? { onOpen: () => onOpenFile(block.file) } : {})}
                   onSave={() => onSave(block.file)}
                   onRemove={() => removeBlock(block)}
                 />

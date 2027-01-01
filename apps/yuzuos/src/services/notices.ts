@@ -43,12 +43,15 @@ export async function openNotices(
   let last = 0;
   /** What a press does on those of the shell. */
   const own = new Map<string, (action?: string) => void>();
+  /** Inline quick-reply handler for shell notices (e.g. incoming Messages). */
+  const ownReplies = new Map<string, (text: string) => void>();
 
   const signal = (member: string, signature: string, body: readonly unknown[]): void =>
     bus.emit({ path: PATH, interface: NAME, member, signature, body });
   const close = (id: string, reason: number): boolean => {
     if (!state.state().some((note) => note.id === id)) return false;
     state.set((notes) => notes.filter((note) => note.id !== id));
+    ownReplies.delete(id);
     // No program waits to hear of those of the shell.
     if (!own.delete(id)) signal('NotificationClosed', 'uu', [Number(id), reason]);
     return true;
@@ -60,6 +63,12 @@ export async function openNotices(
     else signal('ActionInvoked', 'us', [Number(id), action]);
     close(id, CLOSED.byPerson);
   };
+  const reply = (id: string, text: string): void => {
+    if (!state.state().some((note) => note.id === id)) return;
+    const handler = ownReplies.get(id);
+    if (handler) handler(text);
+    close(id, CLOSED.byPerson);
+  };
 
   const add = (note: ShellNotification): void => {
     state.set((notes) => [note, ...notes.filter((other) => other.id !== note.id)].slice(0, MOST));
@@ -67,7 +76,7 @@ export async function openNotices(
     for (const id of own.keys()) if (!shown.has(id)) own.delete(id);
   };
   const notify = (args: readonly unknown[]): number => {
-    const [program, replaces, , title, body, names, given] = args.map(plain);
+    const [program, replaces, , title, body, names, given, timeout] = args.map(plain);
     const hints = fields(given);
     const old = number(replaces);
     const known =
@@ -80,6 +89,7 @@ export async function openNotices(
       at % 2 === 0 && action !== DEFAULT ? [{ id: action, label: words[at + 1] ?? action }] : [],
     );
     const appName = text(program) || 'Notification';
+    const critical = number(hints.urgency) === 2 || hints.resident === true || timeout === 0;
     const note: ShellNotification = {
       id: String(id),
       appId: ownerOf(text(hints['desktop-entry']) || appName),
@@ -87,15 +97,18 @@ export async function openNotices(
       title: text(title),
       body: plainBody(text(body)),
       time: clock(),
+      ...(critical ? { critical: true } : {}),
       ...(actions.length > 0 ? { actions } : {}),
     };
     add(note);
     return id;
   };
-  const tell = ({ open, ...notice }: OwnNotice): void => {
+  const tell = ({ open, onReply, ...notice }: OwnNotice): void => {
     last += 1;
-    own.set(String(last), open);
-    add({ ...notice, id: String(last), time: clock() });
+    const id = String(last);
+    own.set(id, open);
+    if (onReply) ownReplies.set(id, onReply);
+    add({ ...notice, id, time: clock() });
   };
 
   const unexport = bus.export(PATH, {
@@ -132,6 +145,7 @@ export async function openNotices(
       subscribe: state.subscribe,
       open: (id) => act(id, DEFAULT),
       act,
+      reply,
       dismiss: (id) => void close(id, CLOSED.byPerson),
     },
   };

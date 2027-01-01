@@ -3,30 +3,20 @@
 import { findRoutes, MapServiceError } from '@kgx/maps';
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
-import { newDevice, newItem, newPerson, readAdded } from './additions.js';
+import { compactCached, newDevice, newItem, newPerson, readAdded } from './additions.js';
 import { distanceKm, estimateDriveMins, zoomFor } from './geo.js';
+import { fillMissingPlaces, geoCacheKey, resolveKnownPlace, ReverseGeocoder } from './map/geocode.js';
 import { createEmptyMe, createMockMe } from './mock-provider.js';
+import { NativeAppleLocatorProvider } from './native-apple.js';
+import { createAdaptivePoller, type AdaptivePollController } from './polling.js';
 import type { AppleAccount } from '../sync/index.js';
 import { defaultProviders } from './providers.js';
 import { playLocatorChime } from './sound.js';
 import type {
-  BeaconKeyConfig,
-  DeviceForm,
-  GeoCoord,
-  ItemForm,
-  LocationLabelPreset,
-  LocatorDevice,
-  LocatorEntity,
-  LocatorItem,
-  LocatorMeState,
-  LocatorPerson,
-  LocatorProvider,
-  LocatorProviderKind,
-  LocatorState,
-  LocatorTab,
-  LostModeConfig,
-  MapStyle,
-  RoutePreview,
+  BeaconKeyConfig, DeviceForm, GeoCoord, ItemForm, LocationLabelPreset,
+  LocatorDevice, LocatorEntity, LocatorItem, LocatorMeState, LocatorPerson,
+  LocatorProvider, LocatorProviderKind, LocatorState, LocatorTab,
+  LostModeConfig, MapStyle, RoutePreview,
 } from './types.js';
 
 export type { LocatorState };
@@ -36,8 +26,10 @@ interface PersistedLocator {
   readonly mapStyle?: MapStyle;
   readonly me?: Partial<LocatorMeState>;
   readonly added?: readonly LocatorEntity[];
+  readonly cached?: readonly LocatorEntity[];
   readonly removed?: readonly string[];
   readonly names?: Readonly<Record<string, string>>;
+  readonly geoCache?: Readonly<Record<string, string>>;
 }
 
 export class LocatorSession {
@@ -45,11 +37,15 @@ export class LocatorSession {
   private readonly providers: readonly LocatorProvider[];
   private readonly storage?: StorePort;
   private readonly routes: typeof findRoutes;
+  private readonly geocoder: ReverseGeocoder;
+  private disposed = false;
   private stopChime: (() => void) | null = null;
   private readonly added = new Set<string>();
   private readonly removed: Set<string>;
   private readonly names: Map<string, string>;
+  private readonly cacheRemote: boolean;
   private apple = true;
+  private readonly poller: AdaptivePollController;
   private soundTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   readonly state: () => LocatorState;
@@ -64,17 +60,19 @@ export class LocatorSession {
   }) {
     this.routes = options?.routes ?? findRoutes;
     const hasCustomProviders = Boolean(options?.providers?.length);
-    this.providers = hasCustomProviders
-      ? (options?.providers ?? [])
-      : defaultProviders(options?.apple);
+    this.cacheRemote = hasCustomProviders;
+    this.providers = hasCustomProviders ? (options?.providers ?? []) : defaultProviders(options?.apple);
     this.storage = options?.storage;
 
     const saved = this.loadPersisted();
+    this.geocoder = new ReverseGeocoder(saved?.geoCache);
     const baseMe: LocatorMeState = hasCustomProviders ? createEmptyMe() : createMockMe();
     // Where this computer was the last time is not where it is now.
     const { coord } = baseMe;
     const initialMe: LocatorMeState = { ...baseMe, ...saved?.me, coord };
     const added = readAdded(saved?.added);
+    const cached = readAdded(saved?.cached).filter((one) => !added.some((a) => a.id === one.id));
+    const initial = [...added, ...cached];
     for (const one of added) this.added.add(one.id);
     this.removed = new Set(saved?.removed);
     this.names = new Map(Object.entries(saved?.names ?? {}));
@@ -88,18 +86,14 @@ export class LocatorSession {
       flyTarget: hasCustomProviders ? null : initialMe.coord,
       flyZoom: 14,
       refreshing: false,
-      people: added.filter((one) => one.kind === 'person'),
-      devices: added.filter((one) => one.kind === 'device'),
-      items: added.filter((one) => one.kind === 'item'),
+      people: initial.filter((one) => one.kind === 'person'),
+      devices: initial.filter((one) => one.kind === 'device'),
+      items: initial.filter((one) => one.kind === 'item'),
       me: initialMe,
       meKnown: !hasCustomProviders,
       adds: [...new Set(this.providers.flatMap((one) => one.adds ?? []))],
       providers: this.providers.map((p) => ({
-        id: p.id,
-        name: p.name,
-        installed: p.id === 'yuzu-findd',
-        connected: p.id === 'yuzu-findd',
-        detail: '',
+        id: p.id, name: p.name, installed: p.id === 'yuzu-findd', connected: p.id === 'yuzu-findd', detail: '',
       })),
       route: null,
       activeChimeId: null,
@@ -107,6 +101,7 @@ export class LocatorSession {
 
     this.state = this.store.state;
     this.subscribe = this.store.subscribe;
+    this.poller = createAdaptivePoller(() => void this.refresh());
     void this.refresh();
   }
 
@@ -124,14 +119,17 @@ export class LocatorSession {
   private persist(): void {
     if (!this.storage) return;
     const s = this.state();
+    const all = this.allEntities();
     this.storage.save(
       JSON.stringify({
         tab: s.tab,
         mapStyle: s.mapStyle,
         me: s.me,
-        added: this.allEntities().filter((one) => this.added.has(one.id)),
+        added: all.filter((one) => this.added.has(one.id)),
+        cached: this.cacheRemote ? compactCached(all, this.added) : [],
         removed: [...this.removed],
         names: Object.fromEntries(this.names),
+        geoCache: this.geocoder.exportCache(),
       } satisfies PersistedLocator),
     );
   }
@@ -147,6 +145,7 @@ export class LocatorSession {
   }
 
   async refresh(): Promise<void> {
+    this.poller.recordRefresh();
     this.store.set((s) => ({ ...s, refreshing: true }));
     const results = await Promise.all(this.providers.map((p) => p.snapshot()));
     // A name given here stays, and what was taken off the list does not come back by itself.
@@ -171,63 +170,73 @@ export class LocatorSession {
       return [...seen.values(), ...kept];
     };
     const mePatch = results.find((r) => r.me)?.me;
-    this.store.set((s) => ({
-      ...s,
-      refreshing: false,
-      people: merge(
-        s.people,
-        results.flatMap((r) => r.people),
-      ),
-      devices: merge(
-        s.devices,
-        results.flatMap((r) => r.devices),
-      ),
-      items: merge(
-        s.items,
-        results.flatMap((r) => r.items),
-      ),
-      // What the person set here is theirs; where the computer is and its name come from it.
-      me: {
+    this.store.set((s) => {
+      const me: LocatorMeState = {
         ...mePatch,
         ...s.me,
         ...(mePatch?.coord ? { coord: mePatch.coord } : {}),
         ...(mePatch?.deviceName ? { deviceName: mePatch.deviceName } : {}),
+      };
+      const meKnown = s.meKnown || mePatch?.coord !== undefined;
+      const withPlace = <T extends LocatorEntity>(list: readonly T[]): readonly T[] =>
+        list.map((one) => {
+          if (!one.coord || one.place) return one;
+          const place = resolveKnownPlace(one.coord, this.geocoder, me, meKnown, distanceKm);
+          return place ? { ...one, place } : one;
+        });
+      return {
+        ...s,
+        refreshing: false,
+        people: withPlace(merge(s.people, results.flatMap((r) => r.people))),
+        devices: withPlace(merge(s.devices, results.flatMap((r) => r.devices))),
+        items: withPlace(merge(s.items, results.flatMap((r) => r.items))),
+        me: !me.streetAddress && meKnown ? { ...me, streetAddress: this.geocoder.peek(me.coord) ?? me.streetAddress } : me,
+        meKnown,
+        ...(mePatch?.coord && !s.meKnown
+          ? { flyTarget: mePatch.coord, flyZoom: zoomFor(mePatch.coord), flyToken: s.flyToken + 1 }
+          : {}),
+        providers: results.map(({ health }) =>
+          health.id === 'apple-bridge' && !this.apple ? { ...health, off: true } : health,
+        ),
+      };
+    });
+    if (results.some((r) => r.devices.length > 0 || r.people.length > 0 || r.items.length > 0)) this.persist();
+    void fillMissingPlaces(
+      this.geocoder,
+      () => this.state(),
+      () => this.disposed,
+      (key, place) => {
+        const fill = <T extends LocatorEntity>(list: readonly T[]): readonly T[] =>
+          list.map((one) => (one.coord && !one.place && geoCacheKey(one.coord) === key ? { ...one, place } : one));
+        this.store.set((cur) => ({
+          ...cur,
+          people: fill(cur.people),
+          devices: fill(cur.devices),
+          items: fill(cur.items),
+          me: cur.meKnown && !cur.me.streetAddress && geoCacheKey(cur.me.coord) === key
+            ? { ...cur.me, streetAddress: place } : cur.me,
+        }));
       },
-      meKnown: s.meKnown || mePatch?.coord !== undefined,
-      ...(mePatch?.coord && !s.meKnown
-        ? { flyTarget: mePatch.coord, flyZoom: zoomFor(mePatch.coord), flyToken: s.flyToken + 1 }
-        : {}),
-      providers: results.map(({ health }) =>
-        health.id === 'apple-bridge' && !this.apple ? { ...health, off: true } : health,
-      ),
-    }));
+    ).then((updated) => { if (updated && !this.disposed) this.persist(); });
   }
 
-  /** Follows the switch in the settings: without it nothing of Apple is asked for or shown. */
-  useApple(on: boolean): void {
-    if (on === this.apple) return;
-    this.apple = on;
-    void this.refresh();
+  /** Manual refresh debounced by the adaptive poller cooldown (15s). */
+  async manualRefresh(): Promise<void> { if (this.poller.canManualRefresh()) await this.refresh(); }
+  setWindowVisible(visible: boolean): void { this.poller.setVisible(visible); }
+  nativeApple(): NativeAppleLocatorProvider | undefined {
+    return this.providers.find((p): p is NativeAppleLocatorProvider => p instanceof NativeAppleLocatorProvider);
   }
-
+  useApple(on: boolean): void { if (on !== this.apple) { this.apple = on; void this.refresh(); } }
   setTab(tab: LocatorTab): void {
     this.store.set((s) => ({
-      ...s,
-      tab,
+      ...s, tab,
       selectedId: s.tab === tab ? s.selectedId : null,
       route: s.tab === tab ? s.route : null,
     }));
     this.persist();
   }
-
-  setMapStyle(mapStyle: MapStyle): void {
-    this.store.set((s) => ({ ...s, mapStyle }));
-    this.persist();
-  }
-
-  toggleMap3d(): void {
-    this.store.set((s) => ({ ...s, map3d: !s.map3d }));
-  }
+  setMapStyle(mapStyle: MapStyle): void { this.store.set((s) => ({ ...s, mapStyle })); this.persist(); }
+  toggleMap3d(): void { this.store.set((s) => ({ ...s, map3d: !s.map3d })); }
 
   select(id: string | null): void {
     const entity = id ? (this.allEntities().find((e) => e.id === id) ?? null) : null;
@@ -370,9 +379,7 @@ export class LocatorSession {
     }
   }
 
-  clearRoute(): void {
-    this.store.set((s) => ({ ...s, route: null }));
-  }
+  clearRoute(): void { this.store.set((s) => ({ ...s, route: null })); }
 
   async setLostMode(entityId: string, config: LostModeConfig): Promise<void> {
     const entity = this.allEntities().find((e) => e.id === entityId);
@@ -390,29 +397,15 @@ export class LocatorSession {
   }
 
   patchPerson(id: string, patch: Partial<LocatorPerson>): void {
-    this.store.set((s) => ({
-      ...s,
-      people: s.people.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    }));
+    this.store.set((s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
   }
-
   patchDevice(id: string, patch: Partial<LocatorDevice>): void {
-    this.store.set((s) => ({
-      ...s,
-      devices: s.devices.map((d) => (d.id === id ? { ...d, ...patch } : d)),
-    }));
+    this.store.set((s) => ({ ...s, devices: s.devices.map((d) => (d.id === id ? { ...d, ...patch } : d)) }));
   }
-
   patchItem(id: string, patch: Partial<LocatorItem>): void {
-    this.store.set((s) => ({
-      ...s,
-      items: s.items.map((i) => (i.id === id ? { ...i, ...patch } : i)),
-    }));
+    this.store.set((s) => ({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
   }
-
-  updateBeacon(id: string, beacon: BeaconKeyConfig): void {
-    this.patchTrackable(id, { beacon });
-  }
+  updateBeacon(id: string, beacon: BeaconKeyConfig): void { this.patchTrackable(id, { beacon }); }
 
   rename(id: string, name: string): void {
     const clean = name.trim();
@@ -490,6 +483,8 @@ export class LocatorSession {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.poller.dispose();
     this.stopActiveSound();
     for (const t of this.soundTimers.values()) clearTimeout(t);
     this.soundTimers.clear();

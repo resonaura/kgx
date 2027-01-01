@@ -270,6 +270,12 @@ fn hand_on(wishes: Vec<Wish>) {
     for wish in wishes {
         let message = match wish {
             Wish::Maximize(window, on) => json!({"maximize": on, "window": window.to_raw()}),
+            Wish::ClipboardPull(req) => json!({
+                "clipboardPull": req.request_id,
+                "offerId": req.offer_id,
+                "peerId": req.peer_id,
+                "mime": req.mime,
+            }),
             Wish::Files(files) => json!({
                 "files": phase(files.phase),
                 "paths": files.paths,
@@ -340,7 +346,7 @@ fn intercept(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
             } else {
                 pressed.key.as_str()
             };
-            shortcut.key == key && shortcut.modifiers == pressed.modifiers
+            shortcut.key.eq_ignore_ascii_case(key) && shortcut.modifiers == pressed.modifiers
         })?;
         if !event.is_held || shortcut_repeats(&pressed.key.to_ascii_lowercase()) {
             (session.report)(json(&KeyEvent::Shortcut(name)));
@@ -489,6 +495,22 @@ pub(super) fn act(command: Command, cx: &mut App) {
             } => {
                 let image_png = image_png_base64.as_deref().and_then(decode_base64);
                 compositor.set_clipboard_payloads(text, files.unwrap_or_default(), image_png);
+                true
+            }
+            Command::OfferRemoteClipboard {
+                offer_id,
+                peer_id,
+                mime_types,
+            } => {
+                compositor.offer_remote_clipboard(offer_id, peer_id, mime_types);
+                true
+            }
+            Command::ResolveRemoteClipboard {
+                request_id,
+                bytes_base64,
+            } => {
+                let bytes = bytes_base64.as_deref().and_then(decode_base64);
+                compositor.resolve_remote_clipboard(request_id, bytes);
                 true
             }
             Command::Holds { on } => {

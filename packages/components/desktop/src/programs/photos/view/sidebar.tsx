@@ -9,7 +9,6 @@ import {
   KgxIcon,
   Pressable,
   Row,
-  ScrollView,
   Stack,
   Text,
   type KgxIconProps,
@@ -219,7 +218,11 @@ export function PhotosSidebar({
   );
   const item = (one: Collection, name: string, icon: Icon): React.ReactElement => {
     // Hidden photos are not even counted before they are unlocked.
-    const count = counts[one];
+    const count = state.hydrating
+      ? one === 'library'
+        ? session.previousCount
+        : undefined
+      : counts[one];
     return (
       <Item
         key={one}
@@ -233,11 +236,7 @@ export function PhotosSidebar({
   };
 
   return (
-    <ScrollView
-      ariaLabel={t('Photo Library')}
-      shadowSizePx={0}
-      style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
-    >
+    <Box ariaLabel={t('Photo Library')} style={{ layout: { width: pct(100), flexShrink: 0 } }}>
       <Stack gapPx={1} style={{ layout: { padding: insets(4, 0, 16, 0), width: pct(100) } }}>
         {LIBRARY.map(([one, name, icon]) => item(one, t(name), icon))}
 
@@ -334,7 +333,7 @@ export function PhotosSidebar({
             <Item
               label={immich.connected ? 'Immich' : t('Connect Immich…')}
               icon="cloud"
-              count={immich.assetCount}
+              count={state.hydrating ? 0 : immich.assetCount}
               on={collection === 'source:immich'}
               onPress={() =>
                 immich.connected ? session.go('source:immich') : session.set({ accountsOpen: true })
@@ -343,7 +342,7 @@ export function PhotosSidebar({
             <Item
               label={icloud.connected ? t('iCloud Photos') : t('Connect iCloud…')}
               icon="cloud"
-              count={icloud.assetCount}
+              count={state.hydrating ? 0 : icloud.assetCount}
               on={collection === 'source:icloud'}
               onPress={() =>
                 icloud.connected ? session.go('source:icloud') : session.set({ accountsOpen: true })
@@ -352,6 +351,6 @@ export function PhotosSidebar({
           </>
         )}
       </Stack>
-    </ScrollView>
+    </Box>
   );
 }

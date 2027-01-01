@@ -695,6 +695,10 @@ fn register_down_listener(window: &mut Window, selection: &SharedSelection) {
         if phase != DispatchPhase::Bubble || e.button != MouseButton::Left {
             return;
         }
+        if window.captured_hitbox().is_some() || window.default_prevented() {
+            selection.lock().cancel_pending();
+            return;
+        }
         if start_region_at(window, e.position) == Some(false) {
             let mut sel = selection.lock();
             if !sel.is_active() {
@@ -761,6 +765,10 @@ fn register_drag_listeners(
     let move_selection = selection.clone();
     window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
         if phase != DispatchPhase::Bubble || !event.dragging() {
+            return;
+        }
+        if window.captured_hitbox().is_some() || window.default_prevented() {
+            move_selection.lock().cancel_pending();
             return;
         }
         if move_selection.lock().promote_pending() {

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { constants } from 'node:fs';
 import { lstat, open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { openDatabase } from '@kgx/yuzu-data';
@@ -88,6 +89,22 @@ const matchOf = (query: string): string =>
     .map((word) => `"${word}"*`)
     .join(' ');
 
+/** The standard CACHEDIR.TAG header, also written by Cargo. A filename alone is not enough. */
+const CACHE_SIGNATURE = Buffer.from('Signature: 8a477f597d28d172789f06886806bc55');
+async function cacheTag(folder: string): Promise<boolean> {
+  const tag = await open(
+    join(folder, 'CACHEDIR.TAG'),
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    const header = Buffer.alloc(CACHE_SIGNATURE.length);
+    const { bytesRead } = await tag.read(header, 0, header.length, 0);
+    return bytesRead === header.length && header.equals(CACHE_SIGNATURE);
+  } finally {
+    await tag.close();
+  }
+}
+
 /** The files of a person in SQLite: their names, and the words of those that are texts. */
 export function openIndex({ file, roots, without = [] }: IndexOptions): FileIndex {
   const { raw, together, close } = openDatabase({ file, migrations: MIGRATIONS });
@@ -126,6 +143,11 @@ export function openIndex({ file, roots, without = [] }: IndexOptions): FileInde
       // It is gone, or it is not for this person: either way nothing in it can be opened.
       return null;
     }
+    if (
+      found.some((item) => item.name === 'CACHEDIR.TAG' && item.isFile()) &&
+      (await cacheTag(folder).catch(() => false))
+    )
+      return [];
     const entries: Entry[] = [];
     for (const one of found) {
       const { name } = one;
@@ -133,12 +155,20 @@ export function openIndex({ file, roots, without = [] }: IndexOptions): FileInde
       const isFolder = one.isDirectory();
       if (name.startsWith('.') || (!isFolder && !one.isFile())) continue;
       if (isFolder && (names.has(name) || paths.has(path))) continue;
-      const state = await lstat(path).catch(() => null);
-      if (!state) continue;
-      const kind = isFolder ? 'folder' : 'file';
-      // The time of a folder changes with what is in it, and that is seen for itself.
-      const modified = isFolder ? 0 : state.mtimeMs;
-      entries.push({ path, folder, name, kind, size: isFolder ? 0 : state.size, modified });
+      // Dirent already identifies a folder. We track changes to its contents individually.
+      if (isFolder) entries.push({ path, folder, name, kind: 'folder', size: 0, modified: 0 });
+      else {
+        const state = await lstat(path).catch(() => null);
+        if (state?.isFile())
+          entries.push({
+            path,
+            folder,
+            name,
+            kind: 'file',
+            size: state.size,
+            modified: state.mtimeMs,
+          });
+      }
     }
     return entries;
   };

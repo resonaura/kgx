@@ -90,6 +90,7 @@ export function MapsSidebar({
           direction: 'column',
         },
         material,
+        pointerEvents: 'auto',
         border: {
           width: 0,
           style: 'solid',

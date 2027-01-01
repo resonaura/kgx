@@ -4,6 +4,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, Button, Input, Modal, Picker, Row, Section, Stack, Text, Toggle } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
+import { AppleAuthDiagnosticsPanel } from './apple-diagnostics.js';
 import type { LocatorSession, LocatorState } from './session.js';
 import type { DeviceForm, ItemForm, LocatorProviderKind } from './types.js';
 
@@ -40,7 +41,9 @@ export function LocatorModals({
       <Modal
         open
         title={t('locAddTitle')}
-        onOpenChange={onClose}
+        onOpenChange={(next) => {
+          if (!next) onClose();
+        }}
         footer={
           <Row gapPx={8} justify="end">
             <Button onClick={onClose}>{t('locClose')}</Button>
@@ -163,7 +166,9 @@ export function LocatorModals({
       <Modal
         open
         title={t('locConnectedNetworks')}
-        onOpenChange={onClose}
+        onOpenChange={(next) => {
+          if (!next) onClose();
+        }}
         footer={<Button onClick={onClose}>{t('locClose')}</Button>}
       >
         <Stack gapPx={12} style={{ layout: { width: pct(100) } }}>
@@ -192,6 +197,11 @@ export function LocatorModals({
               </Row>
             </Box>
           ))}
+          <AppleAuthDiagnosticsPanel
+            session={session}
+            provider={session.nativeApple()}
+            diagnostics={state.providers.find((p) => p.id === 'apple-bridge')?.diagnostics}
+          />
         </Stack>
       </Modal>
     );
@@ -202,7 +212,9 @@ export function LocatorModals({
       <Modal
         open
         title={t('locCustomNotif')}
-        onOpenChange={onClose}
+        onOpenChange={(next) => {
+          if (!next) onClose();
+        }}
         footer={<Button onClick={onClose}>{t('locClose')}</Button>}
       >
         <Section>

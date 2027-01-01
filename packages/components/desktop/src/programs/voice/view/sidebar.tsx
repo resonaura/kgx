@@ -3,11 +3,11 @@
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import {
+  Box,
   ContextMenu,
   KgxIcon,
   Pressable,
   Row,
-  ScrollView,
   SearchField,
   Stack,
   Text,
@@ -316,11 +316,7 @@ export function VoiceSidebar({ session }: { readonly session: VoiceSession }): R
           onChange={(next) => session.set({ query: next })}
         />
       </Row>
-      <ScrollView
-        ariaLabel={t('Recordings')}
-        shadowSizePx={0}
-        style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
-      >
+      <Box ariaLabel={t('Recordings')} style={{ layout: { width: pct(100), flexShrink: 0 } }}>
         {places}
         <Head
           trailing={
@@ -374,7 +370,7 @@ export function VoiceSidebar({ session }: { readonly session: VoiceSession }): R
             naming={naming === recording.id}
           />
         ))}
-      </ScrollView>
+      </Box>
     </Stack>
   );
 }

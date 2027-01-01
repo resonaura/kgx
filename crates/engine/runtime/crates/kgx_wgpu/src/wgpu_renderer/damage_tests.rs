@@ -168,6 +168,7 @@ impl Bench {
         let resources = renderer.resources_mut();
         resources.flush_instances();
         resources.queue.submit([encoder.finish()]);
+        resources.prefix.submitted();
         resources.bindings.end_frame(now);
         if let Held::Tracked(painted) = std::mem::take(&mut renderer.held) {
             self.held = painted;
@@ -256,4 +257,184 @@ fn a_clock_draws_only_itself() {
     assert!(bench.drawn < 0.01, "{}", bench.drawn);
     bench.draw(&scene(desk), true);
     assert!(bench.drawn < 0.001, "{}", bench.drawn);
+}
+
+/// The front window uncovers parts of the lower layer that it used to hide.
+fn stack(x: f32, shift: f32, background: impl Into<kgx::Primitive>) -> Scene {
+    let mut scene = Scene::default();
+    scene.insert_primitive(background);
+    let panel = area(20., 24., 196., 170.);
+    scene.push_filter(
+        panel,
+        panel,
+        panel.center(),
+        full().bounds,
+        Filter {
+            clip_radii: Corners::all(ScaledPixels(16.)),
+            translate: point(ScaledPixels(shift), ScaledPixels(2.5)),
+            ..Default::default()
+        },
+    );
+    scene.insert_primitive(glass(panel, 5.));
+    scene.insert_primitive(quad(panel, hsla(0.3, 1., 0.7, 0.4), 0.));
+    scene.pop_filter();
+    scene.insert_primitive(quad(area(28., 44., 172., 132.), hsla(0.5, 1., 0.7, 0.5), 6.));
+    scene.insert_primitive(quad(area(x, 34., 136., 154.), hsla(0.2, 1., 0.4, 1.), 8.));
+    scene.insert_primitive(glass(area(x - 18., 34., 36., 154.), 6.));
+    scene.finish();
+    scene
+}
+
+fn compare(whole: &mut Bench, kept: &mut Bench, scene: &Scene) {
+    let expected = whole.draw(scene, false);
+    let got = kept.draw(scene, true);
+    let wrong = expected.chunks_exact(4).zip(got.chunks_exact(4)).filter(|(a, b)| a != b).count();
+    assert_eq!(wrong, 0, "pixels different from a whole frame");
+}
+
+#[test]
+fn moving_glass_reuses_the_lower_windows_until_their_pixels_change() {
+    let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+    for direct in [true, false] {
+        let mut whole = Bench::new(&context, direct);
+        let mut kept = Bench::new(&context, direct);
+        let picture =
+            |x, shift, hue| stack(x, shift, quad(full().bounds, hsla(hue, 1., 0.4, 1.), 0.));
+        for x in [28., 110., 40., 100., 24., 112.] {
+            compare(&mut whole, &mut kept, &picture(x, 3., 0.1));
+        }
+        let hits = kept.renderer.resources().prefix.hits;
+        assert!(hits >= 3);
+        compare(&mut whole, &mut kept, &picture(112., 13., 0.1));
+        compare(&mut whole, &mut kept, &picture(42., 13., 0.9));
+        assert_eq!(kept.renderer.resources().prefix.hits, hits);
+    }
+}
+
+#[test]
+fn time_in_a_shader_below_glass_invalidates_the_snapshot() {
+    let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+    let mut whole = Bench::new(&context, true);
+    let mut kept = Bench::new(&context, true);
+    let shader = kgx::Shader::new(kgx::ShaderSource::new(
+        "animated_background",
+        "fn shade(input: ShaderInput) -> vec4<f32> { return vec4<f32>(input.time, 0.2, 0.5, 1.0); }",
+    )).expect("background shader");
+    for (i, time) in [0., 0., 0., 0., 0.4, 1.].into_iter().enumerate() {
+        let background = kgx::ShaderQuad {
+            order: 0,
+            shader: shader.id(),
+            opacity: 1.,
+            time,
+            bounds: full().bounds,
+            content_mask: full(),
+            corner_radii: Corners::default(),
+            scale_factor: 1.,
+            corner_smoothing: 0.,
+            flags: 0,
+            backdrop_blur_radius: 0.,
+            params: [0.; kgx::SHADER_PARAM_COUNT],
+            colors: [[0.; 4]; kgx::SHADER_COLOR_COUNT],
+        };
+        let x = if i % 2 == 0 { 28. } else { 110. };
+        compare(&mut whole, &mut kept, &stack(x, 1., background));
+    }
+    assert_eq!(kept.renderer.resources().prefix.hits, 1);
+}
+
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[test]
+fn a_live_surface_below_glass_needs_a_stable_version_for_reuse() {
+    let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+    let mut whole = Bench::new(&context, true);
+    let mut kept = Bench::new(&context, true);
+    let (device, queue) = kept.renderer.gpu_context();
+    let texture = super::tests::texture_of(&device, &queue, [255, 0, 0, 255]);
+    for (i, version) in [1, 1, 1, 1, 2, 0, 0, 0, 0].into_iter().enumerate() {
+        let mut surface = kgx::PaintSurface::new(
+            full().bounds,
+            full(),
+            texture.clone(),
+            size(DevicePixels(1), DevicePixels(1)),
+        );
+        surface.version = std::num::NonZeroU64::new(version);
+        if i >= 4 {
+            let pixel = [0, (i * 28) as u8, 255, 255];
+            let image = texture.downcast_ref::<wgpu::Texture>().expect("a texture");
+            queue.write_texture(
+                image.as_image_copy(),
+                &pixel,
+                wgpu::TexelCopyBufferLayout::default(),
+                image.size(),
+            );
+        }
+        let x = if i % 2 == 0 { 28. } else { 110. };
+        compare(&mut whole, &mut kept, &stack(x, 1., surface));
+    }
+    assert_eq!(kept.renderer.resources().prefix.hits, 1);
+}
+
+#[test]
+fn a_partial_mirror_fills_a_fresh_output_even_after_direct_frames() {
+    let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+    let mut whole = Bench::new(&context, false);
+    let mut kept = Bench::new(&context, false);
+    let side = size(DevicePixels(256), DevicePixels(256));
+    let mut expected = vec![0; 256 * 256 * 4];
+    let mut got = expected.clone();
+    let mut partial = 0;
+    let mut direct = 0;
+    let positions = [12., 18., 24., 24., 24., 24., 30., 36., 42.];
+    for (i, x) in positions.into_iter().enumerate() {
+        let mut scene = Scene::default();
+        scene.insert_primitive(quad(full().bounds, hsla(0.7, 0.5, 0.6, 1.), 0.));
+        scene.insert_primitive(quad(area(0., 0., 40., 40.), hsla(0.1, 0.8, 0.4, 1.), 4.));
+        scene.insert_primitive(glass(area(x, 10., 28., 32.), 3.));
+        // Make the pane redraw even while stationary, so its blur enters the cache
+        // and the next frame can go straight to the output.
+        let dot = area(x + 10., 20., 5., 5.);
+        scene.insert_primitive(quad(dot, hsla(i as f32 / 10., 1., 0.5, 1.), 1.));
+        scene.finish();
+        whole.renderer.resources_mut().filter_targets.painted = None;
+        whole.renderer.resources_mut().prefix = prefix::Cache::default();
+        whole.renderer.render_to_pixels(&scene, side, &mut expected).expect("full frame");
+        // Swapchain contents are unspecified, including outside the damage region.
+        kept.renderer.resources().queue.write_texture(
+            kept.target.as_image_copy(),
+            &vec![0xa5; got.len()],
+            wgpu::TexelCopyBufferLayout { bytes_per_row: Some(256 * 4), ..Default::default() },
+            kept.target.size(),
+        );
+        kept.renderer.render_to_texture(&scene, &kept.target, side).expect("frame");
+        kept.renderer.read_texture_to_pixels(&kept.target, side, &mut got).expect("readback");
+        assert!(expected == got, "unexpected pixels at x={x}");
+        partial += usize::from(kept.renderer.drawn_share < 0.25);
+        direct += usize::from(kept.renderer.resources().filter_targets.painted.is_none());
+    }
+    assert!(partial >= 3 && direct > 0, "{partial} partial, {direct} direct");
+}
+
+#[test]
+fn clipped_glass_sees_changes_outside_its_layer() {
+    let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+    let mut whole = Bench::new(&context, true);
+    let mut kept = Bench::new(&context, true);
+    let panel = area(60., 62., 130., 115.);
+    for hue in [0.1, 0.6, 0.4] {
+        let mut scene = Scene::default();
+        scene.insert_primitive(quad(full().bounds, hsla(0., 0., 0.1, 1.), 0.));
+        scene.insert_primitive(quad(area(42., 70., 16., 80.), hsla(hue, 1., 0.5, 1.), 0.));
+        let filter = Filter {
+            fade_top: 2.,
+            clip_radii: Corners::all(ScaledPixels(8.)),
+            ..Default::default()
+        };
+        scene.push_filter(panel, panel, panel.center(), panel, filter);
+        scene.insert_primitive(glass(panel, 6.));
+        scene.pop_filter();
+        // This foreground must not leak into the next frame's blur margin.
+        scene.insert_primitive(quad(area(191., 62., 20., 115.), hsla(0., 1., 0.5, 1.), 0.));
+        scene.finish();
+        compare(&mut whole, &mut kept, &scene);
+    }
 }

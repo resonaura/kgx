@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { presetById } from '../presets.js';
+import { isGraded, presetById } from '../presets.js';
 import type { PhotoEditState, RgbHistogram } from '../types.js';
 import { boxBlur } from './blur.js';
 import { castOf } from './cast.js';
@@ -41,6 +41,25 @@ export function gradeImagePixels(
   /** How much larger these pixels are than those that the edit was made on. */
   scale = 1,
 ): GradedResult {
+  // A plain original has no colour operations. Its histogram still feeds the inspector.
+  if (!isGraded(edit)) {
+    const pixels = new Uint8ClampedArray(input);
+    const r = new Uint32Array(64),
+      g = new Uint32Array(64),
+      b = new Uint32Array(64),
+      luma = new Uint32Array(64);
+    for (let i = 0; i < pixels.length; i += 4) {
+      const red = pixels[i] ?? 0,
+        green = pixels[i + 1] ?? 0,
+        blue = pixels[i + 2] ?? 0;
+      const bin = Math.round(0.2126 * red + 0.7152 * green + 0.0722 * blue) >> 2;
+      r[red >> 2] = (r[red >> 2] ?? 0) + 1;
+      g[green >> 2] = (g[green >> 2] ?? 0) + 1;
+      b[blue >> 2] = (b[blue >> 2] ?? 0) + 1;
+      luma[bin] = (luma[bin] ?? 0) + 1;
+    }
+    return { pixels, histogram: { r, g, b, luma, peak: Math.max(1, ...r, ...g, ...b, ...luma) } };
+  }
   const preset = presetById(edit.preset);
   const strength = Math.max(0, Math.min(1, edit.presetIntensity));
   const adj = edit.adjustments;

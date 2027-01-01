@@ -315,7 +315,7 @@ describe('WeatherSession persistence and WeatherApp UI', () => {
     expect(restored.activeLocation().id).toBe(SAMPLE_CITY.id);
   });
 
-  it('renders the full atmospheric dashboard, switches modes and units, and searches cities', async () => {
+  it('renders the full atmospheric dashboard, switches modes, follows system units, and searches cities', async () => {
     const api: WeatherDataPort = {
       fetchForecast: async (loc) => ({ ...buildFallbackSnapshot(loc), source: 'live' }),
       searchLocations: async (q) => (q.toLowerCase().includes('osa') ? [SAMPLE_CITY] : []),
@@ -334,16 +334,13 @@ describe('WeatherSession persistence and WeatherApp UI', () => {
     expect(page.root.textContent).toContain('Pressure');
     expect(page.all('[data-kgx-kind="weather-precipitation"]').length).toBe(1);
 
-    // The region decides until the person does: the United States read °F.
-    expect(session.state.state().unit).toBeUndefined();
-    const unitBtn = page.root.querySelector('[aria-label="Switch temperature unit"]');
-    if (!unitBtn) throw new Error('missing unit switch');
-    expect(unitBtn.textContent).toBe('°F');
-    page.click(unitBtn);
-    expect(session.state.state().unit).toBe('c');
-    page.click(unitBtn);
-    expect(session.state.state().unit).toBe('f');
+    // A legacy app preference must not override the system's Fahrenheit setting.
+    expect(page.root.querySelector('[aria-label="Switch temperature unit"]')).toBeNull();
+    await act(async () => {
+      session.setUnit('c');
+    });
     expect(page.root.textContent).toContain('°F');
+    expect(page.root.textContent).not.toContain('°C');
 
     // Switch forecast mode to Wind and confirm synchronized Map update.
     act(() => session.setMode('wind'));
@@ -374,7 +371,7 @@ describe('WeatherSession persistence and WeatherApp UI', () => {
         mode,
       );
       const styles = [
-        shown.named('Switch temperature unit'),
+        shown.named('Refresh forecast'),
         shown.named('Forecast layer mode', 'radiogroup'),
       ].flatMap((part) =>
         [part, ...part.querySelectorAll('*')].map((el) => el.getAttribute('style')),

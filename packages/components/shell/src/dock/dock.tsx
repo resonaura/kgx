@@ -160,11 +160,14 @@ function DockAt({
     () => glassPlates(items, slots, gap, paddingX, target, null),
     [items, slots, gap, paddingX, target],
   );
-  const publishPlates = plates.size > 0 && contentHost.nativeInteractiveStates === true;
+  const plateIds = React.useMemo(
+    () => (plates.size > 0 && contentHost.nativeInteractiveStates === true ? new Set(plates.keys()) : undefined),
+    [plates, contentHost.nativeInteractiveStates],
+  );
   // Placing the tiles again only runs when geometry, magnification, or shared plates change.
   React.useLayoutEffect(() => {
-    motion.update({ side, slots, tile, gap, paddingX, max, drawn, publishPlates, watchPlace });
-  }, [motion, side, slots, tile, gap, paddingX, max, drawn, publishPlates, watchPlace]);
+    motion.update({ side, slots, tile, gap, paddingX, max, drawn, plateIds, watchPlace }, items);
+  }, [motion, side, slots, tile, gap, paddingX, max, drawn, plateIds, watchPlace, items, still]);
   React.useEffect(() => () => motion.dispose(), [motion]);
 
   const ids = items.filter(({ kind }) => kind !== 'separator').map(({ id }) => id);
@@ -439,7 +442,6 @@ function DockAt({
           return (
             <React.Fragment key={item.id}>
               <Tile
-                side={side}
                 item={item}
                 shared={plates.get(item.id)?.icon}
                 tile={tile}
@@ -450,7 +452,6 @@ function DockAt({
                 menuOpen={opened === item.id}
                 target={target === item.id}
                 hasMenu={menu !== undefined}
-                still={still}
                 layerRef={motion.layer(item.id)}
                 nodeRef={nodes.ref(item.id)}
                 onActivate={handleTileActivate}

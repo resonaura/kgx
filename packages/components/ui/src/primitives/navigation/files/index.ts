@@ -7,7 +7,7 @@ export {
   type FileLocation,
 } from './sidebar.js';
 export { FileToolbar, HistoryButtons, type FileToolbarProps } from './toolbar.js';
-export { FileIcon, FilePathBar, FilePreview } from './preview.js';
+export { CloudPieIcon, CloudStatusBadge, FileIcon, FilePathBar, FilePreview } from './preview.js';
 export { FileView } from './view.js';
 export { formatSize as formatFileSize, itemCount } from './model.js';
 export type { FileItem, FileSort, FileSortKey, FileViewMode, FileViewProps } from './model.js';

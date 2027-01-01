@@ -81,6 +81,7 @@ export class Desk {
     subject = '',
     text = '',
     { cc = [], bcc = [] }: Partial<Pick<Message, 'cc' | 'bcc'>> = {},
+    files: readonly OutgoingFile[] = [],
   ): Promise<void> {
     const empty = this.empty(null);
     if (!empty) return;
@@ -92,7 +93,11 @@ export class Desk {
       signature: id,
       of: null,
     };
-    await this.open({ ...empty, to, cc, bcc, subject }, draft);
+    await this.open(
+      { ...empty, to, cc, bcc, subject, attachments: files.map(plainFile) },
+      draft,
+      files,
+    );
   }
   async answer(message: Message, way: Way): Promise<void> {
     const empty = this.empty(message);

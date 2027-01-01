@@ -67,11 +67,24 @@ export function PhotosApp({
   const [wanted, setWanted] = React.useState(true);
   const { openId, editing, chosen, info } = state;
   const ground = useWindowKeys(window, `${openId ?? ''} ${String(editing)}`);
-  const photos = session.shown();
+  const photos = React.useMemo(
+    () => session.shown(),
+    [session, state.photos, state.collection, state.albums, state.query, state.unlocked],
+  );
   const open = session.photo(openId);
   const aside = wanted && !open && window.width >= NARROW;
   useBackdrop(window, aside ? SIDEBAR : 0);
   const rowsRef = React.useRef<readonly GridRow[]>([]);
+  const drmProtected = state.collection === 'hidden' || Boolean(open?.hidden);
+  const setProtected = window.setContentProtected;
+  React.useEffect(() => {
+    setProtected?.(drmProtected);
+    return () => setProtected?.(false);
+  }, [setProtected, drmProtected]);
+  const windowActive = window.controls?.active;
+  React.useEffect(() => {
+    if (windowActive === false && state.unlocked) session.lockHidden();
+  }, [windowActive, state.unlocked, session]);
 
   const taken = React.useRef<Held | null>(null);
   const [held, setHeld] = React.useState<Held | null>(null);
@@ -169,7 +182,15 @@ export function PhotosApp({
               session={session}
               state={state}
               title={collectionName(state, session.memories(), system, t)}
-              count={GROUPED.has(state.collection) ? 0 : photos.length}
+              count={
+                GROUPED.has(state.collection)
+                  ? 0
+                  : state.hydrating
+                    ? state.collection === 'library' && !state.query
+                      ? (session.previousCount ?? 0)
+                      : 0
+                    : photos.length
+              }
               open={open}
               picked={picked}
               grid={!open && isGrid(state)}
@@ -206,6 +227,7 @@ export function PhotosApp({
                     state={state}
                     photos={photos}
                     onTake={(ids, { clientX: x, clientY: y }) => {
+                      if (state.collection === 'hidden') return;
                       taken.current = { ids, x, y };
                     }}
                     rowsRef={rowsRef}

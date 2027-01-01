@@ -17,6 +17,8 @@ import type { YuzuHost } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { remindersFile } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
+import { settingsFrom } from '../../src/host/settings.js';
+import { openApple } from '../../src/services/apple/account.js';
 import { openLink } from '../../src/services/links.js';
 
 const report = (error: unknown): void => console.error(`Reminders: ${String(error)}`);
@@ -56,9 +58,14 @@ function hostOf({ dialogs, associations, registry }: YuzuHost): RemindersHost {
 }
 
 export default defineProgram({
-  start: async ({ host, files }) => {
+  start: async ({ host, desktop, files }) => {
     const store = await openStore();
-    const session = new RemindersSession(store, hostOf(host));
+    const settings = settingsFrom(desktop, report);
+    const { account: apple, stop: leaveApple } = openApple(process.env, report, {
+      id: 'reminders',
+      wishes: settings,
+    });
+    const session = new RemindersSession(store, { ...hostOf(host), apple });
     const take = (given: readonly string[]): void =>
       followReminders(session, splitLinks(given).links);
     take(files);
@@ -74,6 +81,7 @@ export default defineProgram({
       end: async () => {
         stop();
         await session.end();
+        leaveApple();
         await store.close?.();
       },
     };

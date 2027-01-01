@@ -48,6 +48,9 @@ export const accounts = {
   'Send Again': '重新发送',
   'Text {number}': '发短信至 {number}',
   'Waiting for the keyring…': '正在等待钥匙串…',
+  Reconnect: '重新连接',
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    '登录信息和信任令牌会加密保存在此电脑的钥匙串中，以便自动续期会话。',
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     '密码仅以无法读取的形式发送给 Apple，不会保存。登录信息保存在此电脑的钥匙串中。',
   'Enter the code that came to your phone in a message.': '输入手机短信中的验证码。',
@@ -103,4 +106,11 @@ export const accounts = {
     '未作任何更改。需要管理员密码。',
   'This could not be changed.': '无法更改。',
   'Choose a name of small Latin letters and digits.': '请使用小写拉丁字母和数字命名。',
+  "Sync notes and attachments two-way with iCloud Notes.": "与 iCloud 备忘录双向同步备忘录和附件。",
+  "Sync lists and reminders two-way with iCloud Reminders.": "与 iCloud 提醒事项双向同步列表和提醒。",
+  "Browse, cache, and edit your iCloud Drive files inside Files.": "在“文件”中浏览、缓存和编辑 iCloud 云盘文件。",
+  "Sync iCloud calendars and events in Calendar.": "在“日历”中同步 iCloud 日历和日程。",
+  "Background Sync": "后台同步",
+  "Keep iCloud services, calendars, notes, and photos refreshed in the background.": "在后台保持 iCloud 服务、日历、备忘录和照片处于最新状态。",
+  "iCloud Drive": "iCloud 云盘",
 };

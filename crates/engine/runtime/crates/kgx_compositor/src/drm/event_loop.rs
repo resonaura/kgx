@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
-use kgx::{AnyWindowHandle, KeyDownEvent, PlatformInput, RunnableVariant};
+use kgx::{AnyWindowHandle, CursorStyle, KeyDownEvent, PlatformInput, RunnableVariant};
 use smithay::backend::drm::{DrmDeviceNotifier, DrmEvent};
 use smithay::backend::libinput::LibinputInputBackend;
 use smithay::backend::session::libseat::{LibSeatSession, LibSeatSessionNotifier};
@@ -38,6 +38,8 @@ pub(crate) struct LoopState {
     pub(crate) quit_requested: Rc<Cell<bool>>,
     pub(crate) cursor_dirty: Rc<Cell<bool>>,
     pub(crate) cursor_image_dirty: Rc<Cell<bool>>,
+    pub(crate) cursor_hidden_by_typing: Rc<Cell<bool>>,
+    pub(crate) desired_cursor_style: Rc<Cell<CursorStyle>>,
     pub(crate) pending_pointer_move: Option<((f64, f64), PlatformInput)>,
     pub(crate) last_pointer_dispatch: Instant,
     pub(crate) last_activity: Instant,
@@ -108,8 +110,9 @@ impl LoopState {
                 self.cursor_dirty.set(true);
             }
         }
-        self.flush_pending_pointer_move(false);
-        if !self.backend.borrow().can_present() {
+        let ready = self.backend.borrow().can_present();
+        self.flush_pending_pointer_move(ready);
+        if !ready {
             return;
         }
         if self
@@ -191,8 +194,18 @@ impl LoopState {
                 }
                 DrmCommand::ConfigureTouchpad(cfg) => self.input.apply_touchpad_config(cfg),
                 DrmCommand::ConfigureKeyboard(cfg) => {
-                    self.input.apply_keyboard_config(cfg);
+                    let mod_event = self.input.apply_keyboard_config(cfg);
                     *self.layout_name.borrow_mut() = self.input.layout_name();
+                    if let Some(ev) = mod_event
+                        && let Some(win) = self.window()
+                    {
+                        win.dispatch_input(
+                            ev,
+                            self.input.pointer_pos,
+                            self.input.modifiers,
+                            self.input.capslock,
+                        );
+                    }
                     let cb = self.keyboard_layout_cb.borrow_mut().take();
                     if let Some(mut cb) = cb {
                         cb();
@@ -257,7 +270,16 @@ pub(crate) fn register_sources(
                 state.repeat.stop();
                 state.libinput.suspend();
                 state.backend.borrow_mut().pause();
+                let mod_event = state.input.reset_modifiers();
                 if let Some(win) = state.window() {
+                    if let Some(ev) = mod_event {
+                        win.dispatch_input(
+                            ev,
+                            state.input.pointer_pos,
+                            state.input.modifiers,
+                            state.input.capslock,
+                        );
+                    }
                     win.set_active(false);
                 }
             }
@@ -269,8 +291,17 @@ pub(crate) fn register_sources(
                 if let Err(err) = state.backend.borrow_mut().resume() {
                     log::error!("resuming DRM backend: {err:#}");
                 }
+                let mod_event = state.input.reset_modifiers();
                 state.publish_outputs();
                 if let Some(win) = state.window() {
+                    if let Some(ev) = mod_event {
+                        win.dispatch_input(
+                            ev,
+                            state.input.pointer_pos,
+                            state.input.modifiers,
+                            state.input.capslock,
+                        );
+                    }
                     win.set_active(true);
                     win.request_frame();
                 }
@@ -342,7 +373,16 @@ pub(crate) fn register_sources(
                     }
                 }
                 InputOutcome::PointerMoved { pos, input } => {
-                    if !state.backend.borrow_mut().update_cursor_async(pos, false) {
+                    let restored = if state.cursor_hidden_by_typing.replace(false) {
+                        let style = state.desired_cursor_style.get();
+                        state
+                            .bridge
+                            .set_client_cursor(None, style == CursorStyle::Hidden);
+                        state.backend.borrow_mut().set_cursor_style(style)
+                    } else {
+                        false
+                    };
+                    if !state.backend.borrow_mut().update_cursor_async(pos, restored) {
                         state.cursor_dirty.set(true);
                     }
                     let now = Instant::now();

@@ -213,4 +213,19 @@ export const pictures = {
   'What to Edit': 'O que Editar',
   'White Balance': 'Balanço de Branco',
   'White Point': 'Ponto Branco',
+  'DRM Protected': 'Protegido por DRM',
+  'Cache & Storage': 'Cache e Armazenamento',
+  'Storage Mode': 'Modo de Armazenamento',
+  'Optimize Storage': 'Otimizar Armazenamento',
+  'Keep Originals': 'Manter Originais',
+  'Cache Size Limit': 'Limite do Cache',
+  Unlimited: 'Ilimitado',
+  'Disk Cache Used': 'Cache em Disco Usado',
+  'Encrypted Hidden Cache': 'Cache Oculto Criptografado',
+  'Hidden photos in the cache are always encrypted with AES-256-GCM.':
+    'Fotos ocultas no cache são sempre criptografadas com AES-256-GCM.',
+  'Clear Originals': 'Limpar Originais',
+  'Clear Cache': 'Limpar Cache',
+  'Disk cache is available on desktop installations.':
+    'O cache em disco está disponível em instalações de desktop.',
 };

@@ -7,7 +7,10 @@ import {
   DEFAULT_CONTROL_LAYOUT,
   packControlGrid,
 } from '../../src/controls/index.js';
-import { createMemoryStore } from '../../src/mocks/system.js';
+import { runControlAction } from '../../src/controls/actions.js';
+import { DesktopShell } from '../../src/core/shell.js';
+import { createMockNearby } from '../../src/nearby/mock.js';
+import { createMemoryStore, createMockSystem } from '../../src/mocks/system.js';
 
 describe('Tahoe ControlCenterStore & 4-column grid packer', () => {
   it('packs the default Tahoe layout with Wi-Fi (2x1), Now Playing (2x2), Bluetooth & AirDrop (1x1) on rows 0-1', () => {
@@ -75,8 +78,20 @@ describe('Tahoe ControlCenterStore & 4-column grid packer', () => {
     cc.setDisplayEffect('screenSaverActive', true);
     expect(cc.state().display.screenSaverActive).toBe(true);
 
-    cc.cycleAirDrop();
-    expect(cc.state().display.airdrop).toBe('everyone');
+    const nearby = createMockNearby();
+    const { ports } = createMockSystem({ startMs: 0, content: () => null });
+    const frame = { x: 0, y: 0, width: 1280, height: 800 };
+    const shell = new DesktopShell({ ...ports, nearby }, [
+      { id: 'main', frame, scale: 1, insets: { left: 0, right: 0, top: 0, bottom: 0 } },
+    ]);
+    runControlAction('airdrop', shell);
+    expect(nearby.state().wishes.visible).toBe('while');
+    runControlAction('airdrop', shell);
+    expect(nearby.state().wishes.visible).toBe('everyone');
+    runControlAction('airdrop', shell);
+    expect(nearby.state().wishes.visible).toBe('off');
+    shell.controls.dispose();
+    shell.capture.dispose();
 
     cc.toggleNowPlaying();
     expect(cc.state().nowPlaying.playing).toBe(true);

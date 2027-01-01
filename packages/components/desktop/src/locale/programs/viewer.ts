@@ -84,6 +84,8 @@ export const viewer = {
   'Previous page': ['Previous page', 'Предыдущая страница'],
   'Next page': ['Next page', 'Следующая страница'],
   'Video timeline': ['Video timeline', 'Шкала видео'],
+  'Back 10 seconds': ['Back 10 seconds', 'На 10 секунд назад'],
+  'Forward 10 seconds': ['Forward 10 seconds', 'На 10 секунд вперёд'],
   'Playback speed': ['Playback speed', 'Скорость воспроизведения'],
   'Loading {name}…': ['Loading {name}…', 'Загрузка «{name}»…'],
   'Could not open {name}': ['Could not open {name}', 'Не удалось открыть «{name}»'],

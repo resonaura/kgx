@@ -433,7 +433,7 @@ export interface StyleDesc extends StyleEffects {
   blur?: number
   backdropBlur?: number
   /** Colours of what is behind, as in CSS `saturate()`, `brightness()` and `contrast()`. */
-  backdropTone?: { saturation?: number; brightness?: number; contrast?: number }
+  backdropTone?: { saturation?: number; brightness?: number; contrast?: number; noise?: number }
   transform?: TransformDesc
   transformOrigin?: TransformOriginDesc
   mask?: MaskDesc
@@ -620,8 +620,9 @@ export interface HostProps {
   onFocus?: (event: EventPayload) => void
   onBlur?: (event: EventPayload) => void
 
-  // ── Scroll events ──────────────────────────────────────────────
+  // ── Scroll & Pinch events ──────────────────────────────────────
   onScroll?: (event: InteractiveEvent) => void
+  onPinch?: (event: InteractiveEvent) => void
 
   /**
    * Synchronously call native KGX `prevent_default()` (and for `"scroll"`, block

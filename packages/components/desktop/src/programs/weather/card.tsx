@@ -81,11 +81,12 @@ export const WeatherCard = React.memo(function WeatherCard({
         ? new SolidMaterial(rgba(16, 26, 40, 0.88))
         : new BackdropMaterial(
             {
-              blurRadius: 16,
-              saturation: 1.25,
+              blurRadius: 24,
+              saturation: 1.3,
               vibrancy: 'regular',
               tintColor: tint,
               tintOpacity: 0.56,
+              noiseOpacity: 0.02,
             },
             { fallbackColor: rgba(16, 26, 40, 0.68) },
           ),
@@ -94,17 +95,13 @@ export const WeatherCard = React.memo(function WeatherCard({
 
   const handleBounds = React.useCallback(
     (bounds: HostBounds) => {
-      const reg = ctx?.registry.current;
-      if (reg) setCardBounds(reg, id, bounds, CARD_RADIUS);
+      if (ctx?.registry.current) setCardBounds(ctx.registry.current, id, bounds, CARD_RADIUS);
     },
     [ctx, id],
   );
 
-  React.useEffect(() => {
-    const registry = ctx?.registry;
-    return () => {
-      if (registry?.current) removeCardBounds(registry.current, id);
-    };
+  React.useEffect(() => () => {
+    if (ctx?.registry.current) removeCardBounds(ctx.registry.current, id);
   }, [ctx, id]);
 
   const { layout: styleLayout, typography: styleTypography, ...restStyle } = style ?? {};

@@ -3,12 +3,22 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba } from '@kgx/ir';
 import { DOCK, WindowFrame } from '@kgx/shell';
-import { rowOf, spaceById, spacesOf, windowsOn, type ModelWindow, type Screen } from '@kgx/spaces';
+import {
+  rowOf,
+  spaceById,
+  spaceOn,
+  spacesOf,
+  windowsOn,
+  type ModelWindow,
+  type Screen,
+} from '@kgx/spaces';
 import { Box, Mirror } from '@kgx/ui';
+import { phoneRegion } from '../programs/phone-mirror/geometry.js';
+import { isShapedWindowApp } from '../core/bridge.js';
 import { useClientLook, useShell, useShellSelector, useShellState } from './context.js';
 import { useWindowControls } from './controls.js';
 import type { LeavingWindow } from './leaving.js';
-import { useWindowMaterial } from './material.js';
+import { useFrameMaterial } from './material.js';
 import { WindowVisibleContext } from './occlusion.js';
 
 /** The name that the small pictures of a window find it by. */
@@ -34,7 +44,7 @@ const Waiting = React.memo(function Waiting({
   const { frame } = screen;
   const client = useClientLook(id);
   const controls = useWindowControls(id);
-  const material = useWindowMaterial(client?.backdropLook ?? materialWish);
+  const material = useFrameMaterial(client?.backdropLook ?? materialWish, false, space);
   const localRect = React.useMemo(
     () => ({ ...rect, x: rect.x - frame.x, y: rect.y - frame.y }),
     [rect, frame.x, frame.y],
@@ -46,8 +56,15 @@ const Waiting = React.memo(function Waiting({
       active={false}
       resizable={false}
       bare={client?.wantsFrame === false}
+      chromeless={isShapedWindowApp(window.app)}
       full={full}
-      backdrop={client?.backdrop}
+      backdrop={
+        client?.backdrop?.length
+          ? client.backdrop
+          : isShapedWindowApp(window.app)
+            ? [phoneRegion(rect.width, rect.height)]
+            : undefined
+      }
       material={material}
       mirrorName={mirrorOf(id)}
       onFocus={nothing}
@@ -85,6 +102,7 @@ export const Backstage = React.memo(function Backstage({
           width: px(frame.width),
           height: px(frame.height),
           overflow: 'hidden',
+          zIndex: -10,
         },
         pointerEvents: 'none',
       }}
@@ -113,7 +131,11 @@ export const MinimizedBackstage = React.memo(function MinimizedBackstage({
   readonly screen: Screen;
   readonly excluding?: ReadonlyMap<number, LeavingWindow>;
 }): React.ReactElement | null {
+  const onFullSpace = useShellSelector(
+    ({ desktop }) => spaceOn(desktop, screen.id)?.kind === 'full',
+  );
   const minimized = useShellSelector<readonly ModelWindow[]>(({ desktop }) => {
+    if (spaceOn(desktop, screen.id)?.kind === 'full') return EMPTY_WINDOWS;
     let list: ModelWindow[] | null = null;
     for (const id of desktop.order) {
       const window = desktop.windows[id];
@@ -138,7 +160,7 @@ export const MinimizedBackstage = React.memo(function MinimizedBackstage({
   const ready = excluding?.size
     ? minimized.filter((window) => excluding.get(window.id)?.kind !== 'dock')
     : minimized;
-  if (ready.length === 0) return null;
+  if (onFullSpace || ready.length === 0) return null;
   const { frame } = screen;
   return (
     <Box
@@ -152,6 +174,7 @@ export const MinimizedBackstage = React.memo(function MinimizedBackstage({
           width: px(frame.width),
           height: px(frame.height),
           overflow: 'hidden',
+          zIndex: -10,
         },
         pointerEvents: 'none',
       }}

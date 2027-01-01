@@ -29,6 +29,6 @@ if (kind === 'calendar') {
   serve(data, reason);
 } else if (kind === 'notes') {
   const data = openNotesData({ ...place, ...(typeof before === 'string' ? { before } : {}) });
-  const { load, save, search, text, close, readOnly: reason } = data;
-  serve({ load, save, search, text, close }, reason);
+  const { load, index, save, search, text, close, readOnly: reason } = data;
+  serve({ load, index, save, search, text, close }, reason);
 } else throw new Error('There is no such data.');

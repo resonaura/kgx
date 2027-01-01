@@ -25,6 +25,8 @@ export const notes = sqliteTable('notes', {
   plain: text(),
   /** JSON of the salt, the vector and the text. */
   sealed: text(),
+  /** JSON of `{ key, edited, tag?, folderId? }` when mirrored from an external service. */
+  source: text(),
 });
 
 export const files = sqliteTable('files', {
@@ -78,4 +80,5 @@ export const MIGRATIONS: readonly string[] = [
     INSERT INTO letters(rowid, title, plain) VALUES (new.number, new.title, new.plain);
   END;
   `,
+  `ALTER TABLE notes ADD COLUMN source TEXT;`,
 ];

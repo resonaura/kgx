@@ -5,7 +5,6 @@ import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Pressable, Text, type Say, useSay } from '@kgx/ui';
 import { AppIcon, Picture, type IconPicture, type ShellIcon } from '../parts.js';
-import { turned, type DockSide } from './geometry.js';
 
 export interface DockItem {
   readonly id: string;
@@ -28,7 +27,6 @@ export interface DockItem {
 }
 
 export interface TileProps {
-  readonly side: DockSide;
   readonly item: DockItem;
   readonly shared?: IconPicture;
   readonly tile: number;
@@ -40,7 +38,6 @@ export interface TileProps {
   /** It takes what is dragged over it. */
   readonly target: boolean;
   readonly hasMenu: boolean;
-  readonly still: boolean;
   readonly layerRef: (handle: HostMotionLayerHandle | null) => void;
   readonly nodeRef: (node: unknown) => void;
   readonly onActivate: (id: string) => void;
@@ -124,16 +121,8 @@ function Progress({ part, size }: { readonly part: number; readonly size: number
   );
 }
 
-/** Up from the edge of the screen and back. */
-const bounce = (side: DockSide, by: number) => {
-  const { x, y } = turned(side, 0, -by);
-  return { x: [0, x, 0], y: [0, y, 0] };
-};
-const REST_TILE_MOTION = { initial: false, animate: { x: 0, y: 0 }, durationMs: 160 } as const;
-
 /** One tile, laid out at the largest size it grows to. */
 export const Tile = React.memo(function Tile({
-  side,
   item,
   shared,
   tile,
@@ -144,7 +133,6 @@ export const Tile = React.memo(function Tile({
   menuOpen,
   target,
   hasMenu,
-  still,
   layerRef,
   nodeRef,
   onActivate,
@@ -176,21 +164,7 @@ export const Tile = React.memo(function Tile({
         },
       }}
     >
-      <Box
-        motion={
-          bouncing && !still
-            ? {
-                initial: false,
-                animate: bounce(side, 22 * max),
-                durationMs: 640,
-                times: [0, 0.5, 1],
-                ease: 'easeInOut',
-                repeat: 'Infinity',
-              }
-            : REST_TILE_MOTION
-        }
-        style={{ layout: { width: px(full), height: px(full) } }}
-      >
+      <Box style={{ layout: { width: px(full), height: px(full) } }}>
         <Pressable
           pressableRef={nodeRef}
           dataKind="dock-tile"

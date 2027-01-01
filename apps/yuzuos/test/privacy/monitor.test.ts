@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createPwMonRelevanceFilter,
   openLinuxMediaPrivacyMonitor,
@@ -141,11 +141,38 @@ describe('Linux MediaPrivacyMonitor (PipeWire + /dev/video* + ScreenCast)', () =
     expect(isRelevant(clientChurn)).toBe(false);
   });
 
+  it('resumes event-driven and periodic PipeWire checks after a manual poll', async () => {
+    vi.useFakeTimers();
+    const watch: { fire?: () => void } = {};
+    const pwDump = vi.fn(async () => '[]');
+    const monitor = openLinuxMediaPrivacyMonitor({
+      pwDump,
+      watchPipeWire: (fire) => {
+        watch.fire = fire;
+        return () => undefined;
+      },
+      scanV4l2: () => [],
+      pollV4l2Ms: 500,
+    });
+    try {
+      await monitor.pollNow();
+      pwDump.mockClear();
+      watch.fire?.();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(pwDump).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(750);
+      expect(pwDump).toHaveBeenCalledTimes(2);
+    } finally {
+      monitor.stop();
+      vi.useRealTimers();
+    }
+  });
+
   it('coalesces rapid PipeWire event bursts without overlapping concurrent pw-dump spawns', async () => {
     let activeCalls = 0;
     let maxConcurrent = 0;
     let totalCalls = 0;
-    let fireWatch: (() => void) | null = null;
+    const watch: { fire?: () => void } = {};
     const monitor = openLinuxMediaPrivacyMonitor({
       pwDump: async () => {
         activeCalls += 1;
@@ -157,19 +184,26 @@ describe('Linux MediaPrivacyMonitor (PipeWire + /dev/video* + ScreenCast)', () =
       },
       pwDestroy: async () => undefined,
       watchPipeWire: (onChange) => {
-        fireWatch = onChange;
+        watch.fire = onChange;
         return () => undefined;
       },
       scanV4l2: () => [],
       pollV4l2Ms: 60_000,
     });
     try {
-      for (let i = 0; i < 20; i += 1) fireWatch?.();
+      for (let i = 0; i < 20; i += 1) watch.fire?.();
       await new Promise((resolve) => setTimeout(resolve, 90));
       expect(maxConcurrent).toBe(1);
       expect(totalCalls).toBeLessThanOrEqual(3);
     } finally {
       monitor.stop();
     }
+  });
+
+  it('triggers PipeWire re-poll on changed: blocks lacking type: when stream state transitions to running', () => {
+    const filter = createPwMonRelevanceFilter();
+    expect(filter('changed:\n')).toBe(false);
+    expect(filter('  id: 84\n')).toBe(false);
+    expect(filter('  state: "suspended" -> "running"\n')).toBe(true);
   });
 });

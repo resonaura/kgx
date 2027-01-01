@@ -48,6 +48,9 @@ export const accounts = {
   'Send Again': 'Wyślij ponownie',
   'Text {number}': 'SMS na {number}',
   'Waiting for the keyring…': 'Oczekiwanie na pęk kluczy…',
+  Reconnect: 'Połącz ponownie',
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    'Dane logowania i tokeny zaufania są przechowywane w postaci zaszyfrowanej w pęku kluczy tego komputera, aby sesja odnawiała się automatycznie.',
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     'Hasło trafia tylko do Apple, w postaci nie do odczytania, i nie jest zapisywane. Dane logowania są w pęku kluczy tego komputera.',
   'Enter the code that came to your phone in a message.': 'Wpisz kod z wiadomości na telefonie.',
@@ -109,4 +112,11 @@ export const accounts = {
   'This could not be changed.': 'Nie udało się tego zmienić.',
   'Choose a name of small Latin letters and digits.':
     'Wybierz nazwę z małych liter łacińskich i cyfr.',
+  "Sync notes and attachments two-way with iCloud Notes.": "Synchronizuj notatki i załączniki dwukierunkowo z Notatkami iCloud.",
+  "Sync lists and reminders two-way with iCloud Reminders.": "Synchronizuj listy i przypomnienia dwukierunkowo z Przypomnieniami iCloud.",
+  "Browse, cache, and edit your iCloud Drive files inside Files.": "Przeglądaj, buforuj i edytuj pliki iCloud Drive w aplikacji Pliki.",
+  "Sync iCloud calendars and events in Calendar.": "Synchronizuj kalendarze i wydarzenia iCloud w Kalendarzu.",
+  "Background Sync": "Synchronizacja w tle",
+  "Keep iCloud services, calendars, notes, and photos refreshed in the background.": "Aktualizuj usługi iCloud, kalendarze, notatki i zdjęcia w tle.",
+  "iCloud Drive": "iCloud Drive",
 };

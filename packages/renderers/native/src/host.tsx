@@ -88,6 +88,7 @@ function renderKgxBox(
     onPointerUpEvent,
     onPointerCancel,
     onWheelEvent,
+    onPinchEvent,
     onLayout,
   } = boxProps;
   const baseStyle = linkScroll(styleFor(style, context), boxProps);
@@ -152,20 +153,38 @@ function renderKgxBox(
     onMouseEnter: onPointerEnter,
     onMouseLeave: onPointerLeave,
     onScroll: onWheelEvent
-      ? (event: InteractiveEvent) =>
+      ? (event: InteractiveEvent) => {
+          const touchPhase =
+            event.touchPhase === 'started' ||
+            event.touchPhase === 'moved' ||
+            event.touchPhase === 'ended' ||
+            event.touchPhase === 'cancelled'
+              ? event.touchPhase
+              : undefined;
           onWheelEvent({
             deltaX: -(event.deltaX ?? 0),
             deltaY: -(event.deltaY ?? 0),
-            deltaMode: 0, // native engine emits pixel_delta(20px)
+            deltaMode: event.precise === false ? 1 : 0,
+            ...(event.precise !== undefined ? { precise: event.precise } : {}),
+            ...(touchPhase !== undefined ? { touchPhase } : {}),
             zooms: event.modifiers?.ctrl === true || event.modifiers?.cmd === true,
+            altKey: event.modifiers?.alt === true,
+            shiftKey: event.modifiers?.shift === true,
             clientX: event.x ?? 0,
             clientY: event.y ?? 0,
             preventDefault: () => event.preventDefault?.(),
             stopPropagation: () => event.stopPropagation?.(),
-          })
+          });
+        }
       : undefined,
-    preventDefaultEvents: onWheelEvent ? ['scroll'] : undefined,
-    stopPropagationEvents: onWheelEvent ? ['scroll'] : undefined,
+    preventDefaultEvents:
+      onWheelEvent || onPinchEvent
+        ? [...(onWheelEvent ? ['scroll'] : []), ...(onPinchEvent ? ['pinch'] : [])]
+        : undefined,
+    stopPropagationEvents:
+      onWheelEvent || onPinchEvent
+        ? [...(onWheelEvent ? ['scroll'] : []), ...(onPinchEvent ? ['pinch'] : [])]
+        : undefined,
     onLayout: onLayout
       ? ({ width, height }: EventPayload) => {
           if (typeof width === 'number' && typeof height === 'number') onLayout({ width, height });
@@ -187,7 +206,8 @@ function renderKgxBox(
     onPointerDownEvent ||
     onPointerMoveEvent ||
     onPointerUpEvent ||
-    onPointerCancel,
+    onPointerCancel ||
+    onPinchEvent,
   );
   /** An animated box hears the pointer like any other. */
   const heard = (render: (elementProps: Record<string, unknown>) => ReactElement): ReactElement =>

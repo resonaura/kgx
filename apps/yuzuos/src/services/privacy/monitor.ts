@@ -50,6 +50,15 @@ export interface LinuxMediaPrivacyMonitor {
     readonly audioOnly?: boolean;
   }) => void;
   readonly unregisterScreenCast: (id: string) => void;
+  readonly registerAppActivity: (session: {
+    readonly id: string;
+    readonly kind: MediaStreamKind;
+    readonly client: string;
+    readonly appName: string;
+    readonly deviceName?: string;
+  }) => void;
+  readonly unregisterAppActivity: (id: string) => void;
+  readonly unregisterClientActivity: (client: string, kind: MediaStreamKind) => void;
   readonly pollNow: () => Promise<void>;
   readonly stop: () => void;
 }
@@ -219,6 +228,7 @@ export function openLinuxMediaPrivacyMonitor(
   });
 
   const screenCastSessions = new Map<string, MediaPrivacySession>();
+  const appActivitySessions = new Map<string, MediaPrivacySession>();
   const startedAtById = new Map<string, number>();
   let recentEntries: MediaPrivacyRecentEntry[] = [];
   let stopped = false;
@@ -251,9 +261,17 @@ export function openLinuxMediaPrivacyMonitor(
       });
     }
 
+    const seenClientKind = new Set<string>();
+    for (const s of pwSessions) seenClientKind.add(`${s.client}\0${s.kind}`);
+    for (const s of v4l2Sessions) seenClientKind.add(`${s.client}\0${s.kind}`);
+    const extraAppSessions = [...appActivitySessions.values()].filter(
+      (s) => !seenClientKind.has(`${s.client}\0${s.kind}`),
+    );
+
     const nextActive: MediaPrivacySession[] = [
       ...pwSessions.map((s) => ({ ...s, startedAt: startedAtById.get(s.id) ?? s.startedAt })),
       ...v4l2Sessions,
+      ...extraAppSessions,
       ...screenCastSessions.values(),
     ];
 
@@ -373,37 +391,45 @@ export function openLinuxMediaPrivacyMonitor(
       }
       return;
     }
-    pwPolling = runPwPoll(false).finally(() => {
+    void poll(false);
+  };
+
+  const poll = (includeV4l2: boolean): Promise<void> => {
+    const job = runPwPoll(includeV4l2).finally(() => {
       pwPolling = null;
       if (pwPending && !stopped) {
         pwPending = false;
         schedulePwPoll();
       }
     });
+    pwPolling = job;
+    return job;
   };
 
   const pollNow = async (): Promise<void> => {
-    if (stopped) return;
-    if (pwPolling !== null) {
-      await pwPolling;
-      if (stopped) return;
-    }
-    const job = runPwPoll(true);
-    pwPolling = job.finally(() => {
-      if (pwPolling === job) pwPolling = null;
-    });
-    await pwPolling;
+    while (pwPolling && !stopped) await pwPolling;
+    if (!stopped) await poll(true);
   };
 
   const stopWatch = watchPipeWire(schedulePwPoll);
-  const pollTimer = setInterval(() => void pollV4l2Only(), pollV4l2Ms);
+  let pollTicks = 0;
+  const pollTimer = setInterval(() => {
+    pollTicks += 1;
+    // Periodic safety sweep of PipeWire every 2 ticks (~5s) catches any missed `pw-mon` transition.
+    if (pollTicks % 2 === 0) schedulePwPoll();
+    void pollV4l2Only();
+  }, pollV4l2Ms);
   void pollNow();
 
+  const emitLatest = (): void => mergeAndEmit(latestPw.sessions, latestV4l2, latestPw.cameraAvailable);
   const stopSession = (sessionId: string): void => {
     if (sessionId.startsWith('sc:')) {
       screenCastSessions.delete(sessionId);
-      mergeAndEmit(latestPw.sessions, [], latestPw.cameraAvailable);
-      return;
+      return emitLatest();
+    }
+    if (sessionId.startsWith('app:')) {
+      appActivitySessions.delete(sessionId);
+      return emitLatest();
     }
     if (sessionId.startsWith('pw:')) {
       const nodeId = Number(sessionId.slice(3));
@@ -428,18 +454,27 @@ export function openLinuxMediaPrivacyMonitor(
     registerScreenCast: (session) => {
       const id = `sc:${session.id}`;
       screenCastSessions.set(id, {
-        id,
-        kind: session.audioOnly ? 'system-audio' : 'screen',
-        client: session.client,
-        appName: session.appName,
-        startedAt: Date.now(),
-        source: 'screencast',
+        id, kind: session.audioOnly ? 'system-audio' : 'screen',
+        client: session.client, appName: session.appName, startedAt: Date.now(), source: 'screencast',
       });
-      mergeAndEmit(latestPw.sessions, [], latestPw.cameraAvailable);
+      emitLatest();
     },
-    unregisterScreenCast: (id) => {
-      screenCastSessions.delete(`sc:${id}`);
-      mergeAndEmit(latestPw.sessions, [], latestPw.cameraAvailable);
+    unregisterScreenCast: (id) => { screenCastSessions.delete(`sc:${id}`); emitLatest(); },
+    registerAppActivity: (session) => {
+      const id = `app:${session.id}`;
+      appActivitySessions.set(id, {
+        id, kind: session.kind, client: session.client, appName: session.appName,
+        ...(session.deviceName ? { deviceName: session.deviceName } : {}),
+        startedAt: startedAtById.get(id) ?? Date.now(), source: 'pipewire',
+      });
+      emitLatest();
+    },
+    unregisterAppActivity: (id) => { appActivitySessions.delete(`app:${id}`); emitLatest(); },
+    unregisterClientActivity: (client, kind) => {
+      for (const [key, entry] of appActivitySessions) {
+        if (entry.client === client && entry.kind === kind) appActivitySessions.delete(key);
+      }
+      emitLatest();
     },
     pollNow,
     stop: () => {

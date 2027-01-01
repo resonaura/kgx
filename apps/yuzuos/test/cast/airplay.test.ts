@@ -53,17 +53,37 @@ function pactl() {
   const calls: string[] = [];
   let chosen = 'alsa_output.pci';
   let modules = '';
+  let nextMod = 77;
   const run = async (...words: string[]): Promise<string> => {
-    calls.push(words.slice(1).join(' '));
-    const [, order, what = '', name = ''] = words;
+    calls.push(words.join(' '));
+    const [tool, order, what = '', name = ''] = words;
+    if (tool === 'pw-cli') return '';
     if (order === 'get-default-sink') return chosen;
     if (order === 'set-default-sink') chosen = what;
+    if (order === '-f') {
+      return JSON.stringify([
+        {
+          name: 'raop_sink.kitchen.local.10.0.0.7.7000',
+          properties: { 'object.id': '51', 'sess.latency.msec': '250' },
+        },
+        {
+          name: SHARED_SINK,
+          properties: { 'object.id': '99' },
+        },
+      ]);
+    }
     if (order === 'list') return modules;
     if (order === 'load-module') {
-      modules = `77\t${what}\t${name}\t`;
-      return '77';
+      const id = String(nextMod++);
+      modules += `${id}\t${what}\t${name}\t\n`;
+      return id;
     }
-    if (order === 'unload-module') modules = '';
+    if (order === 'unload-module') {
+      modules = modules
+        .split('\n')
+        .filter((line) => !line.startsWith(`${what}\t`))
+        .join('\n');
+    }
     return '';
   };
   return { run, calls, chosen: () => chosen, left: (text: string) => (modules = text) };
@@ -78,19 +98,22 @@ describe('the output for a receiver', () => {
     );
   });
 
-  it('is one for all of them, and the old one comes back after the last', async () => {
+  it('is one for all of them with automatic latency compensation, and the old one comes back after the last', async () => {
     const wire = pactl();
     wire.left(`12\tmodule-null-sink\tsink_name=${SHARED_SINK}\t`);
     const speaker = new SharedSpeaker(wire.run);
-    const [first, second] = await Promise.all([speaker.take(33), speaker.take(33)]);
-    expect(wire.calls.filter((one) => one.startsWith('load-module'))).toHaveLength(1);
-    expect(wire.calls).toContain('unload-module 12');
-    expect(wire.calls).toContain(`set-sink-volume ${SHARED_SINK} 33%`);
+    const [first, second] = await Promise.all([speaker.take(33, 250), speaker.take(33, 2000)]);
+    // Concurrent opens still create only one remap + backing bus pair (2 modules total, not 4).
+    expect(wire.calls.filter((one) => one.startsWith('pactl load-module'))).toHaveLength(2);
+    expect(wire.calls).toContain('pactl unload-module 12');
+    expect(wire.calls).toContain(`pactl set-sink-volume ${SHARED_SINK} 33%`);
+    expect(wire.calls).toContain('pw-cli set-param 99 ProcessLatency { ns = 250000000 }');
+    expect(wire.calls).toContain('pw-cli set-param 99 ProcessLatency { ns = 2000000000 }');
     await first();
     expect(wire.chosen()).toBe(SHARED_SINK);
     await second();
     expect(wire.chosen()).toBe('alsa_output.pci');
-    expect(wire.calls.at(-1)).toBe('unload-module 77');
+    expect(wire.calls.slice(-2)).toEqual(['pactl unload-module 78', 'pactl unload-module 77']);
   });
 });
 
@@ -128,7 +151,8 @@ describe('sound by AirPlay', () => {
     const stream = await provider.connect(receiver(), audio, events(), abort.signal);
     expect(typeof stream).toBe('object');
     expect(wire.chosen()).toBe('raop_sink.kitchen.local.10.0.0.7.7000');
-    expect(wire.calls).toContain('set-sink-volume raop_sink.kitchen.local.10.0.0.7.7000 60%');
+    expect(wire.calls).toContain('pw-cli set-param 51 ProcessLatency { ns = 250000000 }');
+    expect(wire.calls).toContain('pactl set-sink-volume raop_sink.kitchen.local.10.0.0.7.7000 60%');
     abort.abort();
     await vi.waitFor(() => expect(wire.chosen()).toBe('alsa_output.pci'));
   });
@@ -152,7 +176,7 @@ describe('sound by AirPlay', () => {
     expect((await called()).map((one) => one.includes('-pair'))).toEqual([false, true, false]);
     expect(wire.chosen()).toBe(SHARED_SINK);
     abort.abort();
-    await vi.waitFor(() => expect(wire.calls.at(-1)).toBe('unload-module 77'));
+    await vi.waitFor(() => expect(wire.calls.at(-1)).toBe('pactl unload-module 77'));
     expect(wire.chosen()).toBe('alsa_output.pci');
   });
 

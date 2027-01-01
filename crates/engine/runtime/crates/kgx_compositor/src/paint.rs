@@ -139,39 +139,40 @@ impl State {
         pictures
     }
 
-    /// An element has painted the window. Its clients may draw the next picture of it.
-    ///
-    /// Under compositor frame-budget pressure, unfocused and unhovered background windows are
-    /// smoothly paced (30 Hz / 15 Hz) so the active window, cursor, and shell animations keep
-    /// full 60 Hz headroom.
+    /// An element has painted the window. Prioritize 1:1 VBlank frames for the actively focused,
+    /// hovered, or dragged window and shell chrome, while gently pacing unfocused background
+    /// windows during active shell interaction or frame pressure.
     pub(crate) fn window_painted(&mut self, id: WindowId) {
-        let (visible, allow_frame) = match self.window(id) {
-            Some(window) => {
-                if !window.is_visible() {
-                    (false, false)
-                } else {
-                    let priority = self.focused == Some(id) || self.aim == Aim::Window(id);
-                    let min_interval = if priority || self.frame_pressure == 0 {
-                        std::time::Duration::ZERO
-                    } else if self.frame_pressure == 1 {
-                        std::time::Duration::from_millis(32)
-                    } else {
-                        std::time::Duration::from_millis(64)
-                    };
-                    let due = min_interval.is_zero()
-                        || window
-                            .last_frame_sent
-                            .is_none_or(|at| at.elapsed() >= min_interval);
-                    (true, due)
-                }
-            }
-            None => return,
+        let now = std::time::Instant::now();
+        let is_active = self.focused == Some(id)
+            || self.aim == Aim::Window(id)
+            || self.drag.as_ref().is_some_and(|d| d.window == Some(id));
+        let shell_busy = self.aim != Aim::Window(id)
+            && (self.frame_pressure > 0
+                || self
+                    .last_shell_interaction
+                    .is_some_and(|t| now.duration_since(t) < std::time::Duration::from_millis(160)));
+        let pressure = self.frame_pressure;
+        let Some(window) = self.window_mut(id) else {
+            return;
         };
-        if !visible {
+        if !window.is_visible() {
             return;
         }
-        if allow_frame && let Some(window) = self.window_mut(id) {
-            window.last_frame_sent = Some(std::time::Instant::now());
+        let allow_frame = if is_active || !shell_busy {
+            true
+        } else {
+            let min_gap = if pressure >= 2 {
+                std::time::Duration::from_millis(50)
+            } else {
+                std::time::Duration::from_millis(33)
+            };
+            window
+                .last_frame_sent
+                .is_none_or(|prev| now.duration_since(prev) >= min_gap)
+        };
+        if allow_frame {
+            window.last_frame_sent = Some(now);
         }
         let Some(window) = self.window(id) else {
             return;

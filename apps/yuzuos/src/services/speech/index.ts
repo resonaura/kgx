@@ -14,6 +14,6 @@ export async function speechOn(env: Env, report: (error: unknown) => void): Prom
     voicesOn(env, report),
     openPack({ folder: speechFolder(env), report }),
   ]);
-  const own = new RemoteSpeech(voiceSocket(env), () => startVoice(report));
+  const own = new RemoteSpeech(voiceSocket(env), () => startVoice(report, env));
   return joinSpeech(others, own, pack);
 }

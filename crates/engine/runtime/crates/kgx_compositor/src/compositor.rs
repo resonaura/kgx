@@ -185,6 +185,7 @@ impl Compositor {
 
     /// Takes the keyboard from a window. The shell has it now.
     pub fn blur(&mut self, id: WindowId) {
+        self.clear_client_modifiers();
         self.state.blur(id);
         self.send();
     }
@@ -277,6 +278,7 @@ impl Compositor {
 
     /// Asks the client for a size. The window has it once the client has drawn it.
     pub fn resize(&mut self, id: WindowId, (width, height): (i32, i32)) -> bool {
+        self.state.last_shell_interaction = Some(std::time::Instant::now());
         let found = self.state.ask_size(id, (width, height).into());
         self.send();
         found
@@ -320,6 +322,9 @@ impl Compositor {
     /// none, when the pointer has left the windows. Places are where they would be if the window
     /// was at its [position](WindowInfo::position).
     pub fn input_on(&mut self, window: Option<WindowId>, input: Input) {
+        if window.is_none() {
+            self.state.last_shell_interaction = Some(std::time::Instant::now());
+        }
         let aim = window.map_or(Aim::Nowhere, Aim::Window);
         self.state.input(aim, input);
         self.send();
@@ -418,6 +423,24 @@ impl Compositor {
         image_png: Option<Vec<u8>>,
     ) {
         self.state.set_clipboard_payloads(text, files, image_png);
+        self.send();
+    }
+
+    /// Registers a lazy remote clipboard offer (`wl_data_offer`) without downloading payload yet.
+    pub fn offer_remote_clipboard(
+        &mut self,
+        offer_id: String,
+        peer_id: String,
+        mime_types: Vec<String>,
+    ) {
+        self.state
+            .offer_remote_clipboard(offer_id, peer_id, mime_types);
+        self.send();
+    }
+
+    /// Fulfills or cancels a pending remote clipboard pull request triggered by client paste.
+    pub fn resolve_remote_clipboard(&mut self, request_id: u64, bytes: Option<Vec<u8>>) {
+        self.state.resolve_remote_clipboard(request_id, bytes);
         self.send();
     }
 

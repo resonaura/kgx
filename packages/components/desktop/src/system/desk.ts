@@ -33,6 +33,14 @@ export interface CornerWish {
 }
 
 export interface DeskWishes {
+  readonly disabledShares: readonly string[];
+  readonly stacks: boolean;
+  readonly groupBy: 'kind' | 'opened' | 'added' | 'created' | 'modified' | 'tags';
+  readonly showFiles: boolean;
+  readonly showDrives: boolean;
+  readonly showExternal: boolean;
+  readonly showServers: boolean;
+  readonly iconSize: number;
   readonly corners: Readonly<Record<Corner, CornerWish>>;
   /** A press on the bare wallpaper moves the windows aside. */
   readonly reveal: boolean;
@@ -45,6 +53,14 @@ export interface DeskWishes {
 const NOTHING: CornerWish = { action: 'none', key: 'none' };
 export const DESK: DeskWishes = {
   corners: { topLeft: NOTHING, topRight: NOTHING, bottomLeft: NOTHING, bottomRight: NOTHING },
+  disabledShares: [],
+  stacks: false,
+  groupBy: 'kind',
+  showFiles: true,
+  showDrives: true,
+  showExternal: true,
+  showServers: true,
+  iconSize: 56,
   reveal: true,
   login: [],
   appsView: 'apps',
@@ -66,7 +82,19 @@ function readCorner(value: unknown, or: CornerWish): CornerWish {
 
 export function readDesk(value: unknown, or: DeskWishes): DeskWishes {
   if (value === undefined) return or;
-  const { corners, reveal, login, appsView, appsLayout } = fields(value);
+  const {
+    corners,
+    reveal,
+    login,
+    appsView,
+    appsLayout,
+    showFiles,
+    showDrives,
+    showExternal,
+    showServers,
+    iconSize,
+  } = fields(value);
+  const { disabledShares, stacks, groupBy } = fields(value);
   const all = fields(corners);
   return {
     corners: {
@@ -75,6 +103,31 @@ export function readDesk(value: unknown, or: DeskWishes): DeskWishes {
       bottomLeft: readCorner(all.bottomLeft, or.corners.bottomLeft),
       bottomRight: readCorner(all.bottomRight, or.corners.bottomRight),
     },
+    disabledShares: Array.isArray(disabledShares)
+      ? [
+          ...new Set(
+            disabledShares.filter((id): id is string => typeof id === 'string' && id.length < 64),
+          ),
+        ].slice(0, 64)
+      : or.disabledShares,
+    stacks: typeof stacks === 'boolean' ? stacks : or.stacks,
+    groupBy:
+      groupBy === 'opened' ||
+      groupBy === 'added' ||
+      groupBy === 'created' ||
+      groupBy === 'kind' ||
+      groupBy === 'modified' ||
+      groupBy === 'tags'
+        ? groupBy
+        : or.groupBy,
+    showFiles: typeof showFiles === 'boolean' ? showFiles : or.showFiles,
+    showDrives: typeof showDrives === 'boolean' ? showDrives : or.showDrives,
+    showExternal: typeof showExternal === 'boolean' ? showExternal : or.showExternal,
+    showServers: typeof showServers === 'boolean' ? showServers : or.showServers,
+    iconSize:
+      typeof iconSize === 'number' && Number.isFinite(iconSize)
+        ? Math.min(96, Math.max(36, Math.round(iconSize)))
+        : or.iconSize,
     reveal: typeof reveal === 'boolean' ? reveal : or.reveal,
     login: Array.isArray(login)
       ? login.filter((id): id is string => typeof id === 'string' && id.length < 200).slice(0, 64)

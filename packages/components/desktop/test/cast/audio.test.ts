@@ -177,3 +177,53 @@ it('manages RTP-MIDI network sessions/peers and BLE-MIDI virtual ports', () => {
   expect(ports.map((p) => p.kind).sort()).toEqual(['ble', 'rtp']);
   s.dispose();
 });
+
+it('automatically aligns Bluetooth codec and AirPlay latency changes without acoustic calibration', () => {
+  const sound = {
+    ...createValue<SoundState>({
+      available: true,
+      outputs: [
+        { id: 'alsa_output.pci', name: 'Built-in Speakers', selected: true },
+        {
+          id: 'bluez_output.AA_BB.1',
+          name: 'Headphones',
+          selected: false,
+          transport: 'bluetooth',
+          codec: 'ldac',
+          latencyMs: 220,
+          latencySource: 'profile',
+        },
+      ],
+      volume: 100,
+      muted: false,
+    }),
+    select: vi.fn(),
+    mute: vi.fn(),
+    setVolume: vi.fn(),
+  };
+  const cast = new CastSessions(new WebDemoCastAdapter(), sound);
+  const close = cast.start();
+  const studio = new MultiVendorGroupEngine(cast, sound, (groups) => cast.setGroups(groups));
+  const { id } = studio.create('group', 'Hybrid');
+  const bt = studio.devices().find((d) => d.id === 'bluez_output.AA_BB.1');
+  expect(bt).toMatchObject({ transport: 'bt', latency: 220, codec: 'ldac' });
+  if (bt) studio.toggle(id, bt);
+  cast.group(id);
+  // Wired (5ms) is delayed by 215ms to stay locked with LDAC Bluetooth (220ms).
+  expect(studio.route('browser').members.map((m) => [m.id, m.delay])).toEqual([
+    ['alsa_output.pci', 215],
+    ['bluez_output.AA_BB.1', 0],
+  ]);
+  // Switching codec dynamically to LE Audio LC3 (35ms) updates group alignment immediately without recalibration.
+  sound.set((state) => ({
+    ...state,
+    outputs: state.outputs.map((o) =>
+      o.id === 'bluez_output.AA_BB.1' ? { ...o, codec: 'lc3', latencyMs: 35 } : o,
+    ),
+  }));
+  expect(studio.route('browser').members.map((m) => [m.id, m.delay])).toEqual([
+    ['alsa_output.pci', 30],
+    ['bluez_output.AA_BB.1', 0],
+  ]);
+  close();
+});

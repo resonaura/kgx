@@ -1,19 +1,19 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import * as THREE from 'three';
+import { ThreeCanvas, type ThreeSceneContext } from '@kgx/canvas';
+import { axes, geometry, positionCamera } from './surface.js';
 import { colorToken, insets, px, type ColorValue } from '@kgx/ir';
-import { resolveColorToCss, resolveColorToSrgb } from '@kgx/host';
-import { Box, Canvas, Text, useKgxUi, WINDOW_HEADER_HEIGHT } from '@kgx/ui';
+import { resolveColorToSrgb } from '@kgx/host';
+import { Box, Text, useKgxUi, WINDOW_HEADER_HEIGHT } from '@kgx/ui';
 import type { Size } from '../formulas/plot.js';
 import {
-  facesOf,
   FIRST_CAMERA,
-  lightOf,
   look,
   suggestReach,
   zReachOf,
   type Camera,
-  type Face,
   type Spot,
 } from '../formulas/solid.js';
 import { showNumber } from '../model/numbers.js';
@@ -21,43 +21,12 @@ import type { Drawn } from './graph.js';
 import { wheelBy, ZoomButtons } from './zoom.js';
 import { useTranslation } from '../../../locale/i18n.js';
 
-/** Each axis is drawn in pieces, so that a surface may hide a part of it. */
-const PIECES = 20;
-const LINES = 10;
-const SHADES = 32;
-
 const AXES: readonly (readonly [string, Spot])[] = [
   ['x', [1, 0, 0]],
   ['y', [0, 1, 0]],
   ['z', [0, 0, 1]],
 ];
 const along = ([x, y, z]: Spot, by: number): Spot => [x * by, y * by, z * by];
-
-/** The faces are counted again when the curve or bounds change, and not at each turn. */
-function useFaces(curves: readonly Drawn[], reach: number, zReach: number) {
-  const kept = React.useRef(
-    new Map<Drawn['curve'], { reach: number; zReach: number; faces: readonly Face[] }>(),
-  );
-  const zScale = reach / Math.max(1e-9, zReach);
-  return React.useMemo(() => {
-    const next: typeof kept.current = new Map();
-    const all = curves.map(({ curve, color }) => {
-      const old = kept.current.get(curve);
-      const one =
-        old?.reach === reach && old.zReach === zReach
-          ? old
-          : { reach, zReach, faces: facesOf(curve, reach, zReach) };
-      next.set(curve, one);
-      return {
-        color,
-        ruled: curve.kind === 'surface',
-        faces: one.faces.map((face) => ({ face, light: lightOf(face, zScale) })),
-      };
-    });
-    kept.current = next;
-    return all;
-  }, [curves, reach, zReach, zScale]);
-}
 
 /** Surfaces in space. They are turned by a drag and made larger by a wheel. */
 export function SolidGraph({
@@ -89,80 +58,48 @@ export function SolidGraph({
   );
   const { reach } = camera;
   const zReach = React.useMemo(() => zReachOf(rawCurves, reach), [rawCurves, reach]);
-  const solids = useFaces(curves, reach, zReach);
+
   const see = React.useMemo(() => look({ ...camera, zReach }, size), [camera, zReach, size]);
 
-  const draw = React.useCallback(
-    (ctx: CanvasRenderingContext2D) => {
-      const css = (color: ColorValue): string => resolveColorToCss(color, theme, false);
-      const line = (from: Spot, to: Spot): void => {
-        const [one, other] = [see(from), see(to)];
-        ctx.beginPath();
-        ctx.moveTo(one.left, one.top);
-        ctx.lineTo(other.left, other.top);
-        ctx.stroke();
-      };
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = css(colorToken('borderSubtle'));
-      for (let at = 0; at <= LINES; at += 1) {
-        const by = (at / LINES) * 2 * reach - reach;
-        line([by, -reach, 0], [by, reach, 0]);
-        line([-reach, by, 0], [reach, by, 0]);
-      }
-      const axis = css(colorToken('textSecondary'));
-      const pieces = AXES.flatMap(([name, way]) => {
-        const axisReach = name === 'z' ? zReach : reach;
-        return Array.from({ length: PIECES }, (_, at) => {
-          const from = along(way, ((at / PIECES) * 2 - 1) * axisReach);
-          const to = along(way, (((at + 1) / PIECES) * 2 - 1) * axisReach);
-          return {
-            // An axis that lies in a surface is seen.
-            near: (see(from).near + see(to).near) / 2 + 0.03,
-            paint: () => {
-              ctx.lineWidth = 1.4;
-              ctx.strokeStyle = axis;
-              line(from, to);
-            },
-          };
-        });
+  const [context, setContext] = React.useState<ThreeSceneContext>();
+  React.useLayoutEffect(() => {
+    if (!context) return;
+    const { scene } = context;
+    const ink = (value: ColorValue) => {
+      const [r, g, b] = resolveColorToSrgb(value, theme);
+      return new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+    };
+    const grid = axes(ink(colorToken('borderSubtle')), ink(colorToken('textSecondary')));
+    const models = curves.map(({ curve, color }) => {
+      const mesh = geometry(curve, reach, zReach);
+      const material = new THREE.MeshLambertMaterial({
+        color: ink(color),
+        side: THREE.DoubleSide,
+        flatShading: true,
+        toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       });
-      const faces = solids.flatMap(({ color, ruled, faces: all }) => {
-        const [red, green, blue] = resolveColorToSrgb(color, theme);
-        const shades = Array.from({ length: SHADES + 1 }, (_, step) => {
-          const shade = (light: number): string =>
-            `rgb(${[red, green, blue].map((one) => Math.round(one * light)).join(' ')})`;
-          const light = 1 - 0.66 * (1 - step / SHADES);
-          return { fill: shade(light), edge: shade(ruled ? light * 0.91 : light) };
-        });
-        return all.map(({ face, light }) => {
-          const corners = face.map(see);
-          const { fill, edge } = shades[Math.round(light * SHADES)] ?? { fill: '', edge: '' };
-          return {
-            near: corners.reduce((sum, { near }) => sum + near, 0) / corners.length,
-            paint: () => {
-              ctx.beginPath();
-              corners.forEach(({ left, top }, index) =>
-                index === 0 ? ctx.moveTo(left, top) : ctx.lineTo(left, top),
-              );
-              ctx.closePath();
-              ctx.fillStyle = fill;
-              ctx.fill();
-              // Without an edge a face lets the one behind it through where two of them meet.
-              ctx.lineWidth = 0.55;
-              ctx.strokeStyle = edge;
-              ctx.stroke();
-            },
-          };
-        });
-      });
-      for (const { paint } of [...faces, ...pieces].sort((one, other) => one.near - other.near)) {
-        paint();
+      return new THREE.Mesh(mesh, material);
+    });
+    const key = new THREE.DirectionalLight(0xffffff, 2.1);
+    key.position.set(3, -4, 6);
+    const ambient = new THREE.AmbientLight(0xffffff, 1.05);
+    const objects = [...grid, ...models];
+    scene.add(key, ambient, ...objects);
+    context.invalidate();
+    return () => {
+      scene.remove(key, ambient, ...objects);
+      for (const object of objects) {
+        object.geometry.dispose();
+        object.material.dispose();
       }
-    },
-    [see, solids, reach, zReach, theme],
-  );
+    };
+  }, [context, curves, theme, reach, zReach]);
+  React.useLayoutEffect(() => {
+    context?.invalidate();
+  }, [context, camera, size]);
 
   const zoom = (by: number): void => {
     zoomedByUser.current = true;
@@ -209,11 +146,14 @@ export function SolidGraph({
         }}
       >
         <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
-          <Canvas
+          <ThreeCanvas
             width={size.width}
             height={size.height}
-            onDraw={draw}
-            aria-label={t('Surfaces')}
+            orbit={false}
+            frameloop="demand"
+            onSceneReady={setContext}
+            onFrame={(ctx) => positionCamera(ctx.camera, camera, size)}
+            ariaLabel={t('Surfaces')}
           />
         </Box>
         {AXES.map(([name, way]) => {

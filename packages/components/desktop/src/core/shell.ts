@@ -20,7 +20,13 @@ import {
   type Screen,
 } from '@kgx/spaces';
 import { WindowBridge } from './bridge.js';
-import { calmState, initialShellState, readSavedShell, WindowSubscribers } from './calm.js';
+import {
+  calmState,
+  initialShellState,
+  nextBanners,
+  readSavedShell,
+  WindowSubscribers,
+} from './calm.js';
 import { firstApps, startSystem } from '../system/start.js';
 import { ShellEnvironmentClock } from './clock.js';
 import { changedKeys, makeNew, runHardwareKey, shownKeys, type KeyMap } from './keys.js';
@@ -120,11 +126,16 @@ export class DesktopShell {
 
   /** Begins to listen to the system, and starts the programs of the last session. */
   start(): () => void {
-    const { windows, apps, notifications } = this.ports;
+    const { windows, apps, notifications, focus } = this.ports;
+    const followFocus = () => {
+      const active = focus?.state().active ?? false;
+      if (this.current.wishes.quiet !== active) this.wish({ quiet: active });
+    };
     this.leave.push(
       windows.subscribe(() => this.pull()),
       apps.subscribe(() => this.follow()),
       notifications.subscribe(() => this.notify()),
+      ...(focus ? [focus.subscribe(followFocus)] : []),
       this.envClock.start(),
       attachGlobalShortcutManager(this.shortcuts),
       this.capture.bindShortcuts(this.shortcuts),
@@ -421,24 +432,20 @@ export class DesktopShell {
   }
 
   private notify(): void {
-    const all = this.ports.notifications.state().map(({ id }) => id);
-    const fresh = all.filter((id) => !this.seen.has(id));
-    this.seen = new Set(all);
+    const notes = this.ports.notifications.state();
     const { banners, wishes } = this.current;
-    const kept = banners.filter((id) => all.includes(id));
-    this.set({ banners: wishes.quiet ? kept : [...fresh, ...kept] });
+    const next = nextBanners(notes, this.seen, banners, wishes.quiet, this.ports.focus);
+    this.seen = new Set(notes.map(({ id }) => id));
+    this.set({ banners: next });
   }
 
   private listen(): void {
     this.leaveKeys?.();
     this.leaveKeys = listenKeys(this);
   }
-
   private take(): void {
-    const { desktop } = this.current;
-    this.gesture = { base: desktop, made: desktop, drag: null };
+    this.gesture = { base: this.current.desktop, made: this.current.desktop, drag: null };
   }
-
   private letGo(desktop: DesktopState): void {
     this.gesture = null;
     this.cancel('edge');

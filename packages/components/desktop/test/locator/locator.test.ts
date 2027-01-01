@@ -8,10 +8,13 @@ import {
   estimateDriveMins,
   formatDistance,
   formatFreshness,
+  formatReverseAddress,
+  geoCacheKey,
   GoogleBridgeProvider,
   LocatorSession,
   MOCK_HOME_COORD,
   MockLocatorProvider,
+  ReverseGeocoder,
   YuzuFinddProvider,
 } from '../../src/programs/locator/index.js';
 
@@ -206,5 +209,31 @@ describe('LocatorSession multi-provider & state flows', () => {
     expect(snap.health.connected).toBe(false);
     expect(snap.health.installed).toBe(false);
     expect(await provider.playSound('x')).toBe('pending');
+  });
+
+  it('reverse-geocodes coordinates with Nominatim formatting, Photon fallback, and grid cache', async () => {
+    expect(
+      formatReverseAddress({ house_number: '123', road: 'Main St', city: 'Vancouver', state_code: 'BC' }),
+    ).toBe('123 Main St, Vancouver');
+    expect(formatReverseAddress({ city: 'Port Coquitlam', state_code: 'BC' })).toBe(
+      'Port Coquitlam, BC',
+    );
+    expect(geoCacheKey({ lat: 49.28271, lon: -123.12074 })).toBe('49.283,-123.121');
+
+    let calls = 0;
+    const geocoder = new ReverseGeocoder(undefined, async (url) => {
+      calls += 1;
+      const href = String(url);
+      if (href.includes('nominatim')) return new Response('rate limited', { status: 429 });
+      return new Response(
+        JSON.stringify({ features: [{ properties: { street: 'Robson St', city: 'Vancouver' } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    });
+    const first = await geocoder.resolve({ lat: 49.2827, lon: -123.1207 });
+    const second = await geocoder.resolve({ lat: 49.2828, lon: -123.1206 });
+    expect(first).toBe('Robson St, Vancouver');
+    expect(second).toBe('Robson St, Vancouver');
+    expect(calls).toBe(2);
   });
 });

@@ -64,11 +64,9 @@ export interface ControlSlotRect {
   readonly height: number;
 }
 
-export type AirDropMode = 'off' | 'contacts' | 'everyone';
 export type BackgroundSoundKind = 'rain' | 'ocean' | 'stream' | 'balanced-noise' | 'dark-noise';
 
 export interface DisplayEffectsState {
-  readonly airdrop: AirDropMode;
   readonly keyboardBrightness: number;
   readonly displaySleeping: boolean;
   readonly screenSaverActive: boolean;

@@ -9,9 +9,11 @@ import { openPdf } from '../viewer/pdf/paper.js';
 import type { PdfDocumentModel } from '../viewer/pdf/types.js';
 import { fileOf, framesOf } from './formats/index.js';
 import { parseClip, type CinemaClip } from './clips.js';
-import { bytesToDataUrl, mediaKindOf, mimeOf } from './types.js';
+import { audioMime, bytesToDataUrl, mediaKindOf, mimeOf } from './types.js';
 
 export type Preview =
+  | { readonly kind: 'audio'; readonly source: Uint8Array | string }
+  | { readonly kind: 'movie'; readonly path: string }
   | { readonly kind: 'folder' }
   | { readonly kind: 'app' }
   | { readonly kind: 'image'; readonly src: string }
@@ -46,6 +48,7 @@ const isWritten = (item: PageItem): boolean =>
   item.type !== 'text' || blockText(item).trim() !== '';
 
 export async function previewOf(name: string, bytes: Uint8Array): Promise<Preview> {
+  if (audioMime(name)) return { kind: 'audio', source: bytes };
   const kind = mediaKindOf(name);
   const frames = kind === 'image' ? await framesOf(bytes, name) : null;
   const [first] = frames ?? [];

@@ -151,7 +151,7 @@ function PricesDialog({
   readonly onClose: () => void;
 }): React.ReactElement {
   const t = useTranslation();
-  const { real } = useLook(session);
+  const { customKey } = useLook(session);
   const [key, setKey] = React.useState('');
   const done = (): void => {
     if (key.trim() === '') return;
@@ -162,9 +162,9 @@ function PricesDialog({
     <Ask
       title={t('Prices')}
       description={t(
-        real
+        customKey
           ? 'Prices come from Twelve Data with your own key.'
-          : 'Coins and currencies are real. Exchanges give the prices of shares to nobody without a key, so those are made up until you add yours to Twelve Data.',
+          : 'Market Data',
       )}
       confirm="Save"
       disabled={key.trim() === ''}
@@ -177,7 +177,7 @@ function PricesDialog({
           fullWidth
           type="password"
           aria-label={t('Key')}
-          placeholder={t(real ? 'Unchanged' : 'Key')}
+          placeholder={t(customKey ? 'Unchanged' : 'Key')}
           value={key}
           onChange={setKey}
           onSubmit={done}
@@ -191,7 +191,7 @@ function PricesDialog({
           <Button size="sm" onClick={() => session.host.openLink(TWELVE_PLACE)}>
             {t('Get a Key…')}
           </Button>
-          {real && (
+          {customKey && (
             <Button
               size="sm"
               onClick={() => {
@@ -199,7 +199,7 @@ function PricesDialog({
                 onClose();
               }}
             >
-              {t('Use Simulated Prices')}
+              {t('Market Data')}
             </Button>
           )}
         </Row>

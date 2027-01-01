@@ -1,12 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import {
   Box,
   DateField,
   formatFileSize,
-  Input,
   KgxIcon,
   Pressable,
   Row,

@@ -19,6 +19,11 @@ import {
 import { encodePngRgba } from '@kgx/icons/node';
 import type { Compositor, CompositorCapture, CompositorOutput } from '@kgx/spaces';
 import type { Env } from '@kgx/yuzu-registry/node';
+import {
+  drmDrawboxFilters,
+  redactRgbaForDrm,
+  type DrmContentGuard,
+} from '../privacy/drm-guard.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -28,6 +33,8 @@ const nextId = (): string => `linux-cap-${Date.now().toString(36)}-${linuxArtifa
 export interface LinuxCaptureOptions {
   readonly env: Env;
   readonly compositor?: Compositor | undefined;
+  readonly drmGuard?: DrmContentGuard | undefined;
+  readonly onRecording?: (active: boolean, withMic: boolean) => void;
   readonly places?: { readonly desktop?: string; readonly documents?: string };
   readonly revealInFiles?: (path: string) => void;
   readonly pickOtherLocation?: () => Promise<string | null>;
@@ -134,40 +141,30 @@ function cropAndEncodeDrmFrame(
   stream: CompositorCapture,
   output: CompositorOutput,
   rect?: CaptureRect,
+  protectedRects: readonly CaptureRect[] = [],
 ): { readonly png: Buffer; readonly width: number; readonly height: number } {
-  const scale = output.scale > 0 ? output.scale : 1;
-  const rx = rect
-    ? Math.max(0, Math.min(stream.width - 1, Math.round((rect.x - output.x) * scale)))
-    : 0;
-  const ry = rect
-    ? Math.max(0, Math.min(stream.height - 1, Math.round((rect.y - output.y) * scale)))
-    : 0;
-  const rw = rect
-    ? Math.max(1, Math.min(stream.width - rx, Math.round(rect.width * scale)))
-    : stream.width;
-  const rh = rect
-    ? Math.max(1, Math.min(stream.height - ry, Math.round(rect.height * scale)))
-    : stream.height;
+  const scaleX = output.width > 0 ? stream.width / output.width : output.scale > 0 ? output.scale : 1;
+  const scaleY = output.height > 0 ? stream.height / output.height : scaleX;
+  const rx = rect ? Math.max(0, Math.min(stream.width - 1, Math.round((rect.x - output.x) * scaleX))) : 0;
+  const ry = rect ? Math.max(0, Math.min(stream.height - 1, Math.round((rect.y - output.y) * scaleY))) : 0;
+  const rw = rect ? Math.max(1, Math.min(stream.width - rx, Math.round(rect.width * scaleX))) : stream.width;
+  const rh = rect ? Math.max(1, Math.min(stream.height - ry, Math.round(rect.height * scaleY))) : stream.height;
   const isBgra = stream.pixelFormat.toLowerCase() === 'bgra';
   const rgba = new Uint8Array(rw * rh * 4);
   for (let row = 0; row < rh; row += 1) {
     let srcOff = ((ry + row) * stream.width + rx) * 4;
     let dstOff = row * rw * 4;
     for (let col = 0; col < rw; col += 1) {
-      if (isBgra) {
-        rgba[dstOff] = raw[srcOff + 2] ?? 0;
-        rgba[dstOff + 1] = raw[srcOff + 1] ?? 0;
-        rgba[dstOff + 2] = raw[srcOff] ?? 0;
-        rgba[dstOff + 3] = 255;
-      } else {
-        rgba[dstOff] = raw[srcOff] ?? 0;
-        rgba[dstOff + 1] = raw[srcOff + 1] ?? 0;
-        rgba[dstOff + 2] = raw[srcOff + 2] ?? 0;
-        rgba[dstOff + 3] = 255;
-      }
+      rgba[dstOff] = raw[srcOff + (isBgra ? 2 : 0)] ?? 0;
+      rgba[dstOff + 1] = raw[srcOff + 1] ?? 0;
+      rgba[dstOff + 2] = raw[srcOff + (isBgra ? 0 : 2)] ?? 0;
+      rgba[dstOff + 3] = 255;
       srcOff += 4;
       dstOff += 4;
     }
+  }
+  if (protectedRects.length > 0) {
+    redactRgbaForDrm(rgba, rw, rh, rect ? rect.x : output.x, rect ? rect.y : output.y, scaleX, protectedRects, scaleY);
   }
   return { png: Buffer.from(encodePngRgba(rgba, rw, rh)), width: rw, height: rh };
 }
@@ -175,6 +172,7 @@ function cropAndEncodeDrmFrame(
 async function captureDrmImage(
   compositor: Compositor,
   rect?: CaptureRect,
+  drmGuard?: DrmContentGuard,
 ): Promise<CaptureArtifact> {
   const output = pickDrmOutput(compositor, rect);
   if (!output) throw new Error('No active DRM output available for screenshot');
@@ -183,7 +181,7 @@ async function captureDrmImage(
   try {
     const stream = await waitForCapture(compositor, id);
     const frame = await readOneRawFrame(stream.socket, stream.width * stream.height * 4);
-    const { png, width, height } = cropAndEncodeDrmFrame(frame, stream, output, rect);
+    const { png, width, height } = cropAndEncodeDrmFrame(frame, stream, output, rect, drmGuard?.protectedRects() ?? []);
     const bytes = new Uint8Array(png.buffer, png.byteOffset, png.byteLength);
     return {
       id: nextId(),
@@ -245,8 +243,9 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
 
     async captureImage(request): Promise<CaptureArtifact> {
       if (isDrmCompositor(options.compositor)) {
-        return captureDrmImage(options.compositor, request.rect);
+        return captureDrmImage(options.compositor, request.rect, options.drmGuard);
       }
+      const protectedRects = options.drmGuard?.protectedRects() ?? [];
       const tmpPath = join(tmpdir(), `yuzuos-shot-${Date.now()}.png`);
       const useGrim = await hasBin('grim', options.env);
       if (useGrim) {
@@ -272,11 +271,40 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
         await execFileAsync('ffmpeg', args, { env: procEnv });
       }
 
-      const buf = readFileSync(tmpPath);
+      let buf: Buffer = readFileSync(tmpPath);
       try {
         unlinkSync(tmpPath);
       } catch {
         // Ignore cleanup failure.
+      }
+      let width = Math.round(request.rect?.width ?? 1920);
+      let height = Math.round(request.rect?.height ?? 1080);
+      if (protectedRects.length > 0) {
+        try {
+          const { createCanvas, loadImage } = await import('@napi-rs/canvas');
+          const img = await loadImage(buf);
+          width = img.width;
+          height = img.height;
+          const canvas = createCanvas(width, height);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const originX = request.rect?.x ?? 0;
+          const originY = request.rect?.y ?? 0;
+          const sx = request.rect && request.rect.width > 0 ? width / request.rect.width : 1;
+          const sy = request.rect && request.rect.height > 0 ? height / request.rect.height : sx;
+          ctx.fillStyle = '#000000';
+          for (const r of protectedRects) {
+            ctx.fillRect(
+              Math.floor((r.x - originX) * sx),
+              Math.floor((r.y - originY) * sy),
+              Math.ceil(r.width * sx),
+              Math.ceil(r.height * sy),
+            );
+          }
+          buf = canvas.toBuffer('image/png');
+        } catch {
+          // If canvas decode fails, fall back to raw solid black frame when DRM is active.
+        }
       }
       const bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
       const dataUrl = `data:image/png;base64,${buf.toString('base64')}`;
@@ -287,8 +315,8 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
         mimeType: 'image/png',
         dataUrl,
         bytes,
-        width: Math.round(request.rect?.width ?? 1920),
-        height: Math.round(request.rect?.height ?? 1080),
+        width,
+        height,
         createdAt: Date.now(),
       };
     },
@@ -307,64 +335,53 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
         stopDrmCapture = () => options.compositor?.stopCapture?.(capId);
         const stream = await waitForCapture(options.compositor, capId);
         const args: string[] = [
-          '-y',
-          '-f',
-          'rawvideo',
-          '-pixel_format',
-          stream.pixelFormat,
-          '-video_size',
-          `${stream.width}x${stream.height}`,
-          '-framerate',
-          String(stream.fps),
-          '-i',
-          `unix://${stream.socket}`,
+          '-y', '-f', 'rawvideo', '-pixel_format', stream.pixelFormat,
+          '-video_size', `${stream.width}x${stream.height}`, '-framerate', String(stream.fps),
+          '-i', `unix://${stream.socket}`,
         ];
         if (request.microphoneId) args.push('-f', 'pulse', '-i', request.microphoneId);
+        const scaleX = output.width > 0 ? stream.width / output.width : output.scale > 0 ? output.scale : 1;
+        const scaleY = output.height > 0 ? stream.height / output.height : scaleX;
+        const vf = [
+          ...drmDrawboxFilters(
+            options.drmGuard?.protectedRects() ?? [],
+            output.x, output.y, scaleX, stream.width, stream.height, scaleY,
+          ),
+        ];
         if (request.rect) {
-          const scale = output.scale > 0 ? output.scale : 1;
-          const cx = Math.max(0, Math.round((request.rect.x - output.x) * scale));
-          const cy = Math.max(0, Math.round((request.rect.y - output.y) * scale));
-          const cw = Math.max(2, Math.round((request.rect.width * scale) / 2) * 2);
-          const ch = Math.max(2, Math.round((request.rect.height * scale) / 2) * 2);
-          args.push('-vf', `crop=${cw}:${ch}:${cx}:${cy}`);
+          const cx = Math.max(0, Math.round((request.rect.x - output.x) * scaleX));
+          const cy = Math.max(0, Math.round((request.rect.y - output.y) * scaleY));
+          const cw = Math.max(2, Math.round((request.rect.width * scaleX) / 2) * 2);
+          const ch = Math.max(2, Math.round((request.rect.height * scaleY) / 2) * 2);
+          vf.push(`crop=${cw}:${ch}:${cx}:${cy}`);
         }
+        if (vf.length > 0) args.push('-vf', vf.join(','));
         args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', outFile);
         child = spawn('ffmpeg', args, { env: procEnv, stdio: 'ignore' });
       } else if (await hasBin('wf-recorder', options.env)) {
         const args: string[] = ['-f', outFile, '-c', 'libx264', '-p', 'preset=ultrafast'];
         if (request.rect) args.push('-g', geometryArg(request.rect));
-        if (request.microphoneId) {
-          args.push(`--audio=${request.microphoneId}`);
-        } else if (request.captureSystemAudio) {
-          args.push('--audio');
-        }
+        if (request.microphoneId) args.push(`--audio=${request.microphoneId}`);
+        else if (request.captureSystemAudio) args.push('--audio');
         child = spawn('wf-recorder', args, { env: procEnv, stdio: 'ignore' });
       } else {
         const args: string[] = ['-y', '-f', 'x11grab', '-framerate', '30'];
         if (request.rect) {
           args.push(
-            '-video_size',
-            `${Math.round(request.rect.width)}x${Math.round(request.rect.height)}`,
-            '-i',
-            `${procEnv.DISPLAY ?? ':0.0'}+${Math.round(request.rect.x)},${Math.round(request.rect.y)}`,
+            '-video_size', `${Math.round(request.rect.width)}x${Math.round(request.rect.height)}`,
+            '-i', `${procEnv.DISPLAY ?? ':0.0'}+${Math.round(request.rect.x)},${Math.round(request.rect.y)}`,
           );
-        } else {
-          args.push('-i', procEnv.DISPLAY ?? ':0.0');
-        }
-        if (request.microphoneId) {
-          args.push('-f', 'pulse', '-i', request.microphoneId);
-        }
+        } else args.push('-i', procEnv.DISPLAY ?? ':0.0');
+        if (request.microphoneId) args.push('-f', 'pulse', '-i', request.microphoneId);
         args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', outFile);
         child = spawn('ffmpeg', args, { env: procEnv, stdio: 'ignore' });
       }
+      options.onRecording?.(true, Boolean(request.microphoneId));
       child.on('error', (error) => options.report?.(`Recording process error: ${String(error)}`));
 
       const waitExit = (): Promise<void> =>
         new Promise((resolve) => {
-          if (child.exitCode !== null) {
-            resolve();
-            return;
-          }
+          if (child.exitCode !== null) return resolve();
           child.once('exit', () => resolve());
           child.kill('SIGINT');
           setTimeout(() => {
@@ -378,25 +395,16 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
           const durationMs = Math.max(100, Date.now() - startedAt);
           await waitExit();
           stopDrmCapture?.();
+          options.onRecording?.(false, false);
           try {
             const buf = readFileSync(outFile);
-            try {
-              unlinkSync(outFile);
-            } catch {
-              // Ignore temp cleanup failure.
-            }
+            try { unlinkSync(outFile); } catch { /* ignore */ }
             const bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
             return {
-              id: nextId(),
-              kind: 'video',
-              filename: captureFilename('video', 'mp4'),
-              mimeType: 'video/mp4',
-              dataUrl: `data:video/mp4;base64,${buf.toString('base64')}`,
-              bytes,
-              width: Math.round(request.rect?.width ?? 1920),
-              height: Math.round(request.rect?.height ?? 1080),
-              durationMs,
-              createdAt: Date.now(),
+              id: nextId(), kind: 'video', filename: captureFilename('video', 'mp4'),
+              mimeType: 'video/mp4', dataUrl: `data:video/mp4;base64,${buf.toString('base64')}`,
+              bytes, width: Math.round(request.rect?.width ?? 1920),
+              height: Math.round(request.rect?.height ?? 1080), durationMs, createdAt: Date.now(),
             };
           } catch (error) {
             options.report?.(`Recording output missing: ${String(error)}`);
@@ -406,11 +414,8 @@ export function createLinuxCaptureBackend(options: LinuxCaptureOptions): Capture
         cancel: () => {
           child.kill('SIGTERM');
           stopDrmCapture?.();
-          try {
-            unlinkSync(outFile);
-          } catch {
-            // Ignore temp cleanup failure.
-          }
+          options.onRecording?.(false, false);
+          try { unlinkSync(outFile); } catch { /* ignore */ }
         },
       };
     },

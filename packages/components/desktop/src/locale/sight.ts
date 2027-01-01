@@ -1,6 +1,19 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 export const sight = {
+  'Edit Extensions…': ['Edit Extensions…', 'Настроить расширения…'],
+  'By App': ['By App', 'По приложениям'],
+  'By Category': ['By Category', 'По категориям'],
+  'Add to Photos': ['Add to Photos', 'Добавить в Фото'],
+  Presentations: ['Presentations', 'Презентации'],
+  Movies: ['Movies', 'Фильмы'],
+  Archives: ['Archives', 'Архивы'],
+  Spreadsheets: ['Spreadsheets', 'Таблицы'],
+  Untagged: ['Untagged', 'Без тегов'],
+  'untitled folder': ['untitled folder', 'Новая папка'],
+  'Show View Options': ['Show View Options', 'Показать параметры вида'],
+  'Group Stacks By': ['Group Stacks By', 'Группировать стопки'],
+  'Use Stacks': ['Use Stacks', 'Собрать в стопки'],
   inMinutes: ['{minutes} min', '{minutes} мин'],
   inHours: ['{hours} h {minutes} min', '{hours} ч {minutes} мин'],
   powerSource: ['Power source', 'Источник питания'],
@@ -72,6 +85,12 @@ export const sight = {
   cornerLock: ['Lock Screen', 'Заблокировать экран'],
   cornerSleep: ['Put Display to Sleep', 'Выключить экран'],
   keyNone: ['No key', 'Без клавиши'],
+  'Show on Desktop': ['Show on Desktop', 'Показывать на рабочем столе'],
+  'Files and folders': ['Files and folders', 'Файлы и папки'],
+  'Hard disks': ['Hard disks', 'Жёсткие диски'],
+  'External disks': ['External disks', 'Внешние диски'],
+  'Connected servers': ['Connected servers', 'Подключённые серверы'],
+  'Icon size': ['Icon size', 'Размер значков'],
   revealDesktop: [
     'Click wallpaper to reveal desktop',
     'Показывать рабочий стол по щелчку на обоях',

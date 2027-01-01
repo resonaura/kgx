@@ -47,6 +47,7 @@ import {
 } from './dialogs.js';
 import { bytesOf } from './bytes.js';
 import { createMockMediaBridge } from './disk.js';
+import { browserItems } from './guests/items.js';
 import { createOwnFiles } from './files.js';
 import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
@@ -421,7 +422,8 @@ export function MockDesktop({
       ...(onEnd ? { onEnd } : {}),
     });
     machine.join(made);
-    const ports = { ...made.ports, voiceover: guests.voiceover };
+    const items = browserItems(files, () => shell.current?.open('files'));
+    const ports = { ...made.ports, items, voiceover: guests.voiceover };
     return { ...made, ports: joinShortcuts(ports, guests.shortcuts) };
   });
   React.useEffect(() => {

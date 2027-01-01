@@ -3,6 +3,12 @@
 /** Ways between places from the public servers of OSRM: no key. */
 import type { LngLat } from '../style/overlay.js';
 import { askJson, isRecord, listOf, MapServiceError, numberOf, textOf, type Ask } from './ask.js';
+import { canadaDomesticStops, valhallaRoutes } from './valhalla.js';
+
+export interface RouteAsk extends Ask {
+  /** Strongly avoids international border crossings when a domestic route exists (default: true). */
+  readonly avoidBorders?: boolean;
+}
 
 export type RouteMode = 'drive' | 'walk' | 'cycle';
 export type TurnKind =
@@ -115,16 +121,22 @@ function mainStreet(steps: readonly RouteStep[]): string {
 export async function findRoutes(
   stops: readonly LngLat[],
   mode: RouteMode,
-  ask: Ask = {},
+  ask: RouteAsk = {},
 ): Promise<readonly MapRoute[]> {
   if (stops.length < 2) return [];
-  const path = stops.map(([x, y]) => `${x.toFixed(6)},${y.toFixed(6)}`).join(';');
+  const avoidBorders = ask.avoidBorders !== false;
+  if (avoidBorders) {
+    const domestic = await valhallaRoutes(stops, mode, true, ask);
+    if (domestic && domestic.length > 0) return domestic;
+  }
+  const effectiveStops = avoidBorders ? canadaDomesticStops(stops) : stops;
+  const path = effectiveStops.map(([x, y]) => `${x.toFixed(6)},${y.toFixed(6)}`).join(';');
   const query = new URLSearchParams({
     overview: 'full',
     geometries: 'geojson',
     steps: 'true',
     // Others are only known between two places.
-    alternatives: stops.length === 2 ? '2' : 'false',
+    alternatives: effectiveStops.length === 2 ? '2' : 'false',
   });
   let answer: unknown;
   try {

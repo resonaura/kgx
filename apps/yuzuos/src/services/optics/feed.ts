@@ -31,6 +31,7 @@ export function openFeed(
     /** What was cut last. Who asks for the same before the next picture gets the same object. */
     let last: { readonly key: string; readonly picture: ScreenPicture } | null = null;
     const stop = (): void => {
+      clearTimeout(opening);
       state = 'over';
       child.kill();
     };
@@ -40,6 +41,8 @@ export function openFeed(
       if (before === 'opens') failed(error);
       if (before === 'on') gone();
     };
+    // A device can stay listed even when its producer has stopped sending frames.
+    const opening = setTimeout(() => fail(new Error('The camera did not deliver a frame.')), 5000);
     const look = (area: PixelArea, width: number, height: number): ScreenPicture | null => {
       if (!newest) return null;
       const key = [area.x, area.y, area.width, area.height, width, height].join();
@@ -51,6 +54,7 @@ export function openFeed(
       last = null;
       onFrame?.(frame);
       if (state !== 'opens') return;
+      clearTimeout(opening);
       state = 'on';
       done({ width: frame.width, height: frame.height, look, stop });
     }, size);

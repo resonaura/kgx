@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { MultiVendorGroupEngine } from '../audio/studio.js';
+import { createMockNearby } from '../nearby/mock.js';
 import { CastSessions } from '../cast/session.js';
 import { CompanionBridge, WebDemoCastAdapter } from '../cast/web.js';
 
@@ -33,6 +34,7 @@ import { LayeredIcons } from '../programs/icons.js';
 import { LIVE, type LivePart } from '../programs/live.js';
 import type { DisplaysPort } from '../core/ports.js';
 import { createMockBluetooth } from '../bluetooth/mock.js';
+import { createMockContinuityStack } from '../continuity/mock.js';
 import { createMockWifi } from '../wireless/mock.js';
 import { createValue, type Value } from '../core/value.js';
 import { LAYOUTS } from '../settings/preferences.js';
@@ -62,7 +64,11 @@ export interface MockOptions {
   readonly onOpen?: (app: string, what: readonly string[]) => void;
   /** Called when the user triggers an action button on a system notification. */
   readonly onNotifyAction?: (note: ShellNotification, action: string) => void;
+  /** Called when the user submits an inline Quick Reply from a system notification. */
+  readonly onNotifyReply?: (note: ShellNotification, text: string) => void;
   readonly search?: DesktopPorts['search'];
+  readonly focus?: DesktopPorts['focus'];
+  readonly continuity?: DesktopPorts['continuity'];
   readonly trash?: TrashPort;
   readonly dialogs?: FileDialogsPort;
   readonly systemDialogs?: SystemDialogsPort;
@@ -138,7 +144,10 @@ export function createMockSystem({
   launch = () => false,
   onOpen = () => undefined,
   onNotifyAction,
+  onNotifyReply,
   search,
+  focus,
+  continuity,
   trash,
   dialogs,
   systemDialogs = createSystemDialogs(),
@@ -157,7 +166,9 @@ export function createMockSystem({
   liveIcons,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
+  const mockContinuity = createMockContinuityStack();
   const own = new Map<string, () => void>();
+  const ownReplies = new Map<string, (text: string) => void>();
   const sound = createValue(SOUND);
   const battery = given ?? createValue(BATTERY);
   const display = createValue<DisplayState>({ brightness: 100 });
@@ -198,6 +209,7 @@ export function createMockSystem({
   };
   const dismiss = (id: string): void => {
     own.delete(id);
+    ownReplies.delete(id);
     notes.set((state) => state.filter((note) => note.id !== id));
   };
 
@@ -315,6 +327,7 @@ export function createMockSystem({
       },
       wifi: createMockWifi(cable),
       bluetooth: createMockBluetooth(),
+      nearby: createMockNearby(),
       sound: local,
       cast,
       studio: new MultiVendorGroupEngine(cast, local, (ps) =>
@@ -354,15 +367,33 @@ export function createMockSystem({
           if (press) press();
           else if (note) system.ports.apps.launch(note.appId);
         },
-        post: ({ open, appId, title, body }) =>
-          void own.set(system.notify({ appId, title, body }), open),
+        post: ({ open, appId, title, body, sender, quickReply, onReply }) => {
+          const id = system.notify({
+            appId,
+            title,
+            body,
+            ...(sender ? { sender } : {}),
+            ...(quickReply ? { quickReply } : {}),
+          });
+          own.set(id, open);
+          if (onReply) ownReplies.set(id, onReply);
+        },
         dismiss,
         act: (id, action) => {
           const note = notes.state().find((other) => other.id === id);
           if (note) onNotifyAction?.(note, action);
           dismiss(id);
         },
+        reply: (id, text) => {
+          const note = notes.state().find((other) => other.id === id);
+          const handler = ownReplies.get(id);
+          if (handler) handler(text);
+          else if (note) onNotifyReply?.(note, text);
+          dismiss(id);
+        },
       },
+      focus: focus ?? mockContinuity.focus,
+      continuity: continuity ?? mockContinuity.continuity,
       session: {
         can: ['sleep', 'restart', 'shut-down', 'lock', 'log-out', 'restart-shell'],
         end: onEnd,

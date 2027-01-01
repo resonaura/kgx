@@ -2,7 +2,15 @@
 
 import type { SkyLightningBolt, SkyShootingStar, SkyStarPoint } from '../types.js';
 
-/** Paints pinpoint twinkling stars, meteors, and fork lightning at full native resolution. */
+const TINTS: readonly (readonly [SkyStarPoint['tint'], string])[] = [
+  ['white', '242, 248, 255'],
+  ['warm', '255, 234, 202'],
+  ['cool', '206, 228, 255'],
+];
+
+const ALPHA_BUCKETS = [0.22, 0.56, 0.9] as const;
+
+/** Paints pinpoint twinkling stars, meteors, and fork lightning at full native resolution (batched). */
 export function drawCrispSkyDetails(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -17,37 +25,71 @@ export function drawCrispSkyDetails(
 
   if (starOpacity > 0.01) {
     ctx.save();
+    // Batch twinkling stars into 3 tints x 3 alpha buckets (<= 9 paths instead of 240+ individual draw calls).
+    for (const [tint, rgb] of TINTS) {
+      for (let b = 0; b < ALPHA_BUCKETS.length; b += 1) {
+        const minA = b === 0 ? 0.02 : b === 1 ? 0.38 : 0.72;
+        const maxA = b === 0 ? 0.38 : b === 1 ? 0.72 : 2;
+        const bucketAlpha = Math.min(1, ALPHA_BUCKETS[b]! * starOpacity);
+        ctx.fillStyle = `rgba(${rgb}, ${bucketAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        let any = false;
+        for (const s of stars) {
+          if (s.tint !== tint) continue;
+          const a = s.brightness * (0.58 + 0.42 * Math.sin(timeSec * s.freq + s.phase));
+          if (a < minA || a >= maxA) continue;
+          const x = s.u * width;
+          const y = s.v * height;
+          ctx.moveTo(x + s.r, y);
+          ctx.arc(x, y, s.r, 0, Math.PI * 2);
+          any = true;
+        }
+        if (any) ctx.fill();
+      }
+    }
+
+    // Batched soft halos + diffraction cross-sparkles for bright stars (zero per-frame gradient allocations).
+    ctx.fillStyle = `rgba(226, 240, 255, ${(0.12 * starOpacity).toFixed(3)})`;
+    ctx.beginPath();
+    let anyHalo = false;
     for (const s of stars) {
-      const alpha =
-        starOpacity * s.brightness * (0.58 + 0.42 * Math.sin(timeSec * s.freq + s.phase));
-      if (alpha < 0.02) continue;
+      if (!s.halo) continue;
       const x = s.u * width;
       const y = s.v * height;
-      const rgb =
-        s.tint === 'warm' ? '255, 234, 202' : s.tint === 'cool' ? '206, 228, 255' : '242, 248, 255';
-      if (s.halo) {
-        const glow = ctx.createRadialGradient(x, y, 0.2, x, y, s.r * 3.4);
-        glow.addColorStop(0, `rgba(${rgb}, ${(alpha * 0.42).toFixed(3)})`);
-        glow.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(x, y, s.r * 3.4, 0, Math.PI * 2);
-        ctx.fill();
-        const sp = s.r * 2.8;
-        ctx.strokeStyle = `rgba(${rgb}, ${(alpha * 0.28).toFixed(3)})`;
-        ctx.lineWidth = 0.65;
-        ctx.beginPath();
-        ctx.moveTo(x - sp, y);
-        ctx.lineTo(x + sp, y);
-        ctx.moveTo(x, y - sp);
-        ctx.lineTo(x, y + sp);
-        ctx.stroke();
-      }
-      ctx.fillStyle = `rgba(${rgb}, ${Math.min(1, alpha).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, s.r, 0, Math.PI * 2);
-      ctx.fill();
+      const hr = s.r * 3.1;
+      ctx.moveTo(x + hr, y);
+      ctx.arc(x, y, hr, 0, Math.PI * 2);
+      anyHalo = true;
     }
+    if (anyHalo) ctx.fill();
+
+    ctx.fillStyle = `rgba(242, 248, 255, ${(0.24 * starOpacity).toFixed(3)})`;
+    ctx.beginPath();
+    for (const s of stars) {
+      if (!s.halo) continue;
+      const x = s.u * width;
+      const y = s.v * height;
+      const hr = s.r * 1.75;
+      ctx.moveTo(x + hr, y);
+      ctx.arc(x, y, hr, 0, Math.PI * 2);
+    }
+    if (anyHalo) ctx.fill();
+
+    ctx.strokeStyle = `rgba(235, 245, 255, ${(0.26 * starOpacity).toFixed(3)})`;
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    for (const s of stars) {
+      if (!s.halo) continue;
+      const x = s.u * width;
+      const y = s.v * height;
+      const sp = s.r * 2.8;
+      ctx.moveTo(x - sp, y);
+      ctx.lineTo(x + sp, y);
+      ctx.moveTo(x, y - sp);
+      ctx.lineTo(x, y + sp);
+    }
+    if (anyHalo) ctx.stroke();
+
     if (shootingStar.active) {
       const fade = Math.sin((shootingStar.age / 0.62) * Math.PI);
       const hx = shootingStar.u * width;

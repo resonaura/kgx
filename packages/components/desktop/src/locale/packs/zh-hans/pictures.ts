@@ -212,4 +212,18 @@ export const pictures = {
   'What to Edit': '编辑内容',
   'White Balance': '白平衡',
   'White Point': '白点',
+  'DRM Protected': 'DRM 保护',
+  'Cache & Storage': '缓存与存储',
+  'Storage Mode': '存储模式',
+  'Optimize Storage': '优化存储空间',
+  'Keep Originals': '保留原片',
+  'Cache Size Limit': '缓存大小上限',
+  Unlimited: '无限制',
+  'Disk Cache Used': '已用磁盘缓存',
+  'Encrypted Hidden Cache': '加密隐藏缓存',
+  'Hidden photos in the cache are always encrypted with AES-256-GCM.':
+    '缓存中的已隐藏照片始终使用 AES-256-GCM 加密。',
+  'Clear Originals': '清除原片',
+  'Clear Cache': '清除缓存',
+  'Disk cache is available on desktop installations.': '磁盘缓存仅在桌面安装版中可用。',
 };

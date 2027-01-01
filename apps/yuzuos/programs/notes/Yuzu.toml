@@ -8,7 +8,7 @@ icon = "icon.svg"
 keywords = ["text", "write", "checklist", "заметки", "нотатки"]
 categories = ["Office"]
 opens = ["text/plain", "text/markdown"]
-permissions = []
+permissions = ["files"]
 single = true
 
 [window]

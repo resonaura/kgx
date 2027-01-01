@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
-import { px } from '@kgx/ir';
+import { insets, px } from '@kgx/ir';
 import type { Rect } from '@kgx/spaces';
-import { Box } from '@kgx/ui';
+import { Box, useSystemDialogPortal } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
 import { WidgetCoveredContext, WindowVisibleContext } from '../../view/occlusion.js';
 import type { DesktopWidgetInstance, WidgetsPort } from '../core/store.js';
@@ -105,6 +105,46 @@ export const DesktopWidgetSlot = React.memo(function DesktopWidgetSlot({
       : Math.max(12, rect.x - 308);
   const popoverTop = Math.max(insetsTop + 8, Math.min(rect.y, frame.height - 280));
 
+  const panel = isConfigOpen ? (
+    <>
+      <Box
+        ariaHidden
+        onPress={onCloseConfig}
+        style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'auto' }}
+      />
+      <Box
+        dataKind="desktop-widget-settings"
+        style={{
+          layout: {
+            position: 'absolute',
+            inset: { left: px(popoverLeft), top: px(popoverTop) },
+            zIndex: 50,
+          },
+          pointerEvents: 'auto',
+        }}
+      >
+        <WidgetConfigPopover
+          port={port}
+          manifest={provider.manifest}
+          instanceId={instanceId}
+          config={inst.config}
+          onClose={onCloseConfig}
+        />
+      </Box>
+    </>
+  ) : null;
+  const hosted = useSystemDialogPortal(
+    isConfigOpen
+      ? {
+          id: `widget-settings-${instanceId}`,
+          kind: 'modal',
+          dismissible: true,
+          onClose: onCloseConfig,
+          render: () => panel,
+        }
+      : null,
+  );
+
   return (
     <>
       <Box
@@ -157,26 +197,7 @@ export const DesktopWidgetSlot = React.memo(function DesktopWidgetSlot({
         </WindowVisibleContext.Provider>
       </Box>
 
-      {isConfigOpen && (
-        <Box
-          style={{
-            layout: {
-              position: 'absolute',
-              inset: { left: px(popoverLeft), top: px(popoverTop) },
-              zIndex: 50,
-            },
-            pointerEvents: 'auto',
-          }}
-        >
-          <WidgetConfigPopover
-            port={port}
-            manifest={provider.manifest}
-            instanceId={instanceId}
-            config={inst.config}
-            onClose={onCloseConfig}
-          />
-        </Box>
-      )}
+      {!hosted && isConfigOpen && panel}
     </>
   );
 });

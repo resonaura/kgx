@@ -61,7 +61,7 @@ await runBundle({
     const picture = `${YUZU_LOG}.${process.pid}${number === 1 ? '' : `.${number}`}.png`;
     let shown = false;
     return {
-      renderer,
+      renderer: Object.assign(renderer, { isWindowActive: () => shown }),
       render: (node) => {
         render(node);
         if (shown) return;

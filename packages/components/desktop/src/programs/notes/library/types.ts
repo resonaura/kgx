@@ -35,11 +35,18 @@ export interface Note {
   readonly blocks: readonly Block[];
   readonly sealed?: Sealed;
   /** Where the note came from, and when it was changed there last. */
-  readonly source?: { readonly key: string; readonly edited: number };
+  readonly source?: {
+    readonly key: string;
+    readonly edited: number;
+    readonly tag?: string;
+    readonly folderId?: string;
+  };
 }
 
 /** A file in a note, as a data URL. */
 export interface Attachment {
+  /** Local renderer source supplied only by the database, never restored from user JSON. */
+  readonly imagePath?: string;
   readonly id: string;
   readonly name: string;
   readonly mime: string;

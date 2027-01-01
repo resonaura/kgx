@@ -253,6 +253,10 @@ export const system = {
   Results: 'Результати',
   'Keyboard Shortcuts': 'Клавіатурні скорочення',
   'Keyboard Shortcuts…': 'Клавіатурні скорочення…',
+  'Press Fn (🌐) key to': 'Натискання клавіші Fn (🌐)',
+  'Change Input Source': 'Змінити джерело вводу',
+  'Show Emoji & Symbols': 'Показати емодзі й символи',
+  'Do Nothing': 'Нічого не робити',
   'Customize global shortcuts for system actions, screenshots, window management, and application menu overrides.':
     'Налаштуйте глобальні скорочення для системних дій, знімків екрана, керування вікнами та меню програм.',
   'System & App Shortcuts': 'Скорочення системи та програм',

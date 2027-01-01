@@ -104,7 +104,17 @@ export class Trash {
   }
 
   private async listed(bin: Bin): Promise<readonly Thrown[]> {
-    const names = (await unlessMissing(readdir(join(bin.folder, 'files')))) ?? [];
+    let names: readonly string[];
+    try {
+      names = (await unlessMissing(readdir(join(bin.folder, 'files')))) ?? [];
+    } catch (error) {
+      const code = codeOf(error);
+      // Skip foreign mount trash directories owned by root (e.g. /boot/efi) rather than failing all of Trash.
+      if (bin.top !== undefined && (code === 'EACCES' || code === 'EPERM' || code === 'ENOTDIR')) {
+        return [];
+      }
+      throw error;
+    }
     return Promise.all(
       names.map(async (name) => {
         const note = join(bin.folder, 'info', `${name}.trashinfo`);

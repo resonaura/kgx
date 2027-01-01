@@ -250,6 +250,32 @@ const CABLE = [
   ...[7.6, 12, 16.4].map((x) => `<circle cx="${x}" cy="6.5" r="1.55" fill="currentColor"/>`),
 ].join('');
 
+const CONTROL_CENTER = [
+  '<rect x="1.925" y="2.425" width="14.15" height="4.85" rx="2.425" fill="none" stroke="currentColor" stroke-width="1.35"/>',
+  '<circle cx="4.35" cy="4.85" r="2.0" fill="currentColor"/>',
+  '<path fill="currentColor" fill-rule="evenodd" d="M4.35 10.05H13.65A3.1 3.1 0 0 1 13.65 16.25H4.35A3.1 3.1 0 0 1 4.35 10.05ZM13.65 11.15A2.0 2.0 0 1 0 13.65 15.15A2.0 2.0 0 1 0 13.65 11.15Z"/>',
+].join('');
+
+/** macOS-style two-pill Control Center toggle switch glyph. */
+export function ControlCenterIcon({
+  size = 16,
+  color,
+}: {
+  readonly size?: number;
+  readonly color?: ColorValue;
+}): React.ReactElement {
+  return (
+    <Layers
+      kind="control-center"
+      width={18}
+      height={18}
+      size={size}
+      color={color}
+      layers={[{ id: 'switches', body: CONTROL_CENTER, opacity: 1 }]}
+    />
+  );
+}
+
 /** A network by cable: a line of three dots between two arrows. */
 export function EthernetIcon({
   size = 12,

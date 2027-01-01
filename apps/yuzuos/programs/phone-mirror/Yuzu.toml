@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.phone-mirror"
+name = "Phone Mirror"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["phone", "mirror", "mobile", "screen", "continuity", "airplay", "coredevice", "remote", "телефон", "зеркало", "экран", "мобильный", "екран"]
+categories = ["System", "Utility", "Network"]
+permissions = ["desktop", "ipc", "network"]
+single = true
+many = true
+
+[window]
+width = 298
+height = 667
+minWidth = 200
+minHeight = 200
+maxWidth = 960
+maxHeight = 960
+title = 44

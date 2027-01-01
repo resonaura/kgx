@@ -336,6 +336,8 @@ export function useSlidingLensRail({
   const onPointerDownEvent = React.useCallback(
     (event: HostSurfacePointerEvent) => {
       if (event.button !== 0 || gestureRef.current || latestRef.current.slots.length === 0) return;
+      event.stopPropagation?.();
+      event.preventDefault?.();
       const localX = event.clientX - event.rect.left - padLeft;
       const idx = nearestIndexAt(localX);
       const slot = latestRef.current.slots[idx];
@@ -358,6 +360,8 @@ export function useSlidingLensRail({
     (event: HostSurfacePointerEvent) => {
       const g = gestureRef.current;
       if (!g || event.pointerId !== g.id) return;
+      event.stopPropagation?.();
+      event.preventDefault?.();
       const dx = event.clientX - g.startX;
       const dy = event.clientY - g.startY;
       if (!g.moved && (Math.abs(dx) > 4 || Math.abs(dy) > 6)) {
@@ -387,6 +391,8 @@ export function useSlidingLensRail({
     (event: HostSurfacePointerEvent) => {
       const g = gestureRef.current;
       if (!g || event.pointerId !== g.id) return;
+      event.stopPropagation?.();
+      event.preventDefault?.();
       if (event.hasPointerCapture()) event.releasePointerCapture();
       gestureRef.current = null;
       if (g.moved) setDragging(false);

@@ -21,7 +21,6 @@ import {
   Pressable,
   Row,
   ScrollView,
-  Stack,
   Text,
   useKgxUi,
   type FileEntry,
@@ -35,7 +34,7 @@ import { APP_PANEL, isApp } from './quickview-app.js';
 import { QuickViewBody } from './quickview-body.js';
 import { ShareButton } from './share.js';
 import { FileThumbnail } from './thumbnails.js';
-import { fileKindLabel, type MediaBridge } from './types.js';
+import { audioMime, mediaKindOf, fileKindLabel, type MediaBridge } from './types.js';
 import { useTranslation, useLocalize } from '../../locale/i18n.js';
 
 export interface QuickViewProps {
@@ -49,7 +48,17 @@ export interface QuickViewProps {
   readonly onOpen: (entry: FileEntry) => void;
 }
 
-const BAR = 46;
+const BAR = 38;
+const rotate = {
+  width: 24,
+  height: 24,
+  body: '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M20 10V8a5 5 0 0 0-5-5H10m3-2-3 2 3 3M5 9h10q2 0 2 2v9q0 2-2 2H5q-2 0-2-2v-9q0-2 2-2Z"/>',
+};
+const expand = {
+  width: 16,
+  height: 16,
+  body: '<path fill="currentColor" d="M2 2h9L2 11zm12 12H5l9-9z"/>',
+};
 
 /** What is in an entry, over the files. The arrows go on to the next one, Space puts it away. */
 export function QuickView({
@@ -73,12 +82,34 @@ export function QuickView({
   const [outer, setOuter] = React.useState({ width: 760, height: 520 });
   // Around the picture are the edges of the panel and its bar.
   const app = isApp(entry);
-  const most = app && !indexSheet ? APP_PANEL : { width: 920, height: 720 };
+  const [expanded, enlarge] = React.useState(false);
+  const [angle, turn] = React.useState(0);
+  const picture = loaded?.kind === 'image' && !indexSheet;
+  const gap = expanded ? 8 : 40;
+  const most = app && !indexSheet ? APP_PANEL : { width: 1030, height: 760 };
   const panel = {
-    width: Math.round(Math.min(most.width, outer.width - 40)),
-    height: Math.round(Math.min(most.height, outer.height - 40)),
+    width: Math.max(1, Math.min(outer.width - gap, expanded ? Infinity : most.width)),
+    height: Math.max(BAR + 8, Math.min(outer.height - gap, expanded ? Infinity : most.height)),
   };
-  const room = { width: panel.width - 24, height: panel.height - BAR - 24 };
+  if (picture && dims && dims.width > 0 && dims.height > 0 && !expanded) {
+    const aspect = angle % 180 === 0 ? dims.width / dims.height : dims.height / dims.width;
+    panel.width = Math.min(
+      panel.width,
+      Math.max(370, Math.round((panel.height - BAR - 7) * aspect) + 12),
+    );
+    panel.height = Math.min(panel.height, Math.round((panel.width - 12) / aspect) + BAR + 7);
+  }
+  const inset = picture ? 0 : 10;
+  const room = {
+    width: Math.max(1, panel.width - 12 - inset * 2),
+    height: Math.max(1, panel.height - BAR - 7 - inset * 2),
+  };
+  const rotateLeft = () => turn((value) => (value - 90) % 360);
+  const measure = React.useCallback(
+    (next: { width: number; height: number }) =>
+      setDims((old) => (old?.width === next.width && old.height === next.height ? old : next)),
+    [],
+  );
   const rootRef = React.useRef<unknown>(null);
 
   React.useEffect(() => {
@@ -88,7 +119,8 @@ export function QuickView({
     }
   }, [entry.id]);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
+    turn(0);
     setPdfPage(0);
     setDims(null);
     setTrouble('');
@@ -99,6 +131,20 @@ export function QuickView({
     if (isApp(entry)) {
       setLoaded({ kind: 'app' });
       return undefined;
+    }
+    const path = media.moviePath?.(entry.id);
+    if (path && media.openAudio && audioMime(entry.name)) {
+      setLoaded({ kind: 'audio', source: path });
+      return;
+    }
+    if (
+      path &&
+      media.openMovie &&
+      mediaKindOf(entry.name) === 'video' &&
+      (entry.size ?? Infinity) > 4096
+    ) {
+      setLoaded({ kind: 'movie', path });
+      return;
     }
     let alive = true;
     setLoaded(null);
@@ -118,7 +164,7 @@ export function QuickView({
     return () => {
       alive = false;
     };
-  }, [entry.id, entry.name, entry.type, entry.kind, media]);
+  }, [entry.id, entry.name, entry.type, entry.kind, entry.size, entry.modified, media]);
 
   const currentIdx = Math.max(
     0,
@@ -169,6 +215,46 @@ export function QuickView({
           .filter(Boolean)
           .join(' · ');
 
+  const tool = (label: string, icon: React.ReactNode, press: () => void, pressed?: boolean) => (
+    <Pressable
+      ariaLabel={label}
+      title={label}
+      ariaPressed={pressed}
+      onActivate={press}
+      style={{
+        layout: {
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: px(24),
+          height: px(24),
+          flexShrink: 0,
+        },
+        corners: corners(12),
+        material: new SolidMaterial(pressed ? colorToken('selectionHighlight') : transparentColor),
+        states: { hover: { material: new SolidMaterial(colorToken('selectionHighlight')) } },
+      }}
+    >
+      {icon}
+    </Pressable>
+  );
+  const dot = (icon: React.ReactNode) => (
+    <Box
+      style={{
+        layout: {
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: px(13),
+          height: px(13),
+        },
+        corners: corners(7),
+        material: new SolidMaterial(colorToken('textPrimary', 0.65)),
+      }}
+    >
+      {icon}
+    </Box>
+  );
   return (
     <Box
       boxRef={rootRef}
@@ -200,6 +286,10 @@ export function QuickView({
           event.preventDefault();
           event.stopPropagation();
           setPdfPage((p) => Math.min(loaded.doc.pages.length - 1, p + 1));
+        } else if (picture && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'l') {
+          event.preventDefault();
+          event.stopPropagation();
+          rotateLeft();
         } else if (event.key === 'Enter') {
           event.preventDefault();
           event.stopPropagation();
@@ -240,114 +330,69 @@ export function QuickView({
             height: px(panel.height),
             overflow: 'hidden',
           },
-          corners: corners(16, 'round'),
+          corners: corners(19, 'round'),
           material: glass,
           border: { width: 1, style: 'solid', color: colorToken('separator') },
           shadows: [{ offsetX: 0, offsetY: 20, blurRadius: 48, color: rgba(0, 0, 0, 0.42) }],
         }}
       >
         <Row
-          gapPx={8}
+          gapPx={2}
           align="center"
-          style={{
-            layout: { height: px(BAR), padding: insets(0, 12), flexShrink: 0 },
-            border: {
-              width: 0,
-              style: 'solid',
-              color: transparentColor,
-              sides: { bottom: { width: 1, color: colorToken('separator') } },
-            },
-          }}
+          style={{ layout: { height: px(BAR), padding: insets(0, 7), flexShrink: 0 } }}
         >
-          <Pressable
-            ariaLabel={t('Close Quick View')}
-            onActivate={onClose}
+          {tool(
+            t('Close Quick View'),
+            dot(
+              <KgxIcon
+                name="close"
+                size={10}
+                strokeWidth={3}
+                color={colorToken('surfaceElevated')}
+              />,
+            ),
+            onClose,
+          )}
+          {tool(
+            localize(expanded ? 'Collapse' : 'Expand'),
+            dot(<KgxIcon icon={expand} size={9} color={colorToken('surfaceElevated')} />),
+            () => enlarge(!expanded),
+          )}
+          <Box
+            title={meta}
             style={{
-              layout: {
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: px(26),
-                height: px(26),
-              },
-              corners: corners(13, 'round'),
-              material: new SolidMaterial(colorToken('textPrimary', 0.08)),
-              states: { hover: { material: new SolidMaterial(colorToken('selectionHighlight')) } },
+              layout: { minWidth: px(0), flexGrow: 1, flexShrink: 1, padding: insets(0, 5) },
             }}
           >
-            <KgxIcon name="close" size={13} />
-          </Pressable>
-
+            <Text size={13} weight={600} style={{ typography: { truncate: true } }}>
+              {entry.name}
+            </Text>
+          </Box>
           {beside.length > 1 && (
-            <Row gapPx={2} align="center">
-              <Pressable
-                ariaLabel={t('Previous item')}
-                onActivate={() => step(-1)}
-                style={{
-                  layout: { padding: insets(4) },
-                  corners: corners(8, 'round'),
-                  material: new SolidMaterial(transparentColor),
-                  states: {
-                    hover: { material: new SolidMaterial(colorToken('selectionHighlight')) },
-                  },
-                }}
-              >
-                <KgxIcon name="chevron-left" size={14} />
-              </Pressable>
-              <Pressable
-                ariaLabel={t('Next item')}
-                onActivate={() => step(1)}
-                style={{
-                  layout: { padding: insets(4) },
-                  corners: corners(8, 'round'),
-                  material: new SolidMaterial(transparentColor),
-                  states: {
-                    hover: { material: new SolidMaterial(colorToken('selectionHighlight')) },
-                  },
-                }}
-              >
-                <KgxIcon name="chevron-right" size={14} />
-              </Pressable>
-              <Pressable
-                ariaLabel={t('Toggle Index Sheet')}
-                ariaPressed={indexSheet}
-                onActivate={() => setIndexSheet((s) => !s)}
-                style={{
-                  layout: { padding: insets(4) },
-                  corners: corners(8, 'round'),
-                  material: new SolidMaterial(
-                    indexSheet ? colorToken('selectionHighlight') : transparentColor,
-                  ),
-                }}
-              >
-                <KgxIcon name="layout-grid" size={14} />
-              </Pressable>
-            </Row>
+            <>
+              {panel.width > 520 &&
+                tool(t('Previous item'), <KgxIcon name="chevron-left" size={14} />, () => step(-1))}
+              {panel.width > 520 &&
+                tool(t('Next item'), <KgxIcon name="chevron-right" size={14} />, () => step(1))}
+              {tool(
+                t('Toggle Index Sheet'),
+                <KgxIcon name="layout-grid" size={14} />,
+                () => setIndexSheet(!indexSheet),
+                indexSheet,
+              )}
+            </>
           )}
-
-          <Stack gapPx={0} align="center" style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
-            {!app && (
-              <Text size={13} weight={600} style={{ typography: { truncate: true } }}>
-                {entry.name}
-              </Text>
-            )}
-            {meta && !app && (
-              <Text size={10} tone="secondary" style={{ typography: { truncate: true } }}>
-                {meta}
-              </Text>
-            )}
-          </Stack>
-
+          {picture &&
+            tool(localize('Rotate Left'), <KgxIcon icon={rotate} size={15} />, rotateLeft)}
           <ShareButton entry={entry} media={media} />
-          <Button size="sm" variant="primary" onClick={() => onOpen(entry)}>
+          <Button size="sm" onClick={() => onOpen(entry)}>
             {app
               ? t('Open {name}', { name: entry.name })
-              : opener === undefined
+              : opener === undefined || panel.width < 490
                 ? t('Open')
                 : t('Open with {name}', { name: opener })}
           </Button>
         </Row>
-
         <Box
           style={{
             layout: {
@@ -356,9 +401,11 @@ export function QuickView({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: insets(12),
+              margin: insets(0, 5, 5, 5),
+              padding: insets(inset),
               overflow: 'hidden',
             },
+            corners: corners(13),
             material: new SolidMaterial(colorToken('surfaceElevated', 0.85)),
           }}
         >
@@ -393,7 +440,13 @@ export function QuickView({
                     ) : item.type === 'directory' ? (
                       <FolderIcon size={56} filled />
                     ) : (
-                      <FileThumbnail id={item.id} name={item.name} bridge={media} size={74} />
+                      <FileThumbnail
+                        fileBytes={item.size}
+                        id={item.id}
+                        name={item.name}
+                        bridge={media}
+                        size={74}
+                      />
                     )}
                     <Text
                       size={10}
@@ -407,13 +460,16 @@ export function QuickView({
             </ScrollView>
           ) : loaded ? (
             <QuickViewBody
+              key={entry.id}
+              media={media}
               entry={entry}
               loaded={loaded}
               meta={trouble || meta || t('There is no preview of this file.')}
               room={room}
               pdfPage={pdfPage}
               onPdfPage={setPdfPage}
-              onSize={setDims}
+              angle={angle}
+              onSize={measure}
             />
           ) : (
             <KgxSpinner size={20} />

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { Heard, type Going, type Listener, type Piece, type Speaker } from '@kgx/desktop/programs';
-import { lastLine, spawn, type Spawn } from './run.js';
+import { commandOf, lastLine, spawn, type Spawn } from './run.js';
 
 export interface SoundOptions {
   /** The program that listens or plays: the shell shows it, and can take the microphone from it. */
@@ -20,15 +20,29 @@ const shape = (rate: number, { id, name }: SoundOptions): readonly string[] => [
   `--property=application.id=${id}`,
 ];
 
-/** Listens to the microphone that is chosen in the settings. PipeWire speaks as PulseAudio. */
-export function listenHere(
+/** Listens to the microphone via native PipeWire (`pw-record`, falling back to `parec`). */
+export async function listenHere(
   rate: number,
   { heard, gone }: Listener,
   options: SoundOptions,
 ): Promise<Going> {
   const { start = spawn } = options;
+  const pw = start === spawn ? await commandOf('pw-record', process.env) : null;
+  const cmd = pw ?? 'parec';
+  const args = pw
+    ? [
+        '--raw',
+        '--format=s16',
+        `--rate=${rate}`,
+        '--channels=1',
+        '--latency=20ms',
+        '--properties',
+        `{ application.name="${options.name}" application.id="${options.id}" media.name="${options.name}" }`,
+        '-',
+      ]
+    : ['--latency-msec=20', ...shape(rate, options)];
   return new Promise((done, failed) => {
-    const child = start('parec', ['--latency-msec=20', ...shape(rate, options)]);
+    const child = start(cmd, args);
     let said = '';
     let rest: Buffer = Buffer.alloc(0);
     let state: 'opens' | 'listens' | 'over' = 'opens';

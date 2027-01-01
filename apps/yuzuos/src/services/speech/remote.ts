@@ -4,14 +4,23 @@ import { spawn } from 'node:child_process';
 import { connect, type Socket } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createValue, type SpeechPort, type SpeechState, type Utterance } from '@kgx/desktop';
+import type { Env } from '@kgx/yuzu-registry/node';
+import { systemFolder } from '../../apps/folders.js';
 import { answerOf, read, write } from './wire.js';
 
 const TRIES = 60;
 const BETWEEN_MS = 100;
 
 /** Starts the process of the voice, which lives on without the program that needed it first. */
-export function startVoice(report: (error: unknown) => void): void {
-  const main = fileURLToPath(new URL('./main.ts', import.meta.url));
+export function startVoice(report: (error: unknown) => void, env: Env = process.env): void {
+  const hereUrl: string | undefined = import.meta.url;
+  const main =
+    systemFolder(env, 'src/services/speech/main.ts') ??
+    (hereUrl ? fileURLToPath(new URL('./main.ts', hereUrl)) : undefined);
+  if (!main) {
+    report(new Error('Voice service entrypoint could not be located.'));
+    return;
+  }
   // It outlives whoever reads what that program says; its errors come back as answers.
   const child = spawn(process.execPath, [main], { detached: true, stdio: 'ignore' });
   child.once('error', report);

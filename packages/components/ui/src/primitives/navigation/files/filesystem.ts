@@ -66,7 +66,8 @@ export type FileOperation =
   | { readonly type: 'restore'; readonly id: string }
   | { readonly type: 'emptyTrash' }
   | { readonly type: 'setTags'; readonly id: string; readonly tags: readonly string[] }
-  | { readonly type: 'setShared'; readonly id: string; readonly shared: boolean };
+  | { readonly type: 'setShared'; readonly id: string; readonly shared: boolean }
+  | { readonly type: 'download' | 'keepDownloaded' | 'removeDownload'; readonly id: string };
 
 export interface FileListOptions {
   readonly signal: AbortSignal;

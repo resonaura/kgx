@@ -9,11 +9,10 @@ import { DEFAULT_PHOTO_EDIT, isPhotoEdited } from '../viewer/presets.js';
 import type { PhotoEditState } from '../viewer/types.js';
 import { PhotoAccounts, type AccountsState } from './accounts.js';
 import { FIRST_STATE, type PhotosSessionOptions, type PhotosViewState } from './state.js';
-import { readBook, writeBook, type LibraryBook } from './library/book.js';
+import { noted, readBook, writeBook, type LibraryBook } from './library/book.js';
 import { folderOf, localEntries, localId, readFacts, recordOf, stampOf } from './library/local.js';
 import { twinsOf } from './library/look.js';
-import { noted } from './library/book.js';
-import { memoriesOf, type Memory } from './library/times.js';
+import { memoriesFor, photoById } from './library/lookup.js';
 import { PhotoDesk } from './desk.js';
 import { found, idsOf, libraryOf, photosIn } from './library/photos.js';
 import type { Album, Collection, LibraryPhoto, NotePatch } from './library/types.js';
@@ -35,11 +34,13 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
   readonly state = createValue<PhotosViewState>(FIRST_STATE);
   readonly media: MediaBridge | undefined;
   readonly verify: PhotosSessionOptions['verify'];
-  /** Where the photo lies that is shown large. */
   readonly desk = new PhotoDesk((id) => {
     const photo = this.photo(id);
     return photo ? this.bytesOf(photo) : Promise.reject(new Error('This photo is not here.'));
   });
+  get previousCount() {
+    return this.book.visibleCount;
+  }
   private readonly store: StorePort | undefined;
   private readonly onOpenInViewer: ((path: string) => void) | undefined;
   private book: LibraryBook;
@@ -52,23 +53,28 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(options: PhotosSessionOptions = {}) {
-    super(options.fetchFn, options.apple);
+    super(options.fetchFn, options.apple, options.cache);
     this.media = options.media;
+    this.desk.useMovies(this.media, (id) => this.photo(id)?.localPath);
     this.store = options.store;
     this.verify = options.verify;
     this.onOpenInViewer = options.onOpenInViewer;
     this.book = readBook(options.store?.load() ?? null);
     this.set({ albums: this.book.albums });
+    void this.startHydration();
     this.unfollow = this.followApple();
   }
 
-  /** Ends the program. */
   end(): void {
+    this.reader += 1;
+    this.stopWarmup();
+    this.desk.release();
     this.unfollow();
     this.keep();
   }
 
   set(patch: Partial<PhotosViewState>): void {
+    if (patch.openId === null && this.state.state().openId !== null) this.desk.release();
     this.state.set((prev) => ({ ...prev, ...patch }));
   }
 
@@ -104,7 +110,6 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     void this.readAll();
   }
 
-  /** What was moved to another folder keeps all that was done to it. */
   private follow(): void {
     const here = new Set(this.entries.map(({ id }) => localId(id)));
     const lost = [...this.book.facts].filter(([id]) => id.startsWith('local:') && !here.has(id));
@@ -132,7 +137,6 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     this.write({ notes, facts, albums });
   }
 
-  /** New ones came in now. All of them are new to a new library, and came when they were taken. */
   private greet(): void {
     const first = this.book.notes.size === 0;
     const notes = new Map(this.book.notes);
@@ -189,10 +193,10 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     this.refresh();
   }
 
-  /** The library as the person sees it, after something was done to it. */
   private refresh(): void {
     const photos = libraryOf(this.unified, this.book);
     const seen = photosIn(photos, 'library', []);
+    this.count = seen.length;
     this.set({
       photos,
       albums: this.book.albums,
@@ -203,6 +207,7 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     });
   }
 
+  private count = 0;
   private write(book: LibraryBook): void {
     this.book = book;
     clearTimeout(this.saveTimer);
@@ -212,13 +217,15 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
   /** Writes down at once what waits to be. */
   keep(): void {
     clearTimeout(this.saveTimer);
+    const { loaded, hydrating } = this.state.state();
+    if (loaded && !hydrating) this.book = { ...this.book, visibleCount: this.count };
     this.store?.save(writeBook(this.book));
   }
 
   photo(id: string | null): LibraryPhoto | null {
     if (id === null) return null;
     const { photos } = this.state.state();
-    return photos.find((one) => one.id === id) ?? null;
+    return photoById(photos, id);
   }
 
   /** Writes something down for some photos, for all the copies of each. */
@@ -241,25 +248,53 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     this.refresh();
   }
 
+  private targetsOf(ids: Iterable<string>): readonly LibraryPhoto[] {
+    return [...ids].map((id) => this.photo(id)).filter((p): p is LibraryPhoto => p !== null);
+  }
+
   toggleFavorite(...ids: readonly string[]): void {
-    const all = ids.every((id) => this.photo(id)?.favorite === true);
-    this.note(ids, () => ({ favorite: !all }));
+    const next = !ids.every((id) => this.photo(id)?.favorite === true);
+    const targets = this.targetsOf(ids);
+    this.note(ids, () => ({ favorite: next }));
+    if (targets.length > 0) void this.syncProviderFlag(targets, 'favorite', next);
   }
 
   hide(ids: Iterable<string>, hidden: boolean): void {
-    this.note(ids, () => ({ hidden }));
-    this.leave(ids);
+    const idList = [...ids];
+    const targets = this.targetsOf(idList);
+    this.note(idList, () => ({ hidden }));
+    this.leave(idList);
+    if (targets.length > 0) void this.syncProviderHidden(targets, hidden);
+  }
+
+  /** Re-locks the Hidden album and purges any decrypted hidden thumbnails from RAM. */
+  lockHidden(): void {
+    this.clearHiddenMemory();
+    const { openId, collection, unlocked } = this.state.state();
+    const openPhoto = this.photo(openId);
+    if (!unlocked && !openPhoto?.hidden) return;
+    this.set({
+      unlocked: false,
+      ...(collection === 'hidden' || openPhoto?.hidden
+        ? { openId: null, editing: false, chosen: new Set() }
+        : {}),
+    });
   }
 
   remove(ids: Iterable<string>): void {
-    const now = Date.now();
-    this.note(ids, () => ({ deletedAt: now }));
-    this.leave(ids);
+    const idList = [...ids];
+    const targets = this.targetsOf(idList);
+    this.note(idList, () => ({ deletedAt: Date.now() }));
+    this.leave(idList);
+    if (targets.length > 0) void this.syncProviderFlag(targets, 'deleted', true);
   }
 
   restore(ids: Iterable<string>): void {
-    this.note(ids, () => ({ deletedAt: undefined }));
-    this.leave(ids);
+    const idList = [...ids];
+    const targets = this.targetsOf(idList);
+    this.note(idList, () => ({ deletedAt: undefined }));
+    this.leave(idList);
+    if (targets.length > 0) void this.syncProviderFlag(targets, 'deleted', false);
   }
 
   /** They are not where they were: nothing of them stays chosen or open. */
@@ -401,28 +436,21 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     else if (without.size > 0) this.open(null);
   }
 
-  /** The file as it came, without what was done to the photo here. */
   bytesOf(photo: LibraryPhoto): Promise<Uint8Array> {
     const { localPath } = photo;
     return localPath !== undefined && this.media
       ? this.media.read(localPath)
-      : this.remoteBytes(photo);
+      : this.remoteBytes(photo, photo.hidden);
   }
 
-  /** Lays the open photo on the desk. */
   private lay(): void {
-    const { openId } = this.state.state();
-    const photo = this.photo(openId);
+    const photo = this.photo(this.state.state().openId);
     if (!photo) return;
     const { id, filename: name, mediaType: kind, fileSize, takenAt: modified } = photo;
-    const entry = {
-      id,
-      name,
-      kind,
-      modified,
-      ...(fileSize === undefined ? {} : { size: fileSize }),
-    };
-    void this.desk.lay(entry, photo.edit);
+    void this.desk.lay(
+      { id, name, kind, modified, ...(fileSize === undefined ? {} : { size: fileSize }) },
+      photo.edit,
+    );
   }
 
   /** Opens the dark room for the open photo. Tells whether there is one for it. */
@@ -445,7 +473,6 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     this.set({ tile: Math.max(TILES.min, Math.min(TILES.max, Math.round(tile * 1.25 ** by))) });
   }
 
-  /** Ends the work on a photo: its edit is written down, or forgotten. */
   finish(keep: boolean): void {
     const { openId } = this.state.state();
     if (keep) this.desk.keepCrop();
@@ -454,24 +481,14 @@ export class PhotosSession extends PhotoAccounts<PhotosViewState> {
     this.lay();
   }
 
-  /** Collections that make themselves, among them the trips. */
-  memories = (() => {
-    let of: readonly LibraryPhoto[] | null = null;
-    let made: readonly Memory[] = [];
-    return (): readonly Memory[] => {
-      const { photos } = this.state.state();
-      if (photos !== of) {
-        of = photos;
-        made = memoriesOf(photosIn(photos, 'library', []), Date.now());
-      }
-      return made;
-    };
-  })();
+  memories = () => memoriesFor(this.state.state().photos);
 
-  canOpenInViewer = (photo: UnifiedPhoto): boolean =>
-    photo.localPath !== undefined && this.onOpenInViewer !== undefined;
+  canOpenInViewer = (photo: LibraryPhoto | UnifiedPhoto): boolean =>
+    photo.localPath !== undefined &&
+    this.onOpenInViewer !== undefined &&
+    !('hidden' in photo && photo.hidden === true);
 
-  openInViewer(photo: UnifiedPhoto): void {
-    if (photo.localPath) this.onOpenInViewer?.(photo.localPath);
+  openInViewer(photo: LibraryPhoto | UnifiedPhoto): void {
+    if (this.canOpenInViewer(photo) && photo.localPath) this.onOpenInViewer?.(photo.localPath);
   }
 }

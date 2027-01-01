@@ -5,7 +5,6 @@ import { AmbientSoundEngine, QuickVoiceMemoRecorder } from './ambient-audio.js';
 import { CONTROL_BY_ID, DEFAULT_CONTROL_LAYOUT } from './catalog.js';
 import type {
   AccessibilityControlsState,
-  AirDropMode,
   BackgroundSoundKind,
   ControlCenterState,
   ControlSize,
@@ -22,7 +21,6 @@ export const CONTROL_GRID = {
 } as const;
 
 const DEFAULT_DISPLAY: DisplayEffectsState = {
-  airdrop: 'contacts',
   keyboardBrightness: 65,
   displaySleeping: false,
   screenSaverActive: false,
@@ -57,7 +55,7 @@ export function sizeSpans(size: ControlSize): { readonly cols: number; readonly 
 /**
  * First-fit 4-column dense grid packer matching macOS Tahoe Control Center tile packing.
  * Places `Wi-Fi (2x1)` at (0,0), `Now Playing (2x2)` at (2,0), `Bluetooth (1x1)` at (0,1),
- * `AirDrop (1x1)` at (1,1), etc. with zero gaps or collisions.
+ * `Nearby (1x1)` at (1,1), etc. with zero gaps or collisions.
  */
 export function packControlGrid(items: readonly PlacedControl[]): {
   readonly slots: readonly ControlSlotRect[];
@@ -164,10 +162,6 @@ function loadPersistedLayout(store?: StorePort): {
     const disp = (parsed.display ?? {}) as Record<string, unknown>;
     const display: DisplayEffectsState = {
       ...DEFAULT_DISPLAY,
-      airdrop:
-        disp.airdrop === 'off' || disp.airdrop === 'contacts' || disp.airdrop === 'everyone'
-          ? disp.airdrop
-          : 'contacts',
       keyboardBrightness:
         typeof disp.keyboardBrightness === 'number'
           ? Math.max(0, Math.min(100, disp.keyboardBrightness))
@@ -301,12 +295,6 @@ export class ControlCenterStore {
     value: DisplayEffectsState[K],
   ): void {
     this.set({ display: { ...this.current.display, [key]: value } }, true);
-  }
-
-  cycleAirDrop(): void {
-    const order: readonly AirDropMode[] = ['off', 'contacts', 'everyone'];
-    const idx = order.indexOf(this.current.display.airdrop);
-    this.setDisplayEffect('airdrop', order[(idx + 1) % order.length]!);
   }
 
   toggleAccessibility(key: keyof AccessibilityControlsState): boolean {

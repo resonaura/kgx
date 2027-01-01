@@ -21,6 +21,7 @@ export interface NotesHostOptions {
   readonly disk?: EditorDisk;
   readonly notesFolder?: string;
   readonly openInEditor?: (path: string) => void;
+  readonly openFile?: (name: string, data: string) => Promise<void>;
 }
 
 const MIMES: Readonly<Record<string, string>> = {
@@ -73,6 +74,7 @@ export function createNotesHost({
   disk,
   notesFolder,
   openInEditor,
+  openFile: openAttachment,
 }: NotesHostOptions): NotesHost {
   return {
     open: async (what) => {
@@ -97,6 +99,7 @@ export function createNotesHost({
     ...(disk ? { disk } : {}),
     ...(notesFolder ? { notesFolder } : {}),
     ...(openInEditor ? { openInEditor } : {}),
+    ...(openAttachment ? { openFile: openAttachment } : {}),
   };
 }
 

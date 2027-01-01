@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { useMovie } from './movie.js';
 import { renderClipFrame } from '../../media/clips.js';
 import { asCanvasLike, mimeOf, presentCanvas } from '../../media/types.js';
 import { gradeImagePixels } from '../image-ops.js';
@@ -15,10 +16,13 @@ export function useFilm(
   displayW: number,
   displayH: number,
 ): (time: number) => void {
+  const { native, seek } = useMovie(session, state, canvasRef);
+  const seekTime = React.useRef<number | null>(null);
   const videoElRef = React.useRef<HTMLVideoElement | null>(null);
 
   React.useEffect(() => {
     if (
+      native ||
       state.kind !== 'video' ||
       state.clip ||
       !state.videoBytes ||
@@ -31,6 +35,9 @@ export function useFilm(
     safe.set(state.videoBytes);
     const url = URL.createObjectURL(new Blob([safe], { type: mimeOf(state.name) }));
     const video = document.createElement('video');
+    video.onerror = () =>
+      session.set({ playing: false, error: 'This video could not be decoded.' });
+    video.onended = () => session.set({ playing: false, time: video.duration });
     video.src = url;
     video.playsInline = true;
     video.loop = state.loop;
@@ -38,17 +45,28 @@ export function useFilm(
     video.volume = state.volume;
     video.playbackRate = state.rate;
     video.onloadedmetadata = () => {
-      if (Number.isFinite(video.duration)) session.set({ duration: video.duration });
-      if (state.playing) void video.play().catch(() => undefined);
+      if (Number.isFinite(video.duration)) {
+        session.set({
+          duration: video.duration,
+          videoSize: { width: video.videoWidth, height: video.videoHeight },
+        });
+        video.currentTime = Math.min(video.duration, session.state().time);
+      }
+      if (session.state().playing)
+        void video.play().catch(() => {
+          if (videoElRef.current === video) session.set({ playing: false });
+        });
     };
     videoElRef.current = video;
     return () => {
+      video.onended = video.onerror = video.onloadedmetadata = null;
       video.pause();
-      video.src = '';
+      video.removeAttribute('src');
+      video.load();
       URL.revokeObjectURL(url);
       videoElRef.current = null;
     };
-  }, [state.kind, state.clip, state.videoBytes, state.name, session]);
+  }, [native, state.kind, state.clip, state.videoBytes, state.name, session]);
 
   React.useEffect(() => {
     const video = videoElRef.current;
@@ -57,15 +75,25 @@ export function useFilm(
     video.volume = state.volume;
     video.loop = state.loop;
     video.playbackRate = state.rate;
-    if (state.playing) void video.play().catch(() => undefined);
-    else video.pause();
+    if (state.playing && video.readyState >= 1)
+      void video.play().catch(() => {
+        if (videoElRef.current === video) session.set({ playing: false });
+      });
+    else if (!state.playing) video.pause();
   }, [state.playing, state.muted, state.volume, state.loop, state.rate]);
 
   const videoStateRef = React.useRef(state);
   videoStateRef.current = state;
   React.useEffect(() => {
-    if (state.kind !== 'video') return undefined;
+    if (native || state.kind !== 'video' || (!state.clip && !state.videoBytes)) return undefined;
+    const video = videoElRef.current;
     let raf = 0;
+    let decoded: number | undefined;
+    const cancel = (): void => {
+      cancelAnimationFrame(raf);
+      if (decoded !== undefined) video?.cancelVideoFrameCallback(decoded);
+      decoded = undefined;
+    };
     let lastTs = performance.now();
     let frameCounter = 0;
     let localTime = videoStateRef.current.time;
@@ -73,6 +101,10 @@ export function useFilm(
       const dt = Math.min(0.1, (now - lastTs) / 1000);
       lastTs = now;
       const cur = videoStateRef.current;
+      if (seekTime.current !== null) {
+        localTime = seekTime.current;
+        seekTime.current = null;
+      }
       const canvas = asCanvasLike(canvasRef.current);
       if (canvas) {
         if (canvas.width !== displayW) canvas.width = displayW;
@@ -114,14 +146,40 @@ export function useFilm(
         }
       }
       frameCounter += 1;
+      if (!cur.playing) return;
+      if (video && typeof video.requestVideoFrameCallback === 'function')
+        decoded = video.requestVideoFrameCallback(step);
+      else raf = requestAnimationFrame(step);
+    };
+    const paint = (): void => {
+      cancel();
       raf = requestAnimationFrame(step);
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [state.kind, displayW, displayH, session]);
+    video?.addEventListener('seeked', paint);
+    video?.addEventListener('loadeddata', paint);
+    paint();
+    return () => {
+      video?.removeEventListener('seeked', paint);
+      video?.removeEventListener('loadeddata', paint);
+      cancel();
+    };
+  }, [
+    native,
+    state.kind,
+    state.videoBytes,
+    state.clip,
+    state.playing,
+    state.playing ? null : state.time,
+    state.photoEdit,
+    displayW,
+    displayH,
+    session,
+  ]);
 
   return (time) => {
     session.set({ time });
+    if (native) seek();
+    else if (state.clip) seekTime.current = time;
     if (videoElRef.current) videoElRef.current.currentTime = time;
   };
 }

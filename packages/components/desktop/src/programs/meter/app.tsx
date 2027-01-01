@@ -150,7 +150,7 @@ export function MeterApp({
   const ground = useWindowKeys(window, '');
   const clear = look.clear && backdrop !== undefined && !viewport.reducedTransparency;
   React.useEffect(() => session.start(), [session]);
-  React.useEffect(
+  React.useLayoutEffect(
     () => backdrop?.(clear ? [{ x: 0, y: 0, width, height }] : [], 'glass'),
     [backdrop, clear, width, height],
   );

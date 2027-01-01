@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { StorePort } from '../../core/ports.js';
 import type { AppleAccount } from '../sync/index.js';
 import type { EditorDisk } from '../editor/host.js';
 
@@ -29,6 +30,10 @@ export interface NotesHost {
   readonly notesFolder?: string;
   /** Opens a mirrored `.md` note path directly inside the system `Editor` app. */
   readonly openInEditor?: (path: string) => void;
+  /** Opens an embedded attachment (PDF, document, audio, image) with the system viewer/handler. */
+  readonly openFile?: (name: string, data: string) => Promise<void>;
+  /** Persists external sync cursors (such as iCloud Notes `syncToken`) across restarts. */
+  readonly syncState?: StorePort;
   /** The Apple Account of the system, whose notes are shown here too. */
   readonly apple?: AppleAccount;
 }

@@ -37,6 +37,11 @@ export interface AppleParagraphStyle {
   readonly blockQuote: boolean;
 }
 
+export interface AppleAttachmentInfo {
+  readonly identifier: string;
+  readonly typeUti: string;
+}
+
 export interface AppleAttributeRun {
   readonly length: number;
   readonly paragraphStyle?: AppleParagraphStyle;
@@ -44,12 +49,14 @@ export interface AppleAttributeRun {
   readonly underlined: boolean;
   readonly strikethrough: boolean;
   readonly link?: string;
+  readonly attachmentInfo?: AppleAttachmentInfo;
 }
 
 export interface DecodedAppleNote {
   readonly text: string;
   readonly runs: readonly AppleAttributeRun[];
   readonly markdown: string;
+  readonly attachments: readonly AppleAttachmentInfo[];
 }
 
 class ProtoReader {
@@ -147,6 +154,20 @@ function readParagraphStyle(bytes: Uint8Array): AppleParagraphStyle {
   };
 }
 
+function readAttachmentInfo(bytes: Uint8Array): AppleAttachmentInfo | undefined {
+  const reader = new ProtoReader(bytes);
+  let identifier = '';
+  let typeUti = '';
+  while (!reader.eof) {
+    const tag = reader.readTag();
+    if (!tag) break;
+    if (tag.field === 1 && tag.wire === 2) identifier = reader.readString();
+    else if (tag.field === 2 && tag.wire === 2) typeUti = reader.readString();
+    else reader.skip(tag.wire);
+  }
+  return identifier ? { identifier, typeUti } : undefined;
+}
+
 function readAttributeRun(bytes: Uint8Array): AppleAttributeRun {
   const reader = new ProtoReader(bytes);
   let length = 0;
@@ -155,6 +176,7 @@ function readAttributeRun(bytes: Uint8Array): AppleAttributeRun {
   let underlined = false;
   let strikethrough = false;
   let link: string | undefined;
+  let attachmentInfo: AppleAttachmentInfo | undefined;
 
   while (!reader.eof) {
     const tag = reader.readTag();
@@ -166,6 +188,8 @@ function readAttributeRun(bytes: Uint8Array): AppleAttributeRun {
     else if (tag.field === 6 && tag.wire === 0) underlined = reader.readVarint() !== 0;
     else if (tag.field === 7 && tag.wire === 0) strikethrough = reader.readVarint() !== 0;
     else if (tag.field === 9 && tag.wire === 2) link = reader.readString();
+    else if (tag.field === 12 && tag.wire === 2)
+      attachmentInfo = readAttachmentInfo(reader.readBytes());
     else reader.skip(tag.wire);
   }
 
@@ -176,6 +200,7 @@ function readAttributeRun(bytes: Uint8Array): AppleAttributeRun {
     underlined,
     strikethrough,
     ...(link ? { link } : {}),
+    ...(attachmentInfo ? { attachmentInfo } : {}),
   };
 }
 
@@ -241,6 +266,30 @@ export function appleRunsToMarkdown(text: string, runs: readonly AppleAttributeR
   for (const run of runs) {
     const slice = text.slice(offset, offset + run.length);
     offset += run.length;
+    if (slice.includes('\ufffc')) {
+      const marker = run.attachmentInfo
+        ? `{{icloud-att:${run.attachmentInfo.identifier}}}`
+        : '{{icloud-att-slot}}';
+      const replaced = slice.replaceAll('\ufffc', `\n${marker}\n`).split('\n');
+      for (let i = 0; i < replaced.length; i += 1) {
+        const chunk = replaced[i] ?? '';
+        const isMarker = chunk === marker;
+        const current = lines.at(-1)!;
+        if (isMarker) {
+          // Place attachments on their own clean line so checklist/bullet items never wrap them as `[ ] [OBJ]`.
+          if (current.parts.length > 0) lines.push({ parts: [chunk] });
+          else {
+            delete current.style;
+            current.parts.push(chunk);
+          }
+        } else if (chunk !== '') {
+          if (run.paragraphStyle && !current.style) current.style = run.paragraphStyle;
+          current.parts.push(formatRunInline(chunk, run));
+        }
+        if (i < replaced.length - 1) lines.push({ parts: [] });
+      }
+      continue;
+    }
     const chunks = slice.split('\n');
     for (let i = 0; i < chunks.length; i += 1) {
       const chunk = chunks[i] ?? '';
@@ -321,12 +370,14 @@ export async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
 export async function decodeAppleNoteProtobuf(rawBytes: Uint8Array): Promise<DecodedAppleNote> {
   const data = await gunzipBytes(rawBytes);
   const reader = new ProtoReader(data);
+  const collect = (runs: readonly AppleAttributeRun[]): readonly AppleAttachmentInfo[] =>
+    runs.flatMap((r) => (r.attachmentInfo ? [r.attachmentInfo] : []));
   while (!reader.eof) {
     const tag = reader.readTag();
     if (!tag) break;
     if (tag.field === 2 && tag.wire === 2) {
       const { text, runs } = readDocumentMessage(reader.readBytes());
-      return { text, runs, markdown: appleRunsToMarkdown(text, runs) };
+      return { text, runs, markdown: appleRunsToMarkdown(text, runs), attachments: collect(runs) };
     }
     reader.skip(tag.wire);
   }
@@ -336,5 +387,100 @@ export async function decodeAppleNoteProtobuf(rawBytes: Uint8Array): Promise<Dec
     text: direct.text,
     runs: direct.runs,
     markdown: appleRunsToMarkdown(direct.text, direct.runs),
+    attachments: collect(direct.runs),
   };
+}
+
+const encoder = new TextEncoder();
+
+class ProtoWriter {
+  private readonly out: number[] = [];
+
+  writeVarint(value: number): void {
+    let v = Math.max(0, Math.floor(value));
+    while (v >= 0x80) {
+      this.out.push((v & 0x7f) | 0x80);
+      v = Math.floor(v / 128);
+    }
+    this.out.push(v & 0x7f);
+  }
+
+  writeTag(field: number, wire: number): void {
+    this.writeVarint((field << 3) | wire);
+  }
+
+  writeBytes(field: number, bytes: Uint8Array): void {
+    this.writeTag(field, 2);
+    this.writeVarint(bytes.length);
+    for (const byte of bytes) this.out.push(byte);
+  }
+
+  writeString(field: number, value: string): void {
+    this.writeBytes(field, encoder.encode(value));
+  }
+
+  writeInt(field: number, value: number): void {
+    this.writeTag(field, 0);
+    this.writeVarint(value);
+  }
+
+  finish(): Uint8Array {
+    return new Uint8Array(this.out);
+  }
+}
+
+function encodeParagraphStyle(style: AppleParagraphStyle): Uint8Array {
+  const w = new ProtoWriter();
+  if (style.styleType >= 0) w.writeInt(1, style.styleType);
+  if (style.alignment) w.writeInt(2, style.alignment);
+  if (style.indentAmount > 0) w.writeInt(4, style.indentAmount);
+  if (style.styleType === 103) {
+    const c = new ProtoWriter();
+    c.writeBytes(1, new Uint8Array(16));
+    c.writeInt(2, style.checklistDone ? 1 : 0);
+    w.writeBytes(5, c.finish());
+  }
+  if (style.blockQuote) w.writeInt(8, 1);
+  return w.finish();
+}
+
+function encodeRun(run: AppleAttributeRun): Uint8Array {
+  const w = new ProtoWriter();
+  w.writeInt(1, run.length);
+  if (run.paragraphStyle) w.writeBytes(2, encodeParagraphStyle(run.paragraphStyle));
+  if (run.fontWeight > 0) w.writeInt(5, run.fontWeight);
+  if (run.underlined) w.writeInt(6, 1);
+  if (run.strikethrough) w.writeInt(7, 1);
+  if (run.link) w.writeString(9, run.link);
+  if (run.attachmentInfo) {
+    const a = new ProtoWriter();
+    a.writeString(1, run.attachmentInfo.identifier);
+    if (run.attachmentInfo.typeUti) a.writeString(2, run.attachmentInfo.typeUti);
+    w.writeBytes(12, a.finish());
+  }
+  return w.finish();
+}
+
+export async function gzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
+  if (typeof CompressionStream === 'undefined') return bytes;
+  const stream = new Blob([bytes as Uint8Array<ArrayBuffer>])
+    .stream()
+    .pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Encodes plain text + Apple AttributeRuns into gzip-compressed `NoteStoreProto` bytes for CloudKit. */
+export async function encodeAppleNoteProtobuf(
+  text: string,
+  runs: readonly AppleAttributeRun[],
+): Promise<Uint8Array> {
+  const note = new ProtoWriter();
+  note.writeString(2, text);
+  for (const run of runs) note.writeBytes(5, encodeRun(run));
+  const doc = new ProtoWriter();
+  doc.writeInt(2, 0);
+  doc.writeBytes(3, note.finish());
+  const root = new ProtoWriter();
+  root.writeBytes(2, doc.finish());
+  return gzipBytes(root.finish());
 }

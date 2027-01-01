@@ -24,6 +24,7 @@ pub(crate) mod damage;
 mod layers;
 mod occluded_draw;
 mod occlusion;
+mod prefix;
 pub(crate) mod profile;
 mod surfaces;
 
@@ -512,6 +513,8 @@ impl BackdropBlurCache {
 #[derive(Default)]
 struct FilterTargets {
     frame: Option<Scratch>,
+    // Only the persistent mirror has known contents across surface acquisitions.
+    painted: Option<damage::Painted>,
     backdrop: Option<Scratch>,
     layers: [Option<Scratch>; LAYER_DEPTH],
     levels: [Option<Scratch>; KAWASE_LEVELS + 1],
@@ -575,6 +578,7 @@ struct WgpuResources {
     path_msaa: Option<Scratch>,
     filter_targets: FilterTargets,
     backdrop_cache: BackdropBlurCache,
+    prefix: prefix::Cache,
     coalesced_pool: backdrop_plan::CoalescedPool,
     bindings: bindings::Cache,
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
@@ -600,6 +604,8 @@ impl WgpuResources {
                 scratch.texture.destroy();
             }
         }
+        self.filter_targets.painted = None;
+        self.prefix = prefix::Cache::default();
         self.backdrop_cache.destroy_all();
         self.coalesced_pool.destroy_all();
         self.bindings = bindings::Cache::default();
@@ -617,6 +623,10 @@ impl WgpuResources {
                 *slot = None;
             }
         }
+        if self.filter_targets.frame.is_none() {
+            self.filter_targets.painted = None;
+        }
+        self.prefix.release_idle_at(now);
         self.backdrop_cache.release_idle_at(now);
         self.coalesced_pool.release_idle_at(now);
         self.bindings.release_idle_at(now);
@@ -1132,6 +1142,7 @@ impl WgpuRenderer {
             path_msaa: None,
             filter_targets: FilterTargets::default(),
             backdrop_cache: BackdropBlurCache::default(),
+            prefix: prefix::Cache::default(),
             coalesced_pool: backdrop_plan::CoalescedPool::default(),
             bindings: bindings::Cache::default(),
             #[cfg(any(target_os = "linux", target_os = "freebsd"))]
@@ -1927,43 +1938,6 @@ impl WgpuRenderer {
         })
     }
 
-    /// Begins a render pass on an offscreen `Layer` target without clearing all 16 MB of DRAM.
-    /// Uses `LoadOp::DontCare` and writes transparent zero strictly inside `clear_scissor`.
-    fn begin_layer_pass<'a>(
-        encoder: &'a mut wgpu::CommandEncoder,
-        clear_pipeline: &wgpu::RenderPipeline,
-        view: &wgpu::TextureView,
-        frame_size: (u32, u32),
-        clear_scissor: [u32; 4],
-    ) -> wgpu::RenderPass<'a> {
-        let timestamps = profile::pass("layer_pass");
-        // SAFETY: `clear_rect` writes opaque `(0, 0, 0, 0)` over the exact region that the layer's
-        // primitives, blur, and composite mask will ever sample.
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("layer_pass"),
-            timestamp_writes: profile::writes(&timestamps),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view,
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: unsafe { wgpu::LoadOp::DontCare(wgpu::LoadOpDontCare::enabled()) },
-                    store: wgpu::StoreOp::Store,
-                },
-                depth_slice: None,
-            })],
-            depth_stencil_attachment: None,
-            ..Default::default()
-        });
-        let [lx, ly, lw, lh] = clear_scissor;
-        if lw > 0 && lh > 0 {
-            pass.set_pipeline(clear_pipeline);
-            pass.set_scissor_rect(lx, ly, lw, lh);
-            pass.draw(0..4, 0..1);
-            pass.set_scissor_rect(0, 0, frame_size.0, frame_size.1);
-        }
-        pass
-    }
-
     fn whole_target(&self) -> [u32; 4] {
         [0, 0, self.frame_size.0, self.frame_size.1]
     }
@@ -2017,12 +1991,14 @@ impl WgpuRenderer {
         let [x, y, width, height] = part;
         let (from_x, to_x) = (x as f32, (x + width) as f32);
         let (from_y, to_y) = (y as f32, (y + height) as f32);
-        let left = bounds.origin.x.0.max(from_x).min(to_x);
-        let top = bounds.origin.y.0.max(from_y).min(to_y);
+        let left = bounds.origin.x.0.floor().max(from_x).min(to_x);
+        let top = bounds.origin.y.0.floor().max(from_y).min(to_y);
         let right = (bounds.origin.x.0 + bounds.size.width.0)
+            .ceil()
             .max(from_x)
             .min(to_x);
         let bottom = (bounds.origin.y.0 + bounds.size.height.0)
+            .ceil()
             .max(from_y)
             .min(to_y);
         if right <= left || bottom <= top {
@@ -2310,9 +2286,10 @@ impl WgpuRenderer {
         within: Option<[u32; 4]>,
     ) {
         let texture = self.create_filter_texture_bind_group("backdrop_texture_bind_group", source);
-        // SAFETY: callers overwrite every pixel that will subsequently be sampled (`within` for
-        // intermediate blur/scratch passes, or the full target when `within` is `None`).
-        let load = if within.is_none() || label != "backdrop_cache_store" {
+        // SAFETY: `within.is_none()` draws a full-target quad overwriting every pixel; scissored
+        // passes preserve pixels outside `within` so partial blits and blur borders never corrupt
+        // surrounding regions.
+        let load = if within.is_none() {
             unsafe { wgpu::LoadOp::DontCare(wgpu::LoadOpDontCare::enabled()) }
         } else {
             wgpu::LoadOp::Load
@@ -2488,7 +2465,12 @@ impl WgpuRenderer {
     }
 
     pub fn set_subpixel_layout(&mut self, is_bgr: bool) {
-        self.is_bgr = is_bgr;
+        if self.is_bgr != is_bgr {
+            if let Some(resources) = self.resources.as_mut() {
+                resources.filter_targets.painted = None;
+            }
+            self.is_bgr = is_bgr;
+        }
     }
 
     pub fn update_transparency(&mut self, transparent: bool) {
@@ -2510,6 +2492,8 @@ impl WgpuRenderer {
             if let Some(surface) = &resources.surface {
                 surface.configure(&resources.device, &surface_config);
             }
+            resources.filter_targets.painted = None;
+            resources.prefix = prefix::Cache::default();
             resources.pipelines = Self::create_pipelines(
                 &resources.device,
                 &resources.bind_group_layouts,
@@ -2578,6 +2562,8 @@ impl WgpuRenderer {
 
         let last_error = self.last_error.lock().unwrap().take();
         if let Some(error) = last_error {
+            self.resources_mut().filter_targets.painted = None;
+            self.resources_mut().prefix = prefix::Cache::default();
             self.failed_frame_count += 1;
             log::error!(
                 "GPU error during frame (failure {} of 10): {error}",
@@ -2924,6 +2910,7 @@ impl WgpuRenderer {
         if let Held::Tracked(Some(painted)) = held {
             target.keep_painted(painted);
         }
+        self.resources_mut().prefix.submitted();
         Ok(result)
     }
 
@@ -3076,24 +3063,11 @@ impl WgpuRenderer {
         &mut self,
         scene: &Scene,
         batches: &[layers::Batch],
-        has_backdrops: bool,
+        atlas_reset_epoch: u64,
+        lookup_gen: impl Fn(AtlasTextureId, kgx::TileId) -> u64 + Copy,
     ) -> Vec<Option<BackdropCacheKey>> {
         let mut keys = Vec::new();
-        if !has_backdrops {
-            return keys;
-        }
         let incremental = kgx::incremental_rendering_enabled();
-        let (atlas_reset_epoch, tile_generations) = if incremental {
-            self.atlas.snapshot_tile_generations()
-        } else {
-            (0, None)
-        };
-        let lookup_gen = |tex_id: AtlasTextureId, tile_id: kgx::TileId| -> u64 {
-            tile_generations
-                .as_ref()
-                .and_then(|map| map.get(&(tex_id, tile_id)).copied())
-                .unwrap_or(0)
-        };
         let frame_size = self.frame_size;
         let clear_alpha_bits = 0u32;
         let mut captures = backdrops::Captures::default();
@@ -3227,13 +3201,19 @@ impl WgpuRenderer {
                 .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                     label: Some("main_encoder"),
                 });
-        let (encoder, _) = self.record_frame_into(encoder, scene, frame_view, None, false)?;
+        let result = self.record_frame_into(encoder, scene, frame_view, None, false);
+        let held = std::mem::take(&mut self.held);
+        let (encoder, _) = result?;
 
         let now = self.frame_time;
         let resources = self.resources_mut();
         resources.flush_instances();
         let submission = resources.queue.submit(std::iter::once(encoder.finish()));
         profile::after_submit();
+        if let Held::Tracked(painted) = held {
+            resources.filter_targets.painted = painted;
+        }
+        resources.prefix.submitted();
         resources.bindings.end_frame(now);
         #[cfg(any(target_os = "linux", target_os = "freebsd"))]
         resources.surface_pool.end_frame();
@@ -3423,35 +3403,6 @@ impl WgpuRenderer {
         Ok(copy)
     }
 
-    /// The part of the target that changes, from what the target holds. Leaves what it holds
-    /// after this frame in `held`.
-    fn damage_since(
-        &mut self,
-        scene: &Scene,
-        batches: &[layers::Batch],
-        held: Held,
-    ) -> Option<occlusion::RectF> {
-        let Held::Tracked(old) = held else {
-            return None;
-        };
-        let (epoch, generations) = self.atlas.snapshot_tile_generations();
-        let frame_size = self.frame_size;
-        let frame = damage::Frame::new(
-            scene,
-            batches,
-            &mut self.resources_mut().backdrop_cache,
-            frame_size,
-            epoch,
-            |texture, tile| {
-                let generations = generations.as_ref();
-                generations.and_then(|all| all.get(&(texture, tile)).copied()).unwrap_or(0)
-            },
-        );
-        let damage = frame.since(old.as_ref());
-        self.held = Held::Tracked(Some(frame.into_painted()));
-        damage
-    }
-
     fn record_frame_into(
         &mut self,
         mut encoder: wgpu::CommandEncoder,
@@ -3476,7 +3427,11 @@ impl WgpuRenderer {
             });
         let filtered = has_backdrops || !scene.effects.is_empty();
         let batches = layers::batches(scene, filtered);
-        let mut backdrop_keys = self.precompute_backdrop_keys(scene, &batches, has_backdrops);
+        let prefix::FramePlan { damage, replay, mut keys } = self.plan_frame(
+            scene, &batches, has_backdrops, opaque_frame, frame_target.is_none(),
+        );
+        let backdrop_keys = &mut keys[replay.slots..];
+        let batches = &batches[replay.skip..];
         let frame_seq = self.frame_seq;
         let pre_none = backdrop_keys.iter().filter(|k| k.is_none()).count();
         let diag = profile::enabled() && (frame_seq % 180 <= 1) && !backdrop_keys.is_empty();
@@ -3489,7 +3444,7 @@ impl WgpuRenderer {
         let all_backdrops_cached = self
             .resources_mut()
             .backdrop_cache
-            .select(&mut backdrop_keys, frame_seq);
+            .select(backdrop_keys, frame_seq);
         if let Some(snap) = pre_snap {
             let entries = self.resources().backdrop_cache.entries.len();
             let post_none = backdrop_keys.iter().filter(|k| k.is_none()).count();
@@ -3510,8 +3465,8 @@ impl WgpuRenderer {
                 })
                 .collect();
             eprintln!(
-                "[kgx-bdc] seq={frame_seq} keys={} pre_none={pre_none} post_none={post_none} hit={hit_n} entries={entries} all={all_backdrops_cached} sf=[{}] snap={:?}",
-                backdrop_keys.len(), sf.join(","), snap
+                "[kgx-bdc] seq={frame_seq} reused={} keys={} pre_none={pre_none} post_none={post_none} hit={hit_n} entries={entries} all={all_backdrops_cached} sf=[{}] snap={:?}",
+                replay.skip, backdrop_keys.len(), sf.join(","), snap
             );
         }
         let mut instance_bindings = self
@@ -3530,12 +3485,24 @@ impl WgpuRenderer {
                 )
             })?;
 
-        let held = std::mem::take(&mut self.held);
-        let damage = self.damage_since(scene, &batches, held);
+        // Uncached glass needs a sampleable frame. Saving a snapshot also needs
+        // a copy source, which a newly acquired swapchain image need not provide.
+        let direct_sample = frame_target.is_some_and(|(_, sampleable)| sampleable);
+        let direct_frame_tex = direct_sample.then(|| frame_target.unwrap().0);
+        let mirrored = !direct_sample
+            && (replay.save.is_some() || (!backdrop_keys.is_empty() && !all_backdrops_cached));
+        // DRM tracks each scanout buffer. A surface tracks only the mirror, never the
+        // newly acquired swapchain image. Only redraw partially on the matching target.
+        if frame_target.is_none() && !mirrored {
+            self.held = Held::Unknown;
+        }
+        let damage = damage.filter(|_| mirrored == frame_target.is_none() && replay.save.is_none());
+        // An upper window must not occlude the background saved for later frames.
+        let visible = replay.save.map_or(batches, |key| &batches[..key.batches]);
         let occlusion = occlusion::OcclusionMap::build(
             scene,
-            &batches,
-            &backdrop_keys,
+            visible,
+            backdrop_keys,
             &mut self.resources_mut().backdrop_cache,
             frame_size,
             filtered,
@@ -3561,19 +3528,12 @@ impl WgpuRenderer {
         let prepared = self.prepare_layers(
             &mut encoder,
             scene,
-            &batches,
+            batches,
             &occlusion,
             &mut instance_bindings,
             &mut instance_offset,
         )?;
 
-        // Layers composite into whatever they are drawn over, so only a backdrop or
-        // backdrop-sampling custom shader needs `main_view` to be sampleable — and when either
-        // every backdrop hits the blur cache OR the scanout target itself supports `TEXTURE_BINDING`
-        // (`direct_sample`), we draw directly into `frame_view` with zero full-frame mirror copy.
-        let direct_sample = frame_target.is_some_and(|(_, sampleable)| sampleable);
-        let direct_frame_tex = direct_sample.then(|| frame_target.unwrap().0);
-        let mirrored = filtered && has_backdrops && !all_backdrops_cached && !direct_sample;
         let main_view = match mirrored {
             true => self.filter_view(FilterTarget::Frame),
             false => frame_view.clone(),
@@ -3586,6 +3546,16 @@ impl WgpuRenderer {
             if damage.is_some() {
                 let [x, y, width, height] = part;
                 pass.set_scissor_rect(x, y, width, height);
+            }
+            if let Some(view) = &replay.restore {
+                let texture = self.create_filter_texture_bind_group("stack_background", view);
+                pass.set_pipeline(&self.resources().pipelines.blit);
+                pass.set_bind_group(0, &self.resources().globals_bind_group, &[]);
+                // The blit pipeline shares the instance layout but reads no instance bytes.
+                pass.set_bind_group(1, &instance_bindings.quads.bind_group, &[]);
+                pass.set_bind_group(2, &texture, &[]);
+                pass.draw(0..4, 0..1);
+            } else if damage.is_some() {
                 pass.set_pipeline(&self.resources().pipelines.clear);
                 pass.draw(0..4, 0..1);
             }
@@ -3687,6 +3657,14 @@ impl WgpuRenderer {
                     );
                 }
 
+                if let Some(key) = replay.save.filter(|key| key.batches == position && stack.is_empty()) {
+                    drop(pass);
+                    self.save_prefix(&mut encoder, direct_frame_tex, key);
+                    pass = Self::resume_pass(
+                        &mut encoder, "main_after_snapshot", &target, wgpu::LoadOp::Load,
+                    );
+                }
+
                 // Fresh targets are transparent. Keep their coordinate transforms but only
                 // sample the frame and the existing stack, including a merged sibling.
                 let occupied = stack.len();
@@ -3743,7 +3721,6 @@ impl WgpuRenderer {
                         _ => false,
                     };
                 let resume = if defer { clear } else { wgpu::LoadOp::Load };
-                let clear_pipeline = self.resources().pipelines.clear.clone();
                 for index in wanted.iter().take(depth).skip(shared + usize::from(merged)) {
                     let layer = scene.effects[*index];
                     let layer_slot = stack.len();
@@ -3753,22 +3730,8 @@ impl WgpuRenderer {
                     spans.push(layer.destination_clip());
                     if !defer || stack.len() < depth {
                         drop(pass);
-                        let margin = if layer.filter.blurs() {
-                            BlurPasses::for_sigma(layer.filter.blur).source_margin()
-                        } else {
-                            ScaledPixels(2.0)
-                        };
-                        let clear_rect = self.scissor(
-                            layer.blur_bounds(layer.destination_clip()).dilate(margin),
-                            1,
-                        );
-                        pass = Self::begin_layer_pass(
-                            &mut encoder,
-                            &clear_pipeline,
-                            &target,
-                            self.frame_size,
-                            clear_rect,
-                        );
+                        // Clear the whole scratch, including margins sampled by filters.
+                        pass = Self::resume_pass(&mut encoder, "layer_pass", &target, clear);
                     }
                 }
 
@@ -3805,8 +3768,8 @@ impl WgpuRenderer {
                                         self.prepare_coalesced_backdrops(
                                             &mut encoder,
                                             scene,
-                                            &batches,
-                                            &backdrop_keys,
+                                            batches,
+                                            backdrop_keys,
                                             &occlusion,
                                             &main_view,
                                             mirrored,
@@ -4029,8 +3992,8 @@ impl WgpuRenderer {
                             self.prepare_coalesced_backdrops(
                                 &mut encoder,
                                 scene,
-                                &batches,
-                                &backdrop_keys,
+                                batches,
+                                backdrop_keys,
                                 &occlusion,
                                 &main_view,
                                 mirrored,
@@ -4223,7 +4186,7 @@ impl WgpuRenderer {
                     &main_view,
                     frame_view,
                     &plain,
-                    damage.map(|_| part),
+                    None, // A fresh swapchain image always needs every pixel.
                 );
             }
         } else if let Some(dst) = direct_frame_tex {
@@ -5317,7 +5280,7 @@ mod tests {
 
     /// A texture of one pixel.
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-    fn texture_of(
+    pub(super) fn texture_of(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         colour: [u8; 4],

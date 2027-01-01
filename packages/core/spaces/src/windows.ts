@@ -41,6 +41,7 @@ export interface OpenedWindow {
   readonly rect?: Rect;
   readonly limits?: Limits;
   readonly resizable?: boolean;
+  readonly floating?: boolean;
   readonly dialog?: boolean;
   readonly above?: boolean;
   readonly parent?: number;
@@ -189,7 +190,7 @@ export function openWindow(state: DesktopState, opened: OpenedWindow): DesktopSt
   };
   const owner = parent === undefined ? undefined : state.windows[parent];
   const fixed = limits.maxWidth === limits.minWidth && limits.maxHeight === limits.minHeight;
-  const [claimed, saved] = claimSaved(state, app, title);
+  const [claimed, saved] = dialog ? [state, undefined] : claimSaved(state, app, title);
   let next = claimed;
 
   const wanted = saved?.space ?? owner?.space ?? next.assigned[app];
@@ -206,12 +207,30 @@ export function openWindow(state: DesktopState, opened: OpenedWindow): DesktopSt
   if (!space) return state;
   const screen = screenById(next, space.row) ?? active;
   const area = areaOf(screen);
-  const size = limitSize(
-    Math.min(opened.width ?? opened.rect?.width ?? 720, area.width),
-    Math.min(opened.height ?? opened.rect?.height ?? 480, area.height),
-    limits,
-  );
-  const rect = saved?.rect ?? opened.rect ?? findPlace(next, screen, app, size, owner);
+  const rawW = opened.width ?? opened.rect?.width ?? 720;
+  const rawH = opened.height ?? opened.rect?.height ?? 480;
+  let targetW = Math.min(rawW, area.width);
+  let targetH = Math.min(rawH, area.height);
+  if (
+    limits.aspectRatio !== undefined &&
+    Number.isFinite(limits.aspectRatio) &&
+    limits.aspectRatio > 0 &&
+    (rawW > area.width || rawH > area.height)
+  ) {
+    const scale = Math.min(1, area.width / Math.max(1, rawW), area.height / Math.max(1, rawH));
+    targetW = Math.round(rawW * scale);
+    targetH = Math.round(rawH * scale);
+  }
+  const size = limitSize(targetW, targetH, limits);
+  const savedRect = saved?.rect;
+  const savedMatchesAspect =
+    savedRect !== undefined &&
+    (limits.aspectRatio === undefined ||
+      Math.abs(savedRect.width / Math.max(1, savedRect.height) - limits.aspectRatio) <= 0.05);
+  const rect =
+    (savedRect && savedMatchesAspect ? savedRect : undefined) ??
+    opened.rect ??
+    findPlace(next, screen, app, size, owner);
   const window: ModelWindow = {
     id,
     app,
@@ -222,7 +241,8 @@ export function openWindow(state: DesktopState, opened: OpenedWindow): DesktopSt
     space: everywhere ? EVERYWHERE : space.id,
     limits,
     resizable: (opened.resizable ?? true) && !fixed,
-    floating: saved?.floating ?? (dialog || fixed || owner !== undefined),
+    floating:
+      saved?.floating ?? (opened.floating === true || dialog || fixed || owner !== undefined),
     minimized: saved?.minimized ?? false,
     ...(opened.above ? { above: true } : {}),
     ...(parent === undefined ? {} : { parent }),

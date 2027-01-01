@@ -86,10 +86,12 @@ export function PhotosToolbar({
 }): React.ReactElement {
   const t = useTranslation();
   const system = useSystemTimeLocale();
-  const { info, square, tile, albums, collection } = state;
+  const { info, square, tile, albums, collection, unlocked } = state;
   const ids = picked.map(({ id }) => id);
   const none = picked.length === 0;
   const deleted = collection === 'deleted';
+  const hiddenMode = collection === 'hidden' || Boolean(open?.hidden) || picked.some((p) => p.hidden);
+  const drmActive = (collection === 'hidden' && unlocked) || Boolean(open?.hidden);
   const loved = !none && picked.every(({ favorite }) => favorite);
   const name = open ? photoName(open) : title;
   const more = open
@@ -162,6 +164,14 @@ export function PhotosToolbar({
         </ViewerPill>
       )}
 
+      {drmActive && (
+        <Row align="center" gapPx={4}>
+          <KgxIcon name="shield" size={13} color={colorToken('accent')} />
+          <Text size={11} weight={600} tone="accent">
+            {t('DRM Protected')}
+          </Text>
+        </Row>
+      )}
       {!deleted && (
         <ViewerPill>
           <ViewerTool
@@ -178,7 +188,7 @@ export function PhotosToolbar({
               onPress={() => rotate(session, ids)}
             />
           )}
-          {width >= 620 && (
+          {!hiddenMode && width >= 620 && (
             <MenuTool
               label={t('Add to Album')}
               icon={PHOTO_ICONS.album}
@@ -197,7 +207,7 @@ export function PhotosToolbar({
               ]}
             />
           )}
-          {width >= 580 && (
+          {!hiddenMode && width >= 580 && (
             <ViewerTool
               label={t('Share')}
               icon="share"
@@ -205,7 +215,7 @@ export function PhotosToolbar({
               onPress={() => void sharePhotos(session, picked)}
             />
           )}
-          {!open && width >= 660 && (
+          {!hiddenMode && !open && width >= 660 && (
             <ViewerTool
               label={t('Slideshow')}
               icon="play"

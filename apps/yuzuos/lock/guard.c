@@ -44,7 +44,7 @@ static void stop_reader(void) {
 
 static void cancel(void) {
     stop_reader();
-    revoke(&state);
+    lock_revoke(&state);
     if (attempt) {
         g_subprocess_force_exit(attempt);
         g_clear_object(&attempt);
@@ -64,7 +64,7 @@ static void reply(int code) {
 
 static gboolean finish(void *unused) {
     if (may_unlock(&state)) {
-        revoke(&state);
+        lock_revoke(&state);
         gtk_session_lock_instance_unlock(session);
     }
     return G_SOURCE_REMOVE;
@@ -207,13 +207,17 @@ static void render(struct output *o) {
     o->view = g_object_new(WEBKIT_TYPE_WEB_VIEW, "user-content-manager", manager, "network-session", network, NULL);
     g_object_unref(network);
     g_object_unref(manager);
+    webkit_web_view_set_zoom_level(o->view, 1.0);
     g_signal_connect(o->view, "web-process-terminated", G_CALLBACK(crashed), o);
     g_signal_connect(o->view, "context-menu", G_CALLBACK(suppress_menu), NULL);
     gtk_window_set_child(o->window, GTK_WIDGET(o->view));
     webkit_web_view_load_html(o->view,
-        "<!doctype html><meta charset=utf-8><meta http-equiv=Content-Security-Policy "
+        "<!doctype html><meta charset=utf-8>"
+        "<meta name=viewport content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>"
+        "<meta http-equiv=Content-Security-Policy "
         "content=\"default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
-        "<body style='margin:0;background:#121820;overflow:hidden'>", NULL);
+        "<style>html,body{margin:0;width:100vw;height:100vh;background:#121820;overflow:hidden}</style>"
+        "<body>", NULL);
     if (primary(o)) gtk_widget_grab_focus(GTK_WIDGET(o->view));
 }
 

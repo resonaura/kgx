@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Persistent Apple Auth & Local Anisette v3 Daemon
+PartOf=yuzu-ecosystem.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/apple/yuzu-apple-authd
+Environment=YUZU_APPLE_AUTHD_SOCKET=%t/yuzu/apple-authd.sock
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=yuzu-ecosystem.target

@@ -24,9 +24,12 @@ const ANSWER_MS = 700;
 
 interface Known {
   readonly client: ClientWindowState;
-  /** What the shell has last asked for. */
-  readonly asked: Rect | null;
-  readonly at: number;
+  /** Last position the shell asked the compositor to place the window at. */
+  readonly askedPlace: { readonly x: number; readonly y: number } | null;
+  readonly placedAt: number;
+  /** Last size the shell asked the compositor to resize the window to. */
+  readonly askedSize: { readonly width: number; readonly height: number } | null;
+  readonly sizedAt: number;
 }
 
 const titleOf = ({ wantsFrame }: ClientWindowState): number => (wantsFrame ? FRAME.title : 0);
@@ -39,15 +42,22 @@ const framed = (client: ClientWindowState): Rect => ({
   height: client.height + titleOf(client),
 });
 
-function limitsOf(client: ClientWindowState): Limits | undefined {
+export const isShapedWindowApp = (app: string): boolean =>
+  app === 'phone-mirror' || app.endsWith('.phone-mirror');
+
+function limitsOf(client: ClientWindowState, app: string): Limits | undefined {
   const { minWidth, minHeight, maxWidth, maxHeight } = client;
-  if (minWidth === undefined && minHeight === undefined && maxWidth === undefined) return undefined;
+  const aspectLock = isShapedWindowApp(app) && client.width > 0 && client.height > 0;
+  if (minWidth === undefined && minHeight === undefined && maxWidth === undefined && !aspectLock) {
+    return undefined;
+  }
   const title = titleOf(client);
   return {
     minWidth: minWidth ?? LIMITS.minWidth,
     minHeight: (minHeight ?? LIMITS.minHeight) + title,
     ...(maxWidth === undefined ? {} : { maxWidth }),
     ...(maxHeight === undefined ? {} : { maxHeight: maxHeight + title }),
+    ...(aspectLock ? { aspectRatio: client.width / Math.max(1, client.height + title) } : {}),
   };
 }
 
@@ -83,14 +93,22 @@ export class WindowBridge {
         // A window counts from its first picture on: before it there is no size.
         if (client.width <= 0 || client.height <= 0) continue;
         const at = framed(client);
-        this.known.set(client.id, { client, asked: null, at: 0 });
+        this.known.set(client.id, {
+          client,
+          askedPlace: null,
+          placedAt: 0,
+          askedSize: null,
+          sizedAt: 0,
+        });
+        const ownerApp = this.apps.ownerOf(client);
         next = openWindow(next, {
           id: client.id,
-          app: this.apps.ownerOf(client),
+          app: ownerApp,
           title: client.title,
           width: at.width,
           height: at.height,
-          limits: limitsOf(client),
+          limits: limitsOf(client, ownerApp),
+          ...(isShapedWindowApp(ownerApp) ? { floating: true } : {}),
           ...(client.note ? { dialog: true } : {}),
           ...(client.above ? { above: true } : {}),
           ...(client.parent === undefined ? {} : { parent: client.parent, dialog: true }),
@@ -102,7 +120,7 @@ export class WindowBridge {
       let nextKnown: Known = { ...known, client };
       next = describeWindow(next, client.id, {
         title: client.title ?? '',
-        limits: limitsOf(client),
+        limits: limitsOf(client, this.apps.ownerOf(client)),
       });
       if (client.minimized && !was.minimized) next = minimizeWindow(next, client.id);
       if (client.fullscreen && !was.fullscreen) next = enterFull(next, client.id);
@@ -111,12 +129,32 @@ export class WindowBridge {
       if (client.focused && !was.focused && next.focused !== client.id) {
         next = focusWindow(next, client.id);
       }
-      // A dialog is as large as what is in it, and nobody else gives it a size.
-      const late = client.parent !== undefined || this.now() - known.at > ANSWER_MS;
+      const now = this.now();
+      // Track placement and resizing independently so placing a freshly opened window never
+      // suppresses its initial content-driven self-resize within `ANSWER_MS`.
+      const sizeMatchesAsked =
+        known.askedSize !== null &&
+        client.width === known.askedSize.width &&
+        client.height === known.askedSize.height;
+      if (sizeMatchesAsked) {
+        nextKnown = { ...nextKnown, askedSize: null, sizedAt: 0 };
+      }
+      const posMatchesAsked =
+        known.askedPlace !== null &&
+        client.x === known.askedPlace.x &&
+        client.y === known.askedPlace.y;
+      if (posMatchesAsked) {
+        nextKnown = { ...nextKnown, askedPlace: null, placedAt: 0 };
+      }
+      const sizeLate = known.askedSize === null || now - known.sizedAt > ANSWER_MS;
+      const posLate =
+        (client.parent !== undefined && known.askedPlace === null) ||
+        known.askedPlace === null ||
+        now - known.placedAt > ANSWER_MS;
       const posMoved = client.x !== was.x || client.y !== was.y;
       const sizeMoved = client.width !== was.width || client.height !== was.height;
       // Window position is compositor-owned (no async client configure round-trip), so a
-      // position change to coordinates other than `asked` is a live compositor drag
+      // position change to coordinates other than `askedPlace` is a live compositor drag
       // (`xdg_toplevel::move`) and must be accepted immediately without a 700ms stall.
       // A compositor that leaves holds to the shell never moves a window of Wayland by itself:
       // what it tells then is an echo, and to take an old one would throw the window back.
@@ -125,12 +163,28 @@ export class WindowBridge {
         this.windows.wishes === undefined &&
         posMoved &&
         !sizeMoved &&
-        (known.asked === null || client.x !== known.asked.x || client.y !== known.asked.y);
-      if ((sizeMoved && late) || (posMoved && !own && (late || compositorDrag))) {
-        // Clear any stale `asked` rect so `push()` does not echo `place()` back and re-arm
-        // `ANSWER_MS` during a continuous compositor drag.
-        nextKnown = { client, asked: null, at: 0 };
-        next = reportRect(next, client.id, framed(client));
+        (known.askedPlace === null ||
+          client.x !== known.askedPlace.x ||
+          client.y !== known.askedPlace.y);
+      const acceptSize = sizeMoved && sizeLate && !sizeMatchesAsked;
+      const acceptPos = posMoved && !own && (posLate || compositorDrag) && !posMatchesAsked;
+      if (acceptSize || acceptPos) {
+        const at = framed(client);
+        const existing = next.windows[client.id]?.rect;
+        const reported: Rect = {
+          x: acceptPos || !existing ? at.x : existing.x,
+          y: acceptPos || !existing ? at.y : existing.y,
+          width: acceptSize || !existing ? at.width : existing.width,
+          height: acceptSize || !existing ? at.height : existing.height,
+        };
+        nextKnown = {
+          client,
+          askedPlace: acceptPos ? null : nextKnown.askedPlace,
+          placedAt: acceptPos ? 0 : nextKnown.placedAt,
+          askedSize: acceptSize ? null : nextKnown.askedSize,
+          sizedAt: acceptSize ? 0 : nextKnown.sizedAt,
+        };
+        next = reportRect(next, client.id, reported);
       }
       this.known.set(client.id, nextKnown);
     }
@@ -175,18 +229,26 @@ export class WindowBridge {
         ({ id: space, kind }) => space === window.space && kind === 'full',
       );
       const title = full ? 0 : titleOf(known.client);
-      const { asked } = known;
+      const { askedPlace, askedSize } = known;
       const want = {
         x: Math.round(window.rect.x),
         y: Math.round(window.rect.y + title),
         width: Math.max(1, Math.round(window.rect.width)),
         height: Math.max(1, Math.round(window.rect.height - title)),
       };
-      const last = asked ?? known.client;
-      const placed = last.x === want.x && last.y === want.y;
-      const sized = last.width === want.width && last.height === want.height;
+      const lastPlace = askedPlace ?? known.client;
+      const lastSize = askedSize ?? known.client;
+      const placed = lastPlace.x === want.x && lastPlace.y === want.y;
+      const sized = lastSize.width === want.width && lastSize.height === want.height;
       if (!placed || !sized) {
-        this.known.set(id, { ...known, asked: want, at: this.now() });
+        const at = this.now();
+        this.known.set(id, {
+          ...known,
+          askedPlace: placed ? known.askedPlace : { x: want.x, y: want.y },
+          placedAt: placed ? known.placedAt : at,
+          askedSize: sized ? known.askedSize : { width: want.width, height: want.height },
+          sizedAt: sized ? known.sizedAt : at,
+        });
         if (!placed) this.windows.place(id, want.x, want.y);
         if (!sized) this.windows.resize(id, want.width, want.height);
       }

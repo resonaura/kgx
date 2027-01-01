@@ -252,6 +252,7 @@ pub struct BackdropToneDesc {
     pub saturation: Option<f64>,
     pub brightness: Option<f64>,
     pub contrast: Option<f64>,
+    pub noise: Option<f64>,
 }
 
 /// `Circle` reaches to the farthest corner in pixels, and `Ellipse` has the radii it is given.

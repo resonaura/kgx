@@ -1,11 +1,62 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 export { AppleAccount, type AppleAccountState, type AppleKeep } from './apple/account.js';
-export { AppleDevices, readAppleDevice } from './apple/find-my.js';
+export {
+  ICLOUD_DRIVE_ROOT,
+  createICloudDriveFolder,
+  downloadICloudDriveFile,
+  listICloudDriveFolder,
+  renameICloudDriveItem,
+  trashICloudDriveItem,
+  uploadICloudDriveFile,
+  type ICloudDriveItem,
+} from './apple/drive.js';
+export { AppleDevices, appleDeviceImageUrl, readAppleDevice } from './apple/find-my.js';
 export { AppleError, AppleLine, type AppleProblem, type AppleWire } from './apple/line.js';
-export { appleRunsToMarkdown, decodeAppleNoteProtobuf } from './apple/notes-proto.js';
-export { appleNotes, type AppleNote } from './apple/notes.js';
-export { applePhotos, parseICloudPhotoRecords } from './apple/photos.js';
+export {
+  appleRunsToMarkdown,
+  decodeAppleNoteProtobuf,
+  encodeAppleNoteProtobuf,
+} from './apple/notes-proto.js';
+export {
+  appleNotes,
+  createAppleNote,
+  defaultAppleNotesFolderId,
+  deleteAppleNote,
+  downloadAppleAttachments,
+  mimeForUti,
+  saveAppleNote,
+  setAppleNotePinned,
+  type AppleAttachmentMeta,
+  type AppleNote,
+  type AppleNotesResult,
+  type DownloadedAppleAttachment,
+} from './apple/notes.js';
+export {
+  applePhotos,
+  parseICloudPhotoRecords,
+  setApplePhotoDeleted,
+  setApplePhotoFavorite,
+  setApplePhotoHidden,
+} from './apple/photos.js';
+export {
+  appleReminders,
+  createAppleReminder,
+  deleteAppleReminder,
+  saveAppleReminder,
+  type AppleReminder,
+  type AppleReminderList,
+  type AppleRemindersResult,
+} from './apple/reminders.js';
+export {
+  deleteAppleVoiceMemo,
+  downloadAppleVoiceMemo,
+  ensureVoiceMemosDriveFolder,
+  listAppleVoiceMemos,
+  renameAppleVoiceMemo,
+  uploadAppleVoiceMemo,
+  type AppleVoiceMemoItem,
+} from './apple/voice.js';
 export { readAppleSession, type AppleSession } from './apple/session.js';
 export { AppleSignIn, type ApplePhone, type AppleStep } from './apple/sign-in.js';
 export {

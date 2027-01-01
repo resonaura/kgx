@@ -632,15 +632,17 @@ pub(crate) async fn run_ui_commands(
             UiCommand::ToggleFullscreen => {
                 window.update(cx, |_view, window, _cx| window.toggle_fullscreen())
             }
-            UiCommand::StartWindowMove => {
-                window.update(cx, |_view, window, _cx| window.start_window_move())
-            }
+            UiCommand::StartWindowMove => window.update(cx, |view, window, _cx| {
+                view.selection.lock().clear();
+                window.start_window_move();
+            }),
             UiCommand::StartFileDrag(paths) => window.update(cx, move |_view, window, _cx| {
                 window.start_file_drag(paths);
             }),
-            UiCommand::StartWindowResize(edge) => {
-                window.update(cx, move |_view, window, _cx| window.start_window_resize(edge))
-            }
+            UiCommand::StartWindowResize(edge) => window.update(cx, move |view, window, _cx| {
+                view.selection.lock().clear();
+                window.start_window_resize(edge);
+            }),
             UiCommand::RequestDecorations(decorations) => {
                 window.update(cx, move |_view, window, _cx| {
                     window.request_decorations(decorations)
@@ -2071,7 +2073,10 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn start_window_move(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return self.update_window(|_view, window, _cx| window.start_window_move());
+        return self.update_window(|view, window, _cx| {
+            view.selection.lock().clear();
+            window.start_window_move();
+        });
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::StartWindowMove);
@@ -2132,7 +2137,10 @@ impl KazumiGXRenderer {
         };
 
         #[cfg(target_os = "macos")]
-        return self.update_window(move |_view, window, _cx| window.start_window_resize(parsed));
+        return self.update_window(move |view, window, _cx| {
+            view.selection.lock().clear();
+            window.start_window_resize(parsed);
+        });
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::StartWindowResize(parsed));
@@ -8399,6 +8407,33 @@ pub(crate) fn build_host_container(
                 });
             }
 
+            // ── Pinch / Rotate gesture ───────────────────────────
+            "pinch" => {
+                el = el.on_pinch(move |pinch_event, window, cx| {
+                    if prevent_def {
+                        window.prevent_default();
+                        cx.stop_propagation();
+                    } else if stop_prop {
+                        cx.stop_propagation();
+                    }
+                    emit_event_full(&callback, id, "pinch", |p| {
+                        let (x, y) = point_to_xy(pinch_event.position);
+                        p.dispatch_id = Some(current_event_dispatch_id());
+                        p.x = Some(x);
+                        p.y = Some(y);
+                        p.modifiers = Some(pinch_event.modifiers.into());
+                        p.delta_y = Some(f64::from(pinch_event.delta));
+                        p.rotation = Some(f64::from(pinch_event.rotation));
+                        p.touch_phase = Some(match pinch_event.phase {
+                            kgx::TouchPhase::Started => "started".to_string(),
+                            kgx::TouchPhase::Moved => "moved".to_string(),
+                            kgx::TouchPhase::Ended => "ended".to_string(),
+                            kgx::TouchPhase::Cancelled => "cancelled".to_string(),
+                        });
+                    });
+                });
+            }
+
             // ── Key down ─────────────────────────────────────────
             // Requires .focusable() (set above). Element must be focused
             // (clicked or tabbed to) for these to fire.
@@ -8449,6 +8484,19 @@ pub(crate) fn build_host_container(
     {
         let prevent = element_prevents_default(element, "scroll");
         el = el.on_scroll_wheel(move |_scroll_event, window, cx| {
+            if prevent {
+                window.prevent_default();
+            }
+            cx.stop_propagation();
+        });
+    }
+
+    if !element.events().contains("pinch")
+        && (element_prevents_default(element, "pinch")
+            || element_stops_propagation(element, "pinch"))
+    {
+        let prevent = element_prevents_default(element, "pinch");
+        el = el.on_pinch(move |_pinch_event, window, cx| {
             if prevent {
                 window.prevent_default();
             }

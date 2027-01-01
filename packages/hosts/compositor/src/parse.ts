@@ -12,6 +12,7 @@ import type {
   DesktopGesture,
   Edge,
   Rect,
+  RemoteClipboardPull,
   ShortcutEvent,
   WindowWish,
 } from '@kgx/spaces';
@@ -171,7 +172,7 @@ function captureOf(value: unknown): CompositorCapture | undefined {
 
 function clipboardOf(value: unknown): CompositorClipboard | undefined {
   if (!isFields(value)) return undefined;
-  const { sequence, kind, text, files, imagePngBase64, mimeTypes, sourceApp } = value;
+  const { sequence, kind, text, files, imagePngBase64, mimeTypes, sourceApp, remote } = value;
   if (
     typeof sequence !== 'number' ||
     !Number.isFinite(sequence) ||
@@ -193,6 +194,7 @@ function clipboardOf(value: unknown): CompositorClipboard | undefined {
     ...(typeof imagePngBase64 === 'string' && imagePngBase64.length > 0 ? { imagePngBase64 } : {}),
     ...(parsedMimes && parsedMimes.length > 0 ? { mimeTypes: parsedMimes } : {}),
     ...(typeof sourceApp === 'string' && sourceApp.length > 0 ? { sourceApp } : {}),
+    ...(remote === true ? { remote: true } : {}),
   };
 }
 
@@ -236,9 +238,23 @@ function wishOf(value: Fields): WindowWish | undefined {
 /** Reads what `@kgx/native` reports: the state, a key of the shell, or what a program asks for. */
 export function parseReport(
   json: string,
-): CompositorState | ShortcutEvent | DesktopGesture | WindowWish {
+): CompositorState | ShortcutEvent | DesktopGesture | WindowWish | RemoteClipboardPull {
   const value: unknown = JSON.parse(json);
   if (!isFields(value)) throw new TypeError('The compositor sent something else than its state.');
+  if (
+    typeof value.clipboardPull === 'number' &&
+    typeof value.offerId === 'string' &&
+    typeof value.peerId === 'string' &&
+    typeof value.mime === 'string'
+  ) {
+    return {
+      type: 'clipboard-pull',
+      requestId: value.clipboardPull,
+      offerId: value.offerId,
+      peerId: value.peerId,
+      mime: value.mime,
+    };
+  }
   const { gesture, x, y, scale } = value;
   if (gesture === 'begin' || gesture === 'end' || gesture === 'cancel') return { type: gesture };
   if (

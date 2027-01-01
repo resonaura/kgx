@@ -306,7 +306,14 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
         <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
           <MapView
             ariaLabel={cardTitle}
-            look={{ ground: 'standard', depth: '2d', dark: true, language, places: false }}
+            look={{
+              monochrome: true,
+              ground: 'standard',
+              depth: '2d',
+              dark: true,
+              language,
+              places: false,
+            }}
             start={start}
             onStage={setStage}
           />

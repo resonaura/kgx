@@ -48,6 +48,9 @@ export const accounts = {
   'Send Again': '重新傳送',
   'Text {number}': '傳簡訊至 {number}',
   'Waiting for the keyring…': '正在等待鑰匙圈…',
+  Reconnect: '重新連線',
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    '登入資訊與信任權杖會加密儲存在此電腦的鑰匙圈中，以便自動續期工作階段。',
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     '密碼僅以無法讀取的形式傳送給 Apple，不會儲存。登入資訊保存在此電腦的鑰匙圈中。',
   'Enter the code that came to your phone in a message.': '輸入手機簡訊中的驗證碼。',
@@ -103,4 +106,11 @@ export const accounts = {
     '未做任何更改。需要管理者密碼。',
   'This could not be changed.': '無法更改。',
   'Choose a name of small Latin letters and digits.': '請使用小寫拉丁字母和數字命名。',
+  "Sync notes and attachments two-way with iCloud Notes.": "與 iCloud 備忘錄雙向同步備忘錄和附件。",
+  "Sync lists and reminders two-way with iCloud Reminders.": "與 iCloud 提醒事項雙向同步列表和提醒。",
+  "Browse, cache, and edit your iCloud Drive files inside Files.": "在「檔案」中瀏覽、快取並編輯 iCloud 雲碟檔案。",
+  "Sync iCloud calendars and events in Calendar.": "在「行事曆」中同步 iCloud 行事曆與行程。",
+  "Background Sync": "背景同步",
+  "Keep iCloud services, calendars, notes, and photos refreshed in the background.": "在背景中保持 iCloud 服務、行事曆、備忘錄與照片為最新狀態。",
+  "iCloud Drive": "iCloud 雲碟",
 };

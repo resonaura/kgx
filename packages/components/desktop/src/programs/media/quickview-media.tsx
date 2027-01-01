@@ -155,7 +155,7 @@ export function QuickVideoPlayer({
             inset: { left: px(12), right: px(12), bottom: px(10) },
             padding: insets(6, 12),
           },
-          corners: corners(14, 'round'),
+          corners: corners(22, 'round'),
           material: new SolidMaterial(rgba(14, 16, 24, 0.82)),
           border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.16) },
         }}
@@ -177,7 +177,7 @@ export function QuickVideoPlayer({
         >
           <KgxIcon name={playing ? 'pause' : 'play'} size={13} color={rgba(255, 255, 255)} />
         </Pressable>
-        <Text size={10} mono style={{ typography: { color: rgba(255, 255, 255, 0.85) } }}>
+        <Text size={12} style={{ typography: { color: rgba(255, 255, 255, 0.85) } }}>
           {formatDuration(time)}
         </Text>
         <Box style={{ layout: { flexGrow: 1, minWidth: px(60) } }}>
@@ -193,7 +193,7 @@ export function QuickVideoPlayer({
             }}
           />
         </Box>
-        <Text size={10} mono style={{ typography: { color: rgba(255, 255, 255, 0.6) } }}>
+        <Text size={12} style={{ typography: { color: rgba(255, 255, 255, 0.6) } }}>
           {formatDuration(duration)}
         </Text>
         <Pressable

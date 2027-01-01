@@ -85,7 +85,7 @@ export function Lists({ session }: { readonly session: CalendarSession }) {
       ariaLabel={t('Calendars')}
       style={{ layout: { width: pct(100), height: pct(100), justifyContent: 'between' } }}
     >
-      <Box style={{ layout: { width: pct(100), flexGrow: 1, overflowY: 'auto' } }}>
+      <Box style={{ layout: { width: pct(100), flexShrink: 0 } }}>
         {localLists.length > 0 && (
           <>
             <Text

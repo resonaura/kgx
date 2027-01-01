@@ -53,21 +53,24 @@ interface Props {
 
 const NativePlate = React.memo(function NativePlate({
   size,
+  bevelSize,
   left,
   top,
   shape,
 }: {
   readonly size: number;
+  readonly bevelSize: number;
   readonly left: number;
   readonly top: number;
   readonly shape: IconPicture['glassShape'];
 }) {
-  return <IconGlass size={size} left={left} top={top} shape={shape} />;
+  return <IconGlass size={size} bevelSize={bevelSize} left={left} top={top} shape={shape} />;
 });
 
 /**
  * Adjacent material quads form a single shader batch. Every lens reads the same live
- * tray before any artwork is painted. A transform layer per lens would split the batch.
+ * tray before any artwork is painted. Keeping `bevelSize` anchored to the resting `tile`
+ * prevents magnification from splitting the Dock lenses into separate GPU backdrop passes.
  */
 function NativePlates({ side, height, plates, tile, top, motion }: Props) {
   const offsets = React.useSyncExternalStore(
@@ -84,6 +87,7 @@ function NativePlates({ side, height, plates, tile, top, motion }: Props) {
       <NativePlate
         key={id}
         size={size}
+        bevelSize={tile}
         left={at.left + (offset?.x ?? 0) + center}
         top={at.top + (offset?.y ?? 0) + center}
         shape={icon.glassShape}

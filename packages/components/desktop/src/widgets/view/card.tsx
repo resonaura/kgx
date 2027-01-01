@@ -357,6 +357,18 @@ export const WidgetCard = React.memo(function WidgetCard({
         </Box>
       )}
 
+      {editMode && surface === 'desktop' && hasConfig && onEditConfig && (
+        <Pressable
+          ariaLabel={t('Edit “{name}”', { name: localize(manifest.displayName) })}
+          dataKind="widget-edit"
+          stopPropagation
+          onActivate={onEditConfig}
+          style={{
+            layout: { position: 'absolute', inset: insets(0), zIndex: 5 },
+            cursor: 'pointer',
+          }}
+        />
+      )}
       {editMode && onRemove && surface !== 'gallery' && (
         <Box
           motion={{

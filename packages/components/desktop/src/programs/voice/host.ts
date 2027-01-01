@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { AppleAccount } from '../sync/index.js';
 import type { Word } from './library/types.js';
 import type { Piece } from './sound/flow.js';
 import type { Sound } from './sound/wav.js';
@@ -47,6 +48,10 @@ export interface VoiceHost {
   readonly pick: () => Promise<{ readonly name: string; readonly sound: Sound } | null>;
   /** Makes an M4A, where the computer can. */
   readonly m4a?: (sound: Sound, title: string) => Promise<Uint8Array>;
+  /** Decodes downloaded remote audio (e.g. M4A/MP3 from iCloud) into PCM samples. */
+  readonly decodeAudio?: (bytes: Uint8Array, name: string) => Promise<Sound | null>;
+  /** Optional system Apple Account for two-way iCloud Drive Voice Memos sync. */
+  readonly apple?: AppleAccount;
   readonly speech?: Speech;
   /** Lets the window go on in the middle of long work. */
   readonly rest: () => Promise<void>;

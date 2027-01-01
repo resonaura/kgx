@@ -1,7 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 /** What of the system speaks with devices and services of Apple. It does so by its own means. */
-export const APPLE_PARTS = ['airplay', 'headphones', 'photos', 'notes', 'findMy'] as const;
+export const APPLE_PARTS = [
+  'airplay',
+  'headphones',
+  'photos',
+  'notes',
+  'reminders',
+  'drive',
+  'calendar',
+  'findMy',
+  'backgroundSync',
+] as const;
 export type ApplePart = (typeof APPLE_PARTS)[number];
 
 export interface AppleWishes extends Readonly<Record<ApplePart, boolean>> {
@@ -15,7 +25,11 @@ export const APPLE: AppleWishes = {
   headphones: true,
   photos: true,
   notes: true,
+  reminders: true,
+  drive: true,
+  calendar: true,
   findMy: true,
+  backgroundSync: true,
 };
 
 export const speaksWithApple = (wishes: AppleWishes, part: ApplePart): boolean =>
@@ -33,6 +47,10 @@ export function readAppleWishes(value: unknown, or: AppleWishes): AppleWishes {
     headphones: flag('headphones'),
     photos: flag('photos'),
     notes: flag('notes'),
+    reminders: flag('reminders'),
+    drive: flag('drive'),
+    calendar: flag('calendar'),
     findMy: flag('findMy'),
+    backgroundSync: flag('backgroundSync'),
   };
 }

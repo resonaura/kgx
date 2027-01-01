@@ -48,7 +48,7 @@ function Miniature({ note, library }: { readonly note: Note; readonly library: L
       return file && isPicture(file) ? (
         <Image
           key={block.id}
-          src={file.data}
+          src={file.imagePath ?? file.data}
           ariaHidden
           objectFit="cover"
           style={{ layout: { ...WHOLE, height: px(46) }, corners: corners(4, 'round') }}
@@ -269,7 +269,7 @@ export function Files({ session }: { readonly session: NotesSession }) {
           >
             {isPicture(file) ? (
               <Image
-                src={file.data}
+                src={file.imagePath ?? file.data}
                 alt={file.name}
                 objectFit="cover"
                 style={{

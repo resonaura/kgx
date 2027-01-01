@@ -19,14 +19,14 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
     category: 'system',
     label: 'Show Spotlight Search',
     defaultAccelerator: 'super-space',
-    alternateAccelerators: ['alt-space'],
+    alternateAccelerators: ['alt-space', 'xf86search'],
   },
   {
     id: 'lock',
     category: 'system',
     label: 'Lock Screen',
     defaultAccelerator: 'ctrl-super-q',
-    alternateAccelerators: ['super-l', 'alt-l'],
+    alternateAccelerators: ['super-l', 'alt-l', 'xf86screensaver'],
     emergency: true,
   },
   {
@@ -86,6 +86,7 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
     category: 'system',
     label: 'Show Apps',
     defaultAccelerator: 'f4',
+    alternateAccelerators: ['xf86launchb'],
   },
   {
     id: 'quit',
@@ -100,7 +101,7 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
     category: 'mission-control',
     label: 'Mission Control',
     defaultAccelerator: 'ctrl-up',
-    alternateAccelerators: ['f3'],
+    alternateAccelerators: ['f3', 'xf86launcha'],
   },
   {
     id: 'app-windows',

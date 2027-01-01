@@ -1382,17 +1382,29 @@ struct Backdrop {
     saturation: f32,
     brightness: f32,
     contrast: f32,
-    pad: f32,
+    noise: f32,
 }
 
-// Colours of a premultiplied sample after CSS' saturate(), brightness() and contrast(), which
-// keep to what can be shown one after another.
-fn backdrop_tone(sampled: vec4<f32>, saturation: f32, brightness: f32, contrast: f32) -> vec4<f32> {
+// Colours of a premultiplied sample after CSS' saturate(), brightness(), contrast(), and
+// optional frosted micro-grain (Interleaved Gradient Noise — zero banding, zero texture fetch).
+fn backdrop_tone(
+    sampled: vec4<f32>,
+    saturation: f32,
+    brightness: f32,
+    contrast: f32,
+    noise: f32,
+    position: vec2<f32>,
+) -> vec4<f32> {
     let most = vec3<f32>(sampled.a);
     let grey = vec3<f32>(dot(sampled.rgb, vec3<f32>(0.2126, 0.7152, 0.0722)));
     var color = clamp(mix(grey, sampled.rgb, saturation), vec3<f32>(0.0), most);
     color = clamp(color * brightness, vec3<f32>(0.0), most);
     color = clamp((color - most * 0.5) * contrast + most * 0.5, vec3<f32>(0.0), most);
+    if (noise > 0.0) {
+        let ign = fract(52.9829189 * fract(dot(position, vec2<f32>(0.06711056, 0.00583715))));
+        let grain = (ign - 0.5) * 2.0 * noise * sampled.a;
+        color = clamp(color + vec3<f32>(grain), vec3<f32>(0.0), most);
+    }
     return vec4<f32>(color, sampled.a);
 }
 
@@ -1435,7 +1447,14 @@ fn fs_backdrop(input: BackdropVarying) -> @location(0) vec4<f32> {
     let distance = quad_sdf(position, backdrop.bounds, backdrop.corner_radii, backdrop.corner_smoothing);
     let coverage = saturate(0.5 - distance);
 
-    let toned = backdrop_tone(sampled, backdrop.saturation, backdrop.brightness, backdrop.contrast);
+    let toned = backdrop_tone(
+        sampled,
+        backdrop.saturation,
+        backdrop.brightness,
+        backdrop.contrast,
+        backdrop.noise,
+        position,
+    );
     return toned * coverage * backdrop.opacity;
 }
 
@@ -1454,7 +1473,14 @@ fn fs_backdrop_opaque(input: BackdropVarying) -> @location(0) vec4<f32> {
     let distance = quad_sdf(position, backdrop.bounds, backdrop.corner_radii, backdrop.corner_smoothing);
     let k = saturate(0.5 - distance) * backdrop.opacity;
 
-    let toned = backdrop_tone(sampled, backdrop.saturation, backdrop.brightness, backdrop.contrast);
+    let toned = backdrop_tone(
+        sampled,
+        backdrop.saturation,
+        backdrop.brightness,
+        backdrop.contrast,
+        backdrop.noise,
+        position,
+    );
     return vec4<f32>(toned.rgb, k);
 }
 

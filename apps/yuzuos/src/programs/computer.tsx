@@ -1,11 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { writeWaylandFileClipboard } from '../services/system/clipboard.js';
+import { systemVolumeName } from '../services/system/labels.js';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import * as React from 'react';
-import { createValue, iconLook, type SettingsPort, type VolumesPort } from '@kgx/desktop';
+import {
+  createValue,
+  iconLook,
+  type Port,
+  type SettingsPort,
+  type VolumesPort,
+} from '@kgx/desktop';
 import { FilesSession, type MediaBridge } from '@kgx/desktop/programs';
 import { createAppIcons } from '@kgx/icons/node';
+import { decodeWithCanvas } from '@kgx/icons/canvas';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import { AppIcon } from '@kgx/shell';
 import type { FileEntry, FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
@@ -21,8 +32,13 @@ import { openPrograms } from '../apps/programs.js';
 import { openRecents } from '../apps/recents.js';
 import { IconThemes } from '../apps/theme.js';
 import { TERMINAL } from './names.js';
+import { openApple } from '../services/apple/account.js';
+import { createICloudDriveAdapter } from '../services/apple/drive-adapter.js';
 import { Service } from '../services/bus.js';
 import { openStore } from '../services/store.js';
+import { createLinuxImageThumbPath } from '../services/photos/thumbs.js';
+import { openAudio } from '../services/photos/sound.js';
+import { openMovie, moviePoster } from '../services/photos/video.js';
 import { openVolumes } from '../services/volumes.js';
 
 export interface ComputerOptions {
@@ -45,6 +61,7 @@ export interface Computer {
   readonly places: readonly FileSidebarSection[];
   readonly first: string;
   readonly volumes: VolumesPort;
+  readonly icloudSync?: Port<{ readonly active: boolean; readonly progress: number }>;
   readonly session: FilesSession;
   readonly onTerminal: (folder: string) => void;
 }
@@ -131,7 +148,10 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
   });
   const drawn = createValue(0);
   const pictures = new Pictures({
-    icons: createAppIcons({ cacheRoot: `${cacheFolder(env)}/icons` }),
+    icons: createAppIcons({
+      cacheRoot: `${cacheFolder(env)}/icons`,
+      decode: decodeWithCanvas,
+    }),
     themes: new IconThemes(env),
     onChange: () => drawn.set((count) => count + 1),
     report,
@@ -163,13 +183,78 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
   });
   const recents = await openRecents(data, report);
   const own = new FilesSession(openStore(join(dirname(stateFile(env)), 'files.json'), report));
+  const opening = remembered(
+    openAssociations({
+      env,
+      apps: () => registry.state().programs.map(appInfoOf),
+      launch: (id, files) => shell.open(id, files),
+    }),
+    recents,
+    report,
+  );
+  const apple = openApple(env, (err) => report(String(err)));
+  const icloudDrive = createICloudDriveAdapter({
+    account: apple.account,
+    cacheDir: `${cacheFolder(env)}/icloud-drive`,
+    fs,
+    opening,
+    report,
+  });
+  const thumbDir = join(cacheFolder(env), 'thumbnails');
+  const thumbPath = (key: string): string =>
+    join(thumbDir, `${createHash('sha1').update(key).digest('hex')}.json`);
+  const imageThumbPath = createLinuxImageThumbPath(thumbDir);
+  const systemVolume = await systemVolumeName(report);
+  const baseMedia = mediaBridgeOf(fs);
+  const media: MediaBridge = {
+    ...baseMedia,
+    sharing: {
+      settings,
+      copy: (path) => writeWaylandFileClipboard([path], env, report),
+      handoff: async (target, path) => {
+        if (target === 'photos') {
+          await fs.copy(path, join(fs.places.pictures, basename(path)), 'keep-both');
+          await shell.open('com.kazumigx.yuzuos.photos', []);
+        } else await shell.open('com.kazumigx.yuzuos.' + target, [path]);
+      },
+    },
+    systemVolume,
+    openAudio,
+    openMovie,
+    moviePoster,
+    moviePath: (id) => (id.startsWith('/') ? id : icloudDrive.localPath(id)),
+    read: (id) => baseMedia.read(icloudDrive.localPath(id) ?? id),
+    thumbPath: (id, key, edge) => imageThumbPath(icloudDrive.localPath(id) ?? id, key, edge),
+    readThumb: async (key) => {
+      try {
+        return await readFile(thumbPath(key), 'utf8');
+      } catch {
+        return null;
+      }
+    },
+    writeThumb: async (key, json) => {
+      try {
+        await mkdir(thumbDir, { recursive: true, mode: 0o700 });
+        await writeFile(thumbPath(key), json, { mode: 0o600 });
+      } catch {
+        // Non-fatal thumbnail disk cache write failure.
+      }
+    },
+  };
   return {
-    places: placesOf(fs.places),
-    media: mediaBridgeOf(fs),
+    places: placesOf(fs.places, { icloud: true }).map((section) => ({
+      ...section,
+      items: section.items.map((item) =>
+        item.id === '/' ? { ...item, label: systemVolume } : item,
+      ),
+    })),
+    media,
     first: home,
     volumes,
+    icloudSync: icloudDrive.sync,
     session: own,
     close: async () => {
+      apple.stop();
       stop();
       recents.close();
       await registry.close();
@@ -182,6 +267,7 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
     disk: openFiles({
       fs,
       programs: folderOf(registry, icon),
+      icloud: icloudDrive.adapter,
       installer: {
         look: async (path) => {
           // A folder may be called like a bundle and be none.
@@ -215,15 +301,7 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
             ? registry.remove(id)
             : shell.remove(id),
       },
-      opening: remembered(
-        openAssociations({
-          env,
-          apps: () => registry.state().programs.map(appInfoOf),
-          launch: (id, files) => shell.open(id, files),
-        }),
-        recents,
-        report,
-      ),
+      opening,
       recents,
       volumes,
       wishes: own.wishes,

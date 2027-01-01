@@ -128,9 +128,12 @@ function readWeatherData(
   }
   const st = session.state.state();
   const wantedId =
-    config.locationId && config.locationId !== 'auto' ? config.locationId : st.selectedId;
+    config.locationId && config.locationId !== 'auto' ? config.locationId : 'current';
   const loc =
-    st.locations.find((l) => l.id === wantedId) ?? st.locations[0] ?? DEFAULT_WEATHER_LOCATIONS[0]!;
+    st.locations.find((l) => l.id === wantedId) ??
+    st.locations.find((l) => l.isHome) ??
+    st.locations[0] ??
+    DEFAULT_WEATHER_LOCATIONS[0]!;
   const snapshot = st.snapshots[loc.id] ?? buildFallbackSnapshot(loc);
   return snapshotToData(snapshot, 'c');
 }
@@ -478,7 +481,9 @@ export function createWeatherWidgetProvider(
       const locs = session ? session.state.state().locations : DEFAULT_WEATHER_LOCATIONS;
       return [
         { value: 'auto', label: 'Current Location' },
-        ...locs.map((loc) => ({ value: loc.id, label: loc.name })),
+        ...locs
+          .filter((loc) => loc.id !== 'current')
+          .map((loc) => ({ value: loc.id, label: loc.name })),
       ];
     },
     render: (context) => <WeatherWidgetView context={context} />,

@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+[package]
+name = "yuzu-mirrord"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "YuzuOS Phone Mirror daemon: multi-tier CoreDevice (USB/Wi-Fi), USB QuickTime + AirPlay Mirroring + BlueZ BLE HID, ESP32-S3 HID, and VA-API/PipeWire media pipeline"
+
+[dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+env_logger = "0.11"
+hex = "0.4"
+libc = "0.2"
+log = "0.4"
+plist = "1.7"
+rand = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "4", default-features = false, features = ["tokio"] }
+
+[dev-dependencies]
+tempfile = "3"

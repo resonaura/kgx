@@ -128,6 +128,7 @@ pub struct WaylandWindowState {
     presentation: PresentationState,
     pending_frame_callback: Option<wl_callback::WlCallback>,
     in_progress_configure: Option<InProgressConfigure>,
+    pending_resize_configure: Option<(u32, InProgressConfigure)>,
     resize_throttle: bool,
     in_progress_window_controls: Option<WindowControls>,
     window_controls: WindowControls,
@@ -634,6 +635,7 @@ impl WaylandWindowState {
             tiling: Tiling::default(),
             window_bounds: options.bounds,
             in_progress_configure: None,
+            pending_resize_configure: None,
             resize_throttle: false,
             client,
             appearance,
@@ -940,8 +942,15 @@ impl WaylandWindowStatePtr {
 
     pub fn frame(&self) {
         self.frame_loop.set(FrameLoop::Ticking);
-        let mut state = self.state.borrow_mut();
-        state.resize_throttle = false;
+        let pending_configure = {
+            let mut state = self.state.borrow_mut();
+            state.resize_throttle = false;
+            state.pending_resize_configure.take()
+        };
+        if let Some((serial, configure)) = pending_configure {
+            self.apply_xdg_configure(serial, Some(configure), false);
+        }
+        let state = self.state.borrow();
         // KGX may throttle this tick without calling draw, so leave the request
         // latched until a draw actually reaches the renderer.
         let force_render = state.redraw_requested;
@@ -1078,6 +1087,65 @@ impl WaylandWindowStatePtr {
         }
     }
 
+    fn apply_xdg_configure(
+        &self,
+        serial: u32,
+        configure: Option<InProgressConfigure>,
+        schedule: bool,
+    ) {
+        if let Some(mut configure) = configure {
+            let mut state = self.state.borrow_mut();
+            let got_unmaximized = state.maximized && !configure.maximized;
+            state.fullscreen = configure.fullscreen;
+            state.maximized = configure.maximized;
+            state.tiling = configure.tiling;
+            if !configure.fullscreen && !configure.maximized {
+                configure.size = if got_unmaximized {
+                    Some(state.window_bounds.size)
+                } else {
+                    compute_outer_size(state.inset(), configure.size, state.tiling)
+                };
+                if let Some(size) = configure.size {
+                    state.window_bounds = Bounds {
+                        origin: Point::default(),
+                        size,
+                    };
+                }
+            }
+            drop(state);
+            if let Some(size) = configure.size {
+                self.resize(size);
+            }
+        }
+        let state = self.state.borrow_mut();
+        state.surface_state.ack_configure(serial);
+
+        let window_geometry = inset_by_tiling(
+            state.bounds.map_origin(|_| px(0.0)),
+            state.inset(),
+            state.tiling,
+        )
+        .map(|v| f32::from(v) as i32)
+        .map_size(|v| if v <= 0 { 1 } else { v });
+
+        state.surface_state.set_geometry(
+            window_geometry.origin.x,
+            window_geometry.origin.y,
+            window_geometry.size.width,
+            window_geometry.size.height,
+        );
+
+        let initial_configure = self.frame_loop.get() == FrameLoop::Unconfigured;
+        drop(state);
+        if schedule {
+            if initial_configure {
+                self.frame();
+            } else {
+                self.request_redraw();
+            }
+        }
+    }
+
     pub fn handle_xdg_surface_event(&self, event: xdg_surface::Event) {
         if let xdg_surface::Event::Configure { serial } = event {
             {
@@ -1092,65 +1160,26 @@ impl WaylandWindowStatePtr {
                     }
                 }
             }
-            {
+            let configure = {
                 let mut state = self.state.borrow_mut();
-
-                if let Some(mut configure) = state.in_progress_configure.take() {
-                    let got_unmaximized = state.maximized && !configure.maximized;
-                    state.fullscreen = configure.fullscreen;
-                    state.maximized = configure.maximized;
-                    state.tiling = configure.tiling;
-                    // Limit interactive resizes to once per vblank
+                if let Some(configure) = state.in_progress_configure.take() {
+                    // Limit interactive resizes to once per vblank without dropping the latest
+                    // configure size or falsely acking a size we have not drawn yet.
                     if configure.resizing && state.resize_throttle {
-                        state.surface_state.ack_configure(serial);
+                        state.pending_resize_configure = Some((serial, configure));
                         return;
                     } else if configure.resizing {
                         state.resize_throttle = true;
+                        state.pending_resize_configure = None;
+                    } else {
+                        state.pending_resize_configure = None;
                     }
-                    if !configure.fullscreen && !configure.maximized {
-                        configure.size = if got_unmaximized {
-                            Some(state.window_bounds.size)
-                        } else {
-                            compute_outer_size(state.inset(), configure.size, state.tiling)
-                        };
-                        if let Some(size) = configure.size {
-                            state.window_bounds = Bounds {
-                                origin: Point::default(),
-                                size,
-                            };
-                        }
-                    }
-                    drop(state);
-                    if let Some(size) = configure.size {
-                        self.resize(size);
-                    }
+                    Some(configure)
+                } else {
+                    None
                 }
-            }
-            let state = self.state.borrow_mut();
-            state.surface_state.ack_configure(serial);
-
-            let window_geometry = inset_by_tiling(
-                state.bounds.map_origin(|_| px(0.0)),
-                state.inset(),
-                state.tiling,
-            )
-            .map(|v| f32::from(v) as i32)
-            .map_size(|v| if v <= 0 { 1 } else { v });
-
-            state.surface_state.set_geometry(
-                window_geometry.origin.x,
-                window_geometry.origin.y,
-                window_geometry.size.width,
-                window_geometry.size.height,
-            );
-
-            let initial_configure = self.frame_loop.get() == FrameLoop::Unconfigured;
-            drop(state);
-            if initial_configure {
-                self.frame();
-            } else {
-                self.request_redraw();
-            }
+            };
+            self.apply_xdg_configure(serial, configure, true);
         }
     }
 
@@ -1480,6 +1509,9 @@ impl WaylandWindowStatePtr {
             }
             if let Some(size) = size {
                 state.bounds.size = size;
+                if !state.fullscreen && !state.maximized {
+                    state.window_bounds.size = size;
+                }
             }
             if let Some(scale) = scale {
                 state.scale = scale;
@@ -1502,6 +1534,8 @@ impl WaylandWindowStatePtr {
                     .set_destination(f32::from(size.width) as i32, f32::from(size.height) as i32);
             }
         }
+
+        self.request_redraw();
     }
 
     pub fn resize(&self, size: Size<Pixels>) {

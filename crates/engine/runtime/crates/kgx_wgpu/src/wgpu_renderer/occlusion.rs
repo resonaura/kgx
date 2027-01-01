@@ -7,7 +7,7 @@
 //! Rounded corners and anti-aliased edges are inset conservatively so output pixels remain
 //! bit-for-bit identical while eliminating overdraw across stacked windows and wallpapers.
 
-use super::{BackdropBlurCache, BackdropCacheKey, layers};
+use super::{BackdropBlurCache, BackdropCacheKey, damage::projected_layer_capture_rect, layers};
 use kgx::{Bounds, Corners, DrawOrder, PrimitiveBatch, ScaledPixels, Scene};
 
 /// Minimum clipped area (in physical pixels squared) before splitting a sprite or quad.
@@ -126,33 +126,6 @@ pub(super) struct OcclusionMap {
     frame_size: (u32, u32),
     /// The part of the frame that is drawn, when the target holds the rest of it already.
     damage: Option<RectF>,
-}
-
-/// Projects `clip` through an enclosing `LayerEffect` chain into screen-space bounds so an
-/// uncached backdrop inside a transformed/blurred layer only protects its actual screen region.
-pub(super) fn projected_layer_capture_rect(
-    scene: &Scene,
-    chain: &[usize],
-    clip: Option<Bounds<ScaledPixels>>,
-    frame_rect: RectF,
-) -> RectF {
-    let Some(mut region) = clip else {
-        return frame_rect;
-    };
-    for &idx in chain.iter().rev() {
-        let layer = scene.effects[idx];
-        if layer.filter.blurs() {
-            region = region.dilate(kgx::BlurPasses::for_sigma(layer.filter.blur).source_margin());
-        }
-        if layer.filter.transforms() {
-            let view = scene.layer_views(&[idx])[0];
-            region = view.apply_bounds(region).dilate(ScaledPixels(1.0));
-        }
-        region = region.intersect(&layer.content_mask);
-    }
-    RectF::from_bounds(region)
-        .and_then(|r| r.intersect(frame_rect))
-        .unwrap_or(RectF::NOWHERE)
 }
 
 impl OcclusionMap {

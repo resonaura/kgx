@@ -13,6 +13,10 @@ export const native = {
   Results: ['Results', 'Результаты'],
   'Keyboard Shortcuts': ['Keyboard Shortcuts', 'Сочетания клавиш'],
   'Keyboard Shortcuts…': ['Keyboard Shortcuts…', 'Сочетания клавиш…'],
+  'Press Fn (🌐) key to': ['Press Fn (🌐) key to', 'Нажатие клавиши Fn (🌐)'],
+  'Change Input Source': ['Change Input Source', 'Сменить источник ввода'],
+  'Show Emoji & Symbols': ['Show Emoji & Symbols', 'Показать эмодзи и символы'],
+  'Do Nothing': ['Do Nothing', 'Ничего не делать'],
   'Customize global shortcuts for system actions, screenshots, window management, and application menu overrides.':
     [
       'Customize global shortcuts for system actions, screenshots, window management, and application menu overrides.',

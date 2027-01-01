@@ -5,11 +5,14 @@ import { writeFileSync } from 'node:fs';
 import * as React from 'react';
 import { createCompositor, type CompositorRenderer } from '@kgx/compositor';
 import { Desktop, ShellGuard, WISHES, type DesktopShell, type Wishes } from '@kgx/desktop';
+import type { HapticPort } from '@kgx/haptics';
+import { openDesktopHaptics, type DesktopHaptics } from '@kgx/haptics/desktop';
 import { openWindow, useWindowSize } from '@kgx/react';
 import { KGX_CANVAS_HOST } from '@kgx/renderer-canvas/portable';
 import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider } from '@kgx/ui';
+import { configFolder } from './apps/folders.js';
 import { provideCanvas } from './host/canvas.js';
 import { appIdOf } from './programs/names.js';
 import { useScreens } from './services/displays/layout.js';
@@ -25,6 +28,8 @@ const FIRST: Partial<Wishes> = {
     ...WISHES.dock,
     apps: [
       'files',
+      'messages',
+      'phone-mirror',
       'notes',
       'weather',
       'locator',
@@ -51,9 +56,11 @@ provideCanvas();
 
 function Session({
   system,
+  haptics,
   onShell,
 }: {
   readonly system: System;
+  readonly haptics?: HapticPort;
   readonly onShell: (shell: DesktopShell) => void;
 }) {
   const { width, height } = useWindowSize();
@@ -67,7 +74,7 @@ function Session({
   }, [screens]);
   if (width === 0 || height === 0) return null;
   return (
-    <KgxUiProvider contentHost={CONTENT_HOST} design={mizu}>
+    <KgxUiProvider contentHost={CONTENT_HOST} design={mizu} {...(haptics ? { haptics } : {})}>
       <ShellGuard session={system.ports.session}>
         <Desktop
           ports={system.ports}
@@ -109,6 +116,7 @@ const compositor = createCompositor(renderer);
 let shell: DesktopShell | undefined;
 let system: System | undefined;
 let displays: OpenedDisplays | undefined;
+let haptics: DesktopHaptics | undefined;
 
 /** Waits briefly for the first compositor state snapshot (socket + DRM backend/outputs). */
 function waitForCompositorReady(timeoutMs = 2500): Promise<void> {
@@ -140,6 +148,7 @@ const endForSure = (): void => {
 /** Saves the arrangement first: once the compositor is gone, so are the windows. */
 const leave = (): void => {
   shell?.save();
+  haptics?.close();
   system?.stop();
   displays?.stop();
   compositor.stop();
@@ -198,13 +207,19 @@ try {
     copy: (text) => window.renderer.writeToClipboard(text),
     report,
   });
+  haptics = await openDesktopHaptics(configFolder(process.env), () => true).catch(
+    (error: unknown) => {
+      report(`Haptics: ${String(error)}`);
+      return undefined;
+    },
+  );
   const { begin } = system;
   const onShell = (made: DesktopShell): void => {
     if (shell === made) return;
     shell = made;
     begin(made);
   };
-  window.render(<Session system={system} onShell={onShell} />);
+  window.render(<Session system={system} {...(haptics ? { haptics } : {})} onShell={onShell} />);
   for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, leave);
   // A new build is put in place from afar: the shell begins anew without a new session.
   if (again) process.once('SIGUSR2', restart);

@@ -30,6 +30,7 @@ pub struct ClipboardSnapshot {
     pub image_png: Option<Vec<u8>>,
     pub mime_types: Vec<String>,
     pub source_app: Option<String>,
+    pub remote: bool,
 }
 
 pub(crate) struct ClipboardPayload {
@@ -79,6 +80,7 @@ pub(crate) fn build_snapshot(
     payloads: &HashMap<String, Vec<u8>>,
     mimes: &[String],
     source_app: Option<String>,
+    remote: bool,
 ) -> Option<(ClipboardSnapshot, ClipboardItem)> {
     let files = payloads
         .get("text/uri-list")
@@ -117,6 +119,7 @@ pub(crate) fn build_snapshot(
             image_png,
             mime_types: mimes.to_vec(),
             source_app,
+            remote,
         },
         item,
     ))

@@ -58,7 +58,9 @@ function SignIn({ account, state }: Parts) {
     <Section
       header={t('Apple Account')}
       footer={t(
-        'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.',
+        state.secureKeyring
+          ? 'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.'
+          : 'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.',
       )}
     >
       <Input
@@ -80,9 +82,16 @@ function SignIn({ account, state }: Parts) {
         <Box style={{ layout: { flexGrow: 1, width: px(0) } }}>
           <AppleProblemText problem={state.problem} />
         </Box>
-        <Button variant="primary" disabled={!ready} onPress={go}>
-          {t(state.busy ? 'Signing In…' : 'Sign In')}
-        </Button>
+        <Row gapPx={8} align="center">
+          {state.savedCredentials && password === '' && (
+            <Button disabled={state.busy} onPress={() => void account.signInSaved()}>
+              {t('Reconnect')}
+            </Button>
+          )}
+          <Button variant="primary" disabled={!ready} onPress={go}>
+            {t(state.busy ? 'Signing In…' : 'Sign In')}
+          </Button>
+        </Row>
       </Row>
     </Section>
   );
@@ -93,9 +102,13 @@ const CODE = 6;
 function Code({ account, state }: Parts) {
   const t = useTranslation();
   const [code, setCode] = React.useState('');
-  const { to, phones, busy } = state;
+  const { to, phones, busy, problem } = state;
+  // Keep entered digits visible while verifying; clear only when Apple rejects the code.
+  React.useEffect(() => {
+    if (!busy && problem === 'code') setCode('');
+  }, [busy, problem]);
   const enter = (digits: string): void => {
-    setCode('');
+    if (busy || digits.length < CODE) return;
     void account.enter(digits);
   };
   return (
@@ -117,22 +130,38 @@ function Code({ account, state }: Parts) {
           maxLength={CODE}
           inputMode="numeric"
           pattern="^[0-9]+$"
+          pasteTransformer={(raw) => raw.replaceAll(/\D/g, '')}
           aria-label={t('Verification Code')}
           value={code}
           isDisabled={busy}
-          isInvalid={state.problem === 'code'}
+          isInvalid={problem === 'code'}
           onChange={setCode}
           onComplete={enter}
         />
-        <AppleProblemText problem={state.problem} />
+        <AppleProblemText problem={problem} />
       </Stack>
       <Row justify="between" align="center" gapPx={8}>
         <Row gapPx={8} wrap>
-          <Button size="sm" disabled={busy} onPress={() => void account.again()}>
+          <Button
+            size="sm"
+            disabled={busy}
+            onPress={() => {
+              setCode('');
+              void account.again();
+            }}
+          >
             {t('Send Again')}
           </Button>
           {phones.map(({ id, number }) => (
-            <Button key={id} size="sm" disabled={busy} onPress={() => void account.text(id)}>
+            <Button
+              key={id}
+              size="sm"
+              disabled={busy}
+              onPress={() => {
+                setCode('');
+                void account.text(id);
+              }}
+            >
               {t('Text {number}', { number })}
             </Button>
           ))}

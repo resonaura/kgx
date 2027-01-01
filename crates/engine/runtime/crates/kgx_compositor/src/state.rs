@@ -25,6 +25,7 @@ use smithay::wayland::compositor::{
     BufferAssignment, CompositorClientState, CompositorState, SurfaceAttributes, with_states,
 };
 use smithay::wayland::cursor_shape::CursorShapeManagerState;
+use smithay::wayland::pointer_gestures::PointerGesturesState;
 use smithay::wayland::dmabuf::{DmabufFeedbackBuilder, DmabufState};
 use smithay::wayland::idle_notify::IdleNotifierState;
 use smithay::wayland::output::OutputManagerState;
@@ -142,6 +143,9 @@ pub(crate) struct State {
     /// Rolling compositor load level (`0` = normal, `1` = busy, `2` = heavy overload) used to
     /// pace unfocused background client frame callbacks without degrading active windows.
     pub(crate) frame_pressure: u8,
+    /// Timestamp of the last active shell chrome interaction (Dock, menus, window moves/resizes)
+    /// so unfocused background windows yield VBlank headroom during shell animations.
+    pub(crate) last_shell_interaction: Option<Instant>,
     started: Instant,
 }
 
@@ -184,6 +188,7 @@ impl State {
         OutputManagerState::new_with_xdg_output::<Self>(&display);
         XdgDecorationState::new::<Self>(&display);
         CursorShapeManagerState::new::<Self>(&display);
+        PointerGesturesState::new::<Self>(&display);
         Self::offer_scales(&display);
         Self::offer_effects(&display);
         Self::offer_appmenu(&display);
@@ -245,6 +250,7 @@ impl State {
             pixels_changed: false,
             meta_pending: true,
             frame_pressure: 0,
+            last_shell_interaction: None,
             started: Instant::now(),
             display,
             events,

@@ -54,6 +54,7 @@ export const mapsWords = {
     'Не удалось определить геопозицию. Выберите, откуда ехать.',
   ],
   mapSwap: ['Swap Start and End', 'Поменять местами'],
+  mapAvoidBorders: ['Avoid Border Crossings', 'Избегать пересечения границ'],
   mapFindingWay: ['Finding routes…', 'Поиск маршрутов…'],
   mapNoWay: ['There is no route between these places.', 'Между этими местами нет маршрута.'],
   mapArrival: ['{time} arrival', 'Прибытие в {time}'],

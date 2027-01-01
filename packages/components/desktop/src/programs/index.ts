@@ -53,6 +53,7 @@ export {
   NotesFolderSync,
   notesMenus,
   NotesSession,
+  NotesSyncBridge,
   openNotes,
   parseMarkdownNoteFile,
   safeNoteFilename,
@@ -67,6 +68,7 @@ export {
   followReminders,
   openReminders,
   RemindersApp,
+  RemindersICloudBridge,
   remindersMenus,
   RemindersSession,
   type RemindersHost,
@@ -88,13 +90,23 @@ export * from './meter/index.js';
 export * from './stocks/index.js';
 export * from './locator/index.js';
 export * from './maps/index.js';
+export * from './messages/index.js';
+export * from './phone-mirror/index.js';
 export * from './voiceover/index.js';
 export {
+  DEFAULT_PHOTO_CACHE_CONFIG,
+  PHOTO_CACHE_PRESETS,
   photosMenus,
   PhotosApp,
   PhotosSession,
+  scanPhotos,
+  warmICloudThumbnails,
   type ICloudConnectionState,
   type ImmichConnectionState,
+  type PhotoCacheConfig,
+  type PhotoCacheMode,
+  type PhotoCachePort,
+  type PhotoCacheStats,
   type PhotosAppProps,
   type PhotosFilter,
   type PhotosSessionOptions,
@@ -204,6 +216,7 @@ export {
 export { ViewerApp, viewerMenus, ViewerSession } from './viewer/index.js';
 export {
   VoiceApp,
+  VoiceICloudBridge,
   followVoice,
   voiceMenus,
   VoiceSession,

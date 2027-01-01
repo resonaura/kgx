@@ -94,6 +94,38 @@ export function resizeRect(
     height = high(bottom(rect) - top);
     y = bottom(rect) - height;
   }
+  const ratio = limits.aspectRatio;
+  if (ratio !== undefined && Number.isFinite(ratio) && ratio > 0) {
+    const horizontalOnly = edge === 'e' || edge === 'w';
+    const verticalOnly = edge === 'n' || edge === 's';
+    if (
+      horizontalOnly ||
+      (!verticalOnly && Math.abs(width - rect.width) >= Math.abs(height - rect.height))
+    ) {
+      height = Math.round(width / ratio);
+    } else {
+      width = Math.round(height * ratio);
+    }
+    const clamped = limitSize(width, height, limits);
+    width = clamped.width;
+    height = clamped.height;
+    if (Math.abs(width / Math.max(1, height) - ratio) > 0.02) {
+      const fromH = limitSize(Math.round(height * ratio), height, limits);
+      const fromW = limitSize(width, Math.round(width / ratio), limits);
+      const chosen =
+        Math.abs(fromH.width / Math.max(1, fromH.height) - ratio) <=
+        Math.abs(fromW.width / Math.max(1, fromW.height) - ratio)
+          ? fromH
+          : fromW;
+      width = chosen.width;
+      height = chosen.height;
+    }
+    if (edge.includes('w')) x = right(rect) - width;
+    if (edge.includes('n')) {
+      y = bottom(rect) - height;
+      if (area && y < area.y) y = area.y;
+    }
+  }
   return { x, y, width, height };
 }
 

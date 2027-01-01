@@ -93,6 +93,8 @@ export interface FileBrowserProps extends Pick<
   readonly onShare?: (item: FileItem) => void;
   readonly onTag?: (item: FileItem) => void;
   readonly banner?: (directory: FileItem) => React.ReactNode;
+  /** Takes the place of the files, for a place at the side that is no folder. */
+  readonly page?: React.ReactNode;
   readonly height?: number;
   readonly sidebarWidth?: number;
   readonly style?: UiStyleSpec;
@@ -365,7 +367,7 @@ export function FileBrowser(props: FileBrowserProps) {
       onTag: props.onTag,
       menu: actions,
       rawMenu: menu?.(focus, current),
-      viewContent,
+      viewContent: props.page ?? viewContent,
     };
     if (retroExplorer === 'classic') return <ClassicFileExplorer {...retroProps} />;
     if (retroExplorer === 'luna') return <LunaFileExplorer {...retroProps} />;
@@ -454,6 +456,8 @@ export function FileBrowser(props: FileBrowserProps) {
         />
       )}
     >
+      {props.page ?? (
+        <>
       {banner?.(current)}
       {viewContent}
       {props.pathBar !== false && (
@@ -465,6 +469,8 @@ export function FileBrowser(props: FileBrowserProps) {
             ...(props.note === undefined ? [] : [props.note]),
           ].join(', ')}
         />
+      )}
+        </>
       )}
     </SidebarLayout>
   );

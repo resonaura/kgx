@@ -3,7 +3,13 @@
 import type { CastPort } from '../cast/session.js';
 import type { SoundPort } from '../core/ports.js';
 import { createValue } from '../core/value.js';
-import { AudioSyncEngine, member, room, type Member, type SpatialRoomScene } from './sync.js';
+import { AudioSyncEngine, member, room, type Alignment, type Member, type SpatialRoomScene } from './sync.js';
+import {
+  resolveAirPlayLatencyMs,
+  resolveCastLatencyMs,
+  resolveSinkLatency,
+  type LatencySource,
+} from './latency.js';
 import { WebAudioEngine, defaults, unity, type Mix, type Strip } from './engine.js';
 
 export const kinds = ['aggregate', 'group', 'center', 'loopback'] as const;
@@ -23,6 +29,8 @@ export interface Device {
   outputs: number;
   latency: number;
   transport: 'wired' | 'airplay' | 'cast' | 'bt' | 'virtual';
+  codec?: string;
+  latencySource?: LatencySource;
   category?: import('../cast/discovery.js').CastDeviceCategory;
 }
 export interface Settings {
@@ -85,33 +93,47 @@ export class MultiVendorGroupEngine {
   }
   devices(): Device[] {
     const outputs = this.sound.state().outputs.map((o) => {
-      const bt = /bluez|bluetooth|airpods/i.test(o.id + o.name);
+      const resolved = resolveSinkLatency({ id: o.id, name: o.name, codec: o.codec });
+      const rawTransport = o.transport ?? resolved.transport;
+      const transport: Device['transport'] =
+        rawTransport === 'bluetooth' ? 'bt' : rawTransport;
+      const latency =
+        o.latencyMs !== undefined && Number.isFinite(o.latencyMs) && o.latencyMs >= 0
+          ? o.latencyMs
+          : resolved.ms;
+      const codec = o.codec ?? resolved.codec;
+      const latencySource = o.latencySource ?? resolved.source;
       return {
         id: o.id,
         name: o.name,
         inputs: 0,
         outputs: 2,
-        latency: bt ? 180 : 5,
-        transport: bt ? ('bt' as const) : ('wired' as const),
+        latency,
+        transport,
+        ...(codec ? { codec } : {}),
+        latencySource,
       };
     });
     const wireless = this.cast
       .state()
       .devices.filter((d) => d.capabilities.audioOutput)
-      .map((d) => ({
-        id: d.id,
-        name: d.name,
-        category: d.category,
-        transport: d.preferredProtocolFor.audio ?? ('cast' as const),
-        inputs: 0,
-        outputs: 2,
-        latency:
-          d.preferredProtocolFor.audio === 'cast'
-            ? 350
-            : d.endpoints.airplay?.buffered
-              ? 250
-              : 2000,
-      }));
+      .map((d) => {
+        const transport = d.preferredProtocolFor.audio ?? ('cast' as const);
+        const resolved =
+          transport === 'cast'
+            ? resolveCastLatencyMs({ purpose: 'audio' })
+            : resolveAirPlayLatencyMs(d.endpoints.airplay);
+        return {
+          id: d.id,
+          name: d.name,
+          category: d.category,
+          transport,
+          inputs: 0,
+          outputs: 2,
+          latency: resolved.ms,
+          latencySource: resolved.source,
+        };
+      });
     return [
       ...outputs,
       { id: 'mic', name: 'audioMic', inputs: 1, outputs: 0, latency: 5, transport: 'wired' },
@@ -212,6 +234,17 @@ export class MultiVendorGroupEngine {
     if (this.state().profiles.some((g) => g.id === p.id)) this.change(p.id, { members });
     else if (members.length) this.patch({ solo: { ...this.state().solo, [p.id]: members[0] } });
   }
+  /** Refreshes uncalibrated member latencies from live devices so codec/transport changes align immediately. */
+  private liveMembers(members: readonly Member[], devices: readonly Device[]): Member[] {
+    return members.map((m) => {
+      if (m.measured !== undefined) return m;
+      const live = devices.find((d) => d.id === m.id);
+      return live && live.latency !== m.latency ? { ...m, latency: live.latency } : m;
+    });
+  }
+  align(p: Profile): Alignment[] {
+    return this.sync.align(this.liveMembers(p.members, this.all()), p.scene);
+  }
   route(app: string) {
     const s = this.state(),
       cast = this.cast.state(),
@@ -228,7 +261,10 @@ export class MultiVendorGroupEngine {
     const items =
       profile?.members ??
       devices.filter((d) => ids.includes(d.id)).flatMap((d) => this.profile(d).members);
-    const members = items.filter((m) => devices.some((d) => d.id === m.id && d.outputs));
+    const members = this.liveMembers(
+      items.filter((m) => devices.some((d) => d.id === m.id && d.outputs)),
+      devices,
+    );
     const strips = (s.settings[ids[0]] ?? standard).strips;
     // Where there is an output of the system, that one has the volume already.
     const real = cast.source === 'linux';

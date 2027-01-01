@@ -2,6 +2,8 @@
 
 import { AddDisplay, DemoNetwork } from '../cast/panels.js';
 import { AirPlayReceiverPage } from '../cast/receiver.js';
+import { NearbySettingsSection } from '../nearby/chrome.js';
+import type { NearbyPort } from '../nearby/port.js';
 import * as React from 'react';
 import { insets, pct, px } from '@kgx/ir';
 import { DockPage, Windows, Notifications } from '../settings/workspace.js';
@@ -62,8 +64,10 @@ import { UserAvatar } from '../lock/avatar.js';
 import { AccountPage, PeoplePage } from '../settings/account/page.js';
 import type { PeoplePort, PeopleState } from '../settings/account/people.js';
 import { AppleIntegration } from '../settings/apple.js';
+import { FocusPage } from '../settings/focus.js';
 import { BatteryPage } from '../settings/battery.js';
 import type { AppleAccount } from './sync/index.js';
+import type { ContinuityPort, FocusPort } from '../continuity/types.js';
 import { speaksWithApple } from '../system/apple.js';
 import { usePort } from '../view/context.js';
 import type { BatteryPort, DesktopPorts, DisplayPort } from '../core/ports.js';
@@ -124,6 +128,9 @@ type HostProps = SettingsHost & {
   display?: DisplayPort;
   privacy?: PrivacyPorts;
   people?: PeoplePort;
+  nearby?: NearbyPort;
+  focus?: FocusPort;
+  continuity?: ContinuityPort;
   /** Left out where nothing reaches Apple. */
   appleAccount?: AppleAccount;
 };
@@ -159,6 +166,9 @@ function SettingsWindow({
   display = ports?.display,
   privacy = ports?.privacy ? { ...ports, privacy: ports.privacy } : undefined,
   people = more.find((p) => p.people)?.people,
+  nearby = ports?.nearby,
+  focus = ports?.focus,
+  continuity = ports?.continuity,
   state,
 }: HostProps & { state: SettingsState }) {
   const t = useTranslation();
@@ -303,16 +313,20 @@ function SettingsWindow({
           {page === 'Apple Integration' && (
             <AppleIntegration
               account={appleAccount}
+              continuity={continuity}
               apple={w.apple}
               change={settings.change}
               go={go}
             />
           )}
-          {page === 'AirDrop & Handoff' && (
-            <AirPlayReceiverPage
-              cast={audio?.cast}
-              off={speaksWithApple(w.apple, 'airplay') ? undefined : go}
-            />
+          {page === 'Nearby & Casting' && (
+            <>
+              <NearbySettingsSection nearby={nearby} />
+              <AirPlayReceiverPage
+                cast={audio?.cast}
+                off={speaksWithApple(w.apple, 'airplay') ? undefined : go}
+              />
+            </>
           )}
           {page === 'Date & Time' && <DateTime {...props} />}
           {page === 'Language & Region' && <LanguageRegion {...props} />}
@@ -398,6 +412,7 @@ function SettingsWindow({
           )}
           {page === 'Windows' && <Windows {...props} />}
           {page === 'Notifications' && <Notifications {...props} notify={notify} />}
+          {page === 'Focus' && focus && <FocusPage focus={focus} copy={copy} />}
           {page === 'Search' && <SearchPage {...props} keepKey={keepKey} />}
           {page === 'Privacy' && privacy && (
             <PrivacySecurityPage
@@ -412,7 +427,8 @@ function SettingsWindow({
             <WifiPage {...props} port={wifi} copy={copy} alone={!ports} />
           )}
           {((page === 'Privacy' && !privacy) ||
-            ['Appearance', 'Accessibility', 'Focus', 'Transfer or Reset'].includes(page) ||
+            (page === 'Focus' && !focus) ||
+            ['Appearance', 'Accessibility', 'Transfer or Reset'].includes(page) ||
             (!extra && ['About', 'Biometrics', 'Storage'].includes(page))) && (
             <Other {...details} />
           )}

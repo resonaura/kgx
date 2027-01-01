@@ -301,11 +301,11 @@ export class PrecipitationPhysics {
     const vis = this.intensity;
     if ((!rainy && !snowy) || (!this.hasVisibleParticles && !wetNow)) return;
 
-    // 1. Subtle glass surface water beads clinging inside each visible card.
+    // 1. Subtle glass surface water beads clinging inside each visible card (batched into 3 paths).
     if (rainy && cards.length > 0 && vis > 0.04) {
       const beadCountPerCard =
         effectiveScene === 'drizzle' ? 6 : effectiveScene === 'heavy-rain' ? 13 : 9;
-      ctx.save();
+      const visibleBeads: { x: number; y: number; r: number }[] = [];
       for (let c = 0; c < cards.length; c++) {
         const card = cards[c]!;
         const topY = card.contentY - scrollTop;
@@ -313,29 +313,45 @@ export class PrecipitationPhysics {
         const seedOffset = (c * 7) % this.beads.length;
         for (let k = 0; k < beadCountPerCard; k++) {
           const bead = this.beads[(seedOffset + k) % this.beads.length]!;
-          const bx = card.x + bead.cardU * card.width;
           const by = topY + bead.cardV * card.height;
           if (by < 48 || by > height - 4) continue;
-          const r = bead.r;
-          const ba = bead.alpha * vis;
-          ctx.fillStyle = `rgba(10, 20, 34, ${(ba * 0.48).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.ellipse(bx, by, r * 0.92, r * 1.16, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = `rgba(218, 238, 255, ${(ba * (0.72 + flashBoost * 0.45)).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(bx - r * 0.25, by - r * 0.32, Math.max(0.4, r * 0.28), 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = `rgba(182, 224, 255, ${(ba * 0.42).toFixed(3)})`;
-          ctx.lineWidth = 0.55;
-          ctx.beginPath();
-          ctx.arc(bx, by + r * 0.14, r * 0.7, 0.25 * Math.PI, 0.75 * Math.PI);
-          ctx.stroke();
+          visibleBeads.push({ x: card.x + bead.cardU * card.width, y: by, r: bead.r });
         }
       }
-      ctx.restore();
+      if (visibleBeads.length > 0) {
+        const avgAlpha = 0.165 * vis;
+        ctx.save();
+        ctx.fillStyle = `rgba(10, 20, 34, ${(avgAlpha * 0.48).toFixed(3)})`;
+        ctx.beginPath();
+        for (const b of visibleBeads) {
+          ctx.moveTo(b.x + b.r * 0.92, b.y);
+          ctx.ellipse(b.x, b.y, b.r * 0.92, b.r * 1.16, 0, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(218, 238, 255, ${(avgAlpha * (0.72 + flashBoost * 0.45)).toFixed(3)})`;
+        ctx.beginPath();
+        for (const b of visibleBeads) {
+          const sr = Math.max(0.4, b.r * 0.28);
+          const sx = b.x - b.r * 0.25;
+          const sy = b.y - b.r * 0.32;
+          ctx.moveTo(sx + sr, sy);
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(182, 224, 255, ${(avgAlpha * 0.42).toFixed(3)})`;
+        ctx.lineWidth = 0.55;
+        ctx.beginPath();
+        for (const b of visibleBeads) {
+          const ar = b.r * 0.7;
+          const ay = b.y + b.r * 0.14;
+          ctx.moveTo(b.x + ar * Math.cos(0.25 * Math.PI), ay + ar * Math.sin(0.25 * Math.PI));
+          ctx.arc(b.x, ay, ar, 0.25 * Math.PI, 0.75 * Math.PI);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // 2. Soft 3-depth atmospheric rain sheets & snowflakes (delicate tapered mist + streaks).
@@ -408,48 +424,77 @@ export class PrecipitationPhysics {
     }
     ctx.restore();
 
-    // 3. Soft translucent card-top rim impact crowns and melting snow puffs.
-    ctx.save();
-    for (const sp of this.splashes) {
-      const progress = sp.age / sp.maxAge;
-      const fade = Math.max(0, 1 - progress) * Math.max(0.25, vis);
-      if (sp.isSnow) {
-        const rx = sp.maxRadius * (0.7 + progress * 0.35);
-        const ry = 1.8 * (1 - progress * 0.3);
-        ctx.fillStyle = `rgba(236, 246, 255, ${(fade * 0.52).toFixed(3)})`;
+    // 3. Soft translucent card-top rim impact crowns and melting snow puffs (alpha-bucketed).
+    if (this.splashes.length > 0) {
+      ctx.save();
+      const baseVis = Math.max(0.25, vis);
+      for (let bucket = 0; bucket < 3; bucket += 1) {
+        const [minP, maxP] = [bucket / 3, (bucket + 1) / 3];
+        const midFade = (1 - (minP + maxP) * 0.5) * baseVis;
+        ctx.fillStyle = `rgba(236, 246, 255, ${(midFade * 0.52).toFixed(3)})`;
         ctx.beginPath();
-        ctx.ellipse(sp.x, sp.y - 0.5, rx, ry, 0, Math.PI, Math.PI * 2);
-        ctx.fill();
-      } else {
-        const rx = 1.8 + progress * sp.maxRadius;
-        const ry = Math.max(0.8, 2.2 * fade);
-        ctx.strokeStyle = `rgba(212, 236, 255, ${(fade * (0.4 + flashBoost * 0.22)).toFixed(3)})`;
+        let hasSnow = false;
+        for (const sp of this.splashes) {
+          const p = sp.age / sp.maxAge;
+          if (!sp.isSnow || p < minP || p >= maxP) continue;
+          const rx = sp.maxRadius * (0.7 + p * 0.35);
+          ctx.moveTo(sp.x - rx, sp.y - 0.5);
+          ctx.ellipse(sp.x, sp.y - 0.5, rx, 1.8 * (1 - p * 0.3), 0, Math.PI, Math.PI * 2);
+          hasSnow = true;
+        }
+        if (hasSnow) ctx.fill();
+        ctx.strokeStyle = `rgba(212, 236, 255, ${(midFade * (0.4 + flashBoost * 0.22)).toFixed(3)})`;
         ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.ellipse(sp.x, sp.y, rx, ry, 0, Math.PI, Math.PI * 2);
-        ctx.stroke();
+        let hasRain = false;
+        for (const sp of this.splashes) {
+          const p = sp.age / sp.maxAge;
+          if (sp.isSnow || p < minP || p >= maxP) continue;
+          const rx = 1.8 + p * sp.maxRadius;
+          ctx.moveTo(sp.x - rx, sp.y);
+          ctx.ellipse(sp.x, sp.y, rx, Math.max(0.8, 2.2 * (1 - p) * baseVis), 0, Math.PI, Math.PI * 2);
+          hasRain = true;
+        }
+        if (hasRain) ctx.stroke();
+      }
+      ctx.fillStyle = `rgba(232, 246, 255, ${(0.22 * vis).toFixed(3)})`;
+      ctx.beginPath();
+      let hasCore = false;
+      for (const sp of this.splashes) {
+        if (sp.isSnow || sp.age / sp.maxAge >= 0.3) continue;
+        ctx.moveTo(sp.x + 1.15, sp.y);
+        ctx.arc(sp.x, sp.y, 1.15, 0, Math.PI * 2);
+        hasCore = true;
+      }
+      if (hasCore) ctx.fill();
+      ctx.restore();
+    }
 
-        if (progress < 0.3) {
-          ctx.fillStyle = `rgba(232, 246, 255, ${((1 - progress / 0.3) * 0.28 * vis).toFixed(3)})`;
+    // 4. Delicate rebounding micro-droplets arcing smoothly off glass card top edges (alpha-bucketed).
+    if (this.bounces.length > 0) {
+      ctx.save();
+      const baseVis = Math.max(0.25, vis);
+      for (let bucket = 0; bucket < 3; bucket += 1) {
+        const [minP, maxP] = [bucket / 3, (bucket + 1) / 3];
+        const midFade = (1 - (minP + maxP) * 0.5) * baseVis;
+        for (const snowPass of [false, true]) {
+          ctx.fillStyle = snowPass
+            ? `rgba(236, 246, 255, ${(midFade * 0.65).toFixed(3)})`
+            : `rgba(214, 238, 255, ${(midFade * (0.48 + flashBoost * 0.2)).toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(sp.x, sp.y, 1.15, 0, Math.PI * 2);
-          ctx.fill();
+          let any = false;
+          for (const b of this.bounces) {
+            const p = b.life / b.maxLife;
+            if (b.isSnow !== snowPass || p < minP || p >= maxP) continue;
+            const r = b.radius * (0.65 + (1 - p) * baseVis * 0.35);
+            ctx.moveTo(b.x + r, b.y);
+            ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+            any = true;
+          }
+          if (any) ctx.fill();
         }
       }
+      ctx.restore();
     }
-    ctx.restore();
-
-    // 4. Delicate rebounding micro-droplets arcing smoothly off glass card top edges.
-    ctx.save();
-    for (const b of this.bounces) {
-      const fade = Math.max(0, 1 - b.life / b.maxLife) * Math.max(0.25, vis);
-      ctx.fillStyle = b.isSnow
-        ? `rgba(236, 246, 255, ${(fade * 0.65).toFixed(3)})`
-        : `rgba(214, 238, 255, ${(fade * (0.48 + flashBoost * 0.2)).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius * (0.65 + fade * 0.35), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
   }
 }

@@ -28,20 +28,22 @@ export function libraryOf(
   photos: readonly UnifiedPhoto[],
   book: LibraryBook,
 ): readonly LibraryPhoto[] {
-  const films = new Set(
-    photos.filter(({ mediaType }) => mediaType === 'video').map((film) => stemOf(film.filename)),
-  );
-  const stills = new Set(
-    photos.filter(({ mediaType }) => mediaType === 'image').map((still) => stemOf(still.filename)),
-  );
+  const films = new Set<string>();
+  const stills = new Set<string>();
+  for (const photo of photos) {
+    // CloudKit returns a Live Photo as one asset. A separate movie is a real video.
+    if (photo.sources.includes('icloud')) continue;
+    (photo.mediaType === 'image' ? stills : films).add(stemOf(photo.filename));
+  }
   const isMoving = (name: string): boolean => /\.(mov|mp4)$/i.test(name);
   return photos
     .flatMap((photo): readonly LibraryPhoto[] => {
       const note = noteOf(photo, book);
       if (note.gone) return [];
-      const stem = stemOf(photo.filename);
+      const stem = photo.sources.includes('icloud') ? undefined : stemOf(photo.filename);
       // The film of a live photo is a part of it, and no film of its own.
-      if (photo.mediaType === 'video' && stills.has(stem) && isMoving(photo.filename)) return [];
+      if (stem && photo.mediaType === 'video' && stills.has(stem) && isMoving(photo.filename))
+        return [];
       const facts: PhotoFacts | undefined = idsOf(photo)
         .map((id) => book.facts.get(id))
         .find((one) => one !== undefined);
@@ -52,7 +54,7 @@ export function libraryOf(
         ...(photo.width === undefined ? {} : { width: photo.width }),
         ...(photo.height === undefined ? {} : { height: photo.height }),
         shot,
-        moves: photo.mediaType === 'image' && films.has(stem),
+        moves: stem !== undefined && photo.mediaType === 'image' && films.has(stem),
       };
       return [
         {
@@ -66,7 +68,7 @@ export function libraryOf(
           shot,
           kinds: kindsOf(known),
           look: facts?.look ?? null,
-          hidden: note.hidden === true,
+          hidden: note.hidden !== undefined ? note.hidden === true : photo.hidden === true,
           deletedAt: note.deletedAt ?? null,
           addedAt: note.addedAt ?? photo.takenAt,
           edit: note.edit ?? null,

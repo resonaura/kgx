@@ -40,8 +40,9 @@ export class Pictures {
     }
     const src = this.made.get(key);
     if (!src) return undefined;
-    // The engine leaves the plate of a clear icon open, so real glass lies below it as well.
-    return look.appearance === 'clear' ? { src, glass: true } : src;
+    // Third-party icons receive live Liquid Glass plates strictly in clear and tinted themes.
+    const isGlassLook = look.appearance === 'clear' || look.appearance === 'tinted';
+    return isGlassLook ? { src, glass: true } : src;
   }
 
   private async draw(key: string, id: string, icon: string, look: IconLook): Promise<void> {
@@ -57,11 +58,12 @@ export class Pictures {
     }
     const source = await themes.find(icon);
     const style = { appearance: look.appearance, tint: look.tint };
+    const isGlassLook = look.appearance === 'clear' || look.appearance === 'tinted';
     const made = source
       ? await icons.icon(source, {
           style,
           dark: look.dark,
-          openPlate: look.appearance === 'clear',
+          openPlate: isGlassLook,
         })
       : null;
     if (!made) return;

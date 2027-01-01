@@ -6,6 +6,8 @@ import { colorToken, px, rgba, type ColorValue } from '@kgx/ir';
 import { resolveColorToRgbaTuple } from '@kgx/host';
 import { useKgxUi } from '../../context.js';
 import { Box, VectorGraphic } from '../../elements.js';
+import { KgxIcon } from '../../icons/lucide.js';
+import type { IconSource } from '../../icons/types.js';
 
 export interface FolderIconProps {
   /** Width in logical pixels. The artwork has a 5:4 aspect ratio. */
@@ -66,6 +68,50 @@ export function FolderIcon({ size = 60, color, filled = false, label, children }
           {children}
         </Box>
       )}
+    </Box>
+  );
+}
+
+/** Tactile macOS-style debossed engraving centered on a folder's front cover. */
+export function FolderEngraving({
+  icon,
+  size,
+}: {
+  readonly icon: IconSource;
+  readonly size: number;
+}): React.ReactElement {
+  const bevel = Math.max(0.85, size * 0.042);
+  const layer = (top: number) => ({
+    layout: {
+      position: 'absolute' as const,
+      inset: { top: px(top), left: px(0) },
+      width: px(size),
+      height: px(size),
+      display: 'flex' as const,
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+    },
+  });
+  return (
+    <Box
+      style={{
+        layout: {
+          position: 'relative',
+          width: px(size),
+          height: px(size),
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+      }}
+    >
+      <Box ariaHidden style={layer(bevel)}>
+        <KgxIcon icon={icon} size={size} color={colorToken('infoForeground', 0.36)} />
+      </Box>
+      <Box ariaHidden style={layer(-bevel * 0.55)}>
+        <KgxIcon icon={icon} size={size} color={colorToken('shadow', 0.46)} />
+      </Box>
+      <KgxIcon icon={icon} size={size} color={colorToken('shadow', 0.54)} />
     </Box>
   );
 }

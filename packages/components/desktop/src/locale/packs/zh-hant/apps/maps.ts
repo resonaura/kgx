@@ -42,6 +42,7 @@ export const mapsWords = {
   mapHere: '我的位置',
   mapNoHere: '找不到你的位置。請選擇起點。',
   mapSwap: '對調起點和終點',
+  mapAvoidBorders: '避開邊境口岸',
   mapFindingWay: '正在尋找路線⋯',
   mapNoWay: '這些地點之間沒有路線。',
   mapArrival: '{time} 抵達',

@@ -2,11 +2,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { useRef, type ReactElement } from 'react';
-import { useKazumiGX, type EventPayload } from '@kgx/react';
+import { useKazumiGX, type EventPayload, type InteractiveEvent } from '@kgx/react';
 import {
   isLayer,
   PointerPresses,
   type HostBoxProps,
+  type HostSurfacePinchEvent,
   type HostSurfacePointerEvent,
 } from '@kgx/host';
 
@@ -109,10 +110,43 @@ export function KgxPointerBox({
     };
   };
 
+  const toPinchEvent = (event: InteractiveEvent): HostSurfacePinchEvent => {
+    const bounds = renderer?.getElementBounds?.(event.elementId);
+    const phase: HostSurfacePinchEvent['phase'] =
+      event.touchPhase === 'started'
+        ? 'start'
+        : event.touchPhase === 'ended'
+          ? 'end'
+          : event.touchPhase === 'cancelled'
+            ? 'cancel'
+            : 'move';
+    return {
+      delta: event.deltaY ?? 0,
+      rotation: event.rotation ?? 0,
+      phase,
+      clientX: event.x ?? 0,
+      clientY: event.y ?? 0,
+      rect: {
+        left: bounds?.x ?? 0,
+        top: bounds?.y ?? 0,
+        width: bounds?.width ?? 0,
+        height: bounds?.height ?? 0,
+      },
+      altKey: event.modifiers?.alt ?? false,
+      ctrlKey: event.modifiers?.ctrl ?? false,
+      shiftKey: event.modifiers?.shift ?? false,
+      metaKey: event.modifiers?.cmd ?? false,
+      preventDefault: () => event.preventDefault?.(),
+      stopPropagation: () => event.stopPropagation?.(),
+    };
+  };
+
   const mergedProps: Record<string, unknown> = {
     ...divProps,
     onMouseDown: (event: EventPayload) => {
-      if (event.button !== undefined && event.button !== 0) return;
+      const primary = event.button === undefined || event.button === 0;
+      const secondarySurface = event.button === 2 && propsRef.current.onPointerDownEvent !== undefined;
+      if (!primary && !secondarySurface) return;
       const id = pressId(event);
       if (last.stopped === id) return;
       pressesOf(renderer).hear(POINTER, surface, {
@@ -122,11 +156,16 @@ export function KgxPointerBox({
         layer: isLayer(propsRef.current),
         run: () => {
           heldRef.current = true;
-          propsRef.current.onPointerDown?.();
+          if (primary) propsRef.current.onPointerDown?.();
           propsRef.current.onPointerDownEvent?.(toSurfaceEvent(event));
         },
       });
     },
+    onPinch: boxProps.onPinchEvent
+      ? (event: InteractiveEvent) => {
+          propsRef.current.onPinchEvent?.(toPinchEvent(event));
+        }
+      : undefined,
     onMouseMove: boxProps.onPointerMoveEvent
       ? (event: EventPayload) => {
           const pressed = event.pressedButton !== undefined && event.pressedButton !== null;

@@ -213,4 +213,19 @@ export const pictures = {
   'What to Edit': '편집할 항목',
   'White Balance': '화이트 밸런스',
   'White Point': '화이트 포인트',
+  'DRM Protected': 'DRM 보호됨',
+  'Cache & Storage': '캐시 및 저장 공간',
+  'Storage Mode': '저장 모드',
+  'Optimize Storage': '저장 공간 최적화',
+  'Keep Originals': '원본 유지',
+  'Cache Size Limit': '캐시 크기 제한',
+  Unlimited: '무제한',
+  'Disk Cache Used': '사용 중인 디스크 캐시',
+  'Encrypted Hidden Cache': '암호화된 가려진 항목 캐시',
+  'Hidden photos in the cache are always encrypted with AES-256-GCM.':
+    '캐시의 가려진 사진은 항상 AES-256-GCM으로 암호화됩니다.',
+  'Clear Originals': '원본 지우기',
+  'Clear Cache': '캐시 지우기',
+  'Disk cache is available on desktop installations.':
+    '디스크 캐시는 데스크톱 설치 환경에서 사용할 수 있습니다.',
 };

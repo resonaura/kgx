@@ -123,6 +123,24 @@ describe('the battery', () => {
       health: 74,
     });
   });
+
+  it('prefers the performance profile over balanced when available', async () => {
+    properties[PROFILES] = {
+      ActiveProfile: v('s', 'balanced'),
+      Profiles: v('aa{sv}', [
+        new Map([['Profile', v('s', 'performance')]]),
+        new Map([['Profile', v('s', 'balanced')]]),
+        new Map([['Profile', v('s', 'power-saver')]]),
+      ]),
+    };
+    const { port, stop } = await open();
+    await vi.waitFor(() => expect(asked('Set')).toHaveLength(1));
+    expect(asked('Set')[0]?.body?.[2]).toEqual(v('s', 'performance'));
+    port.setLowPower(false);
+    await vi.waitFor(() => expect(asked('Set')).toHaveLength(2));
+    expect(asked('Set')[1]?.body?.[2]).toEqual(v('s', 'performance'));
+    stop();
+  });
 });
 
 describe('notifications', () => {

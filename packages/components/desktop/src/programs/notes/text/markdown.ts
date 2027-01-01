@@ -47,7 +47,7 @@ const cellsOf = (line: string): readonly string[] =>
     .split(/(?<!\\)\|/)
     .map((cell) => cell.trim().replaceAll('\\|', '|').replaceAll('<br>', '\n'));
 
-const ITEM = /^(\s*)(?:([-*+])\s+\[([ xX])\]|([-*+])|(\d+)[.)])\s+(.*)$/;
+const ITEM = /^(\s*)(?:([-*+])\s+\\?\[([ xX])\\?\]|([-*+])|(\d+)[.)])\s+(.*)$/;
 
 export function readMarkdown(source: string): readonly Block[] {
   const lines = source.replaceAll('\r\n', '\n').split('\n');

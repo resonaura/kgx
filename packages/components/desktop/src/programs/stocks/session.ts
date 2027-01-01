@@ -42,6 +42,8 @@ export interface StocksLook {
   readonly trouble: Said | null;
   /** Whether prices are real. */
   readonly real: boolean;
+  /** Whether a personal Twelve Data API key is configured. */
+  readonly customKey: boolean;
 }
 
 const LATER = 220;
@@ -56,7 +58,8 @@ export class StocksSession {
     found: null,
     dialog: null,
     trouble: null,
-    real: false,
+    real: true,
+    customKey: false,
   });
   readonly live: Live;
   private readonly market: (key: string | null) => MarketData;
@@ -98,8 +101,9 @@ export class StocksSession {
   }
 
   private use(key: string | null): void {
-    this.live.use(this.market(key));
-    this.set({ real: key !== null, found: null, query: '' });
+    const next = this.market(key);
+    this.live.use(next);
+    this.set({ real: !next.simulated, customKey: key !== null, found: null, query: '' });
   }
   async useKey(key: string | null): Promise<void> {
     try {

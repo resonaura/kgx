@@ -213,4 +213,19 @@ export const pictures = {
   'What to Edit': 'Що змінити',
   'White Balance': 'Баланс білого',
   'White Point': 'Точка білого',
+  'DRM Protected': 'Захист DRM',
+  'Cache & Storage': 'Кеш і сховище',
+  'Storage Mode': 'Режим сховища',
+  'Optimize Storage': 'Оптимізувати сховище',
+  'Keep Originals': 'Зберігати оригінали',
+  'Cache Size Limit': 'Ліміт розміру кешу',
+  Unlimited: 'Без обмежень',
+  'Disk Cache Used': 'Зайнято кешем на диску',
+  'Encrypted Hidden Cache': 'Зашифрований кеш прихованих',
+  'Hidden photos in the cache are always encrypted with AES-256-GCM.':
+    'Приховані фото в кеші завжди шифруються AES-256-GCM.',
+  'Clear Originals': 'Очистити оригінали',
+  'Clear Cache': 'Очистити кеш',
+  'Disk cache is available on desktop installations.':
+    'Дисковий кеш доступний у настільній інсталяції YuzuOS.',
 };

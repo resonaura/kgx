@@ -11,7 +11,7 @@ import { shareMenus } from '../../src/host/menus.js';
 import { appIdOf } from '../../src/programs/names.js';
 import { camerasHere } from '../../src/services/optics/cameras.js';
 import { signDrawer } from '../../src/services/optics/signs.js';
-import { askPermission } from '../../src/services/privacy/ask.js';
+import { askPermission, reportPrivacyActivity } from '../../src/services/privacy/ask.js';
 import { startScreen } from '../../src/services/screen/start.js';
 import { speechOn } from '../../src/services/speech/index.js';
 import { openStore } from '../../src/services/store.js';
@@ -24,10 +24,17 @@ export default defineProgram({
   start: async ({ host }) => {
     const { env } = process;
     const [ffmpeg, speech] = await Promise.all([commandOf('ffmpeg', env), speechOn(env, report)]);
-    const allowed = () => askPermission('camera', SELF, env);
+    const allowed = () => askPermission('camera', SELF, env, host.ipc);
     const optics = openOptics(startScreen(report), camerasHere({ env, ffmpeg, allowed, report }));
+    const syncCameraActivity = (): void => {
+      const { open, phase } = optics.state();
+      const live = open !== null && open !== 'screen' && phase === 'live';
+      reportPrivacyActivity(host.ipc, { kind: 'camera', active: live, app: SELF });
+    };
+    const stopCameraActivity = optics.subscribe(syncCameraActivity);
     // The window opens with the camera, so that it has to be known by then.
     await optics.refresh().catch(report);
+    syncCameraActivity();
     const session = new MagnifierSession(
       {
         optics,
@@ -70,6 +77,8 @@ export default defineProgram({
     return {
       render: (window) => <MagnifierApp window={window} session={session} />,
       end: async () => {
+        stopCameraActivity();
+        reportPrivacyActivity(host.ipc, { kind: 'camera', active: false, app: SELF });
         stop();
         speech?.stop();
         optics.close();

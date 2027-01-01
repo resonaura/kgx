@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Messages Daemon (IDS/APNs, BlueZ MAP SMS, SQLite FTS5)
+PartOf=yuzu-ecosystem.target
+After=yuzu-apple-authd.service network-online.target bluetooth.target
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/daemons/yuzu-msgd
+Environment=YUZU_MSGD_SOCKET=%t/yuzu/msgd.sock
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=yuzu-ecosystem.target

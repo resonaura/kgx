@@ -42,6 +42,7 @@ export const mapsWords = {
   mapHere: 'Minha localização',
   mapNoHere: 'Não foi possível encontrar sua localização. Escolha de onde partir.',
   mapSwap: 'Trocar origem e destino',
+  mapAvoidBorders: 'Evitar cruzamento de fronteiras',
   mapFindingWay: 'Buscando rotas…',
   mapNoWay: 'Não há rota entre esses lugares.',
   mapArrival: 'Chegada: {time}',

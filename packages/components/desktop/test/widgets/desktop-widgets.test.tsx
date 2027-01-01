@@ -96,6 +96,12 @@ describe('YuzuOS Desktop & Notification Center Widget System UI', () => {
 
     expect(desktopWidgets().length).toBe(beforeCount + 1);
 
+    const [badge] = page.all('[data-kgx-kind="widget-remove-badge"]');
+    page.click(badge!);
+    wait(220);
+    expect(desktopWidgets()).toHaveLength(beforeCount);
+    expect(page.all('[data-kgx-kind="widget-gallery"]')).toHaveLength(1);
+
     // Click Done button to dismiss the gallery.
     const doneBtn = page.all('button').find((b) => b.textContent?.trim() === 'Done');
     expect(doneBtn).toBeDefined();
@@ -241,4 +247,17 @@ it('uses glass for colour clocks and clear widgets, including gallery previews',
   expect(Array.from(cards).every((el) => el.querySelector('[data-kgx-kind="glass-surface"]'))).toBe(
     true,
   );
+});
+
+it('hosts widget settings above application windows and other widgets', () => {
+  act(() => shell.open('calculator'));
+  act(() => shell.set({ widgetGallery: 'desktop' }));
+  wait(20);
+  const [edit] = page.all('[data-kgx-kind="widget-edit"]');
+  if (!edit) throw new Error('Expected an editable widget');
+  page.click(edit);
+  wait(20);
+  const [panel] = page.all('[data-kgx-kind="desktop-widget-settings"]');
+  expect(panel?.closest('[data-kgx-kind="system-dialog-layer"]')).toBeTruthy();
+  expect(panel?.closest('[data-kgx-kind="desktop-widget"]')).toBeNull();
 });

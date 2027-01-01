@@ -77,6 +77,7 @@ export interface DeployOptions {
   readonly sync: boolean;
   readonly install: TriState;
   readonly rust: TriState;
+  readonly appleAuthd: TriState;
   readonly js: TriState;
   readonly lock: TriState;
   readonly programs: TriState;
@@ -86,6 +87,7 @@ export interface DeployOptions {
 export interface BuildPlan {
   readonly install: boolean;
   readonly rust: boolean;
+  readonly appleAuthd: boolean;
   readonly js: boolean;
   readonly lock: boolean;
   readonly programs: boolean;
@@ -109,7 +111,7 @@ Actions:
                            via stdin, or interactive TTY; clears /run/greetd.run for greetd)
 
 Stage overrides (default: auto-detected from rsync diff):
-  --[no-]sync  --[no-]install  --[no-]rust  --[no-]js  --[no-]lock  --[no-]programs
+  --[no-]sync  --[no-]install  --[no-]rust  --[no-]apple-authd  --[no-]js  --[no-]lock  --[no-]programs
 `;
 
 const expandHome = (p: string): string =>
@@ -158,9 +160,10 @@ export function parseArgs(
   let all = false;
   let sync = true;
   let restart = false;
-  const stages: Record<'install' | 'rust' | 'js' | 'lock' | 'programs', TriState> = {
+  const stages: Record<'install' | 'rust' | 'appleAuthd' | 'js' | 'lock' | 'programs', TriState> = {
     install: 'auto',
     rust: 'auto',
+    appleAuthd: 'auto',
     js: 'auto',
     lock: 'auto',
     programs: 'auto',
@@ -200,6 +203,8 @@ export function parseArgs(
       sync = arg === '--sync';
     } else if (arg === '--restart' || arg === '--no-restart') {
       restart = arg === '--restart';
+    } else if (arg === '--apple-authd' || arg === '--no-apple-authd') {
+      stages.appleAuthd = arg === '--apple-authd' ? 'on' : 'off';
     } else {
       const m = /^--(no-)?(install|rust|js|lock|programs)$/.exec(arg);
       if (!m) throw new Error(`Unknown option: ${arg}`);
@@ -255,6 +260,7 @@ export function computeBuildPlan(
   const has = (pattern: RegExp): boolean => meaningful.some((path) => pattern.test(path));
   const install = has(/(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$/);
   const rust = has(/^crates\/engine\/.*(\.rs|\.wgsl|Cargo\.toml|Cargo\.lock|build\.rs)$/);
+  const appleAuthd = has(/^apps\/yuzuos\/(apple-authd|daemons)\//);
   const js = has(
     /^(packages\/|crates\/engine\/packages\/(native\/js|native\/index|react\/)|tsconfig|package\.json)/,
   );
@@ -263,6 +269,7 @@ export function computeBuildPlan(
   return {
     install: pick(options.install, install),
     rust: pick(options.rust, rust),
+    appleAuthd: pick(options.appleAuthd, appleAuthd),
     js: pick(options.js, js),
     lock: pick(options.lock, lock),
     programs: pick(options.programs, programs),
@@ -385,6 +392,13 @@ function buildRemote(options: DeployOptions, plan: BuildPlan): void {
 })`,
     );
   }
+  if (plan.appleAuthd) {
+    steps.push(
+      `printf '\\n==> [remote] cargo build --release (yuzu-apple-authd, yuzu-continuityd, yuzu-msgd, yuzu-mirrord)\\n'`,
+      `(cd apps/yuzuos/apple-authd && nice -n 10 cargo build --release && mkdir -p ../dist/apple && cp -f target/release/yuzu-apple-authd ../dist/apple/yuzu-apple-authd.new && mv -f ../dist/apple/yuzu-apple-authd.new ../dist/apple/yuzu-apple-authd && ls -lh ../dist/apple/yuzu-apple-authd)`,
+      `(cd apps/yuzuos/daemons && nice -n 10 cargo build --release --workspace && mkdir -p ../dist/daemons && for bin in yuzu-continuityd yuzu-msgd yuzu-mirrord; do cp -f "target/release/$bin" "../dist/daemons/$bin.new" && mv -f "../dist/daemons/$bin.new" "../dist/daemons/$bin"; done && ls -lh ../dist/daemons/yuzu-continuityd ../dist/daemons/yuzu-msgd ../dist/daemons/yuzu-mirrord)`,
+    );
+  }
   if (plan.js) {
     steps.push(
       `printf '\\n==> [remote] building @kgx/yuzuos workspace dependencies\\n'`,
@@ -444,7 +458,7 @@ function main(): void {
   const changed = parsed.sync ? syncWorkspace(parsed) : [];
   const plan = computeBuildPlan(parsed, changed);
   console.log(
-    `\n==> Plan: install=${plan.install} rust=${plan.rust} js=${plan.js} lock=${plan.lock} programs=${plan.programs} restart=${parsed.restart}`,
+    `\n==> Plan: install=${plan.install} rust=${plan.rust} appleAuthd=${plan.appleAuthd} js=${plan.js} lock=${plan.lock} programs=${plan.programs} restart=${parsed.restart}`,
   );
   if (parsed.dryRun) return;
   buildRemote(parsed, plan);

@@ -11,6 +11,24 @@ const PDF_EXT = /\.pdf$/i;
 const TEXT_EXT =
   /\.(txt|text|log|md|markdown|mdx|jsonc?|[cm]?[tj]s|[tj]sx|css|s[ac]ss|less|html?|xml|ya?ml|toml|ini|conf|cfg|env|rs|go|py|rb|php|c|h|cc|cpp|hpp|cs|java|kts?|swift|lua|zig|sql|sh|bash|zsh|fish|wgsl|glsl|diff|patch|csv|tsv|desktop|service)$/i;
 
+const formats: Readonly<Record<string, string>> = {
+  mp3: 'mpeg',
+  aac: 'aac',
+  m4a: 'mp4',
+  wav: 'wav',
+  flac: 'flac',
+  ogg: 'ogg',
+  oga: 'ogg',
+  opus: 'ogg',
+  aif: 'aiff',
+  aiff: 'aiff',
+  wma: 'x-ms-wma',
+};
+export function audioMime(name: string): string | undefined {
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
+  return ext && Object.hasOwn(formats, ext) ? 'audio/' + formats[ext] : undefined;
+}
+
 export function mediaKindOf(name: string): MediaKind {
   if (IMAGE_EXT.test(name)) return 'image';
   if (VIDEO_EXT.test(name)) return 'video';
@@ -20,6 +38,8 @@ export function mediaKindOf(name: string): MediaKind {
 }
 
 export function mimeOf(name: string): string {
+  const audio = audioMime(name);
+  if (audio) return audio;
   const lower = name.toLowerCase();
   if (lower.endsWith('.png')) return 'image/png';
   if (/\.(jpe?g|jfif)$/.test(lower)) return 'image/jpeg';
@@ -47,6 +67,7 @@ export function mimeOf(name: string): string {
 }
 
 export function fileKindLabel(name: string): string {
+  if (audioMime(name)) return name.split('.').at(-1)?.toUpperCase() + ' audio';
   const lower = name.toLowerCase();
   if (lower.endsWith('.png')) return 'PNG image';
   if (/\.(jpe?g|jfif)$/.test(lower)) return 'JPEG image';
@@ -86,20 +107,34 @@ export function formatDuration(seconds: number): string {
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
-  const CHUNK = 0x8000;
-  let binary = '';
+  const NodeBuffer = Reflect.get(globalThis, 'Buffer') as
+    | {
+        from(
+          arr: ArrayBufferLike,
+          offset: number,
+          length: number,
+        ): { toString(enc: 'base64'): string };
+      }
+    | undefined;
+  if (NodeBuffer && typeof NodeBuffer.from === 'function') {
+    return NodeBuffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
+  }
+  const CHUNK = 0x2000;
+  const parts: string[] = [];
   for (let offset = 0; offset < bytes.length; offset += CHUNK) {
     const slice = bytes.subarray(offset, offset + CHUNK);
-    let part = '';
-    for (let index = 0; index < slice.length; index += 1) {
-      part += String.fromCharCode(slice[index] ?? 0);
-    }
-    binary += part;
+    parts.push(String.fromCharCode(...slice));
   }
-  return btoa(binary);
+  return btoa(parts.join(''));
 }
 
 export function base64ToBytes(encoded: string): Uint8Array {
+  const NodeBuffer = Reflect.get(globalThis, 'Buffer') as
+    { from(text: string, enc: 'base64'): Uint8Array } | undefined;
+  if (NodeBuffer && typeof NodeBuffer.from === 'function') {
+    const buf = NodeBuffer.from(encoded, 'base64');
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  }
   const binary = atob(encoded);
   const out = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) {
@@ -180,7 +215,35 @@ export interface ImportedFile {
  * Renderer-neutral port between Files, Quick View, Viewer and whichever disk stands behind them.
  * Works identically over YuzuOS VirtualDisk, in-memory mocks, or a local computer filesystem.
  */
+export interface NativeMovie {
+  readonly width: number;
+  readonly height: number;
+  readonly duration: number;
+  readonly close: () => Promise<void>;
+  readonly render: (options: {
+    readonly time: number;
+    readonly rate: number;
+    readonly volume: number;
+    readonly playing: boolean;
+    readonly signal: AbortSignal;
+    /** Pixels are reused by the decoder after this call returns. */
+    readonly frame: (rgba: Uint8Array, time: number) => void;
+  }) => Promise<void>;
+}
+
 export interface MediaBridge {
+  readonly sharing?: import('./sharing/targets.js').Sharing;
+  readonly systemVolume?: string;
+  readonly openAudio?: (
+    path: string,
+    signal: AbortSignal,
+  ) => Promise<{
+    readonly duration: number;
+    readonly play: (time: number, signal: AbortSignal) => Promise<void>;
+  }>;
+  readonly moviePoster?: (path: string, edge: number) => Promise<string | null>;
+  readonly moviePath?: (id: string) => string | undefined;
+  readonly openMovie?: (source: string | Uint8Array, signal: AbortSignal) => Promise<NativeMovie>;
   readonly read: (id: string) => Promise<Uint8Array>;
   readonly write?: (id: string, bytes: Uint8Array) => Promise<void>;
   readonly list?: (folder?: string) => Promise<readonly MediaEntry[]>;
@@ -193,4 +256,9 @@ export interface MediaBridge {
   /** Shows the sheet for printing. */
   readonly print?: (source: PrintSource) => void;
   readonly exportLocal?: (name: string, bytes: Uint8Array, mime: string) => Promise<void>;
+  /** Optional persistent disk cache for pre-rendered thumbnails (keyed by id+revision). */
+  readonly readThumb?: (key: string) => Promise<string | null>;
+  readonly writeThumb?: (key: string, json: string) => Promise<void>;
+  /** Optional native downscaled image thumbnail path on disk (avoids giant base64 N-API payloads). */
+  readonly thumbPath?: (id: string, key: string, maxSide: number) => Promise<string | null>;
 }

@@ -4,18 +4,21 @@ import {
   colorToken,
   corners,
   insets,
+  pct,
   px,
   SolidMaterial,
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
-import { inputContract } from '@kgx/contracts';
-import { useSkin } from '../../design/skin.js';
+import { designField } from '../../design/field.js';
+import { DecorationLayer } from '../../design/layer.js';
 import { composeStyles } from '../../styles/sheet.js';
+import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, Pressable, Row, Stack, Text, TextInput } from '../elements.js';
-import { useControllable } from '../kit/controllable.js';
+import { Box, Row, Stack, Text, TextInput } from '../elements.js';
+import { GlassRim } from '../glass-rim.js';
+import { GlassWithinContext, useControllable } from '../kit/controllable.js';
 import {
   FieldContext,
   FormValidationContext,
@@ -24,6 +27,7 @@ import {
   useSurfaceVariant,
 } from './context.js';
 import { useSay } from '../provider/language.js';
+import { resolveOtpNext } from './otp-value.js';
 
 export const REGEXP_ONLY_DIGITS = '^[0-9]+$';
 export const REGEXP_ONLY_CHARS = '^[a-zA-Z]+$';
@@ -38,8 +42,6 @@ interface OtpCtx {
   readonly isInvalid: boolean;
   readonly variant: 'primary' | 'secondary';
   readonly placeholder?: string;
-  readonly selectSlot: (index: number) => void;
-  readonly handleSlotKey: (index: number, event: HostKeyEvent) => void;
 }
 
 const InputOTPContext = React.createContext<OtpCtx | null>(null);
@@ -67,17 +69,6 @@ export interface InputOTPProps {
   readonly containerClassName?: string;
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
-}
-
-function sanitizeOtp(raw: string, maxLength: number, pattern?: string | RegExp): string {
-  const regex =
-    typeof pattern === 'string' ? new RegExp(pattern) : pattern instanceof RegExp ? pattern : null;
-  let out = '';
-  for (const ch of raw) {
-    if (out.length >= maxLength) break;
-    if (!regex || regex.test(ch)) out += ch;
-  }
-  return out;
 }
 
 function InputOTPRoot({
@@ -111,21 +102,31 @@ function InputOTPRoot({
   const form = React.useContext(FormValidationContext);
   const resolvedVariant = variant ?? (surface === 'secondary' ? 'secondary' : 'primary');
   const [value, setValue] = useControllable(controlledValue, defaultValue, onChange);
+  const [echo, setEcho] = React.useState<string | null>(null);
   const [focused, setFocused] = React.useState(false);
-  const [activeIndex, setActiveIndex] = React.useState(
-    Math.min(value.length, Math.max(0, maxLength - 1)),
-  );
   const [submittedErrors, setSubmittedErrors] = React.useState<readonly string[]>([]);
   const lastCompletedRef = React.useRef<string | null>(null);
+
+  React.useLayoutEffect(() => {
+    if (echo !== null) setEcho(null);
+  }, [echo]);
+
+  React.useEffect(() => {
+    if (value.length < maxLength) lastCompletedRef.current = null;
+  }, [value, maxLength]);
+
+  const activeIndex = Math.min(value.length, Math.max(0, maxLength - 1));
 
   const commit = React.useCallback(
     (nextRaw: string) => {
       if (isDisabled) return;
-      const transformed =
-        pasteTransformer && nextRaw.length > value.length + 1 ? pasteTransformer(nextRaw) : nextRaw;
-      const cleaned = sanitizeOtp(transformed, maxLength, pattern);
-      setValue(cleaned);
-      setActiveIndex(Math.min(cleaned.length, Math.max(0, maxLength - 1)));
+      const cleaned = resolveOtpNext(value, nextRaw, maxLength, pattern, pasteTransformer);
+      if (cleaned !== value) {
+        setValue(cleaned);
+      } else if (cleaned !== nextRaw) {
+        // Force controlled prop change so native TextInput drops rejected chars and re-anchors its caret.
+        setEcho(nextRaw);
+      }
       if (cleaned.length === maxLength && lastCompletedRef.current !== cleaned) {
         lastCompletedRef.current = cleaned;
         onComplete?.(cleaned);
@@ -134,16 +135,28 @@ function InputOTPRoot({
       }
       if (submittedErrors.length > 0 && cleaned.length === maxLength) setSubmittedErrors([]);
     },
-    [
-      isDisabled,
-      maxLength,
-      onComplete,
-      pasteTransformer,
-      pattern,
-      setValue,
-      submittedErrors.length,
-      value.length,
-    ],
+    [isDisabled, maxLength, onComplete, pasteTransformer, pattern, setValue, submittedErrors.length, value],
+  );
+
+  const handleKeyDown = React.useCallback(
+    (event: HostKeyEvent) => {
+      if (isDisabled) return;
+      if (
+        event.key === 'ArrowLeft' ||
+        event.key === 'ArrowRight' ||
+        event.key === 'Home' ||
+        event.key === 'End'
+      ) {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === 'Enter' && value.length === maxLength) {
+        event.preventDefault();
+        lastCompletedRef.current = value;
+        onComplete?.(value);
+      }
+    },
+    [isDisabled, maxLength, onComplete, value],
   );
 
   React.useEffect(() => {
@@ -169,54 +182,6 @@ function InputOTPRoot({
   const formErrors = resolveFormErrors(form, name, explicitErrors);
   const allErrors = formErrors.length > 0 ? formErrors : submittedErrors;
   const isInvalid = explicitInvalid ?? allErrors.length > 0;
-
-  const handleSlotKey = React.useCallback(
-    (index: number, event: HostKeyEvent) => {
-      if (isDisabled) return;
-      if (event.key === 'Backspace') {
-        event.preventDefault();
-        if (value[index]) {
-          commit(value.slice(0, index) + value.slice(index + 1));
-          setActiveIndex(index);
-        } else if (index > 0) {
-          commit(value.slice(0, index - 1) + value.slice(index));
-          setActiveIndex(index - 1);
-        }
-        return;
-      }
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        setActiveIndex(Math.max(0, index - 1));
-        return;
-      }
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        setActiveIndex(Math.min(maxLength - 1, index + 1));
-        return;
-      }
-      if (event.key === 'Home') {
-        event.preventDefault();
-        setActiveIndex(0);
-        return;
-      }
-      if (event.key === 'End') {
-        event.preventDefault();
-        setActiveIndex(Math.min(value.length, maxLength - 1));
-        return;
-      }
-      if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        const filtered = sanitizeOtp(event.key, 1, pattern);
-        if (filtered.length === 1) {
-          event.preventDefault();
-          const chars = value.split('');
-          chars[index] = filtered;
-          commit(chars.join(''));
-          setActiveIndex(Math.min(maxLength - 1, index + 1));
-        }
-      }
-    },
-    [commit, isDisabled, maxLength, pattern, value],
-  );
 
   const fieldCtx = React.useMemo(
     () => ({
@@ -280,12 +245,6 @@ function InputOTPRoot({
           isInvalid,
           variant: resolvedVariant,
           placeholder,
-          selectSlot: (idx) => {
-            if (isDisabled) return;
-            setFocused(true);
-            setActiveIndex(idx);
-          },
-          handleSlotKey,
         }}
       >
         <Stack
@@ -295,38 +254,56 @@ function InputOTPRoot({
           dataKind="input-otp"
           style={composeStyles({ layout: { position: 'relative' } }, style)}
         >
-          <Row
-            gapPx={8}
-            align="center"
-            style={{ layout: { position: 'relative', writingDirection: 'ltr' } }}
-          >
-            {children ?? defaultSlots}
-          </Row>
           <Box
             style={{
-              layout: {
-                position: 'absolute',
-                width: px(1),
-                height: px(1),
-                overflow: 'hidden',
-              },
-              opacity: 0,
+              layout: { position: 'relative', display: 'inline-flex', alignSelf: 'start' },
             }}
           >
-            <TextInput
-              name={name}
-              value={value}
-              inputMode={inputMode}
-              autoComplete="one-time-code"
-              maxLength={maxLength}
-              autoFocus={autoFocus}
-              disabled={isDisabled}
-              ariaLabel={ariaLabel}
-              ariaInvalid={isInvalid}
-              onChange={commit}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-            />
+            <Row
+              gapPx={10}
+              align="center"
+              style={{
+                layout: { position: 'relative', writingDirection: 'ltr' },
+                pointerEvents: 'none',
+              }}
+            >
+              {children ?? defaultSlots}
+            </Row>
+            <Box
+              style={{
+                layout: {
+                  position: 'absolute',
+                  inset: insets(0),
+                  width: pct(100),
+                  height: pct(100),
+                  overflow: 'hidden',
+                  zIndex: 2,
+                },
+                opacity: 0.001,
+                cursor: isDisabled ? 'default' : 'text',
+              }}
+            >
+              <TextInput
+                name={name}
+                value={echo ?? value}
+                inputMode={inputMode}
+                autoComplete="one-time-code"
+                autoFocus={autoFocus}
+                disabled={isDisabled}
+                ariaLabel={ariaLabel}
+                ariaInvalid={isInvalid}
+                onChange={commit}
+                onKeyDown={handleKeyDown}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                style={{
+                  layout: { width: pct(100), height: pct(100), padding: insets(0) },
+                  material: new SolidMaterial(transparentColor),
+                  border: { width: 0, style: 'none', color: transparentColor },
+                  typography: { color: transparentColor, size: 1 },
+                }}
+              />
+            </Box>
           </Box>
         </Stack>
       </InputOTPContext.Provider>
@@ -348,7 +325,7 @@ export function InputOTPGroup({
   return (
     <Row
       role="group"
-      gapPx={6}
+      gapPx={8}
       align="center"
       className={className}
       dataKind="input-otp-group"
@@ -365,77 +342,102 @@ export interface InputOTPSlotProps {
   readonly style?: UiStyleSpec;
 }
 
+const SLOT_RADIUS = 12;
+
+const SLOT_LAYOUT = {
+  position: 'relative' as const,
+  display: 'inline-flex' as const,
+  alignItems: 'center' as const,
+  justifyContent: 'center' as const,
+  width: px(42),
+  height: px(48),
+  padding: insets(0),
+  overflow: 'hidden' as const,
+};
+
 export function InputOTPSlot({ index, className, style }: InputOTPSlotProps): React.ReactElement {
-  const t = useSay();
-  const { theme } = useKgxUi();
+  const ctx = useKgxUi();
+  const within = React.useContext(GlassWithinContext);
   const otp = React.useContext(InputOTPContext);
-  const skin = useSkin(inputContract.name, { size: 'md' });
   const char = otp?.value[index] ?? '';
   const isActive = Boolean(otp?.focused && otp.activeIndex === index);
   const isInvalid = Boolean(otp?.isInvalid);
   const isDisabled = Boolean(otp?.isDisabled);
   const placeholderChar =
     !char && otp?.placeholder ? (otp.placeholder[index] ?? otp.placeholder[0]) : '';
+  const slotBorder = isInvalid
+    ? { width: 1.5, style: 'solid' as const, color: colorToken('critical') }
+    : isActive
+      ? { width: 2, style: 'solid' as const, color: colorToken('focusRing') }
+      : { width: 0.5, style: 'solid' as const, color: colorToken('materialEdge') };
+  const slotMaterial = createGlassSurfaceMaterial(ctx.theme, {
+    variant: within ? 'within' : 'field',
+    rimPreset: 'none',
+    reducedTransparency: ctx.viewport.reducedTransparency,
+  });
+  const slotCorners = corners(SLOT_RADIUS, 'superellipse', 1.4);
+  const designed = ctx.design
+    ? designField({
+        design: ctx.design,
+        size: 'lg',
+        focused: isActive,
+        disabled: isDisabled,
+        structure: { layout: SLOT_LAYOUT },
+        kitLook: {
+          material: slotMaterial,
+          corners: slotCorners,
+          border: slotBorder,
+          typography: { color: isDisabled ? colorToken('placeholder') : colorToken('textPrimary') },
+        },
+        kitRim: ctx.viewport.reducedTransparency
+          ? null
+          : { preset: 'pill', radiusPx: SLOT_RADIUS, opacity: 0.56 },
+      })
+    : undefined;
 
   return (
-    <Pressable
-      role="textbox"
-      tabIndex={isDisabled ? -1 : 0}
-      ariaLabel={t('Character {index} of {maxLength}', {
-        index: index + 1,
-        maxLength: otp?.maxLength ?? 0,
-      })}
-      disabled={isDisabled}
+    <Box
+      ariaHidden
       className={className}
       dataKind="input-otp-slot"
       dataAttrs={{ active: isActive ? 'true' : undefined, filled: char ? 'true' : undefined }}
-      onFocus={() => otp?.selectSlot(index)}
-      onActivate={() => otp?.selectSlot(index)}
-      onKeyDown={(event) => otp?.handleSlotKey(index, event)}
       style={composeStyles(
-        skin.style(
-          'field',
-          {
-            layout: {
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: px(40),
-              height: px(44),
-              padding: insets(0),
-            },
-            material: new SolidMaterial(
-              colorToken(otp?.variant === 'secondary' ? 'surfaceSecondary' : 'card'),
-            ),
-            corners: corners(theme.palette.radii.field),
-            border: {
-              width: isActive ? 2 : 1,
-              style: 'solid',
-              color: isInvalid
-                ? colorToken('critical')
-                : isActive
-                  ? colorToken('focusRing')
-                  : colorToken('border'),
-            },
-            opacity: isDisabled ? 0.5 : 1,
-            cursor: isDisabled ? 'default' : 'text',
-            transitionMs: 120,
-          },
-          ['field', 'card'],
-        ),
+        designed?.style ?? {
+          layout: SLOT_LAYOUT,
+          material: slotMaterial,
+          corners: slotCorners,
+          border: slotBorder,
+          opacity: isDisabled ? 0.55 : 1,
+          transitionMs: 120,
+        },
         style,
       )}
     >
-      <Text
-        mono
-        size={16}
-        weight={600}
-        tone={char ? 'primary' : 'muted'}
-        style={{ opacity: char ? 1 : 0.45 }}
-      >
-        {char || placeholderChar || (isActive ? '|' : '')}
-      </Text>
-    </Pressable>
+      {char ? (
+        <Text mono size={18} weight={600} tone="primary">
+          {char}
+        </Text>
+      ) : isActive ? (
+        <Box
+          style={{
+            layout: { width: px(2), height: px(20) },
+            corners: corners(1, 'round'),
+            material: new SolidMaterial(colorToken('accent')),
+          }}
+        />
+      ) : placeholderChar ? (
+        <Text mono size={18} weight={600} tone="muted" style={{ opacity: 0.4 }}>
+          {placeholderChar}
+        </Text>
+      ) : null}
+      {designed ? (
+        <DecorationLayer decoration={designed.decoration} />
+      ) : (
+        !ctx.viewport.reducedTransparency && (
+          <GlassRim preset="pill" radiusPx={SLOT_RADIUS} opacity={0.56} />
+        )
+      )}
+    </Box>
   );
 }
 
@@ -457,12 +459,7 @@ export function InputOTPSeparator({
       dataKind="input-otp-separator"
       style={composeStyles(
         {
-          layout: {
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: insets(0, 2),
-          },
+          layout: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: insets(0, 2) },
           material: new SolidMaterial(transparentColor),
         },
         style,
@@ -472,8 +469,8 @@ export function InputOTPSeparator({
         <Box
           style={{
             layout: { width: px(8), height: px(2) },
-            material: new SolidMaterial(colorToken('border')),
-            corners: corners(1),
+            material: new SolidMaterial(colorToken('textMuted', 0.45)),
+            corners: corners(1, 'round'),
           }}
         />
       )}

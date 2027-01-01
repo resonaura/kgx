@@ -15,6 +15,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, SERIAL_COUNTER, Serial};
 use smithay::wayland::seat::WaylandFocus as _;
 
+use crate::clipboard::RemoteClipboardRequest;
 use crate::files::DraggedFiles;
 use crate::pointer_focus::PointerFocus;
 use crate::state::State;
@@ -51,6 +52,8 @@ pub enum Wish {
     Files(DraggedFiles),
     /// To fill the screen, or to be as it was.
     Maximize(WindowId, bool),
+    /// A client pasted from a lazy remote Shared Clipboard offer and awaits bytes.
+    ClipboardPull(RemoteClipboardRequest),
 }
 
 type Target = Option<(PointerFocus, Point<f64, Logical>)>;

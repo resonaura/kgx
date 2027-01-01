@@ -252,6 +252,10 @@ export const system = {
   Results: '결과',
   'Keyboard Shortcuts': '키보드 단축키',
   'Keyboard Shortcuts…': '키보드 단축키…',
+  'Press Fn (🌐) key to': 'Fn(🌐) 키를 눌러',
+  'Change Input Source': '입력 소스 변경',
+  'Show Emoji & Symbols': '이모티콘 및 기호 보기',
+  'Do Nothing': '아무 작업도 하지 않기',
   'Customize global shortcuts for system actions, screenshots, window management, and application menu overrides.':
     '시스템 동작, 스크린샷, 윈도우 관리 및 앱 메뉴의 전체 단축키를 사용자화합니다.',
   'System & App Shortcuts': '시스템 및 앱 단축키',

@@ -33,6 +33,7 @@ export interface SystemDialogSpec {
   readonly title?: string;
   readonly dismissible: boolean;
   readonly maxWidth?: number;
+  readonly preferredHeight?: number;
   readonly onClose: () => void;
   readonly render: (handle: SystemDialogHandle) => React.ReactNode;
 }

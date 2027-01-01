@@ -254,6 +254,10 @@ export const system = {
   Results: '結果',
   'Keyboard Shortcuts': 'キーボードショートカット',
   'Keyboard Shortcuts…': 'キーボードショートカット…',
+  'Press Fn (🌐) key to': 'Fn (🌐) キーを押して',
+  'Change Input Source': '入力ソースを変更',
+  'Show Emoji & Symbols': '絵文字と記号を表示',
+  'Do Nothing': '何もしない',
   'Customize global shortcuts for system actions, screenshots, window management, and application menu overrides.':
     'システムの操作、スクリーンショット、ウインドウ管理、アプリのメニューのショートカットをカスタマイズします。',
   'System & App Shortcuts': 'システムとアプリのショートカット',

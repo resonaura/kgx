@@ -183,6 +183,16 @@ export function NotesApp({
   const sidebar = narrow ? aside : library.preferences.sidebar;
   const { controls } = window;
   useBackdrop(window, sidebar ? SIDEBAR : 0);
+  const windowActive = controls?.active ?? true;
+  React.useEffect(() => {
+    session.sync.setActive(windowActive);
+  }, [session, windowActive]);
+  React.useEffect(() => {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    const onVis = (): void => session.sync.setActive(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [session]);
   const count = session.listed().length;
   const wide = view.files || (gallery && !view.reading);
   const buttons = controls && <WindowControls {...controls} />;

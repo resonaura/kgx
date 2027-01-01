@@ -22,7 +22,7 @@ export const groups = [
 ] as const;
 export const general = [
   ['About', 'Storage'],
-  ['AirDrop & Handoff', 'Date & Time', 'Language & Region', 'Login Items & Extensions'],
+  ['Nearby & Casting', 'Date & Time', 'Language & Region', 'Login Items & Extensions'],
   ['Transfer or Reset'],
 ] as const;
 export const nested = [
@@ -74,7 +74,7 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   Keyboard: ['keyboard', 'textMuted'],
   About: ['laptop', 'textMuted'],
   Storage: ['hard-drive', 'textMuted'],
-  'AirDrop & Handoff': ['radio', 'hueBlue'],
+  'Nearby & Casting': ['radio', 'hueBlue'],
   'Date & Time': ['clock', 'hueBlue'],
   'Language & Region': ['globe', 'hueBlue'],
   'Login Items & Extensions': ['layers', 'textMuted'],
@@ -89,7 +89,7 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   screenSaver: ['image', 'hueBlue'],
 };
 const synonyms: Partial<Record<Route, string>> = {
-  'AirDrop & Handoff':
+  'Nearby & Casting':
     'airdrop handoff airplay receiver cast uxplay airshow приёмник повтор экрана трансляция',
   'Date & Time':
     'time zone timezone vancouver ntp 12h 24h 24-hour часовой пояс ванкувер часы время сервер формат',
@@ -100,7 +100,9 @@ const synonyms: Partial<Record<Route, string>> = {
   'Internet Accounts': 'mail email imap jmap почта аккаунт учётная запись',
   Account: 'profile name password avatar picture аккаунт профиль имя пароль аватар',
   'Apple Integration':
-    'airplay airpods beats find my icloud apple tv homepod эпл аирплей наушники локатор',
+    'airplay airpods beats find my icloud apple tv homepod continuity shared clipboard rapport hardware validation anisette эпл аирплей наушники локатор буфер обмена',
+  Focus:
+    'do not disturb dnd work sleep personal statuskit shortcuts qr webhook silence notifications фокус не беспокоить работа сон',
   Biometrics: 'fingerprint face unlock отпечаток лицо биометрия камера',
   input: 'keyboard layout раскладка клавиатура',
   clockOptions: 'clock time am pm seconds часы секунды',

@@ -168,6 +168,8 @@ export interface ClockHost {
   readonly onCitiesChange?: () => void;
   /** Base URL path serving converted `.m4a` alarm melodies (defaults to `/sounds/alarms`). */
   readonly soundBaseUrl?: string;
+  /** Optional native asset loader (e.g. local disk readFile when `fetch('file://...')` is unsupported). */
+  readonly loadSoundAsset?: (asset: string) => Promise<ArrayBuffer | null>;
   /** Seed demo world cities, starter alarms, and recent timers when empty (true for browser demo). */
   readonly seedDefaults?: boolean;
   readonly now?: () => number;

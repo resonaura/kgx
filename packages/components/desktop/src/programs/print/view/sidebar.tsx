@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Box, ContextMenu, KgxIcon, Pressable, ScrollView, Text } from '@kgx/ui';
+import { Box, ContextMenu, KgxIcon, Pressable, Text } from '@kgx/ui';
 import type { Printer } from '../../../core/printing.js';
 import { localizeMenu, useLocalize, useTranslation } from '../../../locale/i18n.js';
 import { printerMenu } from '../menus.js';
@@ -121,11 +121,7 @@ export function PrintSidebar({ session }: { readonly session: PrintSession }): R
         layout: { display: 'flex', direction: 'column', height: pct(100), minHeight: px(0) },
       }}
     >
-      <ScrollView
-        style={{
-          layout: { flexGrow: 1, height: px(0), minHeight: px(0), padding: insets(0, 10, 10, 10) },
-        }}
-      >
+      <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 10, 0) } }}>
         <Box style={{ layout: { padding: insets(10, 6, 4, 9) } }}>
           <Text size={11} weight={600} tone="muted">
             {t('Printers')}
@@ -134,7 +130,7 @@ export function PrintSidebar({ session }: { readonly session: PrintSession }): R
         {printers.map((one) => (
           <PrinterLine key={one.id} session={session} printer={one} on={one.id === printer?.id} />
         ))}
-      </ScrollView>
+      </Box>
       {session.port.add && (
         <Box style={{ layout: { padding: insets(6, 10, 10, 10), flexShrink: 0 } }}>
           <Pressable

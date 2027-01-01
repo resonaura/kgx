@@ -48,6 +48,9 @@ export const accounts = {
   'Send Again': '다시 보내기',
   'Text {number}': '{number}(으)로 문자 보내기',
   'Waiting for the keyring…': '키체인을 기다리는 중…',
+  Reconnect: '다시 연결',
+  'Sign-in details and trust tokens are stored encrypted in this computer’s keyring so your session renews automatically.':
+    '세션이 자동으로 갱신되도록 로그인 정보와 신뢰 토큰이 이 컴퓨터의 키링에 암호화되어 저장됩니다.',
   'The password is sent only to Apple, in a form that cannot be read, and is not kept. What keeps you signed in lies in the keyring of this computer.':
     '암호는 읽을 수 없는 형태로 Apple에만 전송되며 저장되지 않습니다. 로그인 정보는 이 컴퓨터의 키체인에 보관됩니다.',
   'Enter the code that came to your phone in a message.':
@@ -109,4 +112,11 @@ export const accounts = {
   'This could not be changed.': '변경할 수 없습니다.',
   'Choose a name of small Latin letters and digits.':
     '소문자 라틴 문자와 숫자로 된 이름을 선택하십시오.',
+  "Sync notes and attachments two-way with iCloud Notes.": "메모와 첨부 파일을 iCloud 메모와 양방향으로 동기화합니다.",
+  "Sync lists and reminders two-way with iCloud Reminders.": "목록과 미리 알림을 iCloud 미리 알림과 양방향으로 동기화합니다.",
+  "Browse, cache, and edit your iCloud Drive files inside Files.": "파일에서 iCloud Drive 파일을 탐색, 캐시 및 편집합니다.",
+  "Sync iCloud calendars and events in Calendar.": "캘린더에서 iCloud 캘린더와 일정을 동기화합니다.",
+  "Background Sync": "백그라운드 동기화",
+  "Keep iCloud services, calendars, notes, and photos refreshed in the background.": "백그라운드에서 iCloud 서비스, 캘린더, 메모 및 사진을 최신 상태로 유지합니다.",
+  "iCloud Drive": "iCloud Drive",
 };

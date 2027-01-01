@@ -4,7 +4,10 @@
 
 use smithay::backend::input::{Axis, AxisSource, ButtonState, KeyState, TouchSlot};
 use smithay::input::keyboard::{FilterResult, Keycode};
-use smithay::input::pointer::{AxisFrame, ButtonEvent, MotionEvent};
+use smithay::input::pointer::{
+    AxisFrame, ButtonEvent, GesturePinchBeginEvent, GesturePinchEndEvent, GesturePinchUpdateEvent,
+    MotionEvent,
+};
 use smithay::input::touch;
 use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
@@ -38,6 +41,19 @@ pub enum Input {
     },
     /// The fingers left the touchpad.
     ScrollEnded,
+    /// Two-finger pinch gesture started on a touchpad.
+    PinchBegin {
+        fingers: u32,
+    },
+    /// Two-finger pinch/rotate update: absolute scale since begin, plus clockwise rotation delta in degrees.
+    PinchUpdate {
+        scale: f64,
+        rotation: f64,
+    },
+    /// Two-finger pinch gesture finished or was cancelled.
+    PinchEnd {
+        cancelled: bool,
+    },
     TouchDown {
         finger: u32,
         at: (f64, f64),
@@ -155,7 +171,10 @@ impl State {
                 pointer.axis(self, frame);
                 pointer.frame(self);
             }
-            Input::TouchDown { .. }
+            Input::PinchBegin { .. }
+            | Input::PinchUpdate { .. }
+            | Input::PinchEnd { .. }
+            | Input::TouchDown { .. }
             | Input::TouchMoved { .. }
             | Input::TouchUp { .. }
             | Input::TouchCancelled => {}
@@ -231,6 +250,40 @@ impl State {
                     .stop(Axis::Horizontal)
                     .stop(Axis::Vertical);
                 pointer.axis(self, frame);
+                pointer.frame(self);
+            }
+            Input::PinchBegin { fingers } => {
+                pointer.gesture_pinch_begin(
+                    self,
+                    &GesturePinchBeginEvent {
+                        serial,
+                        time,
+                        fingers,
+                    },
+                );
+                pointer.frame(self);
+            }
+            Input::PinchUpdate { scale, rotation } => {
+                pointer.gesture_pinch_update(
+                    self,
+                    &GesturePinchUpdateEvent {
+                        time,
+                        delta: (0.0, 0.0).into(),
+                        scale,
+                        rotation,
+                    },
+                );
+                pointer.frame(self);
+            }
+            Input::PinchEnd { cancelled } => {
+                pointer.gesture_pinch_end(
+                    self,
+                    &GesturePinchEndEvent {
+                        serial,
+                        time,
+                        cancelled,
+                    },
+                );
                 pointer.frame(self);
             }
             Input::TouchDown { finger, at } => {

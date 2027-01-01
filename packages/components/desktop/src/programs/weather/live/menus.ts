@@ -3,7 +3,7 @@
 import type { BarMenu } from '@kgx/shell';
 import type { HostKeyEvent } from '@kgx/host';
 import type { WeatherSession } from '../store.js';
-import type { MapLayerKind, TempUnit, WeatherMode } from '../types.js';
+import type { MapLayerKind, WeatherMode } from '../types.js';
 
 const RULE = 'separator' as const;
 const MODES: readonly (readonly [WeatherMode, string])[] = [
@@ -16,15 +16,9 @@ const LAYERS: readonly (readonly [MapLayerKind, string])[] = [
   ['wind', 'Wind'],
   ['temperature', 'Temperature'],
 ];
-const UNITS: readonly (readonly [TempUnit | undefined, string])[] = [
-  [undefined, 'System Setting'],
-  ['c', 'Celsius'],
-  ['f', 'Fahrenheit'],
-];
-
 /** The menus of the program in the bar of the screen. */
 export function weatherMenus(session: WeatherSession): readonly BarMenu[] {
-  const { locations, selectedId, mode, mapLayer, unit, sidebarOpen } = session.state.state();
+  const { locations, selectedId, mode, mapLayer, sidebarOpen } = session.state.state();
   return [
     {
       id: 'file',
@@ -59,14 +53,6 @@ export function weatherMenus(session: WeatherSession): readonly BarMenu[] {
             label,
             checked: mapLayer === id,
             onSelect: () => session.setMapLayer(id),
-          })),
-        },
-        {
-          label: 'Units',
-          submenu: UNITS.map(([id, label]) => ({
-            label,
-            checked: unit === id,
-            onSelect: () => session.setUnit(id),
           })),
         },
       ],

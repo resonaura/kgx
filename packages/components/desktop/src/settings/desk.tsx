@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { ExtensionList } from '../programs/media/sharing/targets.js';
 import { px } from '@kgx/ir';
-import { Picker, Row, Section, Toggle, LabeledContent } from '@kgx/ui';
+import { Button, Picker, Row, Section, Slider, Toggle, LabeledContent } from '@kgx/ui';
 import type { AppEntry } from '../core/ports.js';
 import { useTranslation, type Message, useLocalize } from '../locale/i18n.js';
 import type { PageProps } from '../programs/settings.js';
@@ -56,6 +57,36 @@ export function DeskGestures(props: PageProps) {
     set({ corners: { ...desk.corners, [at]: { ...desk.corners[at], ...next } } });
   return (
     <>
+      <Section header={t('Show on Desktop')}>
+        <Toggle
+          label={t('Files and folders')}
+          isOn={desk.showFiles}
+          onIsOnChange={(showFiles) => set({ showFiles })}
+        />
+        <Toggle
+          label={t('Hard disks')}
+          isOn={desk.showDrives}
+          onIsOnChange={(showDrives) => set({ showDrives })}
+        />
+        <Toggle
+          label={t('External disks')}
+          isOn={desk.showExternal}
+          onIsOnChange={(showExternal) => set({ showExternal })}
+        />
+        <Toggle
+          label={t('Connected servers')}
+          isOn={desk.showServers}
+          onIsOnChange={(showServers) => set({ showServers })}
+        />
+        <Slider
+          label={t('Icon size')}
+          min={36}
+          max={96}
+          step={4}
+          value={desk.iconSize}
+          onChange={(iconSize) => set({ iconSize })}
+        />
+      </Section>
       <Section footer={t('appsHint')}>
         <Picker<AppsView>
           label={t('appsView')}
@@ -110,18 +141,46 @@ export function LoginItems({ apps, ...props }: PageProps & { readonly apps: read
   const localize = useLocalize();
   const t = useTranslation();
   const { desk, set } = deskOf(props);
+  const [by, setBy] = React.useState<'app' | 'category'>('category');
+  const [shown, show] = React.useState(false);
   return (
-    <Section header={t('items')} footer={t('loginHint')}>
-      {apps.map(({ id, name }) => (
-        <Toggle
-          key={id}
-          label={localize(name)}
-          isOn={desk.login.includes(id)}
-          onIsOnChange={(on) =>
-            set({ login: on ? [...desk.login, id] : desk.login.filter((other) => other !== id) })
-          }
+    <>
+      <Section header={t('items')} footer={t('loginHint')}>
+        {apps.map(({ id, name }) => (
+          <Toggle
+            key={id}
+            label={localize(name)}
+            isOn={desk.login.includes(id)}
+            onIsOnChange={(on) =>
+              set({ login: on ? [...desk.login, id] : desk.login.filter((other) => other !== id) })
+            }
+          />
+        ))}
+      </Section>
+      <Section header={localize('Extensions')}>
+        <Picker
+          selection={by}
+          options={[
+            { value: 'app', label: localize('By App') },
+            { value: 'category', label: localize('By Category') },
+          ]}
+          onSelectionChange={setBy}
         />
-      ))}
-    </Section>
+        {by === 'category' && (
+          <LabeledContent label={localize('Sharing')}>
+            <Button size="sm" onClick={() => show(!shown)}>
+              {localize(shown ? 'Done' : 'Edit Extensions…')}
+            </Button>
+          </LabeledContent>
+        )}
+        {(shown || by === 'app') && (
+          <ExtensionList
+            byApp={by === 'app'}
+            disabled={desk.disabledShares}
+            change={(disabledShares) => set({ disabledShares })}
+          />
+        )}
+      </Section>
+    </>
   );
 }

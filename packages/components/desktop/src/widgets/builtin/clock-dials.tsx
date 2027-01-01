@@ -84,7 +84,7 @@ const DialHands = React.memo(function DialHands({
       />
       {showSeconds && (
         <SweepingVectorHand
-          key={`s:${handKey}`}
+          key={`s:${handKey}:${size}`}
           role="second"
           style={spec.handStyle}
           palette={spec.hands}

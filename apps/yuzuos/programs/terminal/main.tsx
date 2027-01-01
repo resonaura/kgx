@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { systemVolumeName } from '../../src/services/system/labels.js';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { TerminalApp, terminalMenus, TerminalSession, TerminalWindow } from '@kgx/desktop/programs';
@@ -13,7 +14,7 @@ import { openPty } from '../../src/services/terminal.js';
 const report = (error: unknown): void => console.error(`Terminal: ${String(error)}`);
 
 export default defineProgram({
-  start: ({ host, windows }) => {
+  start: async ({ host, windows }) => {
     const { env } = process;
     const home = env.HOME ?? homedir();
     const session = new TerminalSession(
@@ -22,6 +23,7 @@ export default defineProgram({
         copy: (text) => void host.clipboard.writeText(text).catch(report),
         paste: () => host.clipboard.readText(),
         link: (url) => openLink(url, report, host),
+        systemVolume: await systemVolumeName(report),
         home,
       },
       openStore(join(dirname(stateFile(env)), 'terminal.json'), report),

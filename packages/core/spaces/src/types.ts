@@ -13,6 +13,8 @@ export interface Limits {
   readonly minHeight: number;
   readonly maxWidth?: number;
   readonly maxHeight?: number;
+  /** Optional width/height ratio preserved when resizing (e.g. Phone Mirror). */
+  readonly aspectRatio?: number;
 }
 
 /** The side or corner of a window in the hand: letters of the compass. */

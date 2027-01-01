@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
 import { focusNode } from '@kgx/shell';
-import { Box, KgxIcon, Pressable, ScrollView, Spotlight, Text } from '@kgx/ui';
+import { Box, KgxIcon, Pressable, ScrollView, Spotlight, Text, useKgxUi } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
 import { useShell, useShellSelector } from '../context.js';
 import { useWindowMaterial } from '../material.js';
@@ -68,6 +68,7 @@ export const AppsPanel = React.memo(function AppsPanel({
 }): React.ReactElement {
   const t = useTranslation();
   const shell = useShell();
+  const { host } = useKgxUi();
   const listId = React.useId();
   const solid = useShellSelector((state) => state.wishes.material === 'solid');
   const layout = useShellSelector((state) => state.wishes.desk.appsLayout);
@@ -87,6 +88,14 @@ export const AppsPanel = React.memo(function AppsPanel({
     const timer = setTimeout(() => focusNode(input.current), SEEN_MS);
     return () => clearTimeout(timer);
   }, [open]);
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    return host.subscribeEscape?.(() => {
+      if (sought) search.write('');
+      else close();
+    });
+  }, [open, host, sought, search.write]);
 
   const scroll = React.useRef<unknown>(null);
   const at = shown.findIndex(({ id }) => id === chosen);

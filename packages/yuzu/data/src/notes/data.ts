@@ -17,6 +17,7 @@ import {
 import { asc, eq, inArray } from 'drizzle-orm';
 import { openDatabase } from '../sqlite/database.js';
 import { Files } from '../sqlite/files.js';
+import { withFiles, type NotesIndex } from './attachments.js';
 import { fromDocument, toDocument } from './form.js';
 import { finder, parsed, preferences, putPreferences, readPreferences } from '../sqlite/shared.js';
 import { files, folders, MIGRATIONS, notes } from './schema.js';
@@ -40,6 +41,7 @@ export interface NotesHit {
 export interface NotesData {
   readonly readOnly?: string;
   readonly load: () => Library | null;
+  readonly index: () => NotesIndex | null;
   readonly save: (change: NotesChange) => void;
   /** The best first. Deleted notes are not found, and of locked ones only the title is known. */
   readonly search: (query: string, most?: number) => readonly NotesHit[];
@@ -76,13 +78,14 @@ export function openNotesData({ file, before, readOnly = false }: NotesDataOptio
     ...(row.deleted === null ? {} : { deleted: row.deleted }),
     blocks: fromDocument(parsed(row.body)),
     ...(row.sealed === null ? {} : { sealed: parsed(row.sealed) }),
+    ...(row.source === null ? {} : { source: parsed(row.source) }),
   });
-  const load = (): Library | null => {
+  const index = (): NotesIndex | null => {
     const kept = query.select().from(folders).orderBy(asc(folders.place)).all();
     if (kept.length === 0) return null;
-    const attached = query.select().from(files).all();
+
     // The reader of the program checks all of it, as it does with any text from outside.
-    return readLibrary(
+    const library = readLibrary(
       JSON.stringify({
         folders: kept.map(({ id, name, rule }) => ({
           id,
@@ -90,21 +93,16 @@ export function openNotesData({ file, before, readOnly = false }: NotesDataOptio
           ...(rule === null ? {} : { rule }),
         })),
         notes: query.select().from(notes).orderBy(asc(notes.number)).all().map(noteOf),
-        files: Object.fromEntries(
-          attached.flatMap(({ id, name, mime, size, sha256 }) => {
-            const data = bytes.get(sha256)?.toString('base64');
-            return data === undefined
-              ? []
-              : [[id, { id, name, mime, size, data: `data:${mime};base64,${data}` }]];
-          }),
-        ),
+        files: {},
         preferences: readPreferences(database),
       }),
     );
+    return library ? { library, files: query.select().from(files).all() } : null;
   };
+  const load = (): Library | null => withFiles(index(), bytes);
 
   const putNote = (note: Note, nameOf: (id: string) => string): void => {
-    const { id, folder, created, edited, pinned, deleted, blocks, sealed } = note;
+    const { id, folder, created, edited, pinned, deleted, blocks, sealed, source } = note;
     const row = {
       folder,
       created,
@@ -116,6 +114,7 @@ export function openNotesData({ file, before, readOnly = false }: NotesDataOptio
       markdown: sealed ? null : writeMarkdown(blocks, nameOf),
       plain: sealed ? null : writePlain(blocks, nameOf),
       sealed: sealed ? JSON.stringify(sealed) : null,
+      source: source ? JSON.stringify(source) : null,
     };
     query
       .insert(notes)
@@ -209,6 +208,7 @@ export function openNotesData({ file, before, readOnly = false }: NotesDataOptio
   return {
     ...(database.readOnly === undefined ? {} : { readOnly: database.readOnly }),
     load,
+    index,
     save,
     search: (text, most = 20) =>
       found(text, most).map((row) => ({

@@ -30,6 +30,8 @@ export interface AppleWire {
   readonly fetchFn?: typeof fetch;
   /** Only a page in a browser needs one. */
   readonly proxyUrl?: string;
+  /** Minimum interval between automatic silent SRP sign-ins (defaults to 12 hours). */
+  readonly srpCooldownMs?: number;
 }
 
 const sideOf = (host: string): keyof AppleCookies | undefined => {

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Box, ContextMenu, KgxIcon, Pressable, Row, ScrollView, SearchField, Text } from '@kgx/ui';
+import { Box, ContextMenu, KgxIcon, Pressable, Row, SearchField, Text } from '@kgx/ui';
 import { localizeMenu, useLocalize, useTranslation, type Message } from '../../../locale/i18n.js';
 import { GLYPHS, type Glyph } from '../glyphs.js';
 import { placeOf, shownIn, type Place } from '../library/change.js';
@@ -107,9 +107,7 @@ export function ShortcutsSidebar({
           onChange={(next) => session.set({ query: next, open: null })}
         />
       </Box>
-      <ScrollView
-        style={{ layout: { flexGrow: 1, minHeight: px(0), padding: insets(0, 10, 12, 10) } }}
-      >
+      <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 12, 0) } }}>
         {PLACES.map(([id, name, glyph]) => (
           <Line
             key={id}
@@ -177,7 +175,7 @@ export function ShortcutsSidebar({
           on={on('gallery')}
           action={() => session.go('gallery')}
         />
-      </ScrollView>
+      </Box>
     </Box>
   );
 }

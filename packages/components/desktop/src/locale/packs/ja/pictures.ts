@@ -214,4 +214,19 @@ export const pictures = {
   'What to Edit': '編集する項目',
   'White Balance': 'ホワイトバランス',
   'White Point': 'ホワイトポイント',
+  'DRM Protected': 'DRM 保護中',
+  'Cache & Storage': 'キャッシュとストレージ',
+  'Storage Mode': 'ストレージモード',
+  'Optimize Storage': 'ストレージを最適化',
+  'Keep Originals': 'オリジナルを保持',
+  'Cache Size Limit': 'キャッシュ容量上限',
+  Unlimited: '無制限',
+  'Disk Cache Used': '使用済みディスクキャッシュ',
+  'Encrypted Hidden Cache': '暗号化済み非表示キャッシュ',
+  'Hidden photos in the cache are always encrypted with AES-256-GCM.':
+    'キャッシュ内の非表示写真は常に AES-256-GCM で暗号化されます。',
+  'Clear Originals': 'オリジナルを削除',
+  'Clear Cache': 'キャッシュを消去',
+  'Disk cache is available on desktop installations.':
+    'ディスクキャッシュはデスクトップ環境で利用できます。',
 };

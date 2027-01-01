@@ -60,7 +60,7 @@ export class ClockSession {
   constructor(store: StorePort, host: ClockHost = {}) {
     this.store = store;
     this.host = host;
-    this.sounds = new ClockSoundPlayer(host.soundBaseUrl);
+    this.sounds = new ClockSoundPlayer(host.soundBaseUrl, host.loadSoundAsset);
     this.now = host.now ?? Date.now;
     this.perfNow = host.perfNow ?? (() => performance.now());
 

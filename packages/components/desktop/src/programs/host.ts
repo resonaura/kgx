@@ -23,6 +23,11 @@ export interface ProgramWindow {
    * the desktop unless the program has a wish of its own.
    */
   readonly backdrop?: (parts: readonly Rect[], look?: 'glass' | 'vibrancy') => void;
+  /**
+   * Enables OS-level DRM / content protection on this window so screenshots, screen recordings,
+   * and wireless display casting redact its pixels (e.g., while viewing unlocked Hidden photos).
+   */
+  readonly setContentProtected?: (protectedContent: boolean) => void;
 }
 
 /** One secret in the place that the system has for them. The settings only write it. */

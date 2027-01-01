@@ -23,7 +23,14 @@ export { boxAt, DOCK, rowWidth, type DockSide, type DockSlot } from './dock/geom
 export type { DockItem } from './dock/tile.js';
 export * from './glyphs.js';
 export { DeviceIcon } from './devices.js';
-export { EthernetIcon, LockIcon, signalBars, VolumeIcon, WifiIcon } from './symbols.js';
+export {
+  ControlCenterIcon,
+  EthernetIcon,
+  LockIcon,
+  signalBars,
+  VolumeIcon,
+  WifiIcon,
+} from './symbols.js';
 export * from './panel/types.js';
 export {
   Disc,
@@ -123,3 +130,4 @@ export {
   type ShellPresenterMode,
   type ShellScreenSession,
 } from './privacy/screen-panel.js';
+export { volumeSvg, type VolumeDesign } from './volume.js';

@@ -1,6 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { AppleError, AppleLine, type AppleProblem, type AppleWire } from './line.js';
+import {
+  AppleError,
+  AppleLine,
+  NO_COOKIES,
+  type AppleCookies,
+  type AppleProblem,
+  type AppleWire,
+} from './line.js';
 import {
   SRP_N_BYTES,
   base64ToBytes,
@@ -85,9 +92,10 @@ export class AppleSignIn {
     /** With what an earlier session was trusted no code is asked again. */
     private readonly trust = '',
     frame: string = crypto.randomUUID(),
+    cookies: AppleCookies = NO_COOKIES,
   ) {
-    this.line = new AppleLine(wire);
-    this.frame = `auth-${frame}`;
+    this.line = new AppleLine(wire, cookies);
+    this.frame = frame.startsWith('auth-') ? frame : `auth-${frame}`;
   }
 
   private async ask(
@@ -180,14 +188,17 @@ export class AppleSignIn {
     return new AppleError(problem, `${path} ${status} ${code}`);
   }
 
-  /** Finds out how the code comes, and has it sent. */
+  /** Finds out how the code comes without invalidating the trusted-device push already sent. */
   private async askCode(): Promise<AppleStep> {
     const { body } = await this.ask('');
     if (at(body, 'fsaChallenge') !== undefined) throw new AppleError('key', 'fsaChallenge');
     this.phones = phonesIn(body);
     if (at(body, 'noTrustedDevices') === true && this.phones[0])
       return this.text(this.phones[0].id);
-    return this.again();
+    // `/signin/complete` (409) already dispatches the 2FA notification to trusted devices.
+    // Calling `PUT /verify/trusteddevice/securitycode` here would invalidate that first code.
+    this.phone = undefined;
+    return this.step();
   }
 
   private step(): AppleStep {
@@ -196,10 +207,7 @@ export class AppleSignIn {
 
   /** Shows a new code on the devices of the account. */
   async again(): Promise<AppleStep> {
-    const { status } = await this.ask('/verify/trusteddevice/securitycode', {
-      method: 'PUT',
-      from: HOME,
-    });
+    const { status } = await this.ask('/verify/trusteddevice/securitycode', { method: 'PUT' });
     // Devices show one by themselves too, so a refusal is no reason to stop.
     if (status >= 400 && status !== 409 && status !== 412 && status !== 405)
       throw new AppleError(status === 423 ? 'busy' : 'server', `securitycode ${status}`);
@@ -228,20 +236,33 @@ export class AppleSignIn {
       phone ? '/verify/phone/securitycode' : '/verify/trusteddevice/securitycode',
       {
         method: 'POST',
-        from: HOME,
         body: {
           securityCode: { code: digits },
           ...(phone ? { phoneNumber: { id: phone.id }, mode: 'sms' } : {}),
         },
       },
     );
-    // A right code is answered with a conflict too, and then the answer says that it was right.
-    const right =
-      status < 300 ||
-      (status === 409 && at(body, 'securityCode', 'valid') === true) ||
-      (status === 412 && phone !== undefined);
-    if (!right) throw new AppleError('code', `securitycode ${status} ${errorIn(body)}`);
-    const trusted = await this.ask('/2sv/trust', { from: HOME });
+    const errCode = errorIn(body);
+    const validFlag = at(body, 'securityCode', 'valid');
+    // Apple returns 200/204, 412 (repair/terms), or 409 with valid=true or without serviceErrors
+    // (e.g. EDP / HSA2 conflict payloads) when the 6-digit code was accepted.
+    const acceptedConflict =
+      status === 409 &&
+      errCode === '' &&
+      validFlag !== false &&
+      (validFlag === true ||
+        Boolean(this.told.token) ||
+        at(body, 'hasTrustedDevices') !== undefined ||
+        at(body, 'authType') !== undefined);
+    const right = status < 300 || acceptedConflict || status === 412;
+    if (!right) {
+      let problem: AppleProblem = 'code';
+      if (errCode === '-21655' || errCode === '-21656' || status === 423) problem = 'busy';
+      else if (errCode === '-20209' || errCode === '-20283') problem = 'locked';
+      else if (status === 401 || status === 403 || errCode === '-20101') problem = 'expired';
+      throw new AppleError(problem, `securitycode ${status} ${errCode}`);
+    }
+    const trusted = await this.ask('/2sv/trust');
     if (trusted.status >= 400) throw this.refused('/2sv/trust', trusted);
     return this.finish();
   }
@@ -259,10 +280,53 @@ export class AppleSignIn {
   }
 }
 
+function readWebservices(body: unknown): Readonly<Record<string, string>> {
+  return Object.fromEntries(
+    Object.entries(object(at(body, 'webservices'))).flatMap(([name, service]) => {
+      const url = textOf(at(service, 'url')).replace(/\/+$/, '');
+      return url && at(service, 'status') !== 'inactive' ? [[name, url]] : [];
+    }),
+  );
+}
+
+/** Validates and rotates existing iCloud web cookies without needing `dsWebAuthToken` or 2FA. */
+export async function validateSession(
+  line: AppleLine,
+  given: AppleSession,
+): Promise<AppleSession> {
+  const answer = await line.ask(`${SETUP}/validate`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'text/plain',
+      Origin: HOME,
+      Referer: `${HOME}/`,
+    },
+    body: {},
+  });
+  const body = await jsonOf(answer);
+  if (!answer.ok) {
+    const problem = answer.status >= 500 ? 'server' : 'expired';
+    throw new AppleError(problem, `validate ${answer.status}`);
+  }
+  if (at(body, 'termsUpdateNeeded') === true) throw new AppleError('terms', 'termsUpdateNeeded');
+  const services = readWebservices(body);
+  return {
+    ...given,
+    token: answer.headers.get('x-apple-session-token') || given.token,
+    trust: answer.headers.get('x-apple-twosv-trust-token') || given.trust,
+    name: textOf(at(body, 'dsInfo', 'fullName')) || given.name,
+    person: String(at(body, 'dsInfo', 'dsid') ?? given.person),
+    cookies: line.cookies,
+    services: Object.keys(services).length > 0 ? services : given.services,
+    validatedAt: Date.now(),
+  };
+}
+
 /** Opens the services of iCloud by what the sign-in gave. No password is needed for it. */
 export async function openSession(
   line: AppleLine,
-  given: Pick<AppleSession, 'address' | 'client' | 'token' | 'trust' | 'country'>,
+  given: Pick<AppleSession, 'address' | 'client' | 'token' | 'trust' | 'country' | 'password'>,
 ): Promise<AppleSession> {
   const answer = await line.ask(`${SETUP}/accountLogin`, {
     method: 'POST',
@@ -285,17 +349,15 @@ export async function openSession(
     throw new AppleError(problem, `accountLogin ${answer.status}`);
   }
   if (at(body, 'termsUpdateNeeded') === true) throw new AppleError('terms', 'termsUpdateNeeded');
-  const services = Object.fromEntries(
-    Object.entries(object(at(body, 'webservices'))).flatMap(([name, service]) => {
-      const url = textOf(at(service, 'url')).replace(/\/+$/, '');
-      return url && at(service, 'status') !== 'inactive' ? [[name, url]] : [];
-    }),
-  );
+  const services = readWebservices(body);
   return {
     ...given,
+    token: answer.headers.get('x-apple-session-token') || given.token,
+    trust: answer.headers.get('x-apple-twosv-trust-token') || given.trust,
     name: textOf(at(body, 'dsInfo', 'fullName')),
     person: String(at(body, 'dsInfo', 'dsid') ?? ''),
     cookies: line.cookies,
     services,
+    validatedAt: Date.now(),
   };
 }

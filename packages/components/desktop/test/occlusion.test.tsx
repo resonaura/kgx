@@ -100,7 +100,14 @@ describe('desktop window and widget occlusion', () => {
   it('includes translucent backdrop regions in fullOccluders without adding them to opaque occluders', () => {
     const front = makeWin(1, 0, 0, 800, 600);
     const clients = new Map([
-      [1, { wantsFrame: true, backdrop: [{ x: 0, y: 0, width: 240, height: 600 }] }],
+      [
+        1,
+        {
+          wantsFrame: true,
+          fullscreen: false,
+          backdrop: [{ x: 0, y: 0, width: 240, height: 600 }],
+        },
+      ],
     ]);
     const result = computeDesktopOcclusion([front], clients);
     const behindSidebar = { x: 40, y: 80, width: 170, height: 170 };

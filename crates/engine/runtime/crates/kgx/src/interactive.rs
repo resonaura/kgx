@@ -591,6 +591,9 @@ pub struct PinchEvent {
     /// For example, 0.1 represents a 10% zoom increase.
     pub delta: f32,
 
+    /// Relative clockwise rotation delta in degrees for this event (two-finger twist).
+    pub rotation: f32,
+
     /// The modifiers that were held down during the pinch gesture.
     pub modifiers: Modifiers,
 

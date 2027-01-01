@@ -110,6 +110,7 @@ export class ImmichClient {
     readonly page?: number;
     readonly size?: number;
     readonly isFavorite?: boolean;
+    readonly isArchived?: boolean;
     readonly type?: 'IMAGE' | 'VIDEO';
   }): Promise<{ readonly items: readonly ImmichAsset[]; readonly nextPage: number | null }> {
     const body = {
@@ -118,6 +119,7 @@ export class ImmichClient {
       withExif: true,
       isTrashed: false,
       ...(options?.isFavorite !== undefined ? { isFavorite: options.isFavorite } : {}),
+      ...(options?.isArchived !== undefined ? { isArchived: options.isArchived } : {}),
       ...(options?.type ? { type: options.type } : {}),
     };
     const data = await this.requestJson<{
@@ -138,6 +140,30 @@ export class ImmichClient {
       items,
       nextPage: parsedNext !== null && Number.isFinite(parsedNext) ? parsedNext : null,
     };
+  }
+
+  /** Archives or unarchives assets in Immich (maps to YuzuOS Photos Hidden album). */
+  async setArchived(ids: readonly string[], isArchived: boolean): Promise<void> {
+    if (ids.length === 0) return;
+    await this.fetchFn(resolveProxiedUrl(`${this.baseUrl}/api/assets`, this.proxyUrl), {
+      method: 'PUT',
+      headers: this.headers(true),
+      body: JSON.stringify({ ids, isArchived }),
+    }).then((res) => {
+      if (!res.ok) throw new Error(`Immich archive update failed (${res.status})`);
+    });
+  }
+
+  /** Updates favorite flag on Immich assets. */
+  async setFavorite(ids: readonly string[], isFavorite: boolean): Promise<void> {
+    if (ids.length === 0) return;
+    await this.fetchFn(resolveProxiedUrl(`${this.baseUrl}/api/assets`, this.proxyUrl), {
+      method: 'PUT',
+      headers: this.headers(true),
+      body: JSON.stringify({ ids, isFavorite }),
+    }).then((res) => {
+      if (!res.ok) throw new Error(`Immich favorite update failed (${res.status})`);
+    });
   }
 
   /** Lists user albums (`GET /api/albums`). */

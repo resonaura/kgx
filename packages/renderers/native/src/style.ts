@@ -168,15 +168,23 @@ function resolveTintCss(
   return `rgba(${r}, ${g}, ${b}, ${Number(Math.max(0, Math.min(1, alpha)).toFixed(3))})`;
 }
 
-/** Colours of what is behind the glass, when it changes them. */
+/** Colours and optional frosted micro-grain of what is behind the glass. */
 function backdropTone({
   saturation = 1,
   brightness = 1,
   contrast = 1,
+  noiseOpacity = 0,
 }: BackdropEffect): Pick<StyleDesc, 'backdropTone'> {
-  return saturation === 1 && brightness === 1 && contrast === 1
+  return saturation === 1 && brightness === 1 && contrast === 1 && noiseOpacity <= 0
     ? {}
-    : { backdropTone: { saturation, brightness, contrast } };
+    : {
+        backdropTone: {
+          saturation,
+          brightness,
+          contrast,
+          ...(noiseOpacity > 0 ? { noise: noiseOpacity } : {}),
+        },
+      };
 }
 
 function resolveMaterial(

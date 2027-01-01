@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { AppleAccount } from '../sync/index.js';
 import { createValue } from '../../core/value.js';
 import { phrase, type Said } from '../../locale/phrase.js';
 import type { Rule } from '../calendar/time/rule.js';
 import { dayOf, MINUTE, ownZone, wallAt } from '../calendar/time/zone.js';
+import { RemindersICloudBridge } from './icloud.js';
 import * as change from './library/change.js';
 import { isDay, wallOf, writeDue } from './library/due.js';
 import { readLine } from './library/phrase.js';
@@ -30,6 +32,8 @@ export interface RemindersHost {
   ) => Promise<readonly Omit<Spot, 'when'>[]>;
   /** Where the person is now. */
   readonly here?: () => Promise<Omit<Spot, 'when' | 'name'>>;
+  /** Optional Apple Account for two-way iCloud Reminders sync. */
+  readonly apple?: AppleAccount;
 }
 
 export type RemindersDialog =
@@ -75,13 +79,30 @@ export class RemindersSession {
   });
   private back: readonly RemindersLibrary[] = [];
   private forward: readonly RemindersLibrary[] = [];
+  private readonly icloud: RemindersICloudBridge | undefined;
 
   constructor(
     readonly store: RemindersStore,
     readonly host: RemindersHost,
     readonly now: () => number = Date.now,
     readonly zone: () => string = ownZone,
-  ) {}
+  ) {
+    if (host.apple) {
+      this.icloud = new RemindersICloudBridge(store, host.apple, (oldId, nextId) => {
+        this.view.set((view) => ({
+          ...view,
+          chosen: view.chosen.map((c) => (c === oldId ? nextId : c)),
+          about: view.about === oldId ? nextId : view.about,
+          writing: view.writing === oldId ? nextId : view.writing,
+        }));
+      });
+      this.icloud.start();
+    }
+  }
+
+  syncICloud(): Promise<void> {
+    return this.icloud ? this.icloud.pull() : Promise.resolve();
+  }
 
   set(next: Partial<RemindersLook>): void {
     this.view.set((view) => ({ ...view, ...next }));
@@ -178,8 +199,11 @@ export class RemindersSession {
     const { tags } = this.view.state();
     if (list && !list.rules) return { list: list.id, section, tags };
     const rules = list?.rules;
+    const preferredList =
+      rules?.lists[0] ??
+      (own.startsWith('icloud:') ? own : (this.icloud?.defaultListId() ?? own));
     return {
-      list: rules?.lists[0] ?? own,
+      list: preferredList,
       tags: [...new Set([...tags, ...(rules?.tags ?? [])])],
       flagged: place === 'flagged' || rules?.flagged === true,
       due: place === 'today' || place === 'scheduled' || rules?.date === 'today' ? today : null,
@@ -209,12 +233,14 @@ export class RemindersSession {
       id = made;
       return next;
     });
+    if (id) this.icloud?.create(id);
     return id;
   }
 
   change(ids: string | readonly string[], fields: change.ReminderFields): void {
     const all = typeof ids === 'string' ? [ids] : ids;
     this.edit((library) => change.changeReminders(library, all, fields, this.now()));
+    for (const one of all) this.icloud?.push(one);
   }
 
   /** Takes the time away from a reminder, and with it how it comes again. */
@@ -242,10 +268,12 @@ export class RemindersSession {
     const now = this.now();
     if (reminder.done !== null) {
       this.edit((library) => change.reopen(library, id, now));
+      this.icloud?.push(id);
       this.linger([id], false);
       return;
     }
     this.edit((library) => change.finish(library, id, now, this.wall()));
+    this.icloud?.push(id);
     const gone = this.library.reminders.filter(({ done }) => done === now).map((one) => one.id);
     this.linger(gone, true);
     setTimeout(() => this.linger(gone, false), LEAVES_AFTER);
@@ -254,6 +282,7 @@ export class RemindersSession {
   /** Done from elsewhere, such as from a notice. */
   finish(id: string): void {
     this.edit((library) => change.finish(library, id, this.now(), this.wall()));
+    this.icloud?.push(id);
   }
 
   private linger(ids: readonly string[], stay: boolean): void {
@@ -289,6 +318,7 @@ export class RemindersSession {
         return change.changeReminders(next, [id], { due }, now);
       }, library),
     );
+    for (const id of ids) this.icloud?.push(id);
   }
 
   /** Removes reminders; of those with steps it is asked first. */
@@ -302,6 +332,7 @@ export class RemindersSession {
   }
 
   erase(ids: readonly string[]): void {
+    for (const id of ids) this.icloud?.remove(id);
     const gone = new Set(ids);
     const { about, writing, chosen } = this.view.state();
     this.set({
@@ -322,6 +353,7 @@ export class RemindersSession {
         ? change.shelve(moved, to.list, this.now())
         : moved;
     });
+    for (const id of ids) this.icloud?.push(id);
   }
 
   /** Makes each a step of the one above it, or takes it out again. */
@@ -431,6 +463,7 @@ export class RemindersSession {
 
   /** Saves what waits, before the program ends. */
   async end(): Promise<void> {
+    this.icloud?.stop();
     await this.store.flush();
   }
 }

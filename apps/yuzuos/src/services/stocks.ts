@@ -11,17 +11,18 @@ import {
   type StocksHost,
 } from '@kgx/desktop/programs';
 import type { StocksSource } from '@kgx/desktop/widgets';
-import { createKeyringEntry, type KeyringEntryFactory } from '@kgx/platform-desktop';
+import type { KeyringEntryFactory } from '@kgx/platform-desktop';
 import type { Env } from '@kgx/yuzu-registry/node';
 import { stateFile } from '../apps/folders.js';
+import { createYuzuKeyringEntry } from './access/keyring.js';
 import { openStore } from './store.js';
 
 export const stocksFile = (env: Env): string => join(dirname(stateFile(env)), 'stocks.json');
 
-/** A key that a program has been given, in the keyring of the system and nowhere else. */
+/** A key that a program has been given, in the native YuzuOS keychain and nowhere else. */
 export function keyNamed(
   name: string,
-  open: KeyringEntryFactory = createKeyringEntry,
+  open: KeyringEntryFactory = createYuzuKeyringEntry,
 ): StocksHost['key'] {
   const entry = () => open('com.kazumigx.yuzuos', name);
   return {

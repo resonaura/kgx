@@ -1373,6 +1373,7 @@ impl X11Client {
                 window.handle_input(PlatformInput::Pinch(kgx::PinchEvent {
                     position,
                     delta: 0.0,
+                    rotation: 0.0,
                     modifiers,
                     phase: kgx::TouchPhase::Started,
                 }));
@@ -1395,6 +1396,7 @@ impl X11Client {
                 window.handle_input(PlatformInput::Pinch(kgx::PinchEvent {
                     position,
                     delta: zoom_delta,
+                    rotation: 0.0,
                     modifiers,
                     phase: kgx::TouchPhase::Moved,
                 }));
@@ -1413,6 +1415,7 @@ impl X11Client {
                 window.handle_input(PlatformInput::Pinch(kgx::PinchEvent {
                     position,
                     delta: 0.0,
+                    rotation: 0.0,
                     modifiers,
                     phase: kgx::TouchPhase::Ended,
                 }));
