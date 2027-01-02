@@ -149,6 +149,8 @@ export function createNativeGlContext(): NativeGlContext {
     bufferSubData: (target, offset, size, data) =>
       void s.glBufferSubData(target, offset, size, data),
     copyBufferSubData: (rt, wt, ro, wo, sz) => void s.glCopyBufferSubData(rt, wt, ro, wo, sz),
+    getBufferSubData: (target, offset, size, dest) =>
+      void s.glGetBufferSubData(target, offset, size, dest),
     genVertexArray: () => {
       s.glGenVertexArrays(1, idScratch);
       return idScratch[0] ?? 0;
@@ -373,6 +375,10 @@ export function createNativeGlContext(): NativeGlContext {
     readFramebufferBgraRaw: (width, height, dest) => {
       s.glPixelStorei(GL.PACK_ALIGNMENT, 4);
       s.glReadPixels(0, 0, width, height, GL.BGRA, GL.UNSIGNED_INT_8_8_8_8_REV, dest);
+    },
+    readFramebufferBgraPbo: (width, height) => {
+      s.glPixelStorei(GL.PACK_ALIGNMENT, 4);
+      s.glReadPixelsPbo(0, 0, width, height, GL.BGRA, GL.UNSIGNED_INT_8_8_8_8_REV, 0);
     },
     readFramebufferBgraFlipped: (width, height, dest) => {
       const byteLen = width * height * 4;

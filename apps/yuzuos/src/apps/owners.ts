@@ -39,7 +39,14 @@ export class Owners {
 
   /** The system may know the program by its unit. If not, the file that runs tells it. */
   named(process: ProcessStat): ProcessStat {
-    const { app, path } = process;
+    const { app, path, name, command } = process;
+    const isShell =
+      name === 'yuzuos-shell' ||
+      (typeof command === 'string' &&
+        (command.includes('apps/yuzuos/src/main.tsx') || command.includes('dist/yuzuos-shell')));
+    if (isShell) {
+      return { ...process, name: 'YuzuOS Shell', app: 'yuzuos-shell', windowed: true };
+    }
     const program =
       (app === undefined ? undefined : this.byName(app)) ??
       (path === null ? undefined : this.files.get(path));

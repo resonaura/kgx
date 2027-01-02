@@ -8,26 +8,36 @@ import type { Size } from '../formulas/plot.js';
 /** Normalize before the float32 upload so large axis ranges preserve precision. */
 export function geometry(curve: Curve, reach: number, height: number) {
   const faces = facesOf(curve, reach, height);
-  const count = faces.reduce((n, face) => n + Math.max(0, face.length - 2), 0);
-  const vertices = new Float32Array(count * 9);
-  let at = 0;
-  const put = ([x, y, z]: Spot) => {
-    vertices[at++] = x / reach;
-    vertices[at++] = y / reach;
-    vertices[at++] = z / height;
+  // Weld coincident grid corners into indexed vertices so curved 3D surfaces get smooth vertex
+  // normals and crisp directional lighting + shadows instead of flat unlit facets.
+  const indexByKey = new Map<string, number>();
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const addVertex = ([x, y, z]: Spot): number => {
+    const nx = x / reach;
+    const ny = y / reach;
+    const nz = z / height;
+    const key = `${Math.round(nx * 1e5)},${Math.round(ny * 1e5)},${Math.round(nz * 1e5)}`;
+    const existing = indexByKey.get(key);
+    if (existing !== undefined) return existing;
+    const idx = positions.length / 3;
+    positions.push(nx, ny, nz);
+    indexByKey.set(key, idx);
+    return idx;
   };
   for (const [a, b, ...rest] of faces) {
     if (!a || !b) continue;
-    let edge = b;
+    const ia = addVertex(a);
+    let ib = addVertex(b);
     for (const point of rest) {
-      put(a);
-      put(edge);
-      put(point);
-      edge = point;
+      const ic = addVertex(point);
+      indices.push(ia, ib, ic);
+      ib = ic;
     }
   }
   const mesh = new THREE.BufferGeometry();
-  mesh.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+  mesh.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  mesh.setIndex(indices);
   mesh.computeVertexNormals();
   return mesh;
 }

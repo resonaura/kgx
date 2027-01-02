@@ -76,7 +76,7 @@ function NativeDialogRoot<Window extends HostWindow>({
   readonly initialWidth: number;
   readonly initialHeight: number;
   readonly compositorBackdrop: boolean;
-}): React.ReactElement {
+}): React.ReactElement | null {
   const { wishes } = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
   const spec = React.useSyncExternalStore(
     React.useCallback(
@@ -162,6 +162,8 @@ function NativeDialogRoot<Window extends HostWindow>({
     }),
     [blurBacked, entry],
   );
+
+  if (entry.closed) return null;
 
   return (
     <KgxUiProvider
@@ -312,7 +314,11 @@ export function createNativeWindowDialogHost<Window extends HostWindow>(
     entries.delete(id);
     if (!entry.closed) {
       entry.closed = true;
-      safeCall(() => entry.win.close());
+      for (const listener of entry.listeners) listener();
+      entry.listeners.clear();
+      // Close on the next macrotask so an active button `onPress` (e.g. "Done") inside the
+      // dialog finishes cleanly before tearing down its native window & event channel.
+      setTimeout(() => safeCall(() => entry.win.close()), 0);
     }
   };
 

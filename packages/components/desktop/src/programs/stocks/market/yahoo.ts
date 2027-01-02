@@ -1,16 +1,23 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { HOURS_OF_ZONE, NEW_YORK } from './hours.js';
-import type { Candle, Chart, Listing, MarketData, Phase, Quote, Range } from './types.js';
+import type { Candle, Chart, Listing, MarketData, Phase, Quote, Range, Story } from './types.js';
 
-const CHART_API = 'https://query1.finance.yahoo.com/v8/finance/chart';
-const SEARCH_API = 'https://query1.finance.yahoo.com/v1/finance/search';
+const CHART_HOSTS = [
+  'https://query1.finance.yahoo.com/v8/finance/chart',
+  'https://query2.finance.yahoo.com/v8/finance/chart',
+] as const;
+const SEARCH_HOSTS = [
+  'https://query1.finance.yahoo.com/v1/finance/search',
+  'https://query2.finance.yahoo.com/v1/finance/search',
+] as const;
 const HEADERS: Readonly<Record<string, string>> = {
   Accept: 'application/json',
   'User-Agent':
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15',
 };
 const MINUTE = 60_000;
+const MAX_CONCURRENT = 4;
 
 type Fields = Readonly<Record<string, unknown>>;
 const fields = (value: unknown): Fields =>
@@ -145,16 +152,84 @@ export function readYahooSearch(payload: unknown): readonly Listing[] {
   return out;
 }
 
+export function readYahooNews(payload: unknown, fallbackSymbol?: string): readonly Story[] {
+  const news = list(fields(payload).news);
+  const out: Story[] = [];
+  const seen = new Set<string>();
+  for (const raw of news) {
+    const item = fields(raw);
+    const title = text(item.title).trim();
+    const url = text(item.link).trim();
+    if (!title || !url || seen.has(url)) continue;
+    seen.add(url);
+    const publisher = text(item.publisher).trim() || 'Yahoo Finance';
+    const uuid = text(item.uuid) || url;
+    const published = num(item.providerPublishTime);
+    const tickers = list(item.relatedTickers).map(text).filter(Boolean);
+    const symbol = fallbackSymbol ?? tickers[0];
+    out.push({
+      id: `article-${uuid}`,
+      kind: 'article',
+      at: (published ?? Math.floor(Date.now() / 1000)) * 1000,
+      title,
+      publisher,
+      url,
+      ...(symbol ? { symbol } : {}),
+    });
+  }
+  return out;
+}
+
 /**
  * Live market data backed by public Yahoo Finance JSON endpoints — requires zero API keys.
- * Shares a short in-memory cache between `quote(symbol)` and `chart(symbol, '1D')` so opening a
- * ticker makes only one network request for both price and intraday sparkline.
+ * Deduplicates concurrent in-flight requests, bounds concurrency to avoid 429s, falls back
+ * across `query1` and `query2`, and loads live Business News & Related Stories via search news.
  */
 export function yahooMarket(
   get: typeof fetch = (...given) => fetch(...given),
   now: () => number = Date.now,
 ): MarketData {
   const dayCache = new Map<string, { readonly at: number; readonly payload: unknown }>();
+  const inFlight = new Map<string, Promise<unknown>>();
+  let active = 0;
+  const waiting: (() => void)[] = [];
+
+  const withSlot = async <T,>(run: () => Promise<T>): Promise<T> => {
+    if (active >= MAX_CONCURRENT) {
+      await new Promise<void>((resolve) => waiting.push(resolve));
+    }
+    active += 1;
+    try {
+      return await run();
+    } finally {
+      active -= 1;
+      waiting.shift()?.();
+    }
+  };
+
+  const fetchJson = async (
+    hosts: readonly string[],
+    pathAndQuery: string,
+    signal: AbortSignal,
+    allow404 = false,
+  ): Promise<unknown> =>
+    withSlot(async () => {
+      let lastError: Error | null = null;
+      for (const host of hosts) {
+        signal.throwIfAborted();
+        try {
+          const res = await get(`${host}${pathAndQuery}`, { headers: HEADERS, signal });
+          if (allow404 && res.status === 404) return null;
+          if (res.ok) return await res.json();
+          lastError = new Error(`Yahoo Finance ${res.status}`);
+          if (res.status !== 429 && res.status < 500) break;
+        } catch (error) {
+          if (signal.aborted) throw error;
+          lastError = error instanceof Error ? error : new Error(String(error));
+        }
+      }
+      throw lastError ?? new Error('Yahoo Finance unavailable');
+    });
 
   const fetchChartPayload = async (
     symbol: string,
@@ -166,13 +241,24 @@ export function yahooMarket(
       const hit = dayCache.get(symbol);
       if (hit && now() - hit.at < 20_000) return hit.payload;
     }
-    const url = `${CHART_API}/${encodeURIComponent(symbol)}?range=${r}&interval=${interval}&includePrePost=false`;
-    const res = await get(url, { headers: HEADERS, signal });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`Yahoo Finance ${res.status}`);
-    const payload: unknown = await res.json();
-    if (range === '1D') dayCache.set(symbol, { at: now(), payload });
-    return payload;
+    const key = `${symbol} ${range}`;
+    const existing = inFlight.get(key);
+    if (existing) return existing;
+    const req = fetchJson(
+      CHART_HOSTS,
+      `/${encodeURIComponent(symbol)}?range=${r}&interval=${interval}&includePrePost=false`,
+      signal,
+      true,
+    )
+      .then((payload) => {
+        if (range === '1D' && payload !== null) dayCache.set(symbol, { at: now(), payload });
+        return payload;
+      })
+      .finally(() => {
+        inFlight.delete(key);
+      });
+    inFlight.set(key, req);
+    return req;
   };
 
   return {
@@ -181,10 +267,16 @@ export function yahooMarket(
     find: async (query, signal) => {
       const clean = query.trim();
       if (!clean) return [];
-      const url = `${SEARCH_API}?q=${encodeURIComponent(clean)}&quotesCount=15&newsCount=0`;
-      const res = await get(url, { headers: HEADERS, signal });
-      if (!res.ok) return [];
-      return readYahooSearch(await res.json());
+      try {
+        const payload = await fetchJson(
+          SEARCH_HOSTS,
+          `?q=${encodeURIComponent(clean)}&quotesCount=15&newsCount=0`,
+          signal,
+        );
+        return readYahooSearch(payload);
+      } catch {
+        return [];
+      }
     },
     quote: async (symbol, signal) => {
       const payload = await fetchChartPayload(symbol, '1D', signal);
@@ -193,6 +285,35 @@ export function yahooMarket(
     chart: async (symbol, range, signal) => {
       const payload = await fetchChartPayload(symbol, range, signal);
       return readYahooChart(payload, symbol, range);
+    },
+    stories: async (symbols, signal) => {
+      const queries =
+        symbols.length === 1
+          ? [symbols[0]!]
+          : symbols.length > 1
+            ? [symbols[0]!, 'stock market', 'S&P 500']
+            : ['stock market', 'S&P 500', 'technology stocks'];
+      const results = await Promise.allSettled(
+        queries.slice(0, 2).map((q) =>
+          fetchJson(
+            SEARCH_HOSTS,
+            `?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=10`,
+            signal,
+          ).then((payload) => readYahooNews(payload, symbols.length === 1 ? symbols[0] : undefined)),
+        ),
+      );
+      signal.throwIfAborted();
+      const out: Story[] = [];
+      const seen = new Set<string>();
+      for (const one of results) {
+        if (one.status !== 'fulfilled') continue;
+        for (const story of one.value) {
+          if (seen.has(story.id)) continue;
+          seen.add(story.id);
+          out.push(story);
+        }
+      }
+      return out.toSorted((a, b) => b.at - a.at).slice(0, 12);
     },
   };
 }

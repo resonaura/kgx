@@ -30,7 +30,7 @@ const isAway = (error: unknown): boolean =>
   error instanceof DOMException && error.name === 'AbortError';
 /** The way to a colour of the screen, where the browser has one. */
 export function screenPicker(): (() => Promise<Triple | null>) | undefined {
-  const Dropper = window.EyeDropper;
+  const Dropper = typeof window !== 'undefined' ? window.EyeDropper : undefined;
   if (!Dropper) return undefined;
   return async () => {
     try {
@@ -44,11 +44,15 @@ export function screenPicker(): (() => Promise<Triple | null>) | undefined {
 
 /** What the browser says of the screen; it does not name the profile itself. */
 const displayProfileId = (): string =>
-  window.matchMedia('(color-gamut: rec2020)').matches
-    ? 'rec2020'
-    : window.matchMedia('(color-gamut: p3)').matches
+  typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+    ? (globalThis as { process?: { platform?: string } }).process?.platform === 'darwin'
       ? 'p3'
-      : 'srgb';
+      : 'srgb'
+    : window.matchMedia('(color-gamut: rec2020)').matches
+      ? 'rec2020'
+      : window.matchMedia('(color-gamut: p3)').matches
+        ? 'p3'
+        : 'srgb';
 
 interface Kept {
   readonly id: string;

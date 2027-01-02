@@ -19,7 +19,16 @@ import { keyStyle, type Wishes } from '../core/wishes.js';
 
 const INKS = { white: colorToken('infoForeground'), black: colorToken('shadow', 1) } as const;
 
-const Tint = React.createContext<SwatchTint | undefined>(undefined);
+const TINT_CTX_KEY = Symbol.for('kgx.desktop.colorTint');
+const existingTintCtx: unknown = Reflect.get(globalThis, TINT_CTX_KEY);
+const Tint: React.Context<SwatchTint | undefined> =
+  typeof existingTintCtx === 'object' && existingTintCtx !== null && 'Provider' in existingTintCtx
+    ? (existingTintCtx as React.Context<SwatchTint | undefined>)
+    : (() => {
+        const ctx = React.createContext<SwatchTint | undefined>(undefined);
+        Reflect.set(globalThis, TINT_CTX_KEY, ctx);
+        return ctx;
+      })();
 
 /** What the named colours lean to here, for a program that shows colours to choose from. */
 export const useColorTint = (): SwatchTint | undefined => React.useContext(Tint);

@@ -100,8 +100,10 @@ import { geometry, positionCamera } from '../../src/programs/calculator/view/sur
 it('uploads triangles and keeps the Three.js camera aligned with KGX labels', () => {
   const mesh = geometry(curve('z = x y'), 5, 25);
   const pos = mesh.getAttribute('position');
+  const idx = mesh.getIndex();
   expect(pos.count).toBeGreaterThan(100);
-  expect(pos.count % 3).toBe(0);
+  expect((idx ? idx.count : pos.count) % 3).toBe(0);
+  expect(mesh.getAttribute('normal')?.count).toBe(pos.count);
   expect(pos.array.every(Number.isFinite)).toBe(true);
   mesh.dispose();
   for (const size of [

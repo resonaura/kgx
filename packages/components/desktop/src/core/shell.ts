@@ -272,8 +272,11 @@ export class DesktopShell {
   release(app = this.current.switching): void {
     const switching = app;
     if (switching === null || this.current.switching === null) return;
+    const beforeFocused = this.current.desktop.focused;
     this.set({ switching: null, view: 'desk' });
     if (this.current.desktop.apps.includes(switching)) this.open(switching);
+    const afterFocused = this.current.desktop.focused;
+    if (afterFocused !== null && afterFocused === beforeFocused) this.ports.windows.focus(afterFocused);
   }
 
   /** A press on the bare desktop: the windows go aside, and its own program comes to the front. */
@@ -440,8 +443,9 @@ export class DesktopShell {
   }
 
   private listen(): void {
-    this.leaveKeys?.();
+    const prev = this.leaveKeys;
     this.leaveKeys = listenKeys(this);
+    prev?.();
   }
   private take(): void {
     this.gesture = { base: this.current.desktop, made: this.current.desktop, drag: null };
@@ -479,16 +483,9 @@ export class DesktopShell {
     clearTimeout(this.timers.get(name));
     this.timers.delete(name);
   }
-
   private after(name: string, ms: number, act: () => void): void {
     this.cancel(name);
-    this.timers.set(
-      name,
-      setTimeout(() => {
-        this.timers.delete(name);
-        act();
-      }, ms),
-    );
+    this.timers.set(name, setTimeout(() => { this.timers.delete(name); act(); }, ms));
   }
 
   /** Writes the arrangement now, for a session that ends. */

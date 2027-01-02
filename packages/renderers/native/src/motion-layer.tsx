@@ -177,6 +177,7 @@ export function KgxImperativeMotionBox({
           if (next[key] !== undefined) writtenKeysRef.current.add(key);
         }
         const r = rendererRef.current;
+        if (typeof r?.isWindowOpen === 'function' && !r.isWindowOpen()) return;
         const hasNativeMotion = typeof r?.setMotionValue === 'function';
 
         if (!hasNativeMotion) {

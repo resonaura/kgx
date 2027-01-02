@@ -116,6 +116,7 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
       const isPrimary = desktop.screens[0]?.id === screen.id;
       return {
         view,
+        showForView: view === 'desk' || (view === 'launchpad' && wishes.desk.appsView === 'apps'),
         dark: wishes.dark,
         wallpaper: wishes.wallpaper,
         widgetWishes: wishes.widgets,
@@ -134,6 +135,7 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
     },
     (a, b) =>
       a.view === b.view &&
+      a.showForView === b.showForView &&
       a.dark === b.dark &&
       a.wallpaper === b.wallpaper &&
       a.widgetWishes === b.widgetWishes &&
@@ -367,7 +369,7 @@ export const DesktopWidgetLayer = React.memo(function DesktopWidgetLayer({
   );
 
   if (!widgetsPort || !widgetState) return null;
-  if (slice.view !== 'desk' || slice.isFullSpace) return null;
+  if (!slice.showForView || slice.isFullSpace) return null;
   if (!slice.widgetWishes.showOnDesktop && !slice.editMode) return null;
   if (
     !slice.widgetWishes.showInWindowedMode &&

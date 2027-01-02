@@ -21,6 +21,13 @@ export function endProcess(
     const code = error instanceof Error && 'code' in error ? error.code : undefined;
     if (code === 'ESRCH') return 'gone';
     if (code === 'EPERM') return 'denied';
+    if (process.platform === 'win32') {
+      spawn('taskkill', ['/PID', String(pid), ...(force ? ['/F'] : [])], {
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      return 'done';
+    }
     throw error;
   }
 }

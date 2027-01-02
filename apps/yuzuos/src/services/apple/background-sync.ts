@@ -5,14 +5,15 @@ import { speaksWithApple, type SettingsPort } from '@kgx/desktop';
 import { openKeptReminders, openKeptVoice } from '@kgx/desktop/data';
 import {
   AppleDevices,
+  applePhotos,
   compactCached,
   NotesSyncBridge,
   RemindersICloudBridge,
   ReverseGeocoder,
-  scanPhotos,
   VoiceICloudBridge,
   warmICloudThumbnails,
   type LocatorEntity,
+  type NativeAppleAuthStatus,
   type PhotoRecord,
 } from '@kgx/desktop/programs';
 import { connectReminders, connectVoice } from '@kgx/yuzu-data/client';
@@ -22,6 +23,7 @@ import {
   notesFile,
   remindersFile,
   stateFile,
+  systemFolder,
   voiceFile,
 } from '../../apps/folders.js';
 import { appIdOf } from '../../programs/names.js';
@@ -31,6 +33,7 @@ import { openStore } from '../store.js';
 import { decodeBytesHere, m4aHere, soundsIn } from '../voice/files.js';
 import { commandOf } from '../voice/run.js';
 import { openApple } from './account.js';
+import { appleAuthdBinaryPath, createAppleAuthdClient } from './daemon.js';
 import { unchangedPhotos } from './photos.js';
 
 export interface AppleBackgroundSyncOptions {
@@ -65,6 +68,14 @@ const unref = (timer: ReturnType<typeof setTimeout> | ReturnType<typeof setInter
 export function startAppleBackgroundSync(options: AppleBackgroundSyncOptions): () => void {
   const { env, settings, isAppRunning, report } = options;
   const apple = openApple(env, (err) => report(String(err)), { id: 'backgroundSync', wishes: settings });
+  const authdBin =
+    systemFolder(env, 'dist/apple/yuzu-apple-authd') ?? appleAuthdBinaryPath(process.cwd());
+  const authdRpc = createAppleAuthdClient({
+    binaryPath: authdBin,
+    env: env as NodeJS.ProcessEnv,
+    report,
+  });
+  const autoLinkedAddresses = new Set<string>();
   const locatorClient = new AppleDevices(apple.account);
   const lastRun: Record<SyncService, number> = {
     notes: 0,
@@ -181,6 +192,23 @@ export function startAppleBackgroundSync(options: AppleBackgroundSyncOptions): (
     return true;
   };
 
+  const ensureNativeAuthLinked = async (): Promise<void> => {
+    if (!canSync() || !authdRpc.available()) return;
+    const creds = apple.account.savedLogin();
+    if (!creds || autoLinkedAddresses.has(creds.address)) return;
+    autoLinkedAddresses.add(creds.address);
+    try {
+      const status = await authdRpc.call<NativeAppleAuthStatus>('auth.status');
+      if (status.state !== 'signed_out') return;
+      await authdRpc.call<NativeAppleAuthStatus>('auth.login', {
+        apple_id: creds.address,
+        password: creds.password,
+      });
+    } catch (error) {
+      report(`Background native Apple auth link: ${String(error)}`);
+    }
+  };
+
   const syncPhotos = async (): Promise<boolean> => {
     if (
       isAppRunning(appIdOf('photos')) ||
@@ -194,16 +222,27 @@ export function startAppleBackgroundSync(options: AppleBackgroundSyncOptions): (
     const active = (): boolean =>
       canSync() && owner === apple.account.state.state().address &&
       !isAppRunning(appIdOf('photos')) && speaksWithApple(settings.state().wishes.apple, 'photos');
+    // Keep compositor memory bounded: NEVER parse or full-scan a 40k+ photo (60+ MB) archive
+    // inside `yuzuos-shell`. Only inspect the tiny recent head snapshot (~400 KB) or fetch at
+    // most 2 newest pages (~200 photos) to keep recent thumbnails warm; Photos.app performs full
+    // archive scans in its own isolated process.
     const recent = await unchangedPhotos(apple.account, cache);
     if (!active()) return false;
-    let rows: readonly PhotoRecord[] = recent ?? (await cache.readIndex('icloud'));
+    let rows: readonly PhotoRecord[] = recent ?? (await cache.readIndex('icloud', 'recent'));
     if (!active()) return false;
-    if (!recent)
-      await scanPhotos(apple.account, cache, false, () => rows, (next) => {
-        rows = next;
-      });
+    if (!recent && rows.length === 0) {
+      const newest: PhotoRecord[] = [];
+      let pages = 0;
+      for await (const page of applePhotos(apple.account)) {
+        if (!active()) return false;
+        newest.push(...page);
+        pages += 1;
+        if (pages >= 2 || newest.length >= 120) break;
+      }
+      rows = newest;
+    }
     if (active() && rows.length > 0)
-      await warmICloudThumbnails(apple.account, cache, rows, { limit: 40 });
+      await warmICloudThumbnails(apple.account, cache, rows, { limit: 24 });
     return true;
   };
 
@@ -248,6 +287,7 @@ export function startAppleBackgroundSync(options: AppleBackgroundSyncOptions): (
     if (busy || !canSync()) return;
     busy = true;
     try {
+      await ensureNativeAuthLinked();
       const now = Date.now();
       for (const service of Object.keys(INTERVALS) as SyncService[]) {
         if (!canSync()) break;

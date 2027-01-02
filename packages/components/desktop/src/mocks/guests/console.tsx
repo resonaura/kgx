@@ -163,13 +163,22 @@ function followShortcuts(port: ShortcutsPort): () => void {
 
 export function consoleGuest(home: GuestHome): Guest & { readonly logs: LogPort } {
   const { keep, dialogs, io } = home;
+  const eventTarget =
+    typeof window !== 'undefined'
+      ? window
+      : { addEventListener: () => undefined, removeEventListener: () => undefined };
   const page = new PageLog({
-    target: window,
+    target: eventTarget,
     console,
     store: keep('reports'),
     about: () => [
-      ['Browser', navigator.userAgent],
-      ['Page', location.pathname],
+      [
+        'Runtime',
+        typeof navigator !== 'undefined'
+          ? navigator.userAgent
+          : `Native (${(globalThis as { process?: { platform?: string } }).process?.platform ?? 'unknown'})`,
+      ],
+      ['Location', typeof location !== 'undefined' ? location.pathname : 'native://desktop'],
     ],
   });
   const logs = pageLogPort(page, 'YuzuOS');

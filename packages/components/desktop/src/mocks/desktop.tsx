@@ -19,7 +19,7 @@ import { initialDemoWishes } from './first.js';
 import { followBattery, NO_BATTERY } from './battery.js';
 import { createPageMonitor } from './monitor.js';
 import { EditorSession, type EditorDisk } from '../programs/editor/index.js';
-import { firstNotes, NotesSession, openNotes } from '../programs/notes/index.js';
+import { EMPTY_NOTES, firstNotes, NotesSession, openNotes } from '../programs/notes/index.js';
 import { PhotosSession } from '../programs/photos/index.js';
 import { ViewerSession } from '../programs/viewer/index.js';
 import { openCalculator, type CalculatorHost } from '../programs/calculator/index.js';
@@ -33,7 +33,12 @@ import {
 import { FontsSession, type FontsHost } from '../programs/fonts/index.js';
 import { TerminalSession } from '../programs/terminal/index.js';
 import type { DisplaysPort, SessionEnd, StorePort } from '../core/ports.js';
-import { CalendarSession, firstCalendar, openCalendar } from '../programs/calendar/index.js';
+import {
+  CalendarSession,
+  EMPTY_CALENDAR,
+  firstCalendar,
+  openCalendar,
+} from '../programs/calendar/index.js';
 import { TIME_LOCALE } from '../locale/state.js';
 import { watchAlarms } from '../programs/calendar/library/alarms.js';
 import {
@@ -54,7 +59,7 @@ import { createDiskTrash } from './trash.js';
 import { createPageClipboard, createPageStoreIfAny, libraryHost, savedLocale } from './page.js';
 import { joinShortcuts } from '../programs/shortcuts/index.js';
 import { createPageTerminal } from './shell/index.js';
-import { createGuardedPrograms } from './guarded.js';
+import { createGuardedPrograms, type NativeStandHooks } from './guarded.js';
 import { Guests } from './guests.js';
 import { createPagePrinting } from './guests/print.js';
 import { openIn } from './opening.js';
@@ -112,46 +117,19 @@ export interface MockDesktopProps {
   readonly search?: (shell: DesktopShell, parts: MockParts) => SearchPort;
   readonly secret?: Secret;
   readonly wallpapers?: WallpaperHostPort;
+  readonly nativeHost?: NativeStandHooks;
   readonly onEnd?: (how: SessionEnd) => void;
   readonly onReady?: (shell: DesktopShell, system: MockSystem, parts: MockParts) => void;
 }
 
 /** The shell of YuzuOS itself, over a system that is not there, for any page. */
-export function MockDesktop({
-  webLock,
-  screens,
-  wishes,
-  startMs,
-  cable,
-  displays,
-  pages,
-  store,
-  notes,
-  calendar,
-  editor,
-  weather,
-  calculator,
-  clock,
-  monitor,
-  fonts,
-  widgetsStore,
-  shortcutsStore,
-  captureStore,
-  controlsStore,
-  keep,
-  fontsHost,
-  onRegisterFontBytes,
-  rates,
-  editorDisk,
-  files: given,
-  terminal,
-  keyboard,
-  search,
-  secret,
-  wallpapers,
-  onEnd,
-  onReady,
-}: MockDesktopProps): React.ReactElement {
+export function MockDesktop(props: MockDesktopProps): React.ReactElement {
+  const { webLock, screens, wishes, startMs, cable, displays, pages, store, keep, onEnd, onReady } =
+    props;
+  const { notes, calendar, editor, weather, calculator, clock, monitor, fonts } = props;
+  const { widgetsStore, shortcutsStore, captureStore, controlsStore, fontsHost, rates } = props;
+  const { onRegisterFontBytes, editorDisk, files: given, terminal, keyboard, search } = props;
+  const { secret, wallpapers, nativeHost } = props;
   const opened = React.useRef<(app: string, path?: string) => void>(() => undefined);
   const [baseFiles] = React.useState<ProgramFiles>(
     () => given ?? createOwnFiles((app, path) => opened.current(app, path)),
@@ -203,20 +181,30 @@ export function MockDesktop({
     [baseFiles, trashBridge.disk, unifiedMedia],
   );
   React.useEffect(() => () => trashBridge.stop(), [trashBridge]);
+  const cleanStart = nativeHost?.cleanStart === true;
   const [session] = React.useState(
     () =>
-      new NotesSession(openNotes(notes ?? createMemoryStore(), firstNotes), {
-        ...createVfsNotesHost(fileDialogs, vfsIo, printing),
-        ...(editorDisk ? { disk: editorDisk } : {}),
-        openInEditor: (path) => opened.current('editor', path),
-      }),
+      new NotesSession(
+        openNotes(notes ?? createMemoryStore(), cleanStart ? () => EMPTY_NOTES : firstNotes),
+        {
+          ...createVfsNotesHost(fileDialogs, vfsIo, printing),
+          ...(editorDisk ? { disk: editorDisk } : {}),
+          openInEditor: (path) => opened.current('editor', path),
+        },
+      ),
   );
   const [events] = React.useState(
     () =>
-      new CalendarSession(openCalendar(calendar ?? createMemoryStore(), firstCalendar), {
-        ...createVfsCalendarHost(fileDialogs, vfsIo, () => shell.current),
-        accountsStore: createPageStoreIfAny('yuzu.calendar.accounts.v1'),
-      }),
+      new CalendarSession(
+        openCalendar(
+          calendar ?? createMemoryStore(),
+          cleanStart ? () => EMPTY_CALENDAR : firstCalendar,
+        ),
+        {
+          ...createVfsCalendarHost(fileDialogs, vfsIo, () => shell.current),
+          accountsStore: createPageStoreIfAny('yuzu.calendar.accounts.v1'),
+        },
+      ),
   );
   const [texts] = React.useState(
     () =>
@@ -228,7 +216,7 @@ export function MockDesktop({
   const [sky] = React.useState(() => openWeather(weather ?? createMemoryStore()));
   const [sums] = React.useState(() =>
     openCalculator(
-      { ...createPageClipboard(), ...(rates ? { rates } : {}) },
+      { ...(nativeHost?.clipboard ?? createPageClipboard()), ...(rates ? { rates } : {}) },
       calculator ?? createMemoryStore(),
     ),
   );
@@ -241,7 +229,7 @@ export function MockDesktop({
             onRolesChange: (roles) => shell.current?.wish({ fonts: roles }),
             onRegisterBytes: onRegisterFontBytes,
             pickFiles: createVfsFontPicker(fileDialogs, vfsIo),
-            copy: (text) => createPageClipboard().copy(text),
+            copy: (text) => (nativeHost?.clipboard ?? createPageClipboard()).copy(text),
           }),
       ),
   );
@@ -269,7 +257,9 @@ export function MockDesktop({
       onCitiesChange: () => widgetsRef.current?.reloadTimelines('com.kazumigx.yuzuos.clock.world'),
     }),
   );
-  const [machine] = React.useState(() => createPageMonitor(monitor, webLock));
+  const [machine] = React.useState(() =>
+    createPageMonitor(monitor, webLock, nativeHost?.monitorBackend),
+  );
   const [widgets] = React.useState(() => {
     const manager = new WidgetManager({
       ...(widgetsStore ? { store: widgetsStore } : {}),
@@ -331,10 +321,14 @@ export function MockDesktop({
       ...(wallpapers?.pickFolder ? { pickFolder: wallpapers.pickFolder } : {}),
     };
   });
-  const [power] = React.useState(() => createValue(NO_BATTERY));
+  const [ownPower] = React.useState(() => createValue(NO_BATTERY));
+  const power = nativeHost?.battery ?? ownPower;
   const [locatorSession] = React.useState(() => openPageLocator());
   React.useEffect(() => () => locatorSession.dispose(), [locatorSession]);
-  React.useEffect(() => followBattery(power), [power]);
+  React.useEffect(
+    () => (nativeHost?.battery ? undefined : followBattery(ownPower)),
+    [nativeHost?.battery, ownPower],
+  );
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
       content: createGuardedPrograms(
@@ -353,6 +347,8 @@ export function MockDesktop({
         [...(pages ?? []), ...guests.pages],
         { ...files, over: guests.over },
         shells,
+        nativeHost?.hotPrograms,
+        cleanStart,
       ),
       menus: (app) => {
         const guest = guests.of(app);
@@ -371,6 +367,7 @@ export function MockDesktop({
           monitor: machine,
           terminal: shells,
           files,
+          cleanStart,
         });
       },
       trash: trashBridge.port,

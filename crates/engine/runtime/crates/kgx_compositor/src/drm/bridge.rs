@@ -9,6 +9,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use kgx::{ClipboardItem, Scene};
 use smithay::backend::allocator::dmabuf::Dmabuf;
@@ -95,6 +96,28 @@ pub struct DrmBridge {
 
 thread_local! {
     static CURRENT_BRIDGE: RefCell<Option<DrmBridge>> = const { RefCell::new(None) };
+}
+
+static DRM_POINTER_VALID: AtomicBool = AtomicBool::new(false);
+static DRM_POINTER_BITS: AtomicU64 = AtomicU64::new(0);
+
+/// Publishes the live DRM pointer position in logical desktop coordinates for lock-free reads.
+pub fn publish_pointer_pos(pos: (f64, f64)) {
+    let x = (pos.0 as f32).to_bits() as u64;
+    let y = (pos.1 as f32).to_bits() as u64;
+    DRM_POINTER_BITS.store((x << 32) | y, Ordering::Relaxed);
+    DRM_POINTER_VALID.store(true, Ordering::Release);
+}
+
+/// Returns the latest live DRM pointer position in logical desktop coordinates.
+pub fn current_pointer_pos() -> Option<(f64, f64)> {
+    if !DRM_POINTER_VALID.load(Ordering::Acquire) {
+        return None;
+    }
+    let packed = DRM_POINTER_BITS.load(Ordering::Relaxed);
+    let x = f32::from_bits((packed >> 32) as u32) as f64;
+    let y = f32::from_bits(packed as u32) as f64;
+    Some((x, y))
 }
 
 /// Returns the active [`DrmBridge`] when the current UI thread is running on [`super::DrmPlatform`].

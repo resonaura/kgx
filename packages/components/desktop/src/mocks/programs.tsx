@@ -35,9 +35,21 @@ import { ViewerApp, viewerMenus, type ViewerSession } from '../programs/viewer/i
 import { WeatherApp, weatherMenus, type WeatherSession } from '../programs/weather/index.js';
 import { LocatorApp, locatorMenus, type LocatorSession } from '../programs/locator/index.js';
 import { messagesMenus, type MessagesSession } from '../programs/messages/index.js';
+import { moviesMenus, type MoviesSession } from '../programs/movies/index.js';
+import { musicMenus, type MusicSession } from '../programs/music/index.js';
 import { phoneMirrorMenus, type PhoneMirrorSession } from '../programs/phone-mirror/index.js';
+import { appStoreMenus, type AppStoreSession } from '../programs/app-store/index.js';
+import { MusicView, testbenchMusicSession } from './guests/music.js';
+import { AppStoreView, testbenchAppStoreSession } from './guests/store.js';
 import { AudioSetup } from '../audio/app.js';
-import { MessagesView, PhoneMirrorView, testbenchMirrorSession } from './guests/comm.js';
+import {
+  MessagesView,
+  MoviesView,
+  liveMoviesSession,
+  PhoneMirrorView,
+  testbenchMirrorSession,
+  testbenchMoviesSession,
+} from './guests/comm.js';
 import { usePort, useShell } from '../view/context.js';
 import { pageMeter } from '../programs/monitor/page/meter.js';
 import { monitorIn, MonitorView, type PageMonitor } from './monitor.js';
@@ -317,6 +329,9 @@ export function resolveProgramMenus(
     readonly weather: WeatherSession;
     readonly locator: LocatorSession;
     readonly messages?: MessagesSession;
+    readonly movies?: MoviesSession;
+    readonly music?: MusicSession;
+    readonly appStore?: AppStoreSession;
     readonly phoneMirror?: PhoneMirrorSession;
     readonly calculator: CalculatorSession;
     readonly clock: ClockSession;
@@ -324,6 +339,7 @@ export function resolveProgramMenus(
     readonly monitor: PageMonitor;
     readonly terminal: TerminalSession;
     readonly files: ProgramFiles;
+    readonly cleanStart?: boolean;
   },
 ): readonly BarMenu[] | undefined {
   const wrap = (list: readonly BarMenu[]) => withNewWindowMenu(list, launch);
@@ -337,6 +353,15 @@ export function resolveProgramMenus(
   if (app === 'weather') return wrap(weatherMenus(sessions.weather));
   if (app === 'locator') return wrap(locatorMenus(sessions.locator));
   if (app === 'messages' && sessions.messages) return wrap(messagesMenus(sessions.messages));
+  if (app === 'cinema')
+    return wrap(
+      moviesMenus(
+        sessions.movies ?? (sessions.cleanStart ? liveMoviesSession() : testbenchMoviesSession()),
+      ),
+    );
+  if (app === 'music') return wrap(musicMenus(sessions.music ?? testbenchMusicSession()));
+  if (app === 'app-store')
+    return wrap(appStoreMenus(sessions.appStore ?? testbenchAppStoreSession()));
   if (app === 'phone-mirror')
     return phoneMirrorMenus(sessions.phoneMirror ?? testbenchMirrorSession());
   if (app === 'calculator') return wrap(calculatorMenus(sessions.calculator));
@@ -386,6 +411,7 @@ export function createPrograms(
   more: readonly SettingsPage[] | undefined,
   files: ProgramFiles,
   terminal: TerminalSession = new TerminalSession(createPageTerminal()),
+  cleanStart = false,
 ): (id: number, app: string, system: MockSystem) => React.ReactNode {
   const terminals = new Map<number, TerminalWindow>();
   /** The shells of a window end with it, and not when it is only not shown for a while. */
@@ -419,7 +445,19 @@ export function createPrograms(
       case 'locator':
         return <LocatorView id={id} system={system} session={locator} />;
       case 'messages':
-        return <MessagesView id={id} system={system} />;
+        return <MessagesView id={id} system={system} cleanStart={cleanStart} />;
+      case 'cinema':
+        return <MoviesView id={id} system={system} cleanStart={cleanStart} />;
+      case 'music':
+        return <MusicView id={id} system={system} />;
+      case 'app-store':
+        return (
+          <AppStoreView
+            id={id}
+            system={system}
+            onOpenSettingsPage={(target) => page?.set(() => target)}
+          />
+        );
       case 'phone-mirror':
         return <PhoneMirrorView id={id} system={system} />;
       case 'photos':

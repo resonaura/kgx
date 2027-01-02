@@ -3,6 +3,8 @@
 //! The keys of KGX as those of Linux. KGX names a key by what is printed on it, a Wayland client
 //! wants its number.
 
+use std::sync::atomic::{AtomicU8, Ordering};
+
 use kgx::{Capslock, Modifiers};
 use smithay::input::keyboard::{Keysym, Layout, XkbConfig, xkb};
 
@@ -17,8 +19,21 @@ const ALT_L: u32 = 56;
 const CAPS_LOCK: u32 = 58;
 const SUPER_L: u32 = 125;
 
+/// `0` = fall back to `KGX_KEY_STYLE` env, `1` = `control` (PC), `2` = `command` (Mac).
+static COMMAND_KEY_STYLE_OVERRIDE: AtomicU8 = AtomicU8::new(0);
+
+/// Updates live Command-to-Ctrl remapping for third-party Linux clients when the user switches
+/// keyboard style in Settings (`command` vs `control`).
+pub fn set_command_key_style(command: bool) {
+    COMMAND_KEY_STYLE_OVERRIDE.store(if command { 2 } else { 1 }, Ordering::Relaxed);
+}
+
 fn command_key_style() -> bool {
-    std::env::var("KGX_KEY_STYLE").is_ok_and(|value| value.eq_ignore_ascii_case("command"))
+    match COMMAND_KEY_STYLE_OVERRIDE.load(Ordering::Relaxed) {
+        1 => false,
+        2 => true,
+        _ => std::env::var("KGX_KEY_STYLE").is_ok_and(|value| value.eq_ignore_ascii_case("command")),
+    }
 }
 
 fn is_terminal_app(app_id: &str) -> bool {

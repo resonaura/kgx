@@ -15,7 +15,7 @@ export class SkyWorkerClient {
     null;
 
   constructor() {
-    if (typeof Worker === 'undefined' || typeof window === 'undefined') {
+    if (typeof Worker === 'undefined' || typeof import.meta?.url !== 'string') {
       this.failed = true;
       return;
     }

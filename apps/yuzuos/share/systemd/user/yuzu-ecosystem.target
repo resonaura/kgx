@@ -2,7 +2,7 @@
 [Unit]
 Description=YuzuOS Ecosystem Daemons Target
 After=graphical-session.target
-Wants=yuzu-apple-authd.service yuzu-continuityd.service yuzu-msgd.service yuzu-mirrord.service
+Wants=yuzu-apple-authd.service yuzu-continuityd.service yuzu-msgd.service yuzu-mirrord.service yuzu-tccd.service yuzu-stored.service yuzu-compatd.service yuzu-mediad.service yuzu-musicd.service
 
 [Install]
 WantedBy=graphical-session.target

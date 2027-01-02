@@ -108,6 +108,11 @@ export const stocks = {
     'Prices come from Twelve Data with your own key.',
     'Цены приходят от Twelve Data по Вашему ключу.',
   ],
+  'Live market prices and business news load automatically without an API key. Optionally enter a Twelve Data key below.':
+    [
+      'Live market prices and business news load automatically without an API key. Optionally enter a Twelve Data key below.',
+      'Живые рыночные котировки и деловые новости загружаются автоматически без API-ключа. При желании ниже можно указать ключ Twelve Data.',
+    ],
   'The free plan allows 8 requests a minute and 800 a day, so prices are asked for every few minutes. It has no market capitalisation, earnings or news.':
     [
       'The free plan allows 8 requests a minute and 800 a day, so prices are asked for every few minutes. It has no market capitalisation, earnings or news.',

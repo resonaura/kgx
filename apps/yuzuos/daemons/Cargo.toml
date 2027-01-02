@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
 
 [workspace]
-members = ["yuzu-continuityd", "yuzu-msgd", "yuzu-mirrord"]
+members = ["yuzu-continuityd", "yuzu-msgd", "yuzu-mirrord", "yuzu-musicd", "yuzu-mediad", "yuzu-tccd", "yuzu-stored", "yuzu-compatd"]
 resolver = "2"
 
 [workspace.package]

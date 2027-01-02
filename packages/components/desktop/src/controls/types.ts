@@ -83,6 +83,16 @@ export interface NowPlayingState {
   readonly title: string;
   readonly artist: string;
   readonly trackIndex: number;
+  readonly album?: string;
+  readonly artworkUrl?: string;
+  readonly source?: string;
+  readonly appId?: string;
+}
+
+export interface ExternalNowPlayingHandlers {
+  readonly togglePlayPause: () => void;
+  readonly next: () => void;
+  readonly previous: () => void;
 }
 
 export interface VoiceMemoState {

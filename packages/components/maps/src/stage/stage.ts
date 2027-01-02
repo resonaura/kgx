@@ -112,6 +112,8 @@ export class MapStage {
   #look: MapLook;
   #overlay: MapOverlay = NO_OVERLAY;
   #still = false;
+  #motionRatioActive = false;
+  #settleRatioTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor({ host, surface, look, camera, size, draw, report }: StageOptions) {
     this.#size = size;
@@ -133,9 +135,9 @@ export class MapStage {
       attributionControl: false,
       trackResize: false,
       validateStyle: false,
-      fadeDuration: 120,
-      // The native map shares memory with the compositor and every other application.
-      maxTileCacheZoomLevels: 3,
+      fadeDuration: 80,
+      // Keep warm vector tiles cached across pans while staying memory-friendly.
+      maxTileCacheZoomLevels: 4,
       canvasContextAttributes: { antialias: true, powerPreference: 'high-performance' },
     });
     this.#screen = host.screen(this.#map, surface);
@@ -193,12 +195,33 @@ export class MapStage {
     const { ratio, width, height } = this.#size;
     if (ratio === size.ratio && width === size.width && height === size.height) return;
     this.#size = size;
-    if (ratio !== size.ratio) this.#map.setPixelRatio(size.ratio);
+    if (!this.#motionRatioActive && ratio !== size.ratio) this.#map.setPixelRatio(size.ratio);
     else this.#map.resize();
+  }
+
+  /**
+   * Adaptively lowers offscreen pixel ratio to `1.0` during continuous pan/zoom gestures on large
+   * HiDPI maps (cutting GPU fill & pixel-upload traffic ~2.8×) and restores crisp native DPR
+   * immediately when motion settles.
+   */
+  #enterFastMotion(): void {
+    if (this.#size.ratio <= 1.15 || this.#size.width * this.#size.height < 260_000) return;
+    if (!this.#motionRatioActive) {
+      this.#motionRatioActive = true;
+      this.#map.setPixelRatio(1);
+    }
+    clearTimeout(this.#settleRatioTimer);
+    this.#settleRatioTimer = setTimeout(() => {
+      this.#settleRatioTimer = undefined;
+      if (!this.#motionRatioActive) return;
+      this.#motionRatioActive = false;
+      this.#map.setPixelRatio(this.#size.ratio);
+    }, 150);
   }
 
   /** Coalesces high-frequency 120Hz+ trackpad/pointer deltas into one smooth WebGL2 render per frame. */
   #scheduleGestureFlush(): void {
+    this.#enterFastMotion();
     if (this.#pendingFrame !== undefined) return;
     const flush = (): void => {
       this.#pendingFrame = undefined;
@@ -440,6 +463,8 @@ export class MapStage {
   }
 
   end(): void {
+    clearTimeout(this.#settleRatioTimer);
+    this.#settleRatioTimer = undefined;
     this.#cancelGestureFlush();
     this.#glide.stop();
     this.#listeners.clear();

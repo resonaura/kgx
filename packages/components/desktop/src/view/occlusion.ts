@@ -5,8 +5,19 @@ import { isShapedWindowApp } from '../core/bridge.js';
 import { FRAME } from '@kgx/shell';
 import type { ClientWindowState, ModelWindow, Rect } from '@kgx/spaces';
 
+function sharedContext<T>(key: string, initial: T): React.Context<T> {
+  const sym = Symbol.for(key);
+  const existing: unknown = Reflect.get(globalThis, sym);
+  if (typeof existing === 'object' && existing !== null && 'Provider' in existing) {
+    return existing as React.Context<T>;
+  }
+  const created = React.createContext(initial);
+  Reflect.set(globalThis, sym, created);
+  return created;
+}
+
 /** False when a window or widget is completely covered, minimized, or off-screen backstage. */
-export const WindowVisibleContext = React.createContext(true);
+export const WindowVisibleContext = sharedContext<boolean>('kgx.desktop.windowVisible', true);
 
 /** Returns whether the enclosing window or desktop widget surface is currently visible on screen. */
 export function useWindowVisible(): boolean {
@@ -14,7 +25,7 @@ export function useWindowVisible(): boolean {
 }
 
 /** True when a widget is still painted behind translucent window regions (e.g. frosted sidebars). */
-export const WidgetCoveredContext = React.createContext(false);
+export const WidgetCoveredContext = sharedContext<boolean>('kgx.desktop.widgetCovered', false);
 
 /** Returns whether a desktop widget is completely covered by resting windows (including frosted panes). */
 export function useWidgetCovered(): boolean {

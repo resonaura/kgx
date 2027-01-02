@@ -175,6 +175,11 @@ export class OffscreenFramebuffer {
   width = 0;
   height = 0;
   private bgraBuffer = new Uint8Array(0);
+  private pbos: [number, number] = [0, 0];
+  private pboWriteIdx = 0;
+  private pboPrimed = false;
+  private pboTrailing = false;
+  private lastStreamReadAt = 0;
 
   constructor(
     private readonly gl: NativeGlContext,
@@ -230,7 +235,8 @@ export class OffscreenFramebuffer {
     );
 
     if (this.antialias) {
-      const targetSamples = Math.min(4, this.gl.getInteger(GL.MAX_SAMPLES));
+      // Cap offscreen MSAA at 2x to halve fill-rate & resolve bandwidth on Retina iGPUs.
+      const targetSamples = Math.min(2, this.gl.getInteger(GL.MAX_SAMPLES));
       if (targetSamples >= 2) {
         const msaaFbo = this.gl.genFramebuffer();
         const msaaColor = this.gl.genRenderbuffer();
@@ -272,6 +278,27 @@ export class OffscreenFramebuffer {
       }
     }
 
+    // Allocate double-buffered Pixel Buffer Objects for non-blocking GPU->CPU DMA readback.
+    const byteLen = w * h * 4;
+    const prevPackPbo = this.gl.getInteger(GL.PIXEL_PACK_BUFFER_BINDING);
+    const pbo0 = this.gl.genBuffer();
+    const pbo1 = this.gl.genBuffer();
+    if (pbo0 && pbo1) {
+      this.gl.bindBuffer(GL.PIXEL_PACK_BUFFER, pbo0);
+      this.gl.bufferData(GL.PIXEL_PACK_BUFFER, byteLen, null, GL.STREAM_READ);
+      this.gl.bindBuffer(GL.PIXEL_PACK_BUFFER, pbo1);
+      this.gl.bufferData(GL.PIXEL_PACK_BUFFER, byteLen, null, GL.STREAM_READ);
+      this.pbos = [pbo0, pbo1];
+    } else {
+      if (pbo0) this.gl.deleteBuffer(pbo0);
+      if (pbo1) this.gl.deleteBuffer(pbo1);
+      this.pbos = [0, 0];
+    }
+    this.pboWriteIdx = 0;
+    this.pboPrimed = false;
+    this.pboTrailing = false;
+    this.gl.bindBuffer(GL.PIXEL_PACK_BUFFER, prevPackPbo);
+
     this.gl.bindTexture(GL.TEXTURE_2D, prevTexture2d);
     this.gl.bindRenderbuffer(GL.RENDERBUFFER, prevRenderbuffer);
     this.gl.bindFramebuffer(GL.FRAMEBUFFER, this.drawFramebufferId);
@@ -296,16 +323,69 @@ export class OffscreenFramebuffer {
     }
   }
 
-  /** Reads bottom-up BGRA straight from GL (flipped natively in Rust without JS row copies). */
+  get hasPendingPboFrame(): boolean {
+    return this.pboTrailing && this.pbos[0] !== 0;
+  }
+
+  /**
+   * Reads bottom-up BGRA from GL using double-buffered async PBOs during continuous streaming
+   * (>10fps) so the GPU pipeline never stalls waiting on synchronous `glReadPixels`.
+   * Single/idle frames read immediately so demand-rendered scenes show zero 1-frame latency.
+   */
   readBgraBottomUp(restoreDrawFbo: number, restoreReadFbo: number): Uint8Array {
     const byteLen = this.width * this.height * 4;
     if (this.bgraBuffer.length !== byteLen) this.bgraBuffer = new Uint8Array(byteLen);
     this.gl.makeCurrent();
     this.resolveMsaaIfNeeded();
     this.gl.bindFramebuffer(GL.READ_FRAMEBUFFER, this.resolveFbo);
-    this.gl.readFramebufferBgraRaw(this.width, this.height, this.bgraBuffer);
+    const now = performance.now();
+    const streaming = this.pboPrimed && now - this.lastStreamReadAt < 90;
+    this.lastStreamReadAt = now;
+
+    if (this.pbos[0] !== 0 && this.pbos[1] !== 0) {
+      const prevPackPbo = this.gl.getInteger(GL.PIXEL_PACK_BUFFER_BINDING);
+      const writeIdx = this.pboWriteIdx;
+      const readIdx = writeIdx ^ 1;
+      // Kick async DMA transfer of the current frame into `pbos[writeIdx]`.
+      this.gl.bindBuffer(GL.PIXEL_PACK_BUFFER, this.pbos[writeIdx]!);
+      this.gl.readFramebufferBgraPbo(this.width, this.height);
+
+      if (streaming) {
+        // Read the ALREADY-COMPLETED previous frame from `pbos[readIdx]` with zero pipeline stall.
+        this.gl.bindBuffer(GL.PIXEL_PACK_BUFFER, this.pbos[readIdx]!);
+        this.gl.getBufferSubData(GL.PIXEL_PACK_BUFFER, 0, byteLen, this.bgraBuffer);
+        this.pboTrailing = true;
+      } else {
+        // First frame after idle/resize: read immediately so static scenes are exact right away.
+        this.gl.getBufferSubData(GL.PIXEL_PACK_BUFFER, 0, byteLen, this.bgraBuffer);
+        this.pboTrailing = false;
+      }
+      this.gl.bindBuffer(GL.PIXEL_PACK_BUFFER, prevPackPbo);
+      this.pboWriteIdx = readIdx;
+      this.pboPrimed = true;
+    } else {
+      this.gl.readFramebufferBgraRaw(this.width, this.height, this.bgraBuffer);
+      this.pboTrailing = false;
+    }
+
     this.gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, restoreDrawFbo || this.drawFramebufferId);
     this.gl.bindFramebuffer(GL.READ_FRAMEBUFFER, restoreReadFbo || this.readFramebufferId);
+    return this.bgraBuffer;
+  }
+
+  /** Flushes the latest queued PBO frame once continuous motion settles. */
+  flushPendingPbo(): Uint8Array | null {
+    if (!this.pboTrailing || this.pbos[0] === 0) return null;
+    const byteLen = this.width * this.height * 4;
+    if (this.bgraBuffer.length !== byteLen) return null;
+    this.gl.makeCurrent();
+    const prevPackPbo = this.gl.getInteger(GL.PIXEL_PACK_BUFFER_BINDING);
+    // The most recently written PBO is `pboWriteIdx ^ 1`.
+    const lastIdx = this.pboWriteIdx ^ 1;
+    this.gl.bindBuffer(GL.PIXEL_PACK_BUFFER, this.pbos[lastIdx]!);
+    this.gl.getBufferSubData(GL.PIXEL_PACK_BUFFER, 0, byteLen, this.bgraBuffer);
+    this.gl.bindBuffer(GL.PIXEL_PACK_BUFFER, prevPackPbo);
+    this.pboTrailing = false;
     return this.bgraBuffer;
   }
 
@@ -322,6 +402,12 @@ export class OffscreenFramebuffer {
   }
 
   releaseResources(): void {
+    if (this.pbos[0]) this.gl.deleteBuffer(this.pbos[0]);
+    if (this.pbos[1]) this.gl.deleteBuffer(this.pbos[1]);
+    this.pbos = [0, 0];
+    this.pboWriteIdx = 0;
+    this.pboPrimed = false;
+    this.pboTrailing = false;
     if (this.msaaFbo) this.gl.deleteFramebuffer(this.msaaFbo);
     if (this.msaaColorRb) this.gl.deleteRenderbuffer(this.msaaColorRb);
     if (this.msaaDepthRb) this.gl.deleteRenderbuffer(this.msaaDepthRb);

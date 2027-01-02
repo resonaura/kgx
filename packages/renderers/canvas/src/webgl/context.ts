@@ -40,6 +40,7 @@ export function createNativeWebGL2Context(
   gl.viewport(0, 0, fbo.width, fbo.height);
 
   let presentScheduled = false;
+  let trailingTimer: ReturnType<typeof setTimeout> | undefined;
 
   const state: WebGlInternalState = {
     gl,
@@ -66,13 +67,25 @@ export function createNativeWebGL2Context(
     presentNow() {
       if (state.disposed) return;
       state.dirty = false;
+      clearTimeout(trailingTimer);
+      trailingTimer = undefined;
       fbo.ensureSize(canvas.width || 1, canvas.height || 1);
       const bgra = fbo.readBgraBottomUp(state.boundDrawFbo, state.boundReadFbo);
       onPresent(fbo.width, fbo.height, bgra);
+      if (fbo.hasPendingPboFrame) {
+        trailingTimer = setTimeout(() => {
+          trailingTimer = undefined;
+          if (state.disposed || state.dirty) return;
+          const tail = fbo.flushPendingPbo();
+          if (tail) onPresent(fbo.width, fbo.height, tail);
+        }, 28);
+      }
     },
     dispose() {
       if (state.disposed) return;
       state.disposed = true;
+      clearTimeout(trailingTimer);
+      trailingTimer = undefined;
       gl.makeCurrent();
       if (defaultVao) gl.deleteVertexArray(defaultVao);
       fbo.releaseResources();

@@ -9,7 +9,9 @@ type Size = { readonly width: number; readonly height: number };
 /** Keep ordinary pictures on one texture across wheel, pinch, fit and actual-size changes. */
 export function rasterSize(natural: Size, scale: number, ratio: number, photo: boolean) {
   const edge = Math.max(natural.width, natural.height, 1);
-  const factor = photo ? Math.min(1, 2560 / edge) / ratio : Math.min(scale, 3072 / (edge * ratio));
+  // Cap unzoomed photo raster at 2048px to avoid multi-megabyte uploads while staying crisp.
+  const limit = photo ? (scale > 1.35 ? 2560 : 2048) : 3072;
+  const factor = photo ? Math.min(1, limit / edge) / ratio : Math.min(scale, limit / (edge * ratio));
   return {
     width: Math.max(1, Math.round(natural.width * factor)),
     height: Math.max(1, Math.round(natural.height * factor)),
@@ -37,54 +39,98 @@ export function useZoom(
   bottom: number,
   key: string | null,
 ) {
-  const pending = React.useRef<{ u: number; v: number; x: number; y: number } | null>(null);
-  const queued = React.useRef<number | null>(null);
-  const frame = React.useRef<number | null>(null);
+  const focusRef = React.useRef<{ u: number; v: number; x: number; y: number } | null>(null);
+  const targetRef = React.useRef<number | null>(null);
+  const currentRef = React.useRef<number | null>(null);
+  const frameRef = React.useRef<number | null>(null);
+  const lastAtRef = React.useRef<number>(0);
+  const fitRef = React.useRef(fit);
+  fitRef.current = fit;
+
   React.useLayoutEffect(
     () => () => {
-      if (frame.current !== null) cancelAnimationFrame(frame.current);
-      frame.current = queued.current = pending.current = null;
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+      targetRef.current = null;
+      currentRef.current = null;
+      focusRef.current = null;
     },
     [key],
   );
-  const zoom = (delta: number, left: number, top: number): void => {
-    const base = queued.current ?? (session.state().zoom || fit);
-    const next = Math.max(Math.min(fit, 0.05), Math.min(8, base * Math.exp(delta)));
-    if (base === next) return;
+
+  const stepAnimation = React.useCallback(
+    (now: number): void => {
+      frameRef.current = null;
+      const target = targetRef.current;
+      if (target === null) return;
+      const curFit = fitRef.current;
+      const current = currentRef.current ?? (session.state().zoom || curFit);
+      const dt = lastAtRef.current > 0 ? Math.min(0.05, Math.max(0.004, (now - lastAtRef.current) / 1000)) : 0.016;
+      lastAtRef.current = now;
+      // Exponential critically-damped tracking (~22 rad/s) gives silky smooth macOS-style zoom.
+      const alpha = 1 - Math.exp(-dt * 22);
+      const next = current + (target - current) * alpha;
+      const done = Math.abs(target - next) <= Math.max(0.001, target * 0.0025);
+      const applied = done ? target : next;
+      currentRef.current = applied;
+      session.set({
+        zoom: Math.abs(applied - curFit) < curFit * 0.002 ? 0 : applied,
+      });
+      if (done) {
+        targetRef.current = null;
+        currentRef.current = null;
+        lastAtRef.current = 0;
+      } else {
+        frameRef.current = requestAnimationFrame(stepAnimation);
+      }
+    },
+    [session],
+  );
+
+  const zoom = (rawDelta: number, left: number, top: number): void => {
+    const delta = Math.max(-0.24, Math.min(0.24, rawDelta));
+    const curFit = fitRef.current;
+    const minZoom = Math.min(curFit, 0.05);
+    const base = targetRef.current ?? (session.state().zoom || curFit);
+    const next = Math.max(minZoom, Math.min(8, base * Math.exp(delta)));
+    if (Math.abs(base - next) < 1e-5) return;
     const x = Math.max(0, Math.min(stage.width, left));
     const y = Math.max(0, Math.min(stage.height, top));
     const box = geometry(display, stage, bottom);
-    pending.current = {
-      u: ((scroll.current?.scrollLeft ?? 0) + x - box.x) / display.width,
-      v: ((scroll.current?.scrollTop ?? 0) + y - box.y) / display.height,
+    focusRef.current = {
+      u: ((scroll.current?.scrollLeft ?? 0) + x - box.x) / Math.max(1, display.width),
+      v: ((scroll.current?.scrollTop ?? 0) + y - box.y) / Math.max(1, display.height),
       x,
       y,
     };
-    queued.current = next;
-    if (frame.current !== null) return;
-    frame.current = requestAnimationFrame(() => {
-      frame.current = null;
-      const value = queued.current;
-      queued.current = null;
-      if (value !== null) session.set({ zoom: Math.abs(value - fit) < fit * 0.001 ? 0 : value });
-    });
+    if (currentRef.current === null) currentRef.current = session.state().zoom || curFit;
+    targetRef.current = next;
+    if (frameRef.current === null) {
+      lastAtRef.current = performance.now();
+      frameRef.current = requestAnimationFrame(stepAnimation);
+    }
   };
+
   const pinch = (event: HostSurfacePinchEvent): void => {
     event.preventDefault();
     event.stopPropagation?.();
-    if (event.phase === 'move')
-      zoom(event.delta, event.clientX - event.rect.left, event.clientY - event.rect.top);
+    if (event.phase === 'move') {
+      // Calibrated trackpad pinch gain so zooming feels controlled and smooth rather than jumpy.
+      zoom(event.delta * 0.72, event.clientX - event.rect.left, event.clientY - event.rect.top);
+    }
   };
+
   React.useLayoutEffect(() => {
-    const focus = pending.current;
-    if (!focus || frame.current !== null) return;
-    pending.current = null;
+    const focus = focusRef.current;
+    if (!focus) return;
     const box = geometry(display, stage, bottom);
     scroll.current?.scrollTo({
       left: Math.max(0, Math.min(box.maxX, box.x + focus.u * display.width - focus.x)),
       top: Math.max(0, Math.min(box.maxY, box.y + focus.v * display.height - focus.y)),
       behavior: 'instant',
     });
+    if (targetRef.current === null) focusRef.current = null;
   }, [display.width, display.height, stage.width, stage.height, scroll, bottom]);
+
   return { zoom, pinch };
 }

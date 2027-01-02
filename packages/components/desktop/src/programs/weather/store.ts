@@ -3,7 +3,7 @@
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
 import { createOpenMeteoClient } from './api.js';
-import { browserLocation, currentPlace, type WeatherLocator } from './live/location.js';
+import { browserLocation, currentPlace, resolveCityName, type WeatherLocator } from './live/location.js';
 import { readKept } from './live/kept.js';
 import { buildFallbackSnapshot, DEFAULT_WEATHER_LOCATIONS } from './fallback.js';
 import { detectLocalCity } from '../clock/cities.js';
@@ -232,13 +232,29 @@ export class WeatherSession {
     } catch {
       return false;
     }
-    const place = coords && currentPlace(coords.lat, coords.lon);
+    if (!coords) return false;
+    const existingCurrent = this.state.state().locations.find((loc) => loc.id === 'current');
+    const sameSpot =
+      existingCurrent &&
+      existingCurrent.name !== 'Current Location' &&
+      Math.abs(existingCurrent.latitude - Number(coords.lat.toFixed(2))) < 0.02 &&
+      Math.abs(existingCurrent.longitude - Number(coords.lon.toFixed(2))) < 0.02;
+    const resolved = sameSpot
+      ? {
+          name: existingCurrent.name,
+          region: existingCurrent.region,
+          country: existingCurrent.country,
+          countryCode: existingCurrent.countryCode,
+        }
+      : await resolveCityName(coords.lat, coords.lon);
+    const place = currentPlace(coords.lat, coords.lon, resolved);
     if (generation !== this.generation || !place) return false;
     const state = this.state.state();
     const select = interactive || state.selectedId === before;
     const old = state.snapshots[place.id];
     const moved =
       old?.location.latitude !== place.latitude || old.location.longitude !== place.longitude;
+    const renamed = old !== undefined && old.location.name !== place.name;
     this.state.set((prev) => ({
       ...prev,
       locations: [
@@ -251,7 +267,9 @@ export class WeatherSession {
       selectedId: select ? place.id : prev.selectedId,
       snapshots: moved
         ? { ...prev.snapshots, [place.id]: buildFallbackSnapshot(place) }
-        : prev.snapshots,
+        : renamed && prev.snapshots[place.id]
+          ? { ...prev.snapshots, [place.id]: { ...prev.snapshots[place.id]!, location: place } }
+          : prev.snapshots,
       day: select ? null : prev.day,
     }));
     this.save();

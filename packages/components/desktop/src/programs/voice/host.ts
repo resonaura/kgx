@@ -31,10 +31,17 @@ export interface Speaker extends Going {
 export interface Speech {
   /** What is said may leave the computer to be written down. */
   readonly sends?: boolean;
+  /** Whether background auto-transcription is enabled in System Settings. */
+  readonly autoTranscribe?: () => boolean;
   /** Writes down what is said into the microphone now. Times are from its beginning. */
   readonly live?: (language: string, heard: (words: readonly Word[]) => void) => Going;
   /** Writes down what is said in a recording. */
-  readonly read?: (sound: Sound, language: string, signal: AbortSignal) => Promise<readonly Word[]>;
+  readonly read?: (
+    sound: Sound,
+    language: string,
+    signal: AbortSignal,
+    options?: { readonly background?: boolean },
+  ) => Promise<readonly Word[]>;
 }
 
 export interface VoiceHost {

@@ -200,7 +200,7 @@ const entryKey = (service: string, account: string): string => `${service}\0${ac
  */
 export function openYuzuKeyring(options: YuzuKeyringOptions = {}): KeyringEntryFactory {
   const dir = options.dir ?? defaultKeychainDir(options.env);
-  const allowMigrate = options.migrateUnlockedLegacy ?? true;
+  const allowMigrate = options.migrateUnlockedLegacy ?? false;
 
   return async (service: string, account: string) => {
     if (!service || !account) throw new Error('Keyring entries need a service and an account.');

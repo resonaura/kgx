@@ -16,10 +16,16 @@ const isRepeatingKeyboard = (device: string): boolean => {
   return Number.isFinite(bits) && (bits & 0x100002) === 0x100002;
 };
 
+/** Generic non-Apple Bluetooth keyboards (e.g. Trust) spoof Broadcom/Apple 05ac:0220 for iOS. */
+const isGenericSpoofedAppleBt = (device: string): boolean =>
+  /^I:.*\bBus=0005\b.*\bVendor=05ac\b.*\bProduct=0220\b/im.test(device) &&
+  !/^N: Name=".*(?:apple|magic|macbook|imac|\bmac\b).*"/im.test(device);
+
 /** Whether a list as `/proc/bus/input/devices` has an Apple/Command keyboard (USB, BT, or SPI). */
 export const hasCommandKeyboard = (devices: string): boolean =>
   devices.split(/\n\s*\n/).some((device) => {
     if (!/^H: Handlers=.*\bkbd\b/m.test(device) || !isRepeatingKeyboard(device)) return false;
+    if (isGenericSpoofedAppleBt(device)) return false;
     const vendor = /^I:.*\bVendor=([0-9a-f]{4})/im.exec(device)?.[1]?.toLowerCase();
     if (vendor !== undefined && COMMAND_VENDORS.has(vendor)) return true;
     // MacBook Pro/Air internal SPI keyboards report Vendor=0000 with Apple SPI name/sysfs.

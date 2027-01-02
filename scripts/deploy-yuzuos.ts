@@ -394,9 +394,9 @@ function buildRemote(options: DeployOptions, plan: BuildPlan): void {
   }
   if (plan.appleAuthd) {
     steps.push(
-      `printf '\\n==> [remote] cargo build --release (yuzu-apple-authd, yuzu-continuityd, yuzu-msgd, yuzu-mirrord)\\n'`,
+      `printf '\\n==> [remote] cargo build --release (yuzu-apple-authd, yuzu-continuityd, yuzu-msgd, yuzu-mirrord, yuzu-mediad, yuzu-tccd, yuzu-stored, yuzu-compatd)\\n'`,
       `(cd apps/yuzuos/apple-authd && nice -n 10 cargo build --release && mkdir -p ../dist/apple && cp -f target/release/yuzu-apple-authd ../dist/apple/yuzu-apple-authd.new && mv -f ../dist/apple/yuzu-apple-authd.new ../dist/apple/yuzu-apple-authd && ls -lh ../dist/apple/yuzu-apple-authd)`,
-      `(cd apps/yuzuos/daemons && nice -n 10 cargo build --release --workspace && mkdir -p ../dist/daemons && for bin in yuzu-continuityd yuzu-msgd yuzu-mirrord; do cp -f "target/release/$bin" "../dist/daemons/$bin.new" && mv -f "../dist/daemons/$bin.new" "../dist/daemons/$bin"; done && ls -lh ../dist/daemons/yuzu-continuityd ../dist/daemons/yuzu-msgd ../dist/daemons/yuzu-mirrord)`,
+      `(cd apps/yuzuos/daemons && nice -n 10 cargo build --release --workspace && mkdir -p ../dist/daemons && for bin in yuzu-continuityd yuzu-msgd yuzu-mirrord yuzu-mediad yuzu-tccd yuzu-stored yuzu-compatd; do cp -f "target/release/$bin" "../dist/daemons/$bin.new" && mv -f "../dist/daemons/$bin.new" "../dist/daemons/$bin"; done && cp -f ../src/services/media/lampa-worker.mjs ../dist/daemons/lampa-worker.mjs && ls -lh ../dist/daemons/yuzu-continuityd ../dist/daemons/yuzu-msgd ../dist/daemons/yuzu-mirrord ../dist/daemons/yuzu-mediad ../dist/daemons/yuzu-tccd ../dist/daemons/yuzu-stored ../dist/daemons/yuzu-compatd ../dist/daemons/lampa-worker.mjs)`,
     );
   }
   if (plan.js) {

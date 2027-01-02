@@ -131,3 +131,4 @@ export {
   type ShellScreenSession,
 } from './privacy/screen-panel.js';
 export { volumeSvg, type VolumeDesign } from './volume.js';
+export * from './media/index.js';

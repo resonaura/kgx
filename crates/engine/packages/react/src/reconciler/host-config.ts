@@ -371,10 +371,11 @@ export const hostConfig = {
   },
 
   // Batch flush point: flushMutations() sends all queued mutations to Rust
-  // in a single applyBatch() FFI call. This is the end of React's synchronous
-  // commit phase — all mutations from this render are flushed together.
+  // Flush batched mutations, ignoring late commits on secondary windows closed after `close()`.
   resetAfterCommit(containerInfo: Container): void {
-    containerInfo.renderer.flushMutations()
+    if (containerInfo.renderer.isWindowOpen?.() === false) return
+    try { containerInfo.renderer.flushMutations() }
+    catch (error) { if (containerInfo.renderer.isWindowOpen?.() !== false) throw error }
   },
 
   getRootHostContext(_rootContainerInstance: Container): HostContext {

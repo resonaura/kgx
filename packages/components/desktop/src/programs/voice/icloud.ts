@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { newId } from '../notes/text/types.js';
 import { unrefTimer } from '../notes/library/sync-helpers.js';
 import {
   deleteAppleVoiceMemo,
@@ -21,9 +22,11 @@ const safeVoiceId = (docwsid: string): string =>
   `${VOICE_ICLOUD_PREFIX}${docwsid.replace(/[^A-Za-z0-9_-]/g, '_')}`;
 
 /**
- * Two-way iCloud Drive (`Voice Memos` folder) bridge for YuzuOS Voice Memos:
- * pulls `.m4a`/`.wav`/`.mp3` memos from iCloud Drive into `VoiceStore` and uploads
- * new/edited recordings automatically whenever the system Apple Account is signed in.
+ * Full bidirectional iCloud Drive (`Voice Memos` + subfolders) bridge for YuzuOS Voice Memos:
+ * - Pulls `.m4a`/`.wav`/`.mp3` memos from `iCloud Drive/Voice Memos` and subfolders into `VoiceStore`.
+ * - Propagates remote renames and remote deletions cleanly.
+ * - Pushes all unsynced local recordings (including existing ones and their folders) into iCloud Drive.
+ * - Notifies `onPulled(id)` so newly downloaded recordings enqueue into background Whisper transcription.
  */
 export class VoiceICloudBridge {
   private folderId: string | null = null;
@@ -37,6 +40,7 @@ export class VoiceICloudBridge {
     private readonly store: VoiceStore,
     private readonly host: Pick<VoiceHost, 'files' | 'm4a' | 'decodeAudio'>,
     private readonly apple: AppleAccount,
+    private readonly onPulled?: (id: string) => void,
   ) {}
 
   isConnected(): boolean {
@@ -78,21 +82,47 @@ export class VoiceICloudBridge {
     return this.pulling;
   }
 
+  private ensureLocalFolder(name: string | undefined): string | null {
+    if (!name || !name.trim()) return null;
+    const clean = name.trim();
+    const existing = this.store
+      .state()
+      .folders.find((f) => f.name.trim().toLowerCase() === clean.toLowerCase());
+    if (existing) return existing.id;
+    const id = newId();
+    this.store.set((lib) => ({
+      ...lib,
+      folders: [...lib.folders, { id, name: clean }],
+    }));
+    return id;
+  }
+
   private async runPull(): Promise<void> {
     if (!this.isConnected()) return;
     try {
-      const { folderId, items } = await listAppleVoiceMemos(this.apple);
+      const { folderId, items } = await listAppleVoiceMemos(this.apple, true);
       if (folderId) this.folderId = folderId;
+      const seenRemoteIds = new Set<string>();
+      const remoteTitles = new Set<string>();
+
       for (const item of items) {
         const localId = safeVoiceId(item.docwsid);
+        seenRemoteIds.add(localId);
+        remoteTitles.add(`${(item.folderName ?? '').toLowerCase()}::${item.title.toLowerCase()}`);
         this.remoteMeta.set(localId, item);
+        const folderLocalId = this.ensureLocalFolder(item.folderName);
         const existing = this.store.state().recordings.find((r) => r.id === localId);
         if (existing) {
-          if (existing.name !== item.title && existing.deleted === null) {
+          if (
+            existing.deleted === null &&
+            (existing.name !== item.title || (folderLocalId && existing.folder !== folderLocalId))
+          ) {
             this.store.set((lib) => ({
               ...lib,
               recordings: lib.recordings.map((r) =>
-                r.id === localId ? { ...r, name: item.title } : r,
+                r.id === localId
+                  ? { ...r, name: item.title, folder: folderLocalId ?? r.folder }
+                  : r,
               ),
             }));
           }
@@ -109,7 +139,7 @@ export class VoiceICloudBridge {
           name: item.title,
           made: item.created || item.modified || Date.now(),
           seconds: sound.samples.length / sound.rate,
-          folder: null,
+          folder: folderLocalId,
           favorite: false,
           deleted: null,
           words: null,
@@ -123,6 +153,37 @@ export class VoiceICloudBridge {
                 recordings: [recording, ...lib.recordings].toSorted((a, b) => b.made - a.made),
               },
         );
+        this.onPulled?.(localId);
+      }
+
+      // Propagate remote deletions for previously synced iCloud recordings.
+      const deletedRemotely = this.store
+        .state()
+        .recordings.filter(
+          (r) =>
+            r.id.startsWith(VOICE_ICLOUD_PREFIX) &&
+            r.deleted === null &&
+            !seenRemoteIds.has(r.id),
+        );
+      if (deletedRemotely.length > 0) {
+        const gone = new Set(deletedRemotely.map((r) => r.id));
+        const now = Date.now();
+        this.store.set((lib) => ({
+          ...lib,
+          recordings: lib.recordings.map((r) => (gone.has(r.id) ? { ...r, deleted: now } : r)),
+        }));
+      }
+
+      // Push any existing local recordings that are not yet present in iCloud Drive/Voice Memos.
+      const foldersById = new Map(this.store.state().folders.map((f) => [f.id, f.name]));
+      const unsyncedLocals = this.store.state().recordings.filter((r) => {
+        if (r.deleted !== null || r.id.startsWith(VOICE_ICLOUD_PREFIX)) return false;
+        if (this.uploadedIds.has(r.id) || this.remoteMeta.has(r.id)) return false;
+        const folderName = r.folder ? (foldersById.get(r.folder) ?? '') : '';
+        return !remoteTitles.has(`${folderName.toLowerCase()}::${r.name.toLowerCase()}`);
+      });
+      for (const local of unsyncedLocals.slice(0, 10)) {
+        await this.push(local.id);
       }
     } catch (error) {
       console.error(
@@ -134,7 +195,8 @@ export class VoiceICloudBridge {
   /** Uploads a newly finished or edited recording straight into `iCloud Drive/Voice Memos`. */
   async push(id: string): Promise<void> {
     if (!this.isConnected() || this.uploadedIds.has(id)) return;
-    const recording = this.store.state().recordings.find((r) => r.id === id);
+    const state = this.store.state();
+    const recording = state.recordings.find((r) => r.id === id);
     if (!recording || recording.deleted !== null) return;
     const wavBytes = await this.host.files.read(id).catch(() => null);
     if (!wavBytes) return;
@@ -153,12 +215,16 @@ export class VoiceICloudBridge {
           mime = 'audio/mp4';
         }
       }
+      const subfolder = recording.folder
+        ? state.folders.find((f) => f.id === recording.folder)?.name
+        : undefined;
       const uploaded = await uploadAppleVoiceMemo(
         this.apple,
         `${recording.name}.${ext}`,
         payload,
         mime,
         this.folderId,
+        subfolder,
       );
       if (uploaded) {
         this.folderId = uploaded.folderId;
@@ -168,6 +234,7 @@ export class VoiceICloudBridge {
           zone: 'com.apple.CloudDocs',
           name: `${recording.name}.${ext}`,
           title: recording.name,
+          ...(subfolder ? { folderName: subfolder } : {}),
           modified: Date.now(),
           created: recording.made,
           size: payload.byteLength,

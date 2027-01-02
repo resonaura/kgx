@@ -9,6 +9,14 @@ import { playbackVolume, type MediaSize } from '@kgx/host';
 import { observeAmbientVideo } from './media/ambient.js';
 import { createDomPixelSampler } from './media/sample.js';
 
+function extractYouTubeId(src: string | undefined): string | null {
+  if (!src) return null;
+  const match = src.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtube-nocookie\.com\/embed\/|youtu\.be\/)([A-Za-z0-9_-]{11})/,
+  );
+  return match?.[1] ?? null;
+}
+
 function wrapVideoEvent(event: React.SyntheticEvent<HTMLVideoElement>): HostVideoEvent {
   const el = event.currentTarget;
   return {
@@ -19,6 +27,93 @@ function wrapVideoEvent(event: React.SyntheticEvent<HTMLVideoElement>): HostVide
     errorCode: el.error?.code,
     target: el,
   };
+}
+
+function DomYouTubeEmbed({
+  youtubeId,
+  props,
+  baseStyle,
+  dataProps,
+}: {
+  readonly youtubeId: string;
+  readonly props: HostVideoProps;
+  readonly baseStyle: React.CSSProperties;
+  readonly dataProps: Record<string, string | undefined>;
+}): React.ReactElement {
+  const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
+  const initialMuted = React.useRef(Boolean(props.muted));
+  const embedSrc = React.useMemo(() => {
+    const q = new URLSearchParams({
+      autoplay: props.autoPlay ? '1' : '0',
+      mute: initialMuted.current ? '1' : '0',
+      controls: props.controls ? '1' : '0',
+      loop: props.loop ? '1' : '0',
+      playlist: youtubeId,
+      rel: '0',
+      modestbranding: '1',
+      playsinline: '1',
+      enablejsapi: '1',
+      vq: 'hd1080',
+    });
+    return `https://www.youtube-nocookie.com/embed/${youtubeId}?${q.toString()}`;
+  }, [youtubeId, props.autoPlay, props.controls, props.loop]);
+
+  React.useEffect(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const func = props.muted ? 'mute' : 'unMute';
+    win.postMessage(JSON.stringify({ event: 'command', func, args: '' }), '*');
+  }, [props.muted]);
+
+  const isCover = props.objectFit === 'cover' && !props.controls;
+  return (
+    <div
+      id={props.id}
+      className={props.className}
+      data-kgx-kind="video"
+      data-kgx-video-embed="youtube"
+      {...dataProps}
+      style={{
+        ...baseStyle,
+        position: baseStyle.position ?? 'relative',
+        overflow: 'hidden',
+      }}
+    >
+      <iframe
+        ref={iframeRef}
+        src={embedSrc}
+        title="Video trailer"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        onLoad={() => {
+          const win = iframeRef.current?.contentWindow;
+          win?.postMessage(
+            JSON.stringify({ event: 'command', func: 'setPlaybackQuality', args: ['hd1080'] }),
+            '*',
+          );
+        }}
+        style={
+          isCover
+            ? {
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                width: '122%',
+                height: '122%',
+                transform: 'translate(-50%, -50%)',
+                border: 'none',
+                pointerEvents: 'none',
+              }
+            : {
+                display: 'block',
+                width: '100%',
+                height: '100%',
+                border: 'none',
+              }
+        }
+      />
+    </div>
+  );
 }
 
 export function DomVideo({
@@ -38,7 +133,8 @@ export function DomVideo({
     },
     [props.videoRef],
   );
-  const composed = Boolean((props.composition || props.ambilight) && props.composer);
+  const youtubeId = extractYouTubeId(props.src);
+  const composed = Boolean(!youtubeId && (props.composition || props.ambilight) && props.composer);
   React.useEffect(() => {
     const video = element.current;
     const callback = props.onVisualSample;
@@ -74,6 +170,18 @@ export function DomVideo({
   const { style } = compileStyleToReactCss(props.style ?? {}, context);
   const baseStyle = mergeSurfaceStyle(style, props.surfaceTokens);
   const dataProps = collectDataAttrs(props.dataAttrs);
+
+  if (youtubeId) {
+    return (
+      <DomYouTubeEmbed
+        youtubeId={youtubeId}
+        props={props}
+        baseStyle={baseStyle}
+        dataProps={dataProps}
+      />
+    );
+  }
+
   const picture = (objectFit: 'cover' | 'contain' | 'fill') => (
     <video
       ref={attach}

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { NativeAppleAuthRpc } from '@kgx/desktop/programs';
 
 const DEFAULT_TIMEOUT_MS = 35_000;
+const LOGIN_TIMEOUT_MS = 120_000;
 
 export function appleAuthdSocketPath(env: NodeJS.ProcessEnv = process.env): string {
   const custom = env.YUZU_APPLE_AUTHD_SOCKET?.trim();
@@ -130,7 +131,8 @@ export function createAppleAuthdClient(options: {
         report: options.report,
       });
       if (!ready) throw new Error('yuzu-apple-authd daemon is not installed or running');
-      return callOnce<T>(method, params, DEFAULT_TIMEOUT_MS);
+      const timeout = method === 'auth.login' ? LOGIN_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+      return callOnce<T>(method, params, timeout);
     },
   };
 }

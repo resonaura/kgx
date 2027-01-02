@@ -6,12 +6,18 @@ import { addSpace, frontApp, rowOf } from '@kgx/spaces';
 import {
   DesktopShell,
   iconLook,
+  mergeWishesConfig,
+  MOUSE,
+  pointerInputConfig,
   readSettings,
   readWishes,
   SETTINGS,
   settingsOf,
+  splitWishesConfig,
+  TRACKPAD,
   WISHES,
 } from '../src/index.js';
+import { matches } from '../src/settings/navigation.js';
 import { createMockSystem, type MockSystem } from '../src/mocks/index.js';
 import { APP_ART, LayeredIcons, PROGRAMS } from '../src/programs/index.js';
 import { LIVE } from '../src/programs/live.js';
@@ -193,5 +199,87 @@ describe('accent, caret and tint', () => {
     const { wash } = look({ dark: true, wallpaper: 'dawn' });
     expect(wash).toMatch(/^#[0-9a-f]{6}$/);
     expect(look({ dark: true, wallpaper: 'sea' }).wash).not.toBe(wash);
+  });
+});
+
+describe('mouse and trackpad wishes', () => {
+  it('defaults mice to standard scrolling and trackpads to natural scrolling', () => {
+    expect(WISHES.mouse).toEqual(MOUSE);
+    expect(WISHES.trackpad).toEqual(TRACKPAD);
+    expect(WISHES.mouse.naturalScroll).toBe(false);
+    expect(WISHES.trackpad.naturalScroll).toBe(true);
+
+    const cmd = pointerInputConfig(WISHES.mouse, WISHES.trackpad);
+    expect(cmd.mouseNaturalScroll).toBe(false);
+    expect(cmd.naturalScroll).toBe(true);
+    expect(cmd.clickfinger).toBe(true);
+    expect(cmd.edgeScroll).toBe(false);
+    expect(cmd.mouseAccelFlat).toBe(false);
+    expect(cmd.doubleClickMs).toBe(500);
+  });
+
+  it('validates bounds, persists through split config, and matches EN/RU search', () => {
+    const valid = readWishes({
+      mouse: {
+        naturalScroll: true,
+        trackingSpeed: 0.4,
+        scrollingSpeed: 1.75,
+        acceleration: 'flat',
+        primaryButton: 'right',
+        middleClickEmulation: true,
+        doubleClickMs: 350,
+      },
+      trackpad: {
+        naturalScroll: false,
+        trackingSpeed: -0.2,
+        scrollingSpeed: 1.2,
+        acceleration: 'flat',
+        tapToClick: false,
+        tapAndDrag: false,
+        tapDragLock: true,
+        secondaryClick: 'bottom-right',
+        scrollMethod: 'edge',
+        disableWhileTyping: false,
+        swapPrimaryButton: true,
+      },
+    });
+    expect(valid.mouse.naturalScroll).toBe(true);
+    expect(valid.mouse.acceleration).toBe('flat');
+    expect(valid.mouse.primaryButton).toBe('right');
+    expect(valid.trackpad.naturalScroll).toBe(false);
+    expect(valid.trackpad.secondaryClick).toBe('bottom-right');
+    expect(valid.trackpad.scrollMethod).toBe('edge');
+
+    const roundTrip = mergeWishesConfig(splitWishesConfig(valid), WISHES);
+    expect(roundTrip.mouse).toEqual(valid.mouse);
+    expect(roundTrip.trackpad).toEqual(valid.trackpad);
+
+    const cmd = pointerInputConfig(valid.mouse, valid.trackpad);
+    expect(cmd).toMatchObject({
+      naturalScroll: false,
+      clickfinger: false,
+      edgeScroll: true,
+      accelFlat: true,
+      leftHanded: true,
+      mouseNaturalScroll: true,
+      mouseScrollFactor: 1.75,
+      mouseAccelSpeed: 0.4,
+      mouseAccelFlat: true,
+      mouseLeftHanded: true,
+      mouseMiddleEmulation: true,
+      doubleClickMs: 350,
+    });
+
+    const bad = readWishes({
+      mouse: { trackingSpeed: 9, scrollingSpeed: 0, acceleration: 'warp', doubleClickMs: 10 },
+      trackpad: { secondaryClick: 'three', scrollMethod: 'wheel', naturalScroll: 'yes' },
+    });
+    expect(bad.mouse).toEqual(MOUSE);
+    expect(bad.trackpad).toEqual(TRACKPAD);
+
+    expect(matches('Mouse', 'инверсия прокрутка', ['ru'])).toBe(true);
+    expect(matches('Mouse', 'wheel speed', ['en-US'])).toBe(true);
+    expect(matches('Trackpad', 'тачпад касание', ['ru'])).toBe(true);
+    expect(matches('Trackpad', 'palm rejection', ['en-US'])).toBe(true);
   });
 });

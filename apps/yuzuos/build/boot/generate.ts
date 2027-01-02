@@ -67,7 +67,11 @@ const badge = createCanvas(256, 256);
 mark(badge.getContext('2d'), 256);
 writeFileSync(join(out, 'yuzuos.png'), badge.toBuffer('image/png'));
 const bar = createCanvas(398, 10);
-bar.getContext('2d').drawImage(render(Startup(1)), 41, 456, 398, 10, 0, 0, 398, 10);
+const barCtx = bar.getContext('2d');
+barCtx.beginPath();
+barCtx.roundRect(0, 0, 398, 10, 5);
+barCtx.fillStyle = '#f8f8fa';
+barCtx.fill();
 writeFileSync(join(out, 'bar.png'), bar.toBuffer('image/png'));
 
 const preview = createCanvas(4 * 272, 332);

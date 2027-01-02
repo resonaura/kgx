@@ -344,4 +344,34 @@ export const privacy = {
     'Allowing control will provide access to documents and data in the target app.',
     'Управление предоставит доступ к документам и данным другого приложения.',
   ],
+  'Speech Recognition': ['Speech Recognition', 'Распознавание речи'],
+  'Allow applications to transcribe speech using on-device or system recognition.': [
+    'Allow applications to transcribe speech using on-device or system recognition.',
+    'Разрешить приложениям преобразовывать речь в текст на устройстве или через систему.',
+  ],
+  'App Management': ['App Management', 'Управление приложениями'],
+  'Allow the applications below to install, update, modify, or delete other applications inside Applications.':
+    [
+      'Allow the applications below to install, update, modify, or delete other applications inside Applications.',
+      'Разрешить указанным приложениям устанавливать, обновлять, изменять и удалять другие приложения в папке «Программы».',
+    ],
+  '“{app}” would like to access Speech Recognition.': [
+    '“{app}” would like to access Speech Recognition.',
+    'Приложение «{app}» запрашивает доступ к распознаванию речи.',
+  ],
+  '“{app}” would like to update or delete other applications.': [
+    '“{app}” would like to update or delete other applications.',
+    'Приложение «{app}» запрашивает разрешение на обновление или удаление других приложений.',
+  ],
+  'This allows the app to transcribe spoken audio using on-device or system speech recognition.': [
+    'This allows the app to transcribe spoken audio using on-device or system speech recognition.',
+    'Приложение сможет распознавать речь и преобразовывать её в текст.',
+  ],
+  'This allows the app to install, update, modify, or delete other applications inside Applications.':
+    [
+      'This allows the app to install, update, modify, or delete other applications inside Applications.',
+      'Приложение сможет устанавливать, обновлять и удалять другие программы в папке «Программы».',
+    ],
+  Windows: ['Windows', 'Windows'],
+  'Windows App (Wine/Proton)': ['Windows App (Wine/Proton)', 'Приложение Windows (Wine/Proton)'],
 } as const;

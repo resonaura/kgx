@@ -13,6 +13,39 @@ export interface FoundEntries {
 }
 
 /**
+ * System-level Linux `.desktop` entries that either duplicate built-in YuzuOS utilities
+ * (Print Center, Sound/Audio & MIDI Setup, Terminal, AirPlay receiver daemon) or are
+ * low-level hardware/toolkit test utilities that clutter Launchpad and Applications.
+ */
+const HIDDEN_PACKAGE_ENTRIES = new Set([
+  'uxplay',
+  'org.pulseaudio.pavucontrol',
+  'pavucontrol',
+  'cups',
+  'system-config-printer',
+  'qv4l2',
+  'qvidcap',
+  'vkcube',
+  'vkcubepp',
+  'lstopo',
+  'gcr-viewer',
+  'gcr-prompter',
+  'geoclue-demo-agent',
+  'geoclue-where-am-i',
+  'org.gnome.zenity',
+  'org.gnome.meld',
+  'cmake-gui',
+  'vim',
+  'micro',
+  'btop',
+  'alacritty',
+  'org.gnupg.pinentry-qt',
+  'polkit-gnome-authentication-agent-1',
+  'xdg-desktop-portal-gtk',
+  'org.freedesktop.xwayland',
+]);
+
+/**
  * The programs of all desktop entries, first those of `more`, which belong to the system. A file in an
  * earlier folder hides that of the same name in a later one.
  */
@@ -47,6 +80,7 @@ export async function findEntries(env: Env, more: readonly string[] = []): Promi
             : more.includes(folder)
               ? 'system'
               : 'package';
+      if (origin === 'package' && HIDDEN_PACKAGE_ENTRIES.has(id.toLowerCase())) continue;
       programs.push({ ...entry, origin, modified: about.mtimeMs });
     }
   }

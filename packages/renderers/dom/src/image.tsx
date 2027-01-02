@@ -13,8 +13,18 @@ export function DomImage({
   readonly context: RenderContext;
 }): React.ReactElement {
   const image = React.useRef<HTMLImageElement>(null);
+  const fadeMs =
+    !context.viewport.reducedMotion && props.transitionMs && props.transitionMs > 0
+      ? props.transitionMs
+      : 0;
+  const [loadedSrc, setLoadedSrc] = React.useState<string | undefined>(undefined);
+  const revealed = fadeMs === 0 || (props.src !== undefined && loadedSrc === props.src);
+
   React.useEffect(() => {
     const node = image.current;
+    if (fadeMs > 0 && node?.complete && node.naturalWidth > 0 && props.src) {
+      setLoadedSrc(props.src);
+    }
     const callback = props.onVisualSample;
     if (!node || !callback) return;
     const sample = createDomPixelSampler();
@@ -22,7 +32,7 @@ export function DomImage({
     if (node.complete && node.naturalWidth > 0) report();
     node.addEventListener('load', report);
     return () => node.removeEventListener('load', report);
-  }, [props.src, props.onVisualSample]);
+  }, [props.src, props.onVisualSample, fadeMs]);
   const { style } = compileStyleToReactCss(props.style ?? {}, context);
   const filter = props.dropShadow
     ? `drop-shadow(${props.dropShadow.offsetX}px ${props.dropShadow.offsetY}px ${props.dropShadow.blurRadius}px ${props.dropShadow.color})`
@@ -31,6 +41,12 @@ export function DomImage({
     ...style,
     ...(props.objectFit ? { objectFit: props.objectFit } : {}),
     ...(filter !== undefined ? { filter } : {}),
+    ...(fadeMs > 0
+      ? {
+          opacity: revealed ? (style.opacity ?? 1) : 0,
+          transition: `opacity ${fadeMs}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+        }
+      : {}),
   };
   return (
     <img
@@ -40,15 +56,13 @@ export function DomImage({
       src={props.src}
       alt={props.alt ?? ''}
       aria-hidden={props.ariaHidden}
-      onLoad={
-        props.onLoad
-          ? (event) =>
-              props.onLoad?.({
-                width: event.currentTarget.naturalWidth,
-                height: event.currentTarget.naturalHeight,
-              })
-          : undefined
-      }
+      onLoad={(event) => {
+        if (fadeMs > 0 && props.src) setLoadedSrc(props.src);
+        props.onLoad?.({
+          width: event.currentTarget.naturalWidth,
+          height: event.currentTarget.naturalHeight,
+        });
+      }}
       data-kgx-kind="image"
       style={mergedStyle}
     />

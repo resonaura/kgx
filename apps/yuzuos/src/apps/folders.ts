@@ -124,6 +124,12 @@ export const messagesFile = (env: Env): string => {
   return join(data, 'yuzuos/messages/state.json');
 };
 
+/** Persistent Music EQ and UI preferences (`$XDG_DATA_HOME/yuzuos/music/state.json`). */
+export const musicFile = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/music/state.json');
+};
+
 /** The alarms and timers: their program writes them, and the shell looks whether one is set. */
 export const clockFile = (env: Env): string => join(dirname(stateFile(env)), 'clock.json');
 

@@ -55,7 +55,11 @@ import { BluetoothPage } from '../bluetooth/page.js';
 import { NetworkPage } from '../wireless/network.js';
 import { WifiPage } from '../wireless/page.js';
 import { Brightness, Other, SoundPage, type AudioPorts } from '../settings/devices.js';
+import { MousePage, TrackpadPage } from '../settings/pointer.js';
+import { WhisperSettingsSection } from '../settings/whisper.js';
 import { PrivacySecurityPage, type PrivacyPorts } from '../settings/privacy/index.js';
+import { SoftwareUpdatePage } from '../settings/software-update/page.js';
+import type { SoftwareUpdatePort } from './app-store/types.js';
 import { useTranslation, isMessage } from '../locale/i18n.js';
 import { SystemTimeLocaleProvider } from '../locale/system.js';
 import { ClockAppearanceCustomizer, useTimeLabel } from '../lock/settings.js';
@@ -127,6 +131,7 @@ type HostProps = SettingsHost & {
   battery?: BatteryPort | null;
   display?: DisplayPort;
   privacy?: PrivacyPorts;
+  softwareUpdates?: SoftwareUpdatePort;
   people?: PeoplePort;
   nearby?: NearbyPort;
   focus?: FocusPort;
@@ -165,6 +170,7 @@ function SettingsWindow({
   battery = ports?.battery,
   display = ports?.display,
   privacy = ports?.privacy ? { ...ports, privacy: ports.privacy } : undefined,
+  softwareUpdates = ports?.softwareUpdates,
   people = more.find((p) => p.people)?.people,
   nearby = ports?.nearby,
   focus = ports?.focus,
@@ -308,6 +314,15 @@ function SettingsWindow({
       >
         <Form formStyle="grouped" style={{ layout: { width: pct(100), gap: px(10) } }}>
           {page === 'General' && <General go={go} />}
+          {page === 'Software Update' && softwareUpdates && (
+            <SoftwareUpdatePage
+              port={softwareUpdates}
+              copy={copy}
+              onOpenAppStoreUpdates={
+                ports?.apps ? () => ports.apps.launch('app-store') : undefined
+              }
+            />
+          )}
           {page === 'Account' && people && <AccountPage people={people} go={go} />}
           {page === 'Users & Groups' && people && <PeoplePage people={people} go={go} />}
           {page === 'Apple Integration' && (
@@ -393,6 +408,8 @@ function SettingsWindow({
               <KeyboardPage {...props} shortcuts={shortcuts} apps={ports?.apps.state().installed} />
             </>
           )}
+          {page === 'Mouse' && <MousePage {...props} />}
+          {page === 'Trackpad' && <TrackpadPage {...props} />}
           {page === 'Dock' && (
             <>
               <DockPage {...props} />
@@ -400,7 +417,12 @@ function SettingsWindow({
             </>
           )}
           {page === 'Displays' && audio?.cast && <AddDisplay cast={audio.cast} />}
-          {page === 'Sound' && audio && <SoundPage ports={audio} />}
+          {page === 'Sound' && (
+            <>
+              {audio && <SoundPage ports={audio} />}
+              <WhisperSettingsSection {...props} />
+            </>
+          )}
           {page === 'Battery' && battery !== undefined && <BatteryPage port={battery} />}
           {page === 'Displays' && display && <Brightness port={display} />}
           {page === 'Transfer or Reset' && ports?.cast && <DemoNetwork cast={ports.cast} />}

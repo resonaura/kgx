@@ -364,7 +364,7 @@ fn intercept(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     let holding = window.spawn(cx, async move |cx| {
         loop {
             cx.background_executor()
-                .timer(Duration::from_millis(30))
+                .timer(Duration::from_millis(16))
                 .await;
             // Shift only turns the way of a switcher around.
             let held = cx.update(|window, _| {

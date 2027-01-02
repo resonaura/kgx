@@ -79,7 +79,7 @@ export function Transcript({
   readonly recording: Recording;
 }): React.ReactElement {
   const t = useTranslation();
-  const { taking, playing, query, busy, tape } = useLook(session);
+  const { taking, playing, query, busy, tape, transcribingId } = useLook(session);
   const { preferences } = useVoice(session);
   usePlace(session);
   const [, again] = React.useReducer((count: number) => count + 1, 0);
@@ -93,6 +93,7 @@ export function Transcript({
 
   if (!words || words.length === 0) {
     const heard = taking === 'yes' && preferences.transcribe;
+    const bgWorking = transcribingId === recording.id;
     return (
       <Stack
         gapPx={12}
@@ -101,7 +102,11 @@ export function Transcript({
         style={{ layout: { flexGrow: 1, width: pct(100), padding: insets(20) } }}
       >
         <Text size={17} weight={600} tone="secondary">
-          {heard ? t('Listening…') : t(words ? 'No Speech Found' : 'No Transcript')}
+          {heard
+            ? t('Listening…')
+            : bgWorking
+              ? t('Transcribing in background…')
+              : t(words ? 'No Speech Found' : 'No Transcript')}
         </Text>
         {!heard && (
           <Text
@@ -109,12 +114,14 @@ export function Transcript({
             tone="muted"
             style={{ layout: { maxWidth: px(360) }, typography: { align: 'center' } }}
           >
-            {speech
-              ? t('The words of a recording appear here, and a word leads to where it was said.')
-              : t('This computer has nothing that writes down speech.')}
+            {bgWorking
+              ? t('Whisper is transcribing this recording at low CPU priority.')
+              : speech
+                ? t('The words of a recording appear here, and a word leads to where it was said.')
+                : t('Install Whisper or configure Speech Transcription in System Settings.')}
           </Text>
         )}
-        {speech?.read && taking === 'no' && (
+        {speech?.read && taking === 'no' && !bgWorking && (
           <Button disabled={busy !== null || !tape} onClick={() => void session.transcribe()}>
             {t('Transcribe')}
           </Button>

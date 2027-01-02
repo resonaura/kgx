@@ -10,8 +10,18 @@ import { TIME_LOCALE, updateTimeLocale, type TimeLocale } from './state.js';
 import { wallDate } from './zones.js';
 import type { SettingsPort } from '../core/settings.js';
 
-// Project the persisted shell store. No second copy in the Clock app or lock preferences.
-export const systemTimeLocaleStore = React.createContext(TIME_LOCALE);
+// Project the persisted shell store. Use a process-wide Symbol singleton so standalone bundled
+// `.app` programs share the exact same React Context instance as `yuzu-host`'s `<Themed>`.
+const TIME_LOCALE_CTX_KEY = Symbol.for('kgx.desktop.systemTimeLocaleStore');
+const existingLocaleCtx: unknown = Reflect.get(globalThis, TIME_LOCALE_CTX_KEY);
+export const systemTimeLocaleStore: React.Context<TimeLocale> =
+  typeof existingLocaleCtx === 'object' && existingLocaleCtx !== null && 'Provider' in existingLocaleCtx
+    ? (existingLocaleCtx as React.Context<TimeLocale>)
+    : (() => {
+        const ctx = React.createContext(TIME_LOCALE);
+        Reflect.set(globalThis, TIME_LOCALE_CTX_KEY, ctx);
+        return ctx;
+      })();
 export const useSystemTimeLocale = () => React.useContext(systemTimeLocaleStore);
 export function SystemTimeLocaleProvider({
   value,

@@ -37,6 +37,9 @@ import { stocks } from './apps/stocks.js';
 import { locatorWords } from './apps/locator.js';
 import { messagesWords } from './apps/messages.js';
 import { phoneMirrorWords } from './apps/phone-mirror.js';
+import { appStoreWords } from './apps/app-store.js';
+import { musicWords } from './apps/music.js';
+import { cinemaWords } from '../../programs/movies/words.js';
 
 const words = {
   ...desk,
@@ -76,6 +79,9 @@ const words = {
   ...locatorWords,
   ...messagesWords,
   ...phoneMirrorWords,
+  ...appStoreWords,
+  ...musicWords,
+  ...cinemaWords,
 };
 
 /** What the programs themselves say. Of one type each, or the union of them all is too large. */

@@ -241,7 +241,23 @@ it('decodes DRM outputs, lock state, captures, and dispatches native DRM command
     dpms: true,
   });
   compositor.createVirtualOutput?.({ id: 'VIRTUAL-1', width: 1920, height: 1080 });
-  compositor.configureInput?.({ naturalScroll: true, tapToClick: true, keyboardLayout: 'us,ua' });
+  compositor.configureInput?.({
+    naturalScroll: true,
+    tapToClick: true,
+    tapAndDrag: true,
+    tapDragLock: false,
+    edgeScroll: true,
+    accelFlat: false,
+    leftHanded: false,
+    mouseNaturalScroll: false,
+    mouseScrollFactor: 1.5,
+    mouseAccelSpeed: 0.2,
+    mouseAccelFlat: true,
+    mouseLeftHanded: true,
+    mouseMiddleEmulation: true,
+    doubleClickMs: 420.4,
+    keyboardLayout: 'us,ua',
+  });
   compositor.lockSession?.(true);
   compositor.startCapture?.({ id: 'cast-1', output: 'VIRTUAL-1', fps: 30 });
   compositor.stopCapture?.('cast-1');
@@ -263,6 +279,18 @@ it('decodes DRM outputs, lock state, captures, and dispatches native DRM command
       type: 'configure-input',
       naturalScroll: true,
       tapToClick: true,
+      tapAndDrag: true,
+      tapDragLock: false,
+      edgeScroll: true,
+      accelFlat: false,
+      leftHanded: false,
+      mouseNaturalScroll: false,
+      mouseScrollFactor: 1.5,
+      mouseAccelSpeed: 0.2,
+      mouseAccelFlat: true,
+      mouseLeftHanded: true,
+      mouseMiddleEmulation: true,
+      doubleClickMs: 420,
       keyboardLayout: 'us,ua',
     },
     { type: 'lock', locked: true },

@@ -35,6 +35,7 @@ export function usePose(initial: Pose, target: Pose, origin = home, enabled = tr
   const travel = travelOf(useShell());
   const panel = React.useSyncExternalStore(travel.subscribe, travel.panel, travel.panel);
   const layer = React.useRef<HostMotionLayerHandle>(null);
+  const mountInitial = React.useRef(initial);
   const current = React.useRef(initial);
   const still = useKgxUi().viewport.reducedMotion;
   React.useLayoutEffect(() => {
@@ -78,7 +79,7 @@ export function usePose(initial: Pose, target: Pose, origin = home, enabled = tr
     origin.scale,
     origin.opacity,
   ]);
-  return { motionLayer: initial, motionLayerRef: layer };
+  return { motionLayer: mountInitial.current, motionLayerRef: layer };
 }
 
 export function useOverviewLayer(open: boolean) {

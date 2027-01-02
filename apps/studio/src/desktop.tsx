@@ -46,6 +46,7 @@ import {
   textData,
 } from '@kgx/desktop/programs';
 import { openRates } from '@kgx/yuzu-search';
+import { installWasmCorsProxy } from './cors-proxy.js';
 import { parseRendererMode, STUDIO_RENDERER_PARAM } from './routes.js';
 import { pageSearch } from './search.js';
 import { DISKS, openSystem, SERVERS } from './system.js';
@@ -63,6 +64,12 @@ setDefaultSyncProxy(SYNC_PROXY_PATH);
  */
 const inElements =
   import.meta.env.DEV && parseRendererMode(wanted.get(STUDIO_RENDERER_PARAM)) === 'dom';
+
+// In WASM mode, route every cross-origin fetch & image through Studio's Vite dev/preview proxy
+// so APIs without CORS headers (Stocks/Yahoo Finance, IMDb, external artwork, etc.) work cleanly.
+if (!inElements) {
+  installWasmCorsProxy(SYNC_PROXY_PATH);
+}
 
 const platform = new WebPlatformLockAdapter(
   undefined,
@@ -449,7 +456,7 @@ if (inElements) {
     </React.StrictMode>,
   );
 } else {
-  startWasm(root).then(
+  startWasm(root, { corsProxyPath: SYNC_PROXY_PATH }).then(
     ({ host, render, registerFont }) => {
       render(<Page host={host} onRegisterFontBytes={registerFont} />);
       // The engine hears keys through a field of its own, which else waits for the first press.

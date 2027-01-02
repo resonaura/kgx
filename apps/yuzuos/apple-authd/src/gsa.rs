@@ -32,7 +32,7 @@ const GSA_PHONE_VERIFY_URL: &str = "https://gsa.apple.com/auth/verify/phone/secu
 const ACCOUNT_SETTINGS_URL: &str = "https://setup.icloud.com/setup/get_account_settings";
 const LOGIN_DELEGATES_URL: &str = "https://setup.icloud.com/setup/iosbuddy/loginDelegates";
 
-const AKD_UA: &str = "akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0";
+const AKD_UA: &str = "akd/1.0 CFNetwork/1404.0.5 Darwin/22.3.0";
 const ICLOUD_HELPER_UA: &str = "com.apple.iCloudHelper/282 CFNetwork/1408.0.4 Darwin/22.5.0";
 
 pub const SCOPE_ICLOUD_AUTH: &str = "com.apple.gs.icloud.auth";
@@ -157,10 +157,17 @@ pub struct HttpGsaClient {
 
 impl HttpGsaClient {
     pub fn new() -> Result<Self, GsaError> {
+        // `gsa.apple.com` chains to Apple's internal Root CA (not in Mozilla WebPKI roots bundled
+        // with rustls); disable WebPKI chain check like `omnisette`, use HTTP/1.1 title-case
+        // headers, and avoid reusing keep-alive sockets between SRP `init` and `complete`.
         let http = ClientBuilder::new()
+            .danger_accept_invalid_certs(true)
+            .http1_only()
+            .http1_title_case_headers()
+            .pool_max_idle_per_host(0)
             .timeout(Duration::from_secs(30))
             .build()
-            .map_err(|e| GsaError::Transient(format!("building reqwest client: {e}")))?;
+            .map_err(|e| GsaError::Transient(format!("building reqwest client: {e:#}")))?;
         Ok(Self { http })
     }
 
@@ -190,7 +197,7 @@ impl HttpGsaClient {
             .body(xml)
             .send()
             .await
-            .map_err(|e| GsaError::Transient(format!("GSA network error: {e}")))?;
+            .map_err(|e| GsaError::Transient(format!("GSA network error: {e:#}")))?;
 
         let status = resp.status().as_u16();
         if status == 429 {
@@ -232,7 +239,7 @@ impl HttpGsaClient {
         }
         let id_tok = B64.encode(format!("{adsid}:{idms_token}"));
         map.insert("X-Apple-Identity-Token", hv(&id_tok)?);
-        map.insert(USER_AGENT, hv("Xcode")?);
+        map.insert(USER_AGENT, hv(AKD_UA)?);
         map.insert("Accept-Language", hv("en-US")?);
         map.insert("Loc", hv(&anisette.locale)?);
         if json_mode {
@@ -340,11 +347,8 @@ impl GsaTransport for HttpGsaClient {
             .map(|b| b.to_vec())
             .unwrap_or_default();
 
-        let au = complete_res
-            .get("Status")
-            .and_then(Value::as_dictionary)
-            .and_then(|s| s.get("au"))
-            .and_then(Value::as_string);
+        let status_dict = complete_res.get("Status").and_then(Value::as_dictionary);
+        let au = status_dict.and_then(|s| s.get("au")).and_then(Value::as_string);
         if let Some(action) = au {
             return match action {
                 "trustedDeviceSecondaryAuth" => Ok(SrpOutcome::Needs2FA {
@@ -359,6 +363,14 @@ impl GsaTransport for HttpGsaClient {
                 }),
                 other => Err(GsaError::ExtraStep(other.to_owned())),
             };
+        }
+        // Since Oct 2026 Apple may signal 2FA via Status.hsc == 409 without an `au` field.
+        if status_dict.and_then(|s| s.get("hsc")).and_then(Value::as_signed_integer) == Some(409) {
+            return Ok(SrpOutcome::Needs2FA {
+                adsid,
+                idms_token,
+                trusted_device: true,
+            });
         }
 
         let tokens = parse_token_map(spd.get("t").and_then(Value::as_dictionary));
@@ -714,7 +726,7 @@ fn check_gsa_status(dict: &Dictionary) -> Result<(), GsaError> {
     match ec {
         -20101 | -22406 | -22421 | -20209 | -20283 => Err(GsaError::RevokedCredentials { code: ec, message: em }),
         -21669 | -21655 | -21656 => Err(GsaError::BadCode),
-        -22411 | -20001 | -20002 => Err(GsaError::BadCredentials(em)),
+        -22411 | -20970 | -20001 | -20002 => Err(GsaError::BadCredentials(em)),
         _ => Err(GsaError::Transient(format!("GSA ec={ec}: {em}"))),
     }
 }

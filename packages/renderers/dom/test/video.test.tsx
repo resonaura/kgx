@@ -34,4 +34,24 @@ describe('DOM video composition', () => {
     expect(html).not.toContain('<canvas');
     expect(html).toContain('object-fit:contain');
   });
+
+  it('renders a youtube-nocookie iframe embed for YouTube trailer URLs', () => {
+    const html = renderToStaticMarkup(
+      DOM_HOST_ADAPTER.renderVideo(
+        {
+          src: 'https://www.youtube.com/watch?v=fJH-wfSXnWg',
+          autoPlay: true,
+          muted: true,
+          loop: true,
+          controls: false,
+          objectFit: 'cover',
+        },
+        ctx,
+      ),
+    );
+    expect(html).toContain('data-kgx-video-embed="youtube"');
+    expect(html).toContain('https://www.youtube-nocookie.com/embed/fJH-wfSXnWg');
+    expect(html).toContain('autoplay=1');
+    expect(html).toContain('mute=1');
+  });
 });

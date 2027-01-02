@@ -41,11 +41,17 @@ struct CrossfadeImg {
     duration_ms: u32,
 }
 
+struct FadeInImg {
+    started_at: Instant,
+    duration_ms: u32,
+}
+
 pub struct ImgElement {
     cache: SharedImgCache,
     src_raw_key: Option<ImageCacheKey>,
     displayed: Option<ActiveImg>,
     previous: Option<CrossfadeImg>,
+    fade_in: Option<FadeInImg>,
     pending: Option<PendingLoad>,
     empty_src: bool,
     load_failed: bool,
@@ -77,6 +83,7 @@ impl ImgElement {
             src_raw_key: None,
             displayed: None,
             previous: None,
+            fade_in: None,
             pending: None,
             empty_src: false,
             load_failed: false,
@@ -98,6 +105,7 @@ impl ImgElement {
 
     fn release_all(&mut self) {
         self.pending = None;
+        self.fade_in = None;
         let mut cache = self.cache.borrow_mut();
         if let Some(prev) = self.previous.take() {
             Self::release_active(&mut cache, prev.active);
@@ -119,6 +127,7 @@ impl ImgElement {
         self.empty_src = false;
         let previous_displayed = self.displayed.take();
         if let Some(old) = previous_displayed {
+            self.fade_in = None;
             if self.transition_ms > 0 && !cx.reduce_motion() {
                 if let Some(stale) = self.previous.take() {
                     let mut cache = self.cache.borrow_mut();
@@ -133,6 +142,13 @@ impl ImgElement {
                 let mut cache = self.cache.borrow_mut();
                 Self::release_active(&mut cache, old);
             }
+        } else if self.transition_ms > 0 && !cx.reduce_motion() {
+            self.fade_in = Some(FadeInImg {
+                started_at: now,
+                duration_ms: self.transition_ms,
+            });
+        } else {
+            self.fade_in = None;
         }
         self.displayed = Some(ActiveImg { key, image });
     }
@@ -232,10 +248,29 @@ impl ImgElement {
         Some(1.0 - (1.0 - progress).powi(3))
     }
 
+    fn advance_fade_in(&mut self, now: Instant) -> Option<f32> {
+        let fade = self.fade_in.as_ref()?;
+        if fade.duration_ms == 0 {
+            self.fade_in = None;
+            return None;
+        }
+        let elapsed_ms = now
+            .saturating_duration_since(fade.started_at)
+            .as_secs_f32()
+            * 1000.0;
+        if elapsed_ms >= fade.duration_ms as f32 {
+            self.fade_in = None;
+            return None;
+        }
+        let progress = (elapsed_ms / fade.duration_ms as f32).clamp(0.0, 1.0);
+        Some(1.0 - (1.0 - progress).powi(3))
+    }
+
     fn load_src(&mut self, src: &str) {
         let src = src.trim();
         if src.is_empty() {
             self.pending = None;
+            self.fade_in = None;
             self.src_raw_key = None;
             self.empty_src = true;
             self.load_failed = false;
@@ -316,6 +351,12 @@ impl CustomElement for ImgElement {
         self.cache.borrow_mut().drain_drops(window);
         self.poll_pending(ctx.now, window, cx);
         let fade_alpha = self.advance_crossfade(ctx.now, window);
+        let fade_in_alpha = if fade_alpha.is_some() {
+            self.fade_in = None;
+            None
+        } else {
+            self.advance_fade_in(ctx.now)
+        };
 
         let Some(current) = &self.displayed else {
             if self.load_failed {
@@ -397,6 +438,17 @@ impl CustomElement for ImgElement {
             el = apply_pixel_aspect_ratio(el, style);
         }
 
+        if let Some(alpha) = fade_in_alpha {
+            window.request_animation_frame();
+            let base = ctx
+                .style
+                .and_then(|s| s.opacity)
+                .filter(|v| v.is_finite())
+                .map(|v| (v as f32).clamp(0.0, 1.0))
+                .unwrap_or(1.0);
+            el = el.opacity(base * alpha);
+        }
+
         let mut el =
             crate::accessibility::apply_accessibility(el, ctx.props, Some(kgx::Role::Image));
         el = crate::accessibility::apply_image_label(el, ctx.props, &self.alt);
@@ -450,7 +502,7 @@ impl CustomElement for ImgElement {
     }
 
     fn has_active_transition_or_load(&self) -> bool {
-        self.pending.is_some() || self.previous.is_some()
+        self.pending.is_some() || self.previous.is_some() || self.fade_in.is_some()
     }
 
     fn take_dropped_image(&mut self) -> Option<Arc<kgx::RenderImage>> {
@@ -462,6 +514,7 @@ impl CustomElement for ImgElement {
         image: Arc<kgx::RenderImage>,
     ) -> Option<Arc<kgx::RenderImage>> {
         self.pending = None;
+        self.fade_in = None;
         self.src_raw_key = None;
         self.empty_src = false;
         self.load_failed = false;

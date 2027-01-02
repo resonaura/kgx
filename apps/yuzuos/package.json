@@ -6,7 +6,8 @@
   "type": "module",
   "description": "YuzuOS: the desktop of @kgx/desktop on the Wayland compositor of KGX, with the services of a Linux system.",
   "scripts": {
-    "build:daemons": "cd daemons && cargo build --release --workspace && mkdir -p ../dist/daemons && cp -f target/release/yuzu-continuityd target/release/yuzu-msgd target/release/yuzu-mirrord ../dist/daemons/",
+    "build:daemons": "pnpm run build:lampa && cd daemons && cargo build --release --workspace && mkdir -p ../dist/daemons && cp -f target/release/yuzu-continuityd target/release/yuzu-msgd target/release/yuzu-mirrord target/release/yuzu-mediad target/release/yuzu-musicd target/release/yuzu-tccd target/release/yuzu-stored target/release/yuzu-compatd ../dist/daemons/",
+    "build:lampa": "bun build src/services/media/lampa-emulator.mjs --target=node --format=esm --outfile=dist/daemons/lampa-worker.mjs",
     "build:programs": "bun --conditions=development build/main.ts",
     "build:whole": "bun --conditions=development build/main.ts --whole",
     "start": "pnpm run build:programs && bin/yuzuos",
@@ -36,6 +37,8 @@
     "@kgx/yuzu-registry": "workspace:*",
     "@kgx/yuzu-search": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
+    "happy-dom": "21.0.4",
+    "jquery": "3.7.1",
     "node-web-audio-api": "2.3.0",
     "onnxruntime-node": "1.31.1",
     "react": "^19.3.1"

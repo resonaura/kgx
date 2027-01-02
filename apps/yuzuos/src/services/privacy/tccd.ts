@@ -15,7 +15,9 @@ import {
   type TccService,
 } from '@kgx/desktop';
 import { Variant, type DBusConnection } from '@kgx/platform-desktop';
+import type { UnixRpcClient } from '../continuity/ipc.js';
 import { text } from '../bus.js';
+import { applyFlatpakTccOverride } from './flatpak-override.js';
 import { TCC_BUS_NAME, TCC_INTERFACE, TCC_OBJECT_PATH } from './names.js';
 import { openTccDatabase, type TccDatabase, type TccDatabaseOptions } from './tcc-db.js';
 import {
@@ -30,6 +32,8 @@ const PREF_EXTERNAL_INDICATORS = 'indicators_on_external_displays';
 
 export interface TccDaemonOptions extends TccDatabaseOptions {
   readonly bus?: DBusConnection;
+  /** Optional live connection to the native Rust `yuzu-tccd` daemon over `tccd.sock`. */
+  readonly daemonRpc?: UnixRpcClient;
   readonly wireplumber?: WirePlumberAccessOptions;
   readonly onRevoke?: (service: TccService, client: string) => void;
   readonly onOpenCategoryInSettings?: (category: PrivacyCategoryId, client?: string) => void;
@@ -102,6 +106,16 @@ export async function openTccDaemon(options: TccDaemonOptions = {}): Promise<Tcc
   const setPermission = (input: SetPermissionInput): void => {
     db.upsert(input);
     refresh();
+    void applyFlatpakTccOverride(
+      input.service,
+      input.client,
+      input.clientType,
+      input.authValue,
+      report,
+    );
+    if (options.daemonRpc?.available()) {
+      void options.daemonRpc.call('tcc.set', { ...input }).catch(() => undefined);
+    }
     if (input.authValue === 'denied' || input.authValue === 'unknown') {
       handleRevoke(input.service, input.client);
     }
@@ -110,12 +124,22 @@ export async function openTccDaemon(options: TccDaemonOptions = {}): Promise<Tcc
   const removePermission = (service: TccService, client: string, indirectObject = ''): void => {
     db.remove(service, client, indirectObject);
     refresh();
+    if (options.daemonRpc?.available()) {
+      void options.daemonRpc
+        .call('tcc.remove', { service, client, indirectObject })
+        .catch(() => undefined);
+    }
     handleRevoke(service, client);
   };
 
   const reset = (service: TccService | 'all', client?: string): void => {
     const removed = db.reset(service, client);
     refresh();
+    if (options.daemonRpc?.available()) {
+      void options.daemonRpc
+        .call('tcc.reset', { service, ...(client ? { client } : {}) })
+        .catch(() => undefined);
+    }
     for (const entry of removed) handleRevoke(entry.service, entry.client);
   };
 
@@ -130,12 +154,14 @@ export async function openTccDaemon(options: TccDaemonOptions = {}): Promise<Tcc
     });
   };
 
+  const daemonPromptIds = new Set<string>();
   const respond = (promptId: string, outcome: PermissionPromptOutcome): void => {
     const idx = queue.findIndex((item) => item.request.id === promptId);
     if (idx < 0) return;
     const [removed] = queue.splice(idx, 1);
     if (!removed) return;
     const { request: req, resolve } = removed;
+    const isRemote = daemonPromptIds.delete(promptId);
     setPermission({
       service: req.service,
       client: req.client,
@@ -145,9 +171,53 @@ export async function openTccDaemon(options: TccDaemonOptions = {}): Promise<Tcc
       indirectObject: req.indirectObject ?? '',
       appName: req.appName,
     });
+    if (isRemote && options.daemonRpc) {
+      void options.daemonRpc
+        .call('tcc.respond', {
+          promptId,
+          authValue: outcome.authValue,
+          openSettings: outcome.openSettings ?? false,
+        })
+        .catch(() => undefined);
+    }
     pumpQueue();
     resolve(outcome);
   };
+
+  // Subscribe to native Rust `yuzu-tccd` first-use prompt requests (e.g. from yuzu-stored or yuzu-compatd).
+  const unsubDaemon = options.daemonRpc?.subscribe((ev) => {
+    if (ev.event === 'tcc.prompt' && typeof ev.prompt === 'object' && ev.prompt !== null) {
+      const p = ev.prompt as Record<string, unknown>;
+      const id = typeof p.id === 'string' ? p.id : '';
+      const svc = typeof p.service === 'string' && isTccService(p.service) ? p.service : null;
+      const client = typeof p.client === 'string' ? p.client : '';
+      if (!id || !svc || !client || queue.some((q) => q.request.id === id)) return;
+      const rawCt = typeof p.clientType === 'string' ? p.clientType : 'bundle_id';
+      const clientType: TccClientType =
+        rawCt === 'flatpak_id' || rawCt === 'executable_path' || rawCt === 'wine_prefix'
+          ? rawCt
+          : 'bundle_id';
+      daemonPromptIds.add(id);
+      queue.push({
+        request: {
+          id,
+          service: svc,
+          client,
+          clientType,
+          appName: typeof p.appName === 'string' ? p.appName : client,
+          ...(typeof p.usageDescription === 'string'
+            ? { usageDescription: p.usageDescription }
+            : {}),
+          ...(typeof p.indirectObject === 'string' ? { indirectObject: p.indirectObject } : {}),
+          ...(typeof p.targetAppName === 'string' ? { targetAppName: p.targetAppName } : {}),
+        },
+        resolve: () => undefined,
+      });
+      pumpQueue();
+    } else if (ev.event === 'tcc.changed') {
+      refresh();
+    }
+  });
 
   const setIndicatorsOnExternalDisplays = (enabled: boolean): void => {
     db.setBooleanPref(PREF_EXTERNAL_INDICATORS, enabled);
@@ -305,6 +375,7 @@ export async function openTccDaemon(options: TccDaemonOptions = {}): Promise<Tcc
       ...(options.authenticate ? { authenticate: options.authenticate } : {}),
     },
     stop: () => {
+      unsubDaemon?.();
       unexport?.();
       db.close();
     },

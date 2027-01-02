@@ -373,6 +373,7 @@ pub(crate) fn register_sources(
                     }
                 }
                 InputOutcome::PointerMoved { pos, input } => {
+                    crate::drm::publish_pointer_pos(pos);
                     let restored = if state.cursor_hidden_by_typing.replace(false) {
                         let style = state.desired_cursor_style.get();
                         state

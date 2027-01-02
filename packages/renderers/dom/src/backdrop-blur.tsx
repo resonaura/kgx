@@ -25,14 +25,29 @@ export function renderDomProgressiveBlur(
           { amount: 0.5, mask: 'linear-gradient(#000 45%, transparent 90%)' },
           { amount: 1 / 6, mask: 'linear-gradient(#000 70%, transparent)' },
         ]
-      : [0.25, 0.53, 1].map((amount, index) => {
-          const begin = start + (1 - start) * index * 0.27;
-          const end = start + ((1 - start) * (index + 1)) / 3;
-          return {
-            amount,
-            mask: `linear-gradient(transparent ${begin * 100}%, black ${end * 100}%)`,
-          };
-        });
+      : edge === 'left'
+        ? [
+            { amount: 1, mask: 'linear-gradient(to right, #000 20%, transparent 75%)' },
+            { amount: 0.5, mask: 'linear-gradient(to right, #000 45%, transparent 90%)' },
+            { amount: 1 / 6, mask: 'linear-gradient(to right, #000 70%, transparent)' },
+          ]
+        : edge === 'right'
+          ? [0.25, 0.53, 1].map((amount, index) => {
+              const begin = start + (1 - start) * index * 0.27;
+              const end = start + ((1 - start) * (index + 1)) / 3;
+              return {
+                amount,
+                mask: `linear-gradient(to right, transparent ${begin * 100}%, black ${end * 100}%)`,
+              };
+            })
+          : [0.25, 0.53, 1].map((amount, index) => {
+              const begin = start + (1 - start) * index * 0.27;
+              const end = start + ((1 - start) * (index + 1)) / 3;
+              return {
+                amount,
+                mask: `linear-gradient(transparent ${begin * 100}%, black ${end * 100}%)`,
+              };
+            });
   return (
     <span aria-hidden="true" style={{ ...css, pointerEvents: 'none', overflow: 'hidden' }}>
       {layers.map((layer) => (

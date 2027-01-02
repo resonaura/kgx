@@ -220,7 +220,13 @@ impl AuthManager {
     /// One-time interactive login. Password stays in zeroized RAM only during 2FA and is NEVER persisted.
     pub async fn login(&self, apple_id: &str, password: &str) -> Result<AuthStatusResponse> {
         let clean_id = apple_id.trim().to_owned();
-        let headers = self.anisette.generate().await?;
+        let headers = match self.anisette.generate().await {
+            Ok(h) => h,
+            Err(err) => {
+                self.backoff.lock().await.last_error = Some(err.to_string());
+                return Err(err);
+            }
+        };
         match self.gsa.srp_login(&clean_id, password, &headers).await {
             Ok(SrpOutcome::Authenticated(spd)) => {
                 self.finish_authenticated(&clean_id, spd, &headers).await?;

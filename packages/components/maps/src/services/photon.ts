@@ -120,6 +120,15 @@ export async function findPlaces(
   return placesOf(await askJson(`${PHOTON}/api/?${query}`, ask));
 }
 
+function sqDistMeters(
+  [lonA, latA]: LngLat,
+  [lonB, latB]: readonly [number, number],
+): number {
+  const dx = (lonB - lonA) * 111_320 * Math.cos((latA * Math.PI) / 180);
+  const dy = (latB - latA) * 111_320;
+  return dx * dx + dy * dy;
+}
+
 export async function placeAt(
   [longitude, latitude]: LngLat,
   language: string,
@@ -128,8 +137,32 @@ export async function placeAt(
   const query = new URLSearchParams({
     lon: String(longitude),
     lat: String(latitude),
-    limit: '1',
+    limit: '8',
+    radius: '0.15',
     ...languageOf(language),
   });
-  return placesOf(await askJson(`${PHOTON}/reverse?${query}`, ask))[0];
+  const answer = await askJson(`${PHOTON}/reverse?${query}`, ask);
+  const rawFeatures = isRecord(answer) ? listOf(answer.features) : [];
+  const origin: LngLat = [longitude, latitude];
+  // Prefer the closest actual house/building with its own housenumber + street over bare roads or POIs.
+  const rankedHouses = rawFeatures
+    .filter((f): f is Record<string, unknown> => isRecord(f) && isRecord(f.properties))
+    .filter((f) => {
+      const p = f.properties as Record<string, unknown>;
+      return Boolean(textOf(p.housenumber) && textOf(p.street));
+    })
+    .map((f) => {
+      const p = f.properties as Record<string, unknown>;
+      const isHouse = textOf(p.type) === 'house' || textOf(p.osm_key) === 'building';
+      const coords = isRecord(f.geometry) ? listOf(f.geometry.coordinates) : [];
+      const [lon, lat] = coords;
+      const dist =
+        typeof lon === 'number' && typeof lat === 'number'
+          ? sqDistMeters(origin, [lon, lat])
+          : Number.POSITIVE_INFINITY;
+      return { feature: f, isHouse, dist };
+    })
+    .sort((a, b) => (a.isHouse !== b.isHouse ? (a.isHouse ? -1 : 1) : a.dist - b.dist));
+  const bestHouse = rankedHouses[0] ? placeOf(rankedHouses[0].feature) : undefined;
+  return bestHouse ?? placesOf(answer)[0];
 }

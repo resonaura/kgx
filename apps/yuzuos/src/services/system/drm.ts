@@ -1,6 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createValue, LAYOUTS, type InputPort, type Layout, type SessionPort } from '@kgx/desktop';
+import {
+  createValue,
+  LAYOUTS,
+  pointerInputConfig,
+  type InputPort,
+  type Layout,
+  type SessionPort,
+  type SettingsPort,
+} from '@kgx/desktop';
 import type { InputSource } from '@kgx/shell';
 import type { Compositor } from '@kgx/spaces';
 import type { PeoplePort } from '@kgx/desktop/programs';
@@ -12,7 +20,7 @@ const LATIN: ReadonlySet<string> = new Set(['us', 'de']);
 const MOST_LAYOUTS = 4;
 
 /** True when the compositor runs on the native bare-metal Linux DRM/KMS backend. */
-export const isDrmBackend = (compositor: Compositor): boolean =>
+export const isDrmBackend = (compositor: Pick<Compositor, 'state'>): boolean =>
   compositor.state().backend === 'drm';
 
 /** Wayland socket the session lock client (`lock/guard`) should connect to. */
@@ -104,4 +112,41 @@ export function createInputPort(compositor: Compositor): InputPort {
         use(state().map((source) => ({ ...source, selected: source.id === id })));
     },
   };
+}
+
+/**
+ * Keeps live DRM `libinput` mouse/trackpad configuration and effective keyboard style (`command`
+ * vs `control`) synced with persisted settings. Applies initial preferences immediately on boot
+ * and pushes every subsequent Settings change.
+ */
+export function followPointerSettings({
+  port,
+  compositor,
+  env,
+}: {
+  readonly port: Pick<SettingsPort, 'state' | 'subscribe'>;
+  readonly compositor: Pick<Compositor, 'state' | 'configureInput'>;
+  readonly env?: Record<string, string | undefined>;
+}): () => void {
+  if (!isDrmBackend(compositor) || !compositor.configureInput) {
+    return () => undefined;
+  }
+  const autoKeyStyle: 'command' | 'control' =
+    (env?.KGX_KEY_STYLE ?? process.env.KGX_KEY_STYLE) === 'command' ? 'command' : 'control';
+  let lastKey = '';
+  const push = (): void => {
+    const { mouse, trackpad, keyboard } = port.state().wishes;
+    const keyStyle: 'command' | 'control' = keyboard === 'auto' ? autoKeyStyle : keyboard;
+    const key = JSON.stringify([mouse, trackpad, keyStyle]);
+    if (key === lastKey) return;
+    lastKey = key;
+    process.env.KGX_KEY_STYLE = keyStyle;
+    if (env) env.KGX_KEY_STYLE = keyStyle;
+    compositor.configureInput?.({
+      ...pointerInputConfig(mouse, trackpad),
+      keyStyle,
+    });
+  };
+  push();
+  return port.subscribe(push);
 }

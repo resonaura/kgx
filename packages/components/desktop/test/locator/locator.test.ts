@@ -218,7 +218,7 @@ describe('LocatorSession multi-provider & state flows', () => {
     expect(formatReverseAddress({ city: 'Port Coquitlam', state_code: 'BC' })).toBe(
       'Port Coquitlam, BC',
     );
-    expect(geoCacheKey({ lat: 49.28271, lon: -123.12074 })).toBe('49.283,-123.121');
+    expect(geoCacheKey({ lat: 49.28271, lon: -123.12074 })).toBe('v2:49.2827,-123.1207');
 
     let calls = 0;
     const geocoder = new ReverseGeocoder(undefined, async (url) => {
@@ -231,9 +231,53 @@ describe('LocatorSession multi-provider & state flows', () => {
       );
     });
     const first = await geocoder.resolve({ lat: 49.2827, lon: -123.1207 });
-    const second = await geocoder.resolve({ lat: 49.2828, lon: -123.1206 });
+    const second = await geocoder.resolve({ lat: 49.28272, lon: -123.12068 });
     expect(first).toBe('Robson St, Vancouver');
     expect(second).toBe('Robson St, Vancouver');
     expect(calls).toBe(2);
+  });
+
+  it('prefers the closest building street over a closer bare road centerline', async () => {
+    const geocoder = new ReverseGeocoder(undefined, async (url) => {
+      const href = String(url);
+      if (href.includes('nominatim')) {
+        // Nominatim snapped to an adjacent side street without a house number.
+        return new Response(
+          JSON.stringify({
+            address: { road: 'Alley Way', city: 'Langford' },
+            display_name: 'Alley Way, Langford, BC, Canada',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          features: [
+            {
+              geometry: { coordinates: [-123.4926, 48.4675] },
+              properties: {
+                type: 'house',
+                housenumber: '10',
+                street: 'Alley Way',
+                city: 'Langford',
+              },
+            },
+            {
+              geometry: { coordinates: [-123.49226, 48.46741] },
+              properties: {
+                type: 'house',
+                housenumber: '561',
+                street: 'Bellamy Close',
+                city: 'Langford',
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    });
+    expect(
+      await geocoder.resolve({ lat: 48.4674, lon: -123.49226, accuracyM: 20 }),
+    ).toBe('561 Bellamy Close, Langford');
   });
 });

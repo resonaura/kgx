@@ -331,8 +331,11 @@ impl State {
         to: OwnedFd,
     ) {
         if target == SelectionTarget::Clipboard {
-            if let Some(origin) = current_data_device_selection_userdata(&self.seat) {
-                match origin.as_ref() {
+            let origin = current_data_device_selection_userdata(&self.seat)
+                .as_deref()
+                .cloned();
+            if let Some(origin) = origin {
+                match origin {
                     SelectionOrigin::Compositor(_) => {
                         if let Some(bytes) = self.clipboard.payload_for(&mime) {
                             write_fd_async(to, bytes.to_vec());
@@ -340,7 +343,7 @@ impl State {
                         return;
                     }
                     SelectionOrigin::Remote { offer_id, peer_id } => {
-                        self.serve_remote_selection(offer_id, peer_id, mime, to);
+                        self.serve_remote_selection(&offer_id, &peer_id, mime, to);
                         return;
                     }
                     SelectionOrigin::X11 => {}

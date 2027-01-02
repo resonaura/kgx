@@ -18,6 +18,7 @@ import { appIdOf } from './programs/names.js';
 import { useScreens } from './services/displays/layout.js';
 import { openDisplays, type OpenedDisplays } from './services/displays/open.js';
 import { keyboardOf } from './services/keyboard.js';
+import { attachMusicNowPlaying } from './services/music/now-playing.js';
 import { openSystem, type System } from './system.js';
 
 /** What a new person finds in the dock. */
@@ -28,6 +29,7 @@ const FIRST: Partial<Wishes> = {
     ...WISHES.dock,
     apps: [
       'files',
+      'app-store',
       'messages',
       'phone-mirror',
       'notes',
@@ -36,6 +38,8 @@ const FIRST: Partial<Wishes> = {
       'calendar',
       'reminders',
       'photos',
+      'music',
+      'cinema',
       'clock',
       'calculator',
       'fonts',
@@ -50,6 +54,25 @@ const fell = process.env.YUZU_FELL === '1';
 delete process.env.YUZU_FELL;
 
 const report = (message: string): void => console.error(`yuzuos: ${message}`);
+
+// Set kernel thread/process name (`/proc/self/comm`) to `yuzuos-shell` so ps, top, and
+// Activity Monitor identify the compositor/shell cleanly instead of generic `bun`.
+if (process.platform === 'linux') {
+  try {
+    const bunFfi = 'bun:ffi';
+    const ffi = (await import(bunFfi)) as {
+      dlopen: (lib: string, symbols: Record<string, unknown>) => {
+        symbols: { prctl: (opt: number, arg2: Uint8Array, a3: number, a4: number, a5: number) => number };
+      };
+    };
+    const libc = ffi.dlopen('libc.so.6', {
+      prctl: { args: ['i32', 'ptr', 'u64', 'u64', 'u64'], returns: 'i32' },
+    });
+    libc.symbols.prctl(15, new TextEncoder().encode('yuzuos-shell\0'), 0, 0, 0);
+  } catch {
+    // Non-Bun runtime or missing libc symbol; keep default comm.
+  }
+}
 
 const CONTENT_HOST = { ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST };
 provideCanvas();
@@ -117,6 +140,7 @@ let shell: DesktopShell | undefined;
 let system: System | undefined;
 let displays: OpenedDisplays | undefined;
 let haptics: DesktopHaptics | undefined;
+let stopMusicNowPlaying: (() => void) | undefined;
 
 /** Waits briefly for the first compositor state snapshot (socket + DRM backend/outputs). */
 function waitForCompositorReady(timeoutMs = 2500): Promise<void> {
@@ -148,6 +172,7 @@ const endForSure = (): void => {
 /** Saves the arrangement first: once the compositor is gone, so are the windows. */
 const leave = (): void => {
   shell?.save();
+  stopMusicNowPlaying?.();
   haptics?.close();
   system?.stop();
   displays?.stop();
@@ -218,6 +243,8 @@ try {
     if (shell === made) return;
     shell = made;
     begin(made);
+    stopMusicNowPlaying?.();
+    stopMusicNowPlaying = attachMusicNowPlaying(made, process.env, report);
   };
   window.render(<Session system={system} {...(haptics ? { haptics } : {})} onShell={onShell} />);
   for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, leave);

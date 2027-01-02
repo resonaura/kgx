@@ -107,7 +107,9 @@ export function createCustomImageVariant(options: {
     angle: 155,
     stops: [darkTint, [18, 20, 28] as WallpaperRgb] as readonly WallpaperRgb[],
   };
-  const lum = options.topLuminance ?? rgbLuminance(lightTint);
+  // Default unknown custom images conservatively dark so white menu bar text stays legible
+  // until the host samples the real top band luminance of the image.
+  const lum = options.topLuminance ?? (options.tint ? rgbLuminance(options.tint) : 64);
   const darkSrc = options.darkSrc ?? options.src;
   const darkThumb = options.darkThumb ?? options.thumb;
   return {

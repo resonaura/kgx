@@ -18,13 +18,18 @@ export function Progressive({
   React.useEffect(() => {
     if (photo.localPath || photo.edit || photo.mediaType !== 'image') return;
     const controller = new AbortController();
-    const delay = setTimeout(() => {
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const load = (triesLeft: number): void => {
       void session.preview(photo, controller.signal).then((url) => {
-        if (!controller.signal.aborted) setSrc(url);
+        if (controller.signal.aborted) return;
+        if (url) setSrc(url);
+        else if (triesLeft > 0) retryTimer = setTimeout(() => load(triesLeft - 1), 650);
       });
-    }, 85);
+    };
+    const delay = setTimeout(() => load(1), 15);
     return () => {
       clearTimeout(delay);
+      clearTimeout(retryTimer);
       controller.abort();
     };
   }, [photo, session]);

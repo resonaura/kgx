@@ -11,7 +11,6 @@ import {
   Picker,
   Row,
   Section,
-  SecureField,
   Stack,
   Text,
   Toggle,
@@ -21,6 +20,8 @@ import type {
   NativeAppleAuthRpc,
   NativeAppleAuthStatus,
 } from '../programs/locator/native-apple.js';
+import type { AppleAccount } from '../programs/sync/index.js';
+import { useAppleAccount } from '../system/apple-account.js';
 import { usePort } from '../view/context.js';
 
 interface AuthDiagnostics {
@@ -36,14 +37,67 @@ interface AuthDiagnostics {
 
 type OfflineForm = 'luggage' | 'backpack' | 'wallet' | 'keys' | 'tag';
 
-function NativeAuthSection({ rpc }: { readonly rpc: NativeAppleAuthRpc }): React.ReactElement {
+function NativeAccountLinkRow({
+  account,
+  daemonState,
+  busy,
+  onLink,
+}: {
+  readonly account: AppleAccount;
+  readonly daemonState: NativeAppleAuthStatus['state'];
+  readonly busy: boolean;
+  readonly onLink: () => void;
+}): React.ReactElement {
+  const accountState = useAppleAccount(account);
+  const savedLogin = account.savedLogin();
+  if (!savedLogin) {
+    return (
+      <Text size={12} tone="secondary">
+        {accountState.step === 'in'
+          ? 'Signed in above. Save credentials in the keyring to enable native GSA sync without re-entering your password.'
+          : 'Sign in to your Apple Account above once — this daemon reuses the same credentials.'}
+      </Text>
+    );
+  }
+  const address = accountState.address || savedLogin.address;
+  return (
+    <Row justify="between" align="center" gapPx={10}>
+      <Stack gapPx={2} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
+        <Text size={12} weight={600}>
+          {daemonState === 'reauth_required'
+            ? 'Native session needs renewal'
+            : 'Ready to link with your Apple Account'}
+        </Text>
+        <Text size={12} tone="secondary" style={{ typography: { truncate: true } }}>
+          {`Uses saved credentials for ${address} (no password re-entry).`}
+        </Text>
+      </Stack>
+      <Button variant="primary" size="sm" disabled={busy} onPress={onLink}>
+        {busy ? 'Linking…' : 'Enable Native Sync'}
+      </Button>
+    </Row>
+  );
+}
+
+function NativeAuthSection({
+  rpc,
+  account,
+}: {
+  readonly rpc: NativeAppleAuthRpc;
+  readonly account?: AppleAccount | undefined;
+}): React.ReactElement {
   const [status, setStatus] = React.useState<NativeAppleAuthStatus | null>(null);
   const [diag, setDiag] = React.useState<AuthDiagnostics | null>(null);
-  const [appleId, setAppleId] = React.useState('');
-  const [password, setPassword] = React.useState('');
   const [code, setCode] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
+  const autoTriedAddress = React.useRef<string | null>(null);
+  const userSignedOut = React.useRef(false);
+  const accountState = React.useSyncExternalStore(
+    account ? account.state.subscribe : () => () => undefined,
+    () => account?.state.state(),
+    () => account?.state.state(),
+  );
 
   const reload = React.useCallback(async () => {
     try {
@@ -53,36 +107,52 @@ function NativeAuthSection({ rpc }: { readonly rpc: NativeAppleAuthRpc }): React
       ]);
       setStatus(st);
       setDiag(d);
-      if (st.apple_id && !appleId) setAppleId(st.apple_id);
       setError(st.last_error ?? '');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [rpc, appleId]);
+  }, [rpc]);
 
   React.useEffect(() => {
     void reload();
   }, [reload]);
 
-  const signIn = async (): Promise<void> => {
-    if (!appleId.trim() || !password) return;
+  const authorizeFromAccount = React.useCallback(async (): Promise<void> => {
+    const creds = account?.savedLogin();
+    if (!creds) {
+      setError('Sign in to your Apple Account above first.');
+      return;
+    }
+    userSignedOut.current = false;
     setBusy(true);
     setError('');
-    const pw = password;
-    setPassword('');
     try {
       const st = await rpc.call<NativeAppleAuthStatus>('auth.login', {
-        apple_id: appleId.trim(),
-        password: pw,
+        apple_id: creds.address,
+        password: creds.password,
       });
       setStatus(st);
       await reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      await reload();
     } finally {
       setBusy(false);
     }
-  };
+  }, [account, reload, rpc]);
+
+  // Automatically link native GSA/Anisette sync once credentials are saved in the keyring,
+  // unless the user explicitly clicked Sign Out or an attempt already ran for this account.
+  React.useEffect(() => {
+    if (busy || userSignedOut.current) return;
+    if (!status || status.state !== 'signed_out') return;
+    if (status.last_error) return;
+    const creds = account?.savedLogin();
+    if (!creds || accountState?.step !== 'in') return;
+    if (autoTriedAddress.current === creds.address) return;
+    autoTriedAddress.current = creds.address;
+    void authorizeFromAccount();
+  }, [account, accountState?.step, authorizeFromAccount, busy, status]);
 
   const submit2fa = async (digits: string): Promise<void> => {
     if (digits.length < 6) return;
@@ -105,7 +175,7 @@ function NativeAuthSection({ rpc }: { readonly rpc: NativeAppleAuthRpc }): React
   return (
     <Section
       header="Native Account Daemon (GSA / Anisette v3)"
-      footer="Managed by yuzu-apple-authd with automatic Anisette provisioning and encrypted local trust tokens."
+      footer="Reuses the single Apple Account stored in this computer’s encrypted keyring. Managed by yuzu-apple-authd with automatic Anisette provisioning."
     >
       {state === 'signed_in' ? (
         <Row justify="between" align="center" gapPx={10}>
@@ -121,9 +191,10 @@ function NativeAuthSection({ rpc }: { readonly rpc: NativeAppleAuthRpc }): React
             size="sm"
             disabled={busy}
             onPress={() => {
+              userSignedOut.current = true;
               setBusy(true);
               void rpc
-                .call('auth.sign_out')
+                .call('auth.logout', { reset_device_identity: false })
                 .then(reload)
                 .finally(() => setBusy(false));
             }}
@@ -168,34 +239,17 @@ function NativeAuthSection({ rpc }: { readonly rpc: NativeAppleAuthRpc }): React
             ))}
           </Row>
         </Stack>
+      ) : account ? (
+        <NativeAccountLinkRow
+          account={account}
+          daemonState={state}
+          busy={busy}
+          onLink={() => void authorizeFromAccount()}
+        />
       ) : (
-        <Stack gapPx={8}>
-          <Input
-            fullWidth
-            aria-label="Account email"
-            placeholder="Email or Phone Number"
-            value={appleId}
-            disabled={busy}
-            onChange={setAppleId}
-          />
-          <SecureField
-            aria-label="Account password"
-            placeholder="Password"
-            value={password}
-            onChange={setPassword}
-            onSubmit={() => void signIn()}
-          />
-          <Row justify="end" gapPx={8}>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={busy || !appleId.trim() || !password}
-              onPress={() => void signIn()}
-            >
-              {busy ? 'Signing In…' : 'Sign In via Daemon'}
-            </Button>
-          </Row>
-        </Stack>
+        <Text size={12} tone="secondary">
+          Sign in to your Apple Account above once — this daemon reuses the same credentials.
+        </Text>
       )}
       {diag && (
         <>
@@ -233,8 +287,10 @@ function NativeAuthSection({ rpc }: { readonly rpc: NativeAppleAuthRpc }): React
 
 export function ContinuitySettingsCard({
   continuity,
+  account,
 }: {
   readonly continuity: ContinuityPort;
+  readonly account?: AppleAccount | undefined;
 }): React.ReactElement {
   const state = usePort(continuity);
   const [rapportJson, setRapportJson] = React.useState('');
@@ -266,7 +322,7 @@ export function ContinuitySettingsCard({
 
   return (
     <>
-      {continuity.appleAuth && <NativeAuthSection rpc={continuity.appleAuth} />}
+      {continuity.appleAuth && <NativeAuthSection rpc={continuity.appleAuth} account={account} />}
 
       <Section
         header="Continuity Bridge & Shared Clipboard"

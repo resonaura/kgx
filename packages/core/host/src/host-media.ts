@@ -37,7 +37,7 @@ export interface HostImageProps {
 export interface HostProgressiveBlurProps {
   readonly maxRadius: number;
   readonly start: number;
-  readonly edge?: 'bottom' | 'top';
+  readonly edge?: 'bottom' | 'top' | 'left' | 'right';
   readonly style: UiStyleSpec;
 }
 

@@ -12,7 +12,10 @@ const DEFAULT_FRAME_MS = 4
 // On Linux/Windows the native UI runs on its own thread and JS `tick()` only checks whether
 // that thread exited; polling at 20 Hz avoids 250 Hz idle wakeups across every process.
 const DEFAULT_THREADED_POLL_MS = 50
-const FRAME_WAKE_FALLBACK_MS = 100
+// On macOS embedded hosts, AppKit input events (mouse move, hover, scroll, click) are only
+// drained when `tick()` runs `nextEventMatchingMask`. Keeping fallback polling at 8 ms avoids
+// 100 ms input stalls after CVDisplayLink stops while keeping idle CPU negligible.
+const FRAME_WAKE_FALLBACK_MS = 8
 
 export interface FrameLoop {
   stop(): void
@@ -140,9 +143,12 @@ function pump(): void {
     halt()
     return
   }
+  const elapsed = performance.now() - started
   const delay = wakeOwner
-    ? FRAME_WAKE_FALLBACK_MS
-    : Math.max(0, frameMs - (performance.now() - started))
+    ? elapsed >= 6
+      ? frameMs
+      : FRAME_WAKE_FALLBACK_MS
+    : Math.max(0, frameMs - elapsed)
   timer = setTimeout(pump, delay)
 }
 

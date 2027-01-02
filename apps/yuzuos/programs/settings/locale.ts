@@ -65,28 +65,42 @@ export async function applyTimeLocale(
     return { ...next, manualDateTimeOffsetMs: 0 };
   }
   const language = next.preferredLanguages[0];
-  const change = language !== before.preferredLanguages[0] || next.region !== before.region;
-  if (change || (!before.applyLanguageToLoginWindow && next.applyLanguageToLoginWindow)) {
-    const locales = (await call('locale', '-a'))
-      .split(/\r?\n/)
-      .filter((l) => /^[a-z]{2}_[A-Z]{2}\.utf-?8$/i.test(l));
-    const preferred = new Intl.Locale(language).maximize().region;
-    const { language: spoken } = new Intl.Locale(language);
-    const match = (region: string | undefined) =>
-      locales.find((l) => l.startsWith(spoken + '_' + region + '.'));
-    const installed = match(next.region) ?? match(preferred);
-    if (!installed || uid === undefined) throw new Error('Locale unavailable');
-    if (change)
-      await bus(
-        'org.freedesktop.Accounts',
-        '/org/freedesktop/Accounts/User' + uid,
-        'org.freedesktop.Accounts.User',
-        'SetLanguage',
-        's',
-        installed,
-      );
-    if (next.applyLanguageToLoginWindow)
-      await call('localectl', '--no-ask-password', 'set-locale', 'LANG=' + installed);
+  const langChanged = language !== before.preferredLanguages[0];
+  const regionChanged = next.region !== before.region;
+  const loginWindowEnabled = !before.applyLanguageToLoginWindow && next.applyLanguageToLoginWindow;
+  if (langChanged || regionChanged || loginWindowEnabled) {
+    let installed: string | undefined;
+    try {
+      const locales = (await call('locale', '-a'))
+        .split(/\r?\n/)
+        .filter((l) => /^[a-z]{2}_[A-Z]{2}\.utf-?8$/i.test(l));
+      const preferred = new Intl.Locale(language).maximize().region;
+      const { language: spoken } = new Intl.Locale(language);
+      const match = (region: string | undefined) =>
+        locales.find((l) => l.startsWith(spoken + '_' + region + '.'));
+      installed = match(next.region) ?? match(preferred);
+    } catch {
+      installed = undefined;
+    }
+    // YuzuOS formats dates, numbers, and UI strings via Intl/wishes even when glibc lacks a
+    // generated locale or non-interactive polkit blocks host-wide localectl changes.
+    if (installed && uid !== undefined) {
+      if (langChanged || regionChanged) {
+        await bus(
+          'org.freedesktop.Accounts',
+          '/org/freedesktop/Accounts/User' + uid,
+          'org.freedesktop.Accounts.User',
+          'SetLanguage',
+          's',
+          installed,
+        ).catch(() => undefined);
+      }
+      if (loginWindowEnabled) {
+        await call('localectl', '--no-ask-password', 'set-locale', 'LANG=' + installed).catch(
+          () => undefined,
+        );
+      }
+    }
   }
   return next;
 }

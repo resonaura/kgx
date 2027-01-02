@@ -24,6 +24,7 @@ import { usePort, useShell, useShellSelector } from '../view/context.js';
 import { useWallpaper } from '../view/wallpaper.js';
 import { LiquidGlassClock, LockWallpaperLayer } from './clock.js';
 import { LoginUserCluster } from './login.js';
+import { LockNowPlaying } from './now-playing.js';
 import { idlePhase, type LockPreferences } from './preferences.js';
 import type { LockScreenController, LockSnapshot } from './controller.js';
 
@@ -123,6 +124,16 @@ export function LockSurfaceView({
             <>
               {status}
               {primary && <CastOverlay locked />}
+              <Box
+                style={{
+                  layout: {
+                    ...center,
+                    inset: { bottom: px(prefs.power ? 248 : 196) },
+                  },
+                }}
+              >
+                <LockNowPlaying />
+              </Box>
               <Box
                 style={{
                   layout: {

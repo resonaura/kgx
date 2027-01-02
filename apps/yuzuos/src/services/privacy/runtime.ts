@@ -14,6 +14,7 @@ import type { DBusConnection } from '@kgx/platform-desktop';
 import type { Compositor } from '@kgx/spaces';
 import type { IpcService } from '@kgx/yuzu-host';
 import type { Program } from '@kgx/yuzu-registry';
+import { createUnixRpcClient, yuzuRuntimeSocket, type UnixRpcClient } from '../continuity/ipc.js';
 import { openLinuxAudioFx } from '../audiofx/index.js';
 import { openLinuxCameraFx } from '../camfx/index.js';
 import { openLinuxMediaPrivacyMonitor } from './monitor.js';
@@ -25,6 +26,8 @@ import { openTccDaemon } from './tccd.js';
 
 export interface LinuxPrivacyStackOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** Optional native Rust `yuzu-tccd` JSON-RPC client (`tccd.sock`). */
+  readonly tccdRpc?: UnixRpcClient;
   /** Whose screens other programs may be shown. */
   readonly compositor?: Compositor;
   readonly ipc?: IpcService;
@@ -53,8 +56,17 @@ export interface LinuxPrivacyStack {
 export async function openLinuxPrivacyStack(
   options: LinuxPrivacyStackOptions,
 ): Promise<LinuxPrivacyStack> {
-  const { env, compositor, ipc, sessionBus, modelsDir, programs, onOpenCategoryInSettings, report } =
-    options;
+  const {
+    env,
+    tccdRpc,
+    compositor,
+    ipc,
+    sessionBus,
+    modelsDir,
+    programs,
+    onOpenCategoryInSettings,
+    report,
+  } = options;
   const stops: (() => void)[] = [];
   const nameOf = (id: string): string => programs().find((one) => one.id === id)?.name ?? id;
 
@@ -68,8 +80,22 @@ export async function openLinuxPrivacyStack(
   });
   stops.push(monitor.stop);
 
+  const daemonRpc =
+    tccdRpc ??
+    (process.platform === 'linux'
+      ? createUnixRpcClient({
+          socketPath: yuzuRuntimeSocket(
+            'tccd.sock',
+            'YUZU_TCCD_SOCKET',
+            env as NodeJS.ProcessEnv,
+          ),
+          report,
+        })
+      : undefined);
+
   const tccd = await openTccDaemon({
     userDbPath: defaultUserTccDbPath(env),
+    ...(daemonRpc ? { daemonRpc } : {}),
     ...(sessionBus ? { bus: sessionBus } : {}),
     wireplumber: { env, report },
     onRevoke: (service, client) => {

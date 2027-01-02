@@ -58,9 +58,7 @@ type RenewOutcome = 'synced' | 'validated' | 'reauthed' | 'srp';
 type RenewLevel = 'validate' | 'open' | 'srp';
 
 const unrefTimer = (timer: unknown): void => {
-  if (typeof timer === 'object' && timer !== null && 'unref' in timer && typeof timer.unref === 'function') {
-    timer.unref();
-  }
+  if (typeof timer === 'object' && timer !== null && 'unref' in timer && typeof timer.unref === 'function') timer.unref();
 };
 
 /** The Apple Account of the person at this computer, one for all programs. */
@@ -251,12 +249,16 @@ export class AppleAccount {
     });
   }
 
-  /** Reconnects using the encrypted keyring credentials without asking the user to type them again. */
+  /** Reconnects using encrypted keyring credentials without re-prompting. */
   signInSaved(): Promise<void> {
-    const address = this.session?.address;
-    const password = this.keep.secure ? this.session?.password : undefined;
-    if (!address || !password) return Promise.resolve();
-    return this.signIn(address, password);
+    const creds = this.savedLogin();
+    return creds ? this.signIn(creds.address, creds.password) : Promise.resolve();
+  }
+
+  /** Saved OS keyring credentials for sibling native daemons (`yuzu-apple-authd`). */
+  savedLogin(): { readonly address: string; readonly password: string } | null {
+    if (!this.keep.secure || !this.session?.address || !this.session.password) return null;
+    return { address: this.session.address, password: this.session.password };
   }
 
   enter(code: string): Promise<void> {

@@ -17,12 +17,12 @@ import { Box, Button, CanvasSurface, KgxIcon, Row, ScrollView, Stack, Text } fro
 import { asCanvasLike, pixelRatio, presentCanvas, sharpContext } from '../../media/types.js';
 import { gradeImagePixels } from '../image-ops.js';
 import { usePaper } from '../pdf/paper.js';
-import { DEFAULT_PHOTO_EDIT } from '../presets.js';
+import { DEFAULT_PHOTO_EDIT, isGraded } from '../presets.js';
 import { erase, hasHoles } from '../select/mask.js';
 import { LockedStage } from './locked.js';
 import type { ViewerSession, ViewerState } from '../session.js';
 import type { StageBrush } from './brush.js';
-import { paintStageCanvas, stageNaturalSize } from './draw.js';
+import { EMPTY_HISTOGRAM, paintStageCanvas, sampleHistogram, stageNaturalSize } from './draw.js';
 import { usePan, panTo } from './pan.js';
 import { rasterSize, useZoom } from './zoom.js';
 import { useFilm } from './film.js';
@@ -56,6 +56,24 @@ export function ViewerStage({
     showingPreview && preview.width && preview.height
       ? { width: preview.width, height: preview.height }
       : stageNaturalSize(state);
+  // Preserve visual on-screen zoom seamlessly when full-res replaces a preview with different dimensions.
+  const prevNaturalRef = React.useRef<{ readonly id: string | null; readonly width: number }>({
+    id: state.activeId,
+    width: natural.width,
+  });
+  React.useLayoutEffect(() => {
+    const prev = prevNaturalRef.current;
+    prevNaturalRef.current = { id: state.activeId, width: natural.width };
+    if (
+      prev.id === state.activeId &&
+      prev.width > 0 &&
+      natural.width > 0 &&
+      Math.abs(prev.width - natural.width) > 1 &&
+      state.zoom > 0
+    ) {
+      session.set({ zoom: (state.zoom * prev.width) / natural.width });
+    }
+  }, [state.activeId, natural.width, state.zoom, session]);
   const padBottom = state.kind === 'video' ? 88 : state.kind === 'pdf' ? 64 : 24;
   const padY = 24 + padBottom;
   const fitScale = Math.min(
@@ -107,24 +125,39 @@ export function ViewerStage({
     }),
     [preset, presetIntensity, adjustments, grain, levels, curves, selective, retouch],
   );
+  const needsGrading = isGraded(colorsOf) || state.photoEdit.erased !== null;
   const gradedPhoto = React.useMemo(() => {
     if (state.kind !== 'image' || !state.bitmap) return null;
     const { pixels, width, height } = state.bitmap;
+    // Fast zero-copy path for unedited images: avoid 1.2M-pixel JS color grading on open.
+    if (!needsGrading) return { pixels, histogram: EMPTY_HISTOGRAM };
     const graded = gradeImagePixels(pixels, width, height, colorsOf);
     if (state.photoEdit.erased) erase(graded.pixels, width, height, state.photoEdit.erased);
     return graded;
-  }, [state.kind, state.bitmap, colorsOf, state.photoEdit.erased]);
+  }, [state.kind, state.bitmap, colorsOf, state.photoEdit.erased, needsGrading]);
 
   const { bitmap } = state;
   /** The ground shows through somewhere, and a shadow of a box around it would lie. */
-  const isClear = React.useMemo(
-    () => state.photoEdit.erased !== null || (bitmap !== null && hasHoles(bitmap.pixels)),
-    [bitmap, state.photoEdit.erased],
-  );
+  const isClear = React.useMemo(() => {
+    if (state.photoEdit.erased !== null) return true;
+    if (!bitmap) return false;
+    // Opaque raster formats cannot have alpha transparency; skip scanning millions of pixels.
+    if (/\.(jpe?g|heic|heif|bmp)$/i.test(state.name)) return false;
+    return hasHoles(bitmap.pixels);
+  }, [bitmap, state.photoEdit.erased, state.name]);
 
   React.useEffect(() => {
-    if (gradedPhoto) session.set({ histogram: gradedPhoto.histogram });
-  }, [gradedPhoto, session]);
+    if (!gradedPhoto) return undefined;
+    if (needsGrading) {
+      session.set({ histogram: gradedPhoto.histogram });
+      return undefined;
+    }
+    if (!state.inspector || !state.bitmap) return undefined;
+    // Compute a fast strided RGB histogram lazily only when the Inspector panel is actually open.
+    const { pixels } = state.bitmap;
+    const timer = setTimeout(() => session.set({ histogram: sampleHistogram(pixels) }), 24);
+    return () => clearTimeout(timer);
+  }, [gradedPhoto, needsGrading, state.inspector, state.bitmap, session]);
 
   const page = state.kind === 'pdf' ? state.pdf?.pages[state.pageIndex] : undefined;
   const paper = usePaper(page, scale * pixelRatio());
@@ -220,7 +253,7 @@ export function ViewerStage({
         0,
         Math.min(stageSize.height, event.clientY - stageOriginRef.current.top),
       );
-      zoom(-by * 0.006, vx, vy);
+      zoom(-by * 0.0026, vx, vy);
       return;
     }
     if (canPan && scrollRef.current) {
@@ -343,6 +376,8 @@ export function ViewerStage({
           <Box
             key={`${state.activeId ?? 'empty'}-${state.pageIndex}`}
             {...(showingPreview ? pan : {})}
+            onPinchEvent={pinch}
+            onWheelEvent={wheel}
             motion={{
               initial: { opacity: 0.35, scale: 0.97 },
               animate: { opacity: 1, scale: 1 },
@@ -413,46 +448,25 @@ export function ViewerStage({
             )}
             {state.comparing && state.kind === 'image' && (
               <>
-                <Box
-                  style={{
-                    layout: {
-                      position: 'absolute',
-                      inset: { left: px(10), top: px(10) },
-                      padding: insets(3, 8),
-                    },
-                    corners: corners(99, 'round'),
-                    material: new SolidMaterial(rgba(10, 12, 18, 0.72)),
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <Text
-                    size={10}
-                    weight={600}
-                    style={{ typography: { color: rgba(255, 255, 255) } }}
+                {(['Original', 'Edited'] as const).map((label) => (
+                  <Box
+                    key={label}
+                    style={{
+                      layout: {
+                        position: 'absolute',
+                        inset: label === 'Original' ? { left: px(10), top: px(10) } : { right: px(10), top: px(10) },
+                        padding: insets(3, 8),
+                      },
+                      corners: corners(99, 'round'),
+                      material: new SolidMaterial(rgba(10, 12, 18, 0.72)),
+                      pointerEvents: 'none',
+                    }}
                   >
-                    {t('Original')}
-                  </Text>
-                </Box>
-                <Box
-                  style={{
-                    layout: {
-                      position: 'absolute',
-                      inset: { right: px(10), top: px(10) },
-                      padding: insets(3, 8),
-                    },
-                    corners: corners(99, 'round'),
-                    material: new SolidMaterial(rgba(10, 12, 18, 0.72)),
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <Text
-                    size={10}
-                    weight={600}
-                    style={{ typography: { color: rgba(255, 255, 255) } }}
-                  >
-                    {t('Edited')}
-                  </Text>
-                </Box>
+                    <Text size={10} weight={600} style={{ typography: { color: rgba(255, 255, 255) } }}>
+                      {t(label)}
+                    </Text>
+                  </Box>
+                ))}
               </>
             )}
           </Box>

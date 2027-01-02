@@ -2,9 +2,12 @@
 
 import type { AppEntry } from '../core/ports.js';
 import { AUDIO } from '../audio/entry.js';
+import { APP_STORE } from './app-store/entry.js';
 import { LOCATOR } from './locator/entry.js';
 import { MAPS } from './maps/entry.js';
 import { MESSAGES } from './messages/entry.js';
+import { CINEMA } from './movies/entry.js';
+import { MUSIC } from './music/entry.js';
 import { PHONE_MIRROR } from './phone-mirror/entry.js';
 import { VOICEOVER } from './voiceover/entry.js';
 
@@ -163,6 +166,8 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 420, minHeight: 400 },
   },
   MESSAGES,
+  APP_STORE,
+  CINEMA,
   PHONE_MIRROR,
   {
     id: 'reminders',
@@ -443,6 +448,7 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 360, minHeight: 200 },
   },
   AUDIO,
+  MUSIC,
   {
     id: 'monitor',
     categories: ['System', 'Utility'],

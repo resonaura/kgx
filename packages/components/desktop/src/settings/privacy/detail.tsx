@@ -5,6 +5,7 @@ import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
 import { Box, Button, KgxIcon, Pressable, Row, Section, Stack, Text, Toggle } from '@kgx/ui';
 import type { PrivacyPorts } from './index.js';
 import { AddPrivacyAppModal } from './add-modal.js';
+import { appTitleOf, PrivacyEntryRow } from './rows.js';
 import { SensitiveAuthSheet } from '../../privacy/auth-gate.js';
 import { QuitAndReopenSheet } from '../../privacy/prompt.js';
 import {
@@ -21,7 +22,6 @@ import {
 } from '../../privacy/types.js';
 import { usePort } from '../../view/context.js';
 import { useLocalize, useTranslation } from '../../locale/i18n.js';
-import { formatSystemDate, useSystemTimeLocale } from '../../locale/system.js';
 
 export interface PrivacyCategoryDetailProps {
   readonly categoryId: PrivacyCategoryId;
@@ -33,17 +33,6 @@ export interface PrivacyCategoryDetailProps {
 interface PendingAction {
   readonly reason: string;
   readonly run: () => void;
-}
-
-function appTitleOf(entry: TccEntry, installed: readonly { id: string; name: string }[]): string {
-  if (entry.appName) return entry.appName;
-  return installed.find((app) => app.id === entry.client)?.name ?? entry.client;
-}
-
-function clientTypeBadge(clientType: TccClientType): 'Flatpak' | 'Executable' | 'App' {
-  if (clientType === 'flatpak_id') return 'Flatpak';
-  if (clientType === 'executable_path') return 'Executable';
-  return 'App';
 }
 
 export function PrivacyCategoryDetail({
@@ -59,9 +48,9 @@ export function PrivacyCategoryDetail({
   const appsState = usePort(ports.apps);
   const spec = CATEGORY_BY_ID[categoryId];
   const category = localize(spec.title);
-  const system = useSystemTimeLocale();
 
   const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
+  const [selectedFolderClient, setSelectedFolderClient] = React.useState<string | null>(null);
   const [expandedApps, setExpandedApps] = React.useState<ReadonlySet<string>>(() => new Set());
   const [authAction, setAuthAction] = React.useState<PendingAction | null>(null);
   const [reopenTarget, setReopenTarget] = React.useState<{
@@ -70,7 +59,7 @@ export function PrivacyCategoryDetail({
   } | null>(null);
   const [adding, setAdding] = React.useState(false);
   const [addService, setAddService] = React.useState<TccService>(
-    categoryId === 'files-and-folders' ? 'files:desktop' : categoryId,
+    categoryId === 'files-and-folders' ? 'files:documents' : categoryId,
   );
 
   const guardSensitive = React.useCallback(
@@ -125,6 +114,13 @@ export function PrivacyCategoryDetail({
   );
 
   const removeSelected = React.useCallback((): void => {
+    if (categoryId === 'files-and-folders' && selectedFolderClient) {
+      for (const scope of FILES_FOLDER_SCOPES) {
+        privacy.removePermission(folderServiceOf(scope), selectedFolderClient, '');
+      }
+      setSelectedFolderClient(null);
+      return;
+    }
     if (!selectedKey) return;
     const [svc, client, indirect = ''] = selectedKey.split('\0');
     if (!svc || !client) return;
@@ -135,7 +131,7 @@ export function PrivacyCategoryDetail({
         setSelectedKey(null);
       },
     );
-  }, [guardSensitive, privacy, selectedKey, category, t]);
+  }, [categoryId, selectedFolderClient, guardSensitive, privacy, selectedKey, category, t]);
 
   const submitAdd = (specInput: {
     readonly client: string;
@@ -184,72 +180,18 @@ export function PrivacyCategoryDetail({
     return [...map.entries()];
   }, [folderEntries]);
 
-  const renderEntryRow = (entry: TccEntry): React.ReactElement => {
+  const renderEntry = (entry: TccEntry): React.ReactElement => {
     const key = `${entry.service}\0${entry.client}\0${entry.indirectObject}`;
-    const selected = selectedKey === key;
-    const highlighted = highlightClient === entry.client;
-    const name = appTitleOf(entry, appsState.installed);
-    const allowed = isEntryAllowed(entry);
-    const subtitle =
-      entry.indirectObject !== ''
-        ? t('Controls “{app}”', {
-            app:
-              appsState.installed.find((a) => a.id === entry.indirectObject)?.name ??
-              entry.indirectObject,
-          })
-        : entry.expiresAt !== null
-          ? t('Expires {date}', { date: formatSystemDate(system, new Date(entry.expiresAt)) })
-          : `${localize(clientTypeBadge(entry.clientType))} · ${entry.client}`;
     return (
-      <Pressable
+      <PrivacyEntryRow
         key={key}
-        onActivate={() => setSelectedKey(selected ? null : key)}
-        style={{
-          layout: { padding: insets(4, 6) },
-          corners: corners(8),
-          ...(selected || highlighted
-            ? {
-                material: new SolidMaterial(colorToken('controlFill')),
-                border: {
-                  width: 1,
-                  style: 'solid',
-                  color: colorToken(highlighted ? 'accent' : 'border'),
-                },
-              }
-            : {}),
-        }}
-      >
-        <Row justify="between" align="center" gapPx={10}>
-          <Row align="center" gapPx={10} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
-            <Box
-              style={{
-                layout: {
-                  width: px(28),
-                  height: px(28),
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                },
-                corners: corners(7, 'superellipse'),
-                material: new SolidMaterial(colorToken('surfaceElevated')),
-                border: { width: 1, style: 'solid', color: colorToken('border') },
-              }}
-            >
-              <KgxIcon name="app-window" size={15} color={colorToken('textSecondary')} />
-            </Box>
-            <Stack gapPx={1} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
-              <Text size={13} weight={500} style={{ typography: { truncate: true } }}>
-                {name}
-              </Text>
-              <Text size={11} tone="secondary" style={{ typography: { truncate: true } }}>
-                {subtitle}
-              </Text>
-            </Stack>
-          </Row>
-          <Toggle isOn={allowed} onIsOnChange={(on) => toggleEntry(entry, on)} />
-        </Row>
-      </Pressable>
+        entry={entry}
+        installed={appsState.installed}
+        selected={selectedKey === key}
+        highlighted={highlightClient === entry.client}
+        onSelect={() => setSelectedKey(selectedKey === key ? null : key)}
+        onToggle={(on) => toggleEntry(entry, on)}
+      />
     );
   };
 
@@ -328,14 +270,15 @@ export function PrivacyCategoryDetail({
                 return (
                   <Stack key={client} gapPx={6}>
                     <Pressable
-                      onActivate={() =>
+                      onActivate={() => {
+                        setSelectedFolderClient(selectedFolderClient === client ? null : client);
                         setExpandedApps((prev) => {
                           const next = new Set(prev);
                           if (next.has(client)) next.delete(client);
                           else next.add(client);
                           return next;
-                        })
-                      }
+                        });
+                      }}
                       style={{ layout: { padding: insets(4, 2) } }}
                     >
                       <Row justify="between" align="center">
@@ -362,12 +305,11 @@ export function PrivacyCategoryDetail({
                         {FILES_FOLDER_SCOPES.map((scope) => {
                           const svc = folderServiceOf(scope);
                           const existing = entries.find((e) => e.service === svc);
-                          const allowed = isEntryAllowed(existing);
                           return (
                             <Toggle
                               key={scope}
                               label={localize(FILES_FOLDER_LABELS[scope])}
-                              isOn={allowed}
+                              isOn={isEntryAllowed(existing)}
                               onIsOnChange={(on) =>
                                 privacy.setPermission({
                                   service: svc,
@@ -388,6 +330,26 @@ export function PrivacyCategoryDetail({
               })}
             </Stack>
           )}
+          <Row gapPx={6} style={{ layout: { margin: insets(6, 0, 0, 0) } }}>
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label={t('Add application to {category}', { category })}
+              icon={<KgxIcon name="plus" size={14} />}
+              onClick={() => {
+                setAddService('files:documents');
+                setAdding(true);
+              }}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label={t('Remove selected application from {category}', { category })}
+              disabled={!selectedFolderClient}
+              icon={<KgxIcon name="minus" size={14} />}
+              onClick={removeSelected}
+            />
+          </Row>
         </Section>
       ) : (
         <Section
@@ -402,7 +364,7 @@ export function PrivacyCategoryDetail({
               {t('No applications have requested access.')}
             </Text>
           ) : (
-            <Stack gapPx={4}>{mainEntries.map(renderEntryRow)}</Stack>
+            <Stack gapPx={4}>{mainEntries.map(renderEntry)}</Stack>
           )}
           <Row gapPx={6} style={{ layout: { margin: insets(6, 0, 0, 0) } }}>
             <Button
@@ -439,7 +401,7 @@ export function PrivacyCategoryDetail({
               {t('No applications have requested audio-only recording.')}
             </Text>
           ) : (
-            <Stack gapPx={4}>{systemAudioEntries.map(renderEntryRow)}</Stack>
+            <Stack gapPx={4}>{systemAudioEntries.map(renderEntry)}</Stack>
           )}
           <Row gapPx={6} style={{ layout: { margin: insets(6, 0, 0, 0) } }}>
             <Button

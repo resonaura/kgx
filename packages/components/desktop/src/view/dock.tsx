@@ -306,15 +306,22 @@ export const ScreenDock = React.memo(function ScreenDock({
       shell.wish({ dock: { ...liveRef.current.dock, apps: list } }),
     [shell],
   );
+  const closeAppsIfOpen = React.useCallback((): void => {
+    if (shell.state().view === 'launchpad') shell.set({ view: 'desk' });
+  }, [shell]);
   const onActivate = React.useCallback(
     (id: string) => {
-      if (id === LAUNCHPAD) shell.command('launchpad');
-      else if (id === TRASH) ports.trash?.open();
+      if (id === LAUNCHPAD) {
+        shell.command('launchpad');
+        return;
+      }
+      closeAppsIfOpen();
+      if (id === TRASH) ports.trash?.open();
       else if (id.startsWith(WINDOW)) {
         shell.act((state) => focusWindow(state, Number(id.slice(WINDOW.length))));
       } else shell.open(id);
     },
-    [shell, ports.trash],
+    [shell, ports.trash, closeAppsIfOpen],
   );
   const onReorder = React.useCallback(
     (ids: readonly string[]) => {
@@ -344,7 +351,13 @@ export const ScreenDock = React.memo(function ScreenDock({
       if (id === LAUNCHPAD) return [];
       if (id === TRASH) {
         return [
-          { label: 'Open', onSelect: () => ports.trash?.open() },
+          {
+            label: 'Open',
+            onSelect: () => {
+              closeAppsIfOpen();
+              ports.trash?.open();
+            },
+          },
           'separator',
           {
             label: 'Empty Trash…',
@@ -356,7 +369,13 @@ export const ScreenDock = React.memo(function ScreenDock({
       if (id.startsWith(WINDOW)) {
         const windowId = Number(id.slice(WINDOW.length));
         return [
-          { label: 'Restore', onSelect: () => shell.act((state) => focusWindow(state, windowId)) },
+          {
+            label: 'Restore',
+            onSelect: () => {
+              closeAppsIfOpen();
+              shell.act((state) => focusWindow(state, windowId));
+            },
+          },
           { label: 'Close', onSelect: () => ports.windows.close(windowId) },
         ];
       }

@@ -113,11 +113,26 @@ describe('global wallpaper registry and manager', () => {
       fit: 'fill',
       solar: twilightSolar,
     });
-    expect(dynamicTwilight.primaryImage?.src).toContain('ocean-dark.png');
-    expect(dynamicTwilight.secondaryImage?.src).toContain('ocean-light.png');
-    expect(dynamicTwilight.secondaryImage?.opacity).toBeGreaterThan(0.1);
-    expect(dynamicTwilight.secondaryImage?.opacity).toBeLessThan(0.95);
-    expect(dynamicTwilight.solarOverlay).toBeDefined();
+    expect(dynamicTwilight.primaryImage?.src).toContain('ocean-light.png');
+    expect(dynamicTwilight.secondaryImage).toBeUndefined();
+    expect(dynamicTwilight.solarOverlay).toBeUndefined();
+
+    const dynamicNight = resolveWallpaper({
+      variant: ocean,
+      family: glide,
+      systemDark: false,
+      behavior: 'dynamic',
+      fit: 'fill',
+      solar: computeSolarState(new Date(2026, 8, 22, 18, 45, 0), {
+        mode: 'custom',
+        sunriseHour: 6.5,
+        sunsetHour: 18.5,
+        previewMinutes: 18.75 * 60,
+      }),
+    });
+    expect(dynamicNight.primaryImage?.src).toContain('ocean-dark.png');
+    expect(dynamicNight.secondaryImage).toBeUndefined();
+    expect(dynamicNight.solarOverlay).toBeUndefined();
   });
 
   it('registers custom user photos and shuffles across a wallpaper family', () => {

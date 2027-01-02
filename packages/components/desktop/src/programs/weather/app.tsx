@@ -38,7 +38,8 @@ import { useWindowVisible } from '../../view/occlusion.js';
 import { atNow } from './live/kept.js';
 import { pressWeatherKey } from './live/menus.js';
 import { SkyRenderer, skyPaletteOf } from './sky.js';
-import { WEATHER_SIDEBAR_WIDTH, WeatherSidebar } from './sidebar.js';
+import { WeatherSidebar, WEATHER_SIDEBAR_WIDTH } from './sidebar.js';
+import { WeatherFullscreenMap } from './map/fullscreen.js';
 import type { WeatherSession } from './store.js';
 import type { AtmosphereOverride, TempUnit } from './types.js';
 import { useLocalize, useTranslation } from '../../locale/i18n.js';
@@ -83,6 +84,7 @@ export function WeatherApp({
   const [contentWidth, setContentWidth] = React.useState(960);
   const [scrolled, setScrolled] = React.useState(false);
   const [atmoMenuOpen, setAtmoMenuOpen] = React.useState(false);
+  const [fullscreenMap, setFullscreenMap] = React.useState(false);
   const registryRef = React.useRef(createBoundsRegistry());
   const scrollRef = React.useRef<unknown>(null);
   const skyRef = React.useRef<SkyRenderer | null>(null);
@@ -180,6 +182,12 @@ export function WeatherApp({
             boxRef={ground}
             tabIndex={0}
             onKeyDown={(event) => {
+              if (event.key === 'Escape' && fullscreenMap) {
+                setFullscreenMap(false);
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+              }
               if (!pressWeatherKey(session, event)) return;
               event.preventDefault();
               event.stopPropagation();
@@ -392,6 +400,7 @@ export function WeatherApp({
                     contentWidth={contentWidth}
                     onModeChange={handleModeChange}
                     onMapLayerChange={handleMapLayerChange}
+                    onOpenFullscreenMap={() => setFullscreenMap(true)}
                   />
                 </ScrollView>
 
@@ -401,6 +410,17 @@ export function WeatherApp({
                   registry={registryRef}
                   skyRef={skyRef as React.RefObject<SkyRenderer>}
                 />
+
+                {fullscreenMap && (
+                  <WeatherFullscreenMap
+                    snapshot={snapshot}
+                    layer={state.mapLayer}
+                    unit={state.unit}
+                    sidebarOpen={state.sidebarOpen}
+                    onLayerChange={handleMapLayerChange}
+                    onClose={() => setFullscreenMap(false)}
+                  />
+                )}
               </Box>
             </KgxUiThemeScope>
           </Box>

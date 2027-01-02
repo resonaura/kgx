@@ -83,13 +83,22 @@ export const KEYS: Readonly<Record<string, readonly string[]>> = {
   'resize:right': ['alt-super-]'],
 };
 
-/** What people with a Ctrl keyboard press as well. Programs that change keys send these too. */
+/** What people with a Ctrl/PC keyboard press; avoids stealing Ctrl+Arrow word navigation. */
 const CONTROL_KEYS: Readonly<Record<string, readonly string[]>> = {
+  lock: ['super-l', 'ctrl-alt-l', 'ctrl-super-q', 'xf86screensaver'],
+  overview: ['f3', 'xf86launcha', 'ctrl-alt-home'],
+  'app-windows': ['ctrl-alt-end'],
+  'space-left': ['ctrl-super-pageup', 'super-pageup'],
+  'space-right': ['ctrl-super-pagedown', 'super-pagedown'],
   'switch-app': ['alt-tab', 'super-tab'],
   'switch-app-back': ['alt-shift-tab', 'shift-super-tab'],
+  'next-window': ['alt-`', 'super-`'],
+  'previous-window': ['alt-shift-`', 'shift-super-`'],
+  'emoji-picker': ['super-.', 'ctrl-super-space'],
+  'clipboard-history': ['super-v', 'shift-super-v'],
   close: ['alt-f4', 'super-w'],
-  search: ['super-space', 'alt-f2'],
-  launchpad: ['super-a', 'f4', 'alt-f1'],
+  search: ['super-space', 'alt-space', 'alt-f2', 'xf86search'],
+  launchpad: ['super-a', 'f4', 'alt-f1', 'xf86launchb'],
   'show-desktop': ['super-d', 'f11'],
   left: ['ctrl-super-left', 'ctrl-alt-left', 'super-left'],
   right: ['ctrl-super-right', 'ctrl-alt-right', 'super-right'],
@@ -141,7 +150,7 @@ export class KeyMap {
   /** `changed` has the keys of the person; an empty list takes those of a command away. */
   constructor(
     changed: Readonly<Record<string, readonly string[]>> = {},
-    private readonly style: KeyStyle = 'command',
+    readonly style: KeyStyle = 'command',
   ) {
     this.keys = { ...KEYS, ...(style === 'control' ? CONTROL_KEYS : {}), ...changed };
     for (const [command, names] of Object.entries(this.keys)) {
@@ -216,9 +225,18 @@ const SIGNS: Readonly<Record<string, Modifier>> = {
   '⇧': 'shift',
   '⌘': 'super',
 };
-function keysOfMenu(shortcut: string): string | null {
+function keysOfMenu(shortcut: string, style: KeyStyle = 'command'): string | null {
   const signs = /^[⌃⌥⇧⌘]*/u.exec(shortcut)?.[0] ?? '';
-  const held = [...signs].map((sign) => SIGNS[sign]);
+  const rawHeld = [...signs];
+  const held =
+    style === 'control'
+      ? [
+          rawHeld.includes('⌘') && rawHeld.includes('⌃') ? 'super' : null,
+          rawHeld.includes('⌘') || rawHeld.includes('⌃') ? 'ctrl' : null,
+          rawHeld.includes('⌥') ? 'alt' : null,
+          rawHeld.includes('⇧') ? 'shift' : null,
+        ].filter((m): m is Modifier => m !== null)
+      : rawHeld.map((sign) => SIGNS[sign]);
   return readKeys([...held, shortcut.slice(signs.length)].join('-'));
 }
 
@@ -230,6 +248,7 @@ function menuAction(
   but?: string,
 ): (() => void) | undefined {
   const window = shell.state().desktop.focused ?? undefined;
+  const style = shell.keyMap.style;
   const find = (items: readonly MenuEntry[]): (() => void) | undefined => {
     for (const item of items) {
       if (typeof item !== 'object') continue;
@@ -239,7 +258,7 @@ function menuAction(
       }
       if (!('onSelect' in item) || !item.onSelect || !item.shortcut) continue;
       if (item.disabled || item.label === but) continue;
-      if (keysOfMenu(item.shortcut) === keys) return item.onSelect;
+      if (keysOfMenu(item.shortcut, style) === keys) return item.onSelect;
     }
     return undefined;
   };
@@ -271,7 +290,8 @@ export function yieldToMenus(shell: DesktopShell, app: string | undefined, keys:
  */
 export function makeNew(shell: DesktopShell, app: string | undefined, anything: boolean): void {
   if (app === undefined) return;
-  const make = anything ? menuAction(shell, app, 'super-n', 'New Window') : undefined;
+  const key = shell.keyMap.style === 'control' ? 'ctrl-n' : 'super-n';
+  const make = anything ? menuAction(shell, app, key, 'New Window') : undefined;
   if (make) make();
   else shell.launch(app);
 }

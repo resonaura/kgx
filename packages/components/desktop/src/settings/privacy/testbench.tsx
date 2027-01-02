@@ -52,7 +52,17 @@ export function PrivacyTestbenchSection({
     mediaState.active.some((s) => s.client === client && s.kind === kind);
 
   const askPrompt = async (
-    service: 'camera' | 'microphone' | 'files:desktop' | 'screen-recording' | 'accessibility',
+    service:
+      | 'camera'
+      | 'microphone'
+      | 'location'
+      | 'photos'
+      | 'speech-recognition'
+      | 'app-management'
+      | 'full-disk-access'
+      | 'files:desktop'
+      | 'screen-recording'
+      | 'accessibility',
     client: string,
     appName: string,
     usageDescription: string,
@@ -73,9 +83,84 @@ export function PrivacyTestbenchSection({
       header="Browser Testbench"
       footer={
         statusNote ||
-        'Simulate macOS TCC prompts and real or virtual Camera, Microphone, and Screen Sharing sessions directly in the browser.'
+        'Zero-Trust TCC Testbench: trigger first-run consent dialogs for built-in YuzuOS system apps and third-party apps.'
       }
     >
+      <LabeledContent label="System App Prompts">
+        <Row gapPx={6} wrap>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              void askPrompt(
+                'app-management',
+                'app-store',
+                'App Store',
+                'App Store needs App Management access to install, update, or remove apps in Applications.',
+              )
+            }
+          >
+            App Store (App Mgmt)
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              void askPrompt(
+                'location',
+                'weather',
+                'Weather',
+                'Weather uses your current location to show local forecasts and alerts.',
+              )
+            }
+          >
+            Weather (Location)
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              void askPrompt(
+                'speech-recognition',
+                'voice',
+                'Voice Memos',
+                'Voice Memos uses Speech Recognition to transcribe recordings on-device.',
+              )
+            }
+          >
+            Voice (Speech)
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              void askPrompt(
+                'full-disk-access',
+                'terminal',
+                'Terminal',
+                'Terminal requested Full Disk Access across protected user directories.',
+              )
+            }
+          >
+            Terminal (Full Disk)
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              void askPrompt(
+                'photos',
+                'photos',
+                'Photos',
+                'Photos would like to read and organize your personal photo library.',
+              )
+            }
+          >
+            Photos (Library)
+          </Button>
+        </Row>
+      </LabeledContent>
+
       <LabeledContent label="TCC Prompts">
         <Row gapPx={6} wrap>
           <Button

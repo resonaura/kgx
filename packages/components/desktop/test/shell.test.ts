@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FRAME } from '@kgx/shell';
 import { DesktopShell, type StorePort } from '../src/index.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from '../src/mocks/index.js';
 
@@ -10,7 +11,7 @@ const SCREEN = {
   insets: { top: 30, bottom: 80, left: 0, right: 0 },
   scale: 2,
 };
-const TITLE = 44;
+const TITLE = FRAME.title;
 
 let stop: () => void;
 let system: MockSystem;

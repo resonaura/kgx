@@ -227,10 +227,26 @@ export function openWindow(state: DesktopState, opened: OpenedWindow): DesktopSt
     savedRect !== undefined &&
     (limits.aspectRatio === undefined ||
       Math.abs(savedRect.width / Math.max(1, savedRect.height) - limits.aspectRatio) <= 0.05);
-  const rect =
-    (savedRect && savedMatchesAspect ? savedRect : undefined) ??
-    opened.rect ??
-    findPlace(next, screen, app, size, owner);
+  const clampedSaved =
+    savedRect && savedMatchesAspect
+      ? (() => {
+          const outOfBounds =
+            savedRect.x < area.x ||
+            savedRect.y < area.y ||
+            right(savedRect) > right(area) ||
+            bottom(savedRect) > bottom(area);
+          if (!outOfBounds) return savedRect;
+          const fitted = limitSize(
+            Math.min(savedRect.width, area.width),
+            Math.min(savedRect.height, area.height),
+            limits,
+          );
+          const x = Math.max(area.x, Math.min(savedRect.x, right(area) - fitted.width));
+          const y = Math.max(area.y, Math.min(savedRect.y, bottom(area) - fitted.height));
+          return { x, y, width: fitted.width, height: fitted.height };
+        })()
+      : undefined;
+  const rect = clampedSaved ?? opened.rect ?? findPlace(next, screen, app, size, owner);
   const window: ModelWindow = {
     id,
     app,

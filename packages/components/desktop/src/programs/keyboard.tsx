@@ -5,6 +5,7 @@ import * as React from 'react';
 import { colorToken } from '@kgx/ir';
 import { Button, KgxIcon, LabeledContent, Picker, Row, Section, Shortcut, Text } from '@kgx/ui';
 import type { AppEntry } from '../core/ports.js';
+import { changedKeys } from '../core/keys.js';
 import type { FnKeyAction, Keyboard } from '../core/wishes.js';
 import { ShortcutManager } from '../shortcuts/manager.js';
 import { KeyboardShortcutsModal } from '../shortcuts/settings.js';
@@ -42,6 +43,9 @@ export function KeyboardPage({
 
   const [fallback] = React.useState(() => new ShortcutManager());
   const manager = shortcuts ?? fallback;
+  React.useEffect(() => {
+    manager.setBase(changedKeys(state.wishes));
+  }, [manager, state.wishes.keyboard, state.wishes.keys]);
   const snapshot = React.useSyncExternalStore(manager.subscribe, manager.state, manager.state);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
   const conflictCount = snapshot.conflicts.size;

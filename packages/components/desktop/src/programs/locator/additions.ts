@@ -114,3 +114,67 @@ export const compactCached = (
         ? { ...one, avatarUrl: undefined }
         : one,
     );
+
+function normalizeDeviceName(name: string): string {
+  return name
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/['’`\-_.,()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function deviceRichness(device: LocatorDevice): number {
+  let score = 0;
+  if (device.provider === 'apple-bridge' || device.provider === 'google-bridge') score += 40;
+  if (device.id.startsWith('yuzu-host-')) score += 50;
+  if (device.coord) score += 20;
+  if (device.imageUrl) score += 15;
+  if (device.battery) score += 5;
+  if (device.model) score += 4;
+  if (device.online) score += 2;
+  return score;
+}
+
+/**
+ * Deduplicates devices reported by multiple providers (e.g., a Bluetooth-paired iPhone from
+ * `yuzu-findd` and the same iPhone from Apple Find My) while preserving distinct devices from
+ * the same provider. Keeps the richer record and inherits live BLE battery/online state if needed.
+ */
+export function deduplicateDevices(devices: readonly LocatorDevice[]): readonly LocatorDevice[] {
+  const byKey = new Map<string, LocatorDevice[]>();
+  const out: LocatorDevice[] = [];
+  for (const device of devices) {
+    const key = normalizeDeviceName(device.name);
+    if (!key) {
+      out.push(device);
+      continue;
+    }
+    const existingList = byKey.get(key);
+    const crossMatchIdx = existingList?.findIndex(
+      (other) => other.provider !== device.provider && other.group === device.group,
+    );
+    if (existingList && crossMatchIdx !== undefined && crossMatchIdx >= 0) {
+      const other = existingList[crossMatchIdx]!;
+      const [winner, loser] =
+        deviceRichness(device) >= deviceRichness(other) ? [device, other] : [other, device];
+      const merged: LocatorDevice = {
+        ...winner,
+        online: winner.online || loser.online,
+        ...(winner.battery ? {} : loser.battery ? { battery: loser.battery } : {}),
+        ...(winner.coord ? {} : loser.coord ? { coord: loser.coord } : {}),
+        ...(winner.place ? {} : loser.place ? { place: loser.place } : {}),
+        ...(winner.imageUrl ? {} : loser.imageUrl ? { imageUrl: loser.imageUrl } : {}),
+        updatedAt: Math.max(winner.updatedAt, loser.updatedAt),
+      };
+      existingList[crossMatchIdx] = merged;
+      const outIdx = out.indexOf(other);
+      if (outIdx >= 0) out[outIdx] = merged;
+    } else {
+      if (existingList) existingList.push(device);
+      else byKey.set(key, [device]);
+      out.push(device);
+    }
+  }
+  return out;
+}

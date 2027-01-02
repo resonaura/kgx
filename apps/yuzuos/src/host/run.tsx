@@ -125,7 +125,12 @@ function Frame({
   readonly transparent?: boolean;
 }) {
   const { wishes } = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
-  const { width, height } = useWindowSize();
+  React.useEffect(() => {
+    if (wishes.keyboard === 'command' || wishes.keyboard === 'control') {
+      process.env.KGX_KEY_STYLE = wishes.keyboard;
+    }
+  }, [wishes.keyboard]);
+  const { width, height } = useWindowSize({ intervalMs: 32 });
   const active = useWindowActive(readActive);
   const liveControls = React.useMemo(
     () => (controls ? { ...controls, active } : undefined),
@@ -408,7 +413,7 @@ export async function runBundle<Window extends HostWindow>(
   let open = (more: readonly string[]): void => void asked.push(more);
   const stops = [link.onOpen((more) => open(more)), link.onQuit(end)];
   try {
-    const main = manifest.many ? undefined : windows.show({});
+    let main = manifest.many ? undefined : windows.show({});
     const running: RunningProgram = await program.start({
       host: hostOf(windows, options),
       desktop,
@@ -425,7 +430,12 @@ export async function runBundle<Window extends HostWindow>(
       if (!render) throw new Error('This program shows nothing.');
       if (windows.all().length > 0) main.render(render);
       open = (more) => {
-        main.focus();
+        if (windows.all().length === 0) {
+          main = windows.show({});
+          main.render(render);
+        } else {
+          main?.focus();
+        }
         running.open?.(more);
       };
     } else {

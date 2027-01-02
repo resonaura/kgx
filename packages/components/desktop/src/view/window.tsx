@@ -130,21 +130,24 @@ const FramedWindow = React.memo(function FramedWindow({
   );
   const materialWish = useShellSelector((state) => state.wishes.material);
   const mover = React.useRef<HostMotionLayerHandle>(null);
+  const baseRef = React.useRef({ x: rect.x, y: rect.y });
+  baseRef.current = { x: rect.x, y: rect.y };
   React.useLayoutEffect(() => {
-    if (!mine) return undefined;
-    const baseX = rect.x;
-    const baseY = rect.y;
+    if (!mine) {
+      mover.current?.set({ x: 0, y: 0 });
+      return undefined;
+    }
     const follow = (): void => {
       const at = shell.state().desktop.windows[id]?.rect;
-      if (at) mover.current?.set({ x: at.x - baseX, y: at.y - baseY });
+      if (at) {
+        mover.current?.set({ x: at.x - baseRef.current.x, y: at.y - baseRef.current.y });
+      }
     };
     follow();
     const stop = shell.subscribeWindow(id, follow);
     return () => {
       stop();
-      // A drag that is given up ends where it began, and no render would tell.
-      if (shell.state().held?.window === id) follow();
-      else mover.current?.set({ x: 0, y: 0 });
+      if (shell.state().held?.window !== id) mover.current?.set({ x: 0, y: 0 });
     };
   }, [mine, shell, id, rect.x, rect.y]);
 

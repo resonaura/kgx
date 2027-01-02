@@ -86,6 +86,7 @@ export function AddPrivacyAppModal({
             { value: 'bundle_id', label: t('App Bundle ID') },
             { value: 'flatpak_id', label: t('Flatpak ID') },
             { value: 'executable_path', label: t('Executable Path') },
+            { value: 'wine_prefix', label: t('Windows App (Wine/Proton)') },
           ]}
           onSelectionChange={setClientType}
         />

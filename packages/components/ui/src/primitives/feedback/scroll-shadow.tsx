@@ -14,8 +14,11 @@ export type ScrollShadowVisibility = 'auto' | 'top' | 'bottom' | 'left' | 'right
 
 export interface ScrollShadowProps {
   readonly id?: string;
+  readonly scrollId?: string;
+  readonly scrollRef?: React.Ref<unknown>;
+  readonly onScroll?: () => void;
   readonly orientation?: 'vertical' | 'horizontal';
-  /** Unsupported backdrop filters and horizontal views fall back to the host fade mask. */
+  /** Unsupported backdrop filters fall back to the host fade mask. */
   readonly variant?: 'fade' | 'blur';
   /** Also fade the content into the underlying surface when using blur. */
   readonly fade?: boolean;
@@ -81,6 +84,29 @@ function Shadows({
     onVisibilityChange(next);
   }, [visibility, next, viewportSize, onVisibilityChange]);
   if (!blur) return null;
+  if (horizontal) {
+    const hLayer = (edge: 'left' | 'right', width: number) =>
+      width > 0 && (
+        <ProgressiveBlur
+          maxRadius={maxRadius}
+          edge={edge}
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { top: px(0), bottom: px(0), [edge]: px(0) },
+              width: px(width),
+            },
+            pointerEvents: 'none',
+          }}
+        />
+      );
+    return (
+      <>
+        {hLayer('left', startPx)}
+        {hLayer('right', endPx)}
+      </>
+    );
+  }
   const layer = (edge: 'top' | 'bottom', height: number) =>
     height > 0 && (
       <ProgressiveBlur
@@ -108,6 +134,9 @@ function Shadows({
 export function ScrollShadow(props: ScrollShadowProps): React.ReactElement {
   const {
     id,
+    scrollId,
+    scrollRef,
+    onScroll,
     orientation = 'vertical',
     variant = 'fade',
     size = 40,
@@ -130,12 +159,14 @@ export function ScrollShadow(props: ScrollShadowProps): React.ReactElement {
   const blur =
     active &&
     variant === 'blur' &&
-    orientation === 'vertical' &&
     !viewport.reducedTransparency &&
     !!contentHost.renderProgressiveBlur;
   return (
     <ScrollView
       id={id}
+      scrollId={scrollId}
+      scrollRef={scrollRef}
+      onScroll={onScroll}
       orientation={orientation}
       shadowSizePx={active && (!blur || props.fade) ? size : 0}
       edges={edges}

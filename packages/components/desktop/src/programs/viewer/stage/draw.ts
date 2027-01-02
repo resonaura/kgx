@@ -10,7 +10,39 @@ import { isPickTool } from '../select/tools.js';
 import { nextMarkupId, type ViewerState } from '../session.js';
 import { drawBrush } from './brush.js';
 import { drawPick, drawLine, drawWords } from './marks.js';
-import type { MarkupItem, MarkupPoint, MarkupTool } from '../types.js';
+import type { MarkupItem, MarkupPoint, MarkupTool, RgbHistogram } from '../types.js';
+
+export const EMPTY_HISTOGRAM: RgbHistogram = {
+  r: new Uint32Array(256),
+  g: new Uint32Array(256),
+  b: new Uint32Array(256),
+  luma: new Uint32Array(256),
+  peak: 1,
+};
+
+/** Fast strided RGB histogram for unedited images (computed lazily only when Inspector opens). */
+export function sampleHistogram(pixels: Uint8ClampedArray): RgbHistogram {
+  const r = new Uint32Array(256);
+  const g = new Uint32Array(256);
+  const b = new Uint32Array(256);
+  const luma = new Uint32Array(256);
+  let peak = 1;
+  for (let i = 0; i < pixels.length; i += 16) {
+    const rv = pixels[i] ?? 0;
+    const gv = pixels[i + 1] ?? 0;
+    const bv = pixels[i + 2] ?? 0;
+    const lv = Math.min(255, Math.round(0.2126 * rv + 0.7152 * gv + 0.0722 * bv));
+    const rc = (r[rv] = (r[rv] ?? 0) + 1);
+    const gc = (g[gv] = (g[gv] ?? 0) + 1);
+    const bc = (b[bv] = (b[bv] ?? 0) + 1);
+    const lc = (luma[lv] = (luma[lv] ?? 0) + 1);
+    if (rc > peak) peak = rc;
+    if (gc > peak) peak = gc;
+    if (bc > peak) peak = bc;
+    if (lc > peak) peak = lc;
+  }
+  return { r, g, b, luma, peak };
+}
 
 export function stageNaturalSize(state: ViewerState): {
   readonly width: number;

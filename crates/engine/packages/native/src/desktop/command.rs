@@ -57,21 +57,35 @@ pub(crate) enum Command {
     },
     /// Destroys a virtual output by name.
     RemoveVirtualOutput { name: String },
-    /// Reconfigures live `libinput` touchpad parameters and `xkbcommon` keyboard layout.
+    /// Reconfigures live `libinput` trackpad/mouse parameters and `xkbcommon` keyboard layout.
     #[serde(rename_all = "camelCase")]
     ConfigureInput {
         natural_scroll: Option<bool>,
         tap_to_click: Option<bool>,
+        tap_and_drag: Option<bool>,
+        tap_drag_lock: Option<bool>,
         clickfinger: Option<bool>,
         disable_while_typing: Option<bool>,
+        edge_scroll: Option<bool>,
         scroll_factor: Option<f64>,
         accel_speed: Option<f64>,
+        accel_flat: Option<bool>,
+        left_handed: Option<bool>,
+        mouse_natural_scroll: Option<bool>,
+        mouse_scroll_factor: Option<f64>,
+        mouse_accel_speed: Option<f64>,
+        mouse_accel_flat: Option<bool>,
+        mouse_left_handed: Option<bool>,
+        mouse_middle_emulation: Option<bool>,
+        double_click_ms: Option<u32>,
         keyboard_layout: Option<String>,
         keyboard_variant: Option<String>,
         keyboard_model: Option<String>,
         keyboard_options: Option<String>,
         /// Which of the layouts is in use, counted from the first.
         keyboard_group: Option<u32>,
+        /// Effective modifier style (`"command"` for Mac, `"control"` for PC/standard keyboards).
+        key_style: Option<String>,
     },
     /// Engages or releases the Rust-level session lock gate.
     Lock {
@@ -220,16 +234,26 @@ pub(crate) fn parse(json: &str) -> Result<Command, String> {
         Command::ConfigureInput {
             scroll_factor,
             accel_speed,
+            mouse_scroll_factor,
+            mouse_accel_speed,
+            double_click_ms,
             ref keyboard_layout,
             ref keyboard_variant,
             ref keyboard_model,
             ref keyboard_options,
             keyboard_group,
+            ref key_style,
             ..
         } => {
             keyboard_group.is_none_or(|v| v < 4)
+                && key_style
+                    .as_deref()
+                    .is_none_or(|s| s == "command" || s == "control")
                 && scroll_factor.is_none_or(|v| v.is_finite() && (0.1..=5.0).contains(&v))
                 && accel_speed.is_none_or(|v| v.is_finite() && (-1.0..=1.0).contains(&v))
+                && mouse_scroll_factor.is_none_or(|v| v.is_finite() && (0.1..=5.0).contains(&v))
+                && mouse_accel_speed.is_none_or(|v| v.is_finite() && (-1.0..=1.0).contains(&v))
+                && double_click_ms.is_none_or(|v| (150..=1200).contains(&v))
                 && keyboard_layout.as_deref().is_none_or(|s| s.len() <= LONGEST_NAME)
                 && keyboard_variant.as_deref().is_none_or(|s| s.len() <= LONGEST_NAME)
                 && keyboard_model.as_deref().is_none_or(|s| s.len() <= LONGEST_NAME)
@@ -333,7 +357,7 @@ mod tests {
         );
         assert!(matches!(virt, Ok(Command::CreateVirtualOutput { .. })));
         let input = parse(
-            r#"{"type":"configure-input","naturalScroll":true,"tapToClick":true,"scrollFactor":1.2,"keyboardLayout":"us,ua","keyboardGroup":1}"#,
+            r#"{"type":"configure-input","naturalScroll":true,"tapToClick":true,"tapAndDrag":true,"tapDragLock":false,"edgeScroll":false,"scrollFactor":1.2,"accelFlat":false,"leftHanded":false,"mouseNaturalScroll":false,"mouseScrollFactor":1.5,"mouseAccelSpeed":0.25,"mouseAccelFlat":true,"mouseLeftHanded":false,"mouseMiddleEmulation":true,"doubleClickMs":400,"keyboardLayout":"us,ua","keyboardGroup":1,"keyStyle":"control"}"#,
         );
         assert!(matches!(input, Ok(Command::ConfigureInput { .. })));
         let lock = parse(r#"{"type":"lock","locked":true}"#);
@@ -369,6 +393,10 @@ mod tests {
             r#"{"type":"configure-output","name":"eDP-1","scale":20}"#,
             r#"{"type":"configure-output","name":"eDP-1","transform":"45"}"#,
             r#"{"type":"start-capture","id":"c1","output":"eDP-1","fps":0}"#,
+            r#"{"type":"configure-input","mouseScrollFactor":9.0}"#,
+            r#"{"type":"configure-input","mouseAccelSpeed":1.5}"#,
+            r#"{"type":"configure-input","doubleClickMs":50}"#,
+            r#"{"type":"configure-input","keyStyle":"hyper"}"#,
         ] {
             assert!(parse(json).is_err(), "{json}");
         }

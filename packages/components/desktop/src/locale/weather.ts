@@ -117,6 +117,12 @@ export const weather = {
   'Moon phase': ['Moon phase', 'Фаза луны'],
   'Wind Map': ['Wind Map', 'Карта ветра'],
   'Thermal Map': ['Thermal Map', 'Карта температуры'],
+  'Weather Map': ['Weather Map', 'Карта погоды'],
+  'Open full screen weather map': [
+    'Open full screen weather map',
+    'Открыть карту погоды во весь экран',
+  ],
+  Globe: ['Globe', 'Глобус'],
   'Map overlay layer': ['Map overlay layer', 'Слой карты'],
   Temp: ['Temp', 'Темп.'],
   'Zoom in map': ['Zoom in map', 'Приблизить карту'],

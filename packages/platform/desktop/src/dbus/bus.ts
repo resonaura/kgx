@@ -240,6 +240,22 @@ export class DBusConnection {
     return owned === true;
   }
 
+  /** True when `name` is owned or can be D-Bus-activated on demand (e.g. UPower at boot). */
+  async ensureService(name: string): Promise<boolean> {
+    if (await this.hasOwner(name)) return true;
+    try {
+      const [result] = await this.call({
+        ...DAEMON,
+        member: 'StartServiceByName',
+        signature: 'su',
+        body: [name, 0],
+      });
+      return result === 1 || result === 2;
+    } catch {
+      return false;
+    }
+  }
+
   /** Asks for a well-known name without queueing; true when this connection now owns it. */
   async requestName(name: string): Promise<boolean> {
     const [result] = await this.call({

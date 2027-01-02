@@ -21,7 +21,7 @@ import { join as joined } from 'node:path';
 import type { Support } from '@kgx/app';
 import { archiveName, stemOf } from '../archive/index.js';
 import { placesOf } from '../disk/image.js';
-import { checkName, folderOf, freeName, join, nameOf, split } from '../disk/path.js';
+import { checkName, folderOf, join, nameOf, split } from '../disk/path.js';
 import {
   FsError,
   type FsConflict,
@@ -37,6 +37,16 @@ import { pack, unpackInto } from './archive.js';
 import { copyTree } from './copy.js';
 import { codeOf, told, unlessMissing } from './errors.js';
 import { mayWrite, readMounts, spaceLeft } from './mounts.js';
+import {
+  freeInFolder,
+  isWindowsVirtualRoot,
+  listWindowsDrives,
+  normalizePlaces,
+  readHostEntry,
+  toHostPath,
+  toPosixPath,
+  windowsRootEntry,
+} from './native-path.js';
 import { TagBook } from './tags.js';
 import { Trash, type Thrown } from './trash.js';
 import { watchFolder } from './watch.js';
@@ -59,7 +69,8 @@ interface Undoable {
 const UNDO = 50;
 /** What is in a file that is written over can be taken back up to this size. */
 const MOST_KEPT = 64 * 1024 * 1024;
-const norm = (path: string): string => `/${split(path).join('/')}`;
+const norm = (path: string): string => toPosixPath(path);
+const osAt = (path: string): string => toHostPath(path);
 const within = (folder: string, path: string): boolean =>
   path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`);
 const refused = (path: string): FsError =>
@@ -83,13 +94,14 @@ export class LocalFiles implements FsService {
   private readonly watchers = new Set<{ readonly path: string; readonly tell: () => void }>();
 
   constructor({ home, data, places, mounts, report }: LocalFilesOptions) {
-    const own = data ?? join(home, '.local/share');
-    this.places = { ...placesOf(home), ...places };
+    const cleanHome = norm(home);
+    const own = data ? norm(data) : join(cleanHome, '.local/share');
+    this.places = { ...placesOf(cleanHome), ...(normalizePlaces(places) as Partial<FsPlaces>) };
     this.fixed = new Set(['/', ...Object.values(this.places)]);
     this.report = report ?? (() => undefined);
-    this.tags = new TagBook(join(own, 'yuzu/tags.json'));
+    this.tags = new TagBook(osAt(join(own, 'yuzu/tags.json')));
     this.bin = new Trash({
-      home: join(own, 'Trash'),
+      home: osAt(join(own, 'Trash')),
       mounts: mounts ?? (async () => (await readMounts()).map(({ path }) => path)),
     });
   }
@@ -99,18 +111,27 @@ export class LocalFiles implements FsService {
     changeAccess(path, rights, inside, this.fixed).finally(() => this.tell(norm(path)));
   async stat(path: string): Promise<FsEntry | null> {
     const at = norm(path);
-    return told(at, async () => {
-      if (!(await unlessMissing(lstat(at)))) return null;
-      return this.entry(at, await this.tags.all());
-    });
+    if (isWindowsVirtualRoot(at)) return windowsRootEntry();
+    return told(at, async () =>
+      (await unlessMissing(lstat(osAt(at)))) ? this.entry(at, await this.tags.all()) : null,
+    );
   }
 
   async list(path: string): Promise<readonly FsEntry[]> {
     const at = norm(path);
+    if (isWindowsVirtualRoot(at)) {
+      const [drives, tags] = await Promise.all([listWindowsDrives(), this.tags.all()]);
+      return (
+        await Promise.all(drives.map((d) => unlessMissing(this.entry(d, tags, false))))
+      ).flatMap((e) => e ?? []);
+    }
     return told(at, async () => {
-      const [names, tags, open] = await Promise.all([readdir(at), this.tags.all(), mayWrite(at)]);
+      const [names, tags, open] = await Promise.all([
+        readdir(osAt(at)),
+        this.tags.all(),
+        mayWrite(at),
+      ]);
       const entries = await Promise.all(
-        // What goes while the folder is read is not there any more.
         names.map((name) => unlessMissing(this.entry(join(at, name), tags, open))),
       );
       return entries
@@ -121,7 +142,7 @@ export class LocalFiles implements FsService {
 
   async read(path: string): Promise<Uint8Array> {
     const at = norm(path);
-    return told(at, async () => new Uint8Array(await readFile(at)));
+    return told(at, async () => new Uint8Array(await readFile(osAt(at))));
   }
 
   async space(path: string): Promise<number | null> {
@@ -146,20 +167,19 @@ export class LocalFiles implements FsService {
     const bytes = typeof data === 'string' ? data : data.slice();
     return this.change(path, async (at) => {
       checkName(nameOf(at), at);
-      // A link stays a link: what it leads to is written.
-      const goal = (await unlessMissing(realpath(at))) ?? at;
+      const goal = (await unlessMissing(realpath(osAt(at)))) ?? osAt(at);
       const old = await unlessMissing(stat(goal));
       if (old?.isDirectory() === true) throw new FsError('not-a-file', at, 'This is a folder.');
       const before = old && old.size <= MOST_KEPT ? await this.keep(goal) : undefined;
       if (old) await access(goal, constants.W_OK);
-      await this.placed(goal, async (fresh) => {
-        await writeFile(fresh, bytes, { flag: 'wx', flush: true });
-        if (old) await chmod(fresh, old.mode);
+      await this.placed(toPosixPath(goal), async (fresh) => {
+        await writeFile(osAt(fresh), bytes, { flag: 'wx', flush: true });
+        if (old && process.platform !== 'win32') await chmod(osAt(fresh), old.mode);
       });
       if (!old) this.undoable(`write ${nameOf(at)}`, () => this.away(at));
       else if (before !== undefined)
         this.undoable(`write ${nameOf(at)}`, () =>
-          this.placed(goal, (fresh) => copyFile(before, fresh)),
+          this.placed(toPosixPath(goal), (fresh) => copyFile(before, osAt(fresh))),
         );
       else this.history.length = 0;
       return at;
@@ -169,11 +189,12 @@ export class LocalFiles implements FsService {
   makeFolder(path: string): Promise<FsEntry> {
     return this.change(path, async (at) => {
       for (const name of split(at)) checkName(name, at);
-      const first = await mkdir(at, { recursive: true }).catch((error: unknown) => {
+      const first = await mkdir(osAt(at), { recursive: true }).catch((error: unknown) => {
         if (codeOf(error) === 'ENOTDIR') throw new FsError('exists', at, 'A file is there.');
         throw error;
       });
-      if (first !== undefined) this.undoable(`make ${nameOf(at)}`, () => this.away(first));
+      if (first !== undefined)
+        this.undoable(`make ${nameOf(at)}`, () => this.away(toPosixPath(first)));
       return at;
     });
   }
@@ -193,7 +214,7 @@ export class LocalFiles implements FsService {
   copy(from: string, to: string, how: FsConflict = 'fail', watch?: FsWatch): Promise<FsEntry> {
     return this.change(from, async (at) => {
       const goal = await this.into(at, norm(to), how, false, (free) =>
-        this.placed(free, (fresh) => copyTree(at, fresh, watch)),
+        this.placed(free, (fresh) => copyTree(osAt(at), osAt(fresh), watch)),
       );
       await this.tags.carry(at, goal, true);
       this.undoable(`copy ${nameOf(at)}`, () => this.away(goal));
@@ -204,8 +225,8 @@ export class LocalFiles implements FsService {
   compress(paths: readonly string[], to: string): Promise<FsEntry> {
     return this.change(to, async (folder) => {
       const from = paths.map(norm);
-      const goal = await freeIn(folder, archiveName(from.map(nameOf)));
-      await this.placed(goal, (fresh) => pack(from, fresh));
+      const goal = await freeInFolder(folder, archiveName(from.map(nameOf)));
+      await this.placed(goal, (fresh) => pack(from.map(osAt), osAt(fresh)));
       this.undoable(`compress ${nameOf(goal)}`, () => this.away(goal));
       return goal;
     });
@@ -216,12 +237,12 @@ export class LocalFiles implements FsService {
       const at = norm(path);
       let goal = folder;
       await this.staged(folder, async (fresh) => {
-        await mkdir(fresh);
-        await unpackInto(at, fresh);
-        const [first, ...others] = await readdir(fresh);
+        await mkdir(osAt(fresh));
+        await unpackInto(osAt(at), osAt(fresh));
+        const [first, ...others] = await readdir(osAt(fresh));
         const one = first !== undefined && others.length === 0 ? first : undefined;
-        goal = await freeIn(folder, one ?? stemOf(nameOf(at)));
-        await rename(one === undefined ? fresh : join(fresh, one), goal);
+        goal = await freeInFolder(folder, one ?? stemOf(nameOf(at)));
+        await rename(osAt(one === undefined ? fresh : join(fresh, one)), osAt(goal));
       });
       this.undoable(`extract ${nameOf(at)}`, () => this.away(goal));
       return goal;
@@ -230,7 +251,7 @@ export class LocalFiles implements FsService {
 
   setTags(path: string, tags: readonly string[]): Promise<FsEntry> {
     return this.change(path, async (at) => {
-      await lstat(at);
+      await lstat(osAt(at));
       const before = (await this.tags.all()).get(at) ?? [];
       await this.tags.set(at, [...new Set(tags)]);
       this.undoable(`tag ${nameOf(at)}`, () => this.tags.set(at, before));
@@ -241,8 +262,8 @@ export class LocalFiles implements FsService {
   async remove(path: string): Promise<void> {
     await this.run(path, async (at) => {
       this.changeable(at);
-      await lstat(at);
-      await rm(at, { recursive: true });
+      await lstat(osAt(at));
+      await rm(osAt(at), { recursive: true });
       await this.tags.forget(at);
       this.history.length = 0;
     });
@@ -251,37 +272,33 @@ export class LocalFiles implements FsService {
   trash(path: string): Promise<FsTrashed> {
     return this.run(path, async (at) => {
       const thrown = await this.throwAway(at);
-      this.undoable(`trash ${nameOf(at)}`, async () => {
-        await this.back(thrown, at);
-      });
+      this.undoable(`trash ${nameOf(at)}`, () => this.back(thrown, at));
       return this.lying(thrown);
     });
   }
 
   async trashed(): Promise<readonly FsTrashed[]> {
-    return told('/', async () => {
-      const all = await this.bin.all();
-      const found = await Promise.all(all.map((item) => unlessMissing(this.lying(item))));
-      return found.flatMap((item) => item ?? []);
-    });
+    return told('/', async () =>
+      (await Promise.all((await this.bin.all()).map((i) => unlessMissing(this.lying(i))))).flatMap(
+        (i) => i ?? [],
+      ),
+    );
   }
 
   restore(id: string): Promise<FsEntry> {
     return this.change(id, async (at) => {
-      const thrown = await this.bin.find(at);
+      const thrown = await this.bin.find(osAt(at));
       const folder = folderOf(thrown.origin);
-      await mkdir(folder, { recursive: true });
-      const goal = await freeIn(folder, nameOf(thrown.origin));
+      await mkdir(osAt(folder), { recursive: true });
+      const goal = await freeInFolder(folder, nameOf(thrown.origin));
       await this.back(thrown, goal);
-      this.undoable('restore', async () => {
-        await this.throwAway(goal);
-      });
+      this.undoable('restore', () => this.throwAway(goal).then(() => undefined));
       return goal;
     });
   }
 
   async discard(id: string): Promise<void> {
-    await this.run(id, async (at) => this.erase(await this.bin.find(at)));
+    await this.run(id, async (at) => this.erase(await this.bin.find(osAt(at))));
   }
 
   async emptyTrash(): Promise<void> {
@@ -308,7 +325,7 @@ export class LocalFiles implements FsService {
     this.watchers.add(watcher);
     let stop = (): void => undefined;
     try {
-      stop = watchFolder(at, listener);
+      stop = watchFolder(osAt(at), listener);
     } catch (error) {
       // Some disks tell of no changes, and those of this host are still told.
       this.report(`${at} is not watched: ${String(error)}`);
@@ -363,48 +380,38 @@ export class LocalFiles implements FsService {
     tags: ReadonlyMap<string, readonly string[]>,
     open?: boolean,
   ): Promise<FsEntry> {
-    // A link that leads nowhere is shown as the link itself.
-    const own = await lstat(path);
-    const about = own.isSymbolicLink() ? await stat(path).catch(() => own) : own;
-    const folder = about.isDirectory();
-    return {
-      path,
-      name: nameOf(path),
-      kind: folder ? 'folder' : 'file',
-      created: about.birthtimeMs || about.ctimeMs,
-      modified: about.mtimeMs,
-      tags: tags.get(path) ?? [],
-      protected: this.fixed.has(path) || !(open ?? (await mayWrite(folderOf(path)))),
-      ...(folder ? {} : { size: about.size }),
-      ...(own.isSymbolicLink() ? { link: true } : {}),
-    };
+    const isProtected = this.fixed.has(path) || !(open ?? (await mayWrite(folderOf(path))));
+    return readHostEntry(path, tags, isProtected);
   }
 
   private async lying({ path, origin, deleted }: Thrown): Promise<FsTrashed> {
-    const entry = await this.entry(path, await this.tags.all(), true);
-    return { id: path, origin, deleted, entry: { ...entry, name: nameOf(origin) } };
+    const posixPath = toPosixPath(path);
+    const entry = await this.entry(posixPath, await this.tags.all(), true);
+    return {
+      id: posixPath,
+      origin: toPosixPath(origin),
+      deleted,
+      entry: { ...entry, name: nameOf(toPosixPath(origin)) },
+    };
   }
 
-  /** Lets `make` fill a hidden place beside `goal`, and gives it the name when it is whole. */
   private placed(goal: string, make: (fresh: string) => Promise<void>): Promise<void> {
     return this.staged(folderOf(goal), async (fresh) => {
       await make(fresh);
-      await rename(fresh, goal);
+      await rename(osAt(fresh), osAt(goal));
     });
   }
 
-  /** Gives `act` a hidden name in the folder, and clears away what is left there. */
   private async staged(folder: string, act: (fresh: string) => Promise<void>): Promise<void> {
     this.count += 1;
     const fresh = join(folder, `.yuzu-${process.pid}-${this.count}.part`);
     try {
       await act(fresh);
     } finally {
-      await rm(fresh, { recursive: true, force: true });
+      await rm(osAt(fresh), { recursive: true, force: true });
     }
   }
 
-  /** To another place, also on another disk, where the old one goes once the new one is whole. */
   private async carry(from: string, to: string, watch?: FsWatch): Promise<void> {
     await this.shift(from, to, watch);
     await this.tags.carry(from, to);
@@ -413,18 +420,18 @@ export class LocalFiles implements FsService {
 
   private async shift(from: string, to: string, watch?: FsWatch): Promise<void> {
     try {
-      await rename(from, to);
+      await rename(osAt(from), osAt(to));
     } catch (error) {
       if (codeOf(error) !== 'EXDEV') throw error;
-      await this.placed(to, (fresh) => copyTree(from, fresh, watch));
-      await rm(from, { recursive: true });
+      await this.placed(to, (fresh) => copyTree(osAt(from), osAt(fresh), watch));
+      await rm(osAt(from), { recursive: true });
     }
   }
 
   private async throwAway(path: string): Promise<Thrown> {
     this.changeable(path);
-    const thrown = await this.bin.put(path, (to) => this.shift(path, to));
-    await this.tags.carry(path, thrown.path);
+    const thrown = await this.bin.put(osAt(path), (to) => this.shift(path, toPosixPath(to)));
+    await this.tags.carry(path, toPosixPath(thrown.path));
     this.tell(path);
     return thrown;
   }
@@ -432,7 +439,7 @@ export class LocalFiles implements FsService {
   private async erase(item: Thrown): Promise<void> {
     await rm(item.path, { recursive: true, force: true });
     await this.bin.forget(item);
-    await this.tags.forget(item.path);
+    await this.tags.forget(toPosixPath(item.path));
     this.history.length = 0;
   }
 
@@ -441,10 +448,11 @@ export class LocalFiles implements FsService {
   }
 
   private async back(thrown: Thrown, goal: string): Promise<void> {
-    if (await unlessMissing(lstat(goal))) throw new FsError('exists', goal, 'This name is taken.');
-    await mkdir(folderOf(goal), { recursive: true });
-    await this.shift(thrown.path, goal);
-    await this.tags.carry(thrown.path, goal);
+    if (await unlessMissing(lstat(osAt(goal))))
+      throw new FsError('exists', goal, 'This name is taken.');
+    await mkdir(osAt(folderOf(goal)), { recursive: true });
+    await this.shift(toPosixPath(thrown.path), goal);
+    await this.tags.carry(toPosixPath(thrown.path), goal);
     await this.bin.forget(thrown);
     this.tell(goal);
   }
@@ -452,12 +460,11 @@ export class LocalFiles implements FsService {
   private async keep(path: string): Promise<string> {
     this.kept ??= mkdtemp(joined(tmpdir(), 'yuzu-undo-'));
     this.count += 1;
-    const copy = join(await this.kept, String(this.count));
+    const copy = joined(await this.kept, String(this.count));
     await copyFile(path, copy, constants.COPYFILE_FICLONE);
     return copy;
   }
 
-  /** Lets `act` bring something to its place, with the way made free as `conflict` says. */
   private async into(
     from: string,
     to: string,
@@ -469,32 +476,22 @@ export class LocalFiles implements FsService {
       await act(goal);
       return goal;
     };
-    const [own, folder] = [await lstat(from), folderOf(to)];
+    const [own, folder] = [await lstat(osAt(from)), folderOf(to)];
     checkName(nameOf(to), to);
     if (own.isDirectory() && from !== to && within(from, to))
       throw new FsError('invalid', to, 'A folder cannot go into itself.');
-    if (!(await stat(folder)).isDirectory())
+    if (!(await stat(osAt(folder))).isDirectory())
       throw new FsError('not-a-folder', folder, 'This is a file.');
-    const there = await unlessMissing(lstat(to));
-    // On some disks `a` and `A` are one name, and only its letters change.
+    const there = await unlessMissing(lstat(osAt(to)));
     if (!there || (moving && there.ino === own.ino && there.dev === own.dev)) return put(to);
     if (conflict === 'fail') throw new FsError('exists', to, 'This name is taken.');
-    if (conflict === 'keep-both') return put(await freeIn(folder, nameOf(to)));
+    if (conflict === 'keep-both') return put(await freeInFolder(folder, nameOf(to)));
     if (within(to, from))
       throw new FsError('invalid', to, 'A folder cannot be replaced by what is in it.');
-    // Not for good: the person may have meant another one.
     const thrown = await this.throwAway(to);
     return put(to).catch(async (error: unknown) => {
       await this.back(thrown, to);
       throw error;
     });
   }
-}
-
-async function freeIn(folder: string, name: string): Promise<string> {
-  const names = new Set(await readdir(folder));
-  return join(
-    folder,
-    freeName(name, (one) => names.has(one)),
-  );
 }

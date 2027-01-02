@@ -17,6 +17,7 @@ import {
   BrowserMonitor,
   type MonitorPart,
   type MonitorSession,
+  type SystemMonitorBackend,
 } from '../programs/monitor/index.js';
 import { HEADER } from '../programs/tools.js';
 import { useApps } from '../view/context.js';
@@ -39,6 +40,7 @@ export interface PageMonitor {
 export function createPageMonitor(
   store: StorePort = createMemoryStore(),
   lock?: LockScreenController,
+  backendOverride?: SystemMonitorBackend,
 ): PageMonitor {
   const joined = createValue<MockSystem | null>(null);
   const parts = new Map<number, MonitorPart>();
@@ -69,20 +71,22 @@ export function createPageMonitor(
   };
   const session = openMonitor(
     {
-      backend: new BrowserMonitor({
-        apps: () => {
-          const system = joined.state();
-          if (!system) return [];
-          const { installed, running } = system.ports.apps.state();
-          return running.map((id) => ({
-            id,
-            name: installed.find((app) => app.id === id)?.name ?? id,
-            windows: windows().filter(({ appId }) => appId === id).length,
-          }));
-        },
-        quit: (id) => joined.state()?.ports.apps.quit(id),
-        user: () => lock?.platform.profile.state().id ?? 'page',
-      }),
+      backend:
+        backendOverride ??
+        new BrowserMonitor({
+          apps: () => {
+            const system = joined.state();
+            if (!system) return [];
+            const { installed, running } = system.ports.apps.state();
+            return running.map((id) => ({
+              id,
+              name: installed.find((app) => app.id === id)?.name ?? id,
+              windows: windows().filter(({ appId }) => appId === id).length,
+            }));
+          },
+          quit: (id) => joined.state()?.ports.apps.quit(id),
+          user: () => lock?.platform.profile.state().id ?? 'page',
+        }),
       copy: (text) => createPageClipboard().copy(text),
       liveIcon: true,
       show,

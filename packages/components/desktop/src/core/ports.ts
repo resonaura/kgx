@@ -335,6 +335,8 @@ export interface DesktopPorts {
   readonly focus?: FocusPort;
   /** Optional Shared Clipboard & Continuity identity port backed by `yuzu-continuityd`. */
   readonly continuity?: ContinuityPort;
+  /** Optional OS / Kernel / Driver / Firmware (`fwupd`) update port backed by `yuzu-stored`. */
+  readonly softwareUpdates?: import('../programs/app-store/types.js').SoftwareUpdatePort;
   /** Optional shortcuts of the person, for the menu bar, the dock, their keys and what runs by itself. */
   readonly shortcuts?: import('./shortcuts.js').ShortcutsPort;
   /** What answers the search; where it is left out, programs and windows are found by name. */

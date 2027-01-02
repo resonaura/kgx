@@ -12,6 +12,11 @@ import {
   setDefaultSyncProxy,
 } from '@kgx/desktop/programs';
 import {
+  installWasmCorsProxy,
+  rewriteUrlForWasmProxy,
+  shouldProxyExternalUrl,
+} from '../src/cors-proxy.js';
+import {
   handleSyncProxyRequest,
   kgxSyncProxyPlugin,
   type ProxyRequestLike,
@@ -254,5 +259,141 @@ describe('Studio Vite dev/preview CORS & cookie sync proxy', () => {
     expect(tree).toHaveLength(1);
     expect(seenTargets).toContain('https://immich.home.arpa/api/server/ping');
     expect(seenTargets).toContain('https://api.resomd.com/v1/files/tree');
+  });
+
+  it('preserves upstream Content-Length on HEAD requests without forcing 0', async () => {
+    const out = await invokeProxy(
+      {
+        method: 'HEAD',
+        url: `${SYNC_PROXY_PATH}?url=${encodeURIComponent('https://live.metahub.space/poster/medium/tt15239678/img')}`,
+        headers: { origin: 'http://localhost:5173' },
+      },
+      async () =>
+        new Response(null, {
+          status: 200,
+          headers: { 'content-type': 'image/jpeg', 'content-length': '36376' },
+        }),
+    );
+
+    expect(out.status).toBe(200);
+    expect(out.headers.get('content-length')).toBe('36376');
+    expect(out.headers.get('access-control-allow-origin')).toBe('http://localhost:5173');
+    expect(out.body.byteLength).toBe(0);
+  });
+
+  it('strips upstream CORP headers and handles 204 null-body responses cleanly', async () => {
+    const out = await invokeProxy(
+      {
+        method: 'GET',
+        url: `${SYNC_PROXY_PATH}?url=${encodeURIComponent('https://api.example.com/ping')}`,
+        headers: { origin: 'http://localhost:5173' },
+      },
+      async () =>
+        new Response(null, {
+          status: 204,
+          headers: { 'cross-origin-resource-policy': 'same-site' },
+        }),
+    );
+
+    expect(out.status).toBe(204);
+    expect(out.headers.get('cross-origin-resource-policy')).toBeNull();
+    expect(out.headers.get('content-length')).toBeNull();
+    expect(out.body.byteLength).toBe(0);
+  });
+
+  it('rewrites only non-loopback cross-origin http(s) URLs for WASM proxy mode', () => {
+    const base = 'http://localhost:5173';
+    expect(
+      shouldProxyExternalUrl('https://query1.finance.yahoo.com/v8/finance/chart/AAPL', base),
+    ).toBe(true);
+    expect(
+      shouldProxyExternalUrl('https://v3.sg.media-imdb.com/suggestion/s/subversion.json', base),
+    ).toBe(true);
+    expect(shouldProxyExternalUrl('https://m.media-amazon.com/images/M/test.jpg', base)).toBe(true);
+    expect(shouldProxyExternalUrl('/fonts/manifest.json', base)).toBe(false);
+    expect(shouldProxyExternalUrl('http://localhost:5173/api/local', base)).toBe(false);
+    expect(shouldProxyExternalUrl('http://127.0.0.1:8096/Items', base)).toBe(false);
+    expect(shouldProxyExternalUrl('/__kgx_proxy?url=https%3A%2F%2Fexample.com', base)).toBe(false);
+    expect(shouldProxyExternalUrl('data:image/png;base64,abc', base)).toBe(false);
+    expect(shouldProxyExternalUrl('blob:http://localhost:5173/123', base)).toBe(false);
+
+    expect(rewriteUrlForWasmProxy('https://query1.finance.yahoo.com/v8/chart', base)).toBe(
+      'http://localhost:5173/__kgx_proxy?url=https%3A%2F%2Fquery1.finance.yahoo.com%2Fv8%2Fchart',
+    );
+    expect(
+      rewriteUrlForWasmProxy('https://live.metahub.space/poster/medium/tt15239678/img', `${base}/`),
+    ).toBe(
+      'http://localhost:5173/__kgx_proxy?url=https%3A%2F%2Flive.metahub.space%2Fposter%2Fmedium%2Ftt15239678%2Fimg',
+    );
+    expect(rewriteUrlForWasmProxy('/fonts/manifest.json', base)).toBe('/fonts/manifest.json');
+  });
+
+  it('intercepts cross-origin string and Request fetch calls in WASM mode without double-proxying', async () => {
+    const seen: { url: string; method: string; mode: string }[] = [];
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (input instanceof Request) {
+        seen.push({ url: input.url, method: input.method, mode: input.mode });
+      } else {
+        seen.push({
+          url: typeof input === 'string' ? input : input.toString(),
+          method: init?.method ?? 'GET',
+          mode: init?.mode ?? 'cors',
+        });
+      }
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+
+    const uninstall = installWasmCorsProxy(SYNC_PROXY_PATH, 'http://localhost:5173');
+    try {
+      await globalThis.fetch('https://query1.finance.yahoo.com/v8/finance/chart/AAPL');
+      // Shape matching kgx_web's FetchHttpClient::send (passes a web_sys::Request instance).
+      await globalThis.fetch(
+        new Request('https://live.metahub.space/poster/medium/tt15239678/img', {
+          method: 'GET',
+          credentials: 'same-origin',
+          redirect: 'follow',
+        }),
+      );
+      await globalThis.fetch(
+        new Request('https://api.example.com/submit', { method: 'POST', body: '{}' }),
+        { method: 'GET' },
+      );
+      await globalThis.fetch(new Request('https://api.example.com/nocors', { mode: 'no-cors' }));
+      await globalThis.fetch('/fonts/manifest.json');
+      await globalThis.fetch('http://localhost:5173/__kgx_proxy?url=https%3A%2F%2Fexample.com');
+    } finally {
+      uninstall();
+      globalThis.fetch = origFetch;
+    }
+
+    expect(seen).toEqual([
+      {
+        url: 'http://localhost:5173/__kgx_proxy?url=https%3A%2F%2Fquery1.finance.yahoo.com%2Fv8%2Ffinance%2Fchart%2FAAPL',
+        method: 'GET',
+        mode: 'cors',
+      },
+      {
+        url: 'http://localhost:5173/__kgx_proxy?url=https%3A%2F%2Flive.metahub.space%2Fposter%2Fmedium%2Ftt15239678%2Fimg',
+        method: 'GET',
+        mode: 'cors',
+      },
+      {
+        url: 'http://localhost:5173/__kgx_proxy?url=https%3A%2F%2Fapi.example.com%2Fsubmit',
+        method: 'GET',
+        mode: 'cors',
+      },
+      {
+        url: 'http://localhost:5173/__kgx_proxy?url=https%3A%2F%2Fapi.example.com%2Fnocors',
+        method: 'GET',
+        mode: 'same-origin',
+      },
+      { url: '/fonts/manifest.json', method: 'GET', mode: 'cors' },
+      {
+        url: 'http://localhost:5173/__kgx_proxy?url=https%3A%2F%2Fexample.com',
+        method: 'GET',
+        mode: 'cors',
+      },
+    ]);
   });
 });

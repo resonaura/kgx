@@ -51,6 +51,9 @@ function contextOf(width: number, height: number): CanvasRenderingContext2D | nu
   return canvas.getContext('2d', { willReadFrequently: true });
 }
 
+/** Yields one macrotask slice so large multi-megapixel image decodes never freeze UI input. */
+const yieldTurn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
 /** Reads a picture into pixels that are not larger than `longest`. */
 export async function decodeImageBytes(
   source: Uint8Array,
@@ -68,8 +71,10 @@ export async function decodeImageBytes(
       : {};
   const { bytes, mime } = frame ? fileOf(frame) : { bytes: source, mime: mimeOf(name) };
   if (contextOf(1, 1)) {
+    if (bytes.byteLength > 256 * 1024) await yieldTurn();
     const loaded = await loadedFrom(bytes, mime);
     if (loaded) {
+      if (loaded.width * loaded.height > 2_000_000) await yieldTurn();
       const scale = Math.min(1, longest / Math.max(loaded.width, loaded.height));
       const width = Math.max(1, Math.round(loaded.width * scale));
       const height = Math.max(1, Math.round(loaded.height * scale));

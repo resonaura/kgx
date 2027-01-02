@@ -210,6 +210,9 @@ export function openAssociations({ env, apps, launch }: OpeningOptions): Opening
     open: (id, files = []) => launch(id, files),
     typeOf: async (path) => {
       const name = basename(path);
+      const lower = name.toLowerCase();
+      if (lower.endsWith('.exe')) return 'application/x-ms-dos-executable';
+      if (lower.endsWith('.msi')) return 'application/x-msi';
       const { endings, others } = await globs;
       const by = endings.get(name.slice(name.lastIndexOf('.')).toLowerCase());
       // `*.tar.gz` says more than `*.gz`.

@@ -98,9 +98,21 @@ export function syncCustomWallpapers(
     ) {
       continue;
     }
+    const preservedTopLum =
+      record.topLuminance ??
+      (prev?.kind === 'image' && 'src' in prev.light && prev.light.src === record.src
+        ? prev.topLuminance?.light
+        : undefined);
+    const preservedTint =
+      record.tint ??
+      (prev?.kind === 'image' && 'src' in prev.light && prev.light.src === record.src
+        ? prev.tint.light
+        : undefined);
     registry.registerVariant(
       createCustomImageVariant({
         ...record,
+        ...(preservedTopLum !== undefined ? { topLuminance: preservedTopLum } : {}),
+        ...(preservedTint !== undefined ? { tint: preservedTint } : {}),
         origin: 'user',
         familyId: 'custom-photos',
       }),

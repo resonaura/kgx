@@ -25,162 +25,12 @@ interface PersistedTccState {
   readonly indicatorsOnExternalDisplays: boolean;
 }
 
-const DEFAULT_ENTRIES: readonly TccEntry[] = [
-  {
-    service: 'location',
-    client: 'weather',
-    clientType: 'bundle_id',
-    authValue: 'allowed',
-    authReason: 'user_consent',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Weather',
-  },
-  {
-    service: 'photos',
-    client: 'photos',
-    clientType: 'bundle_id',
-    authValue: 'allowed',
-    authReason: 'system_set',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Photos',
-  },
-  {
-    service: 'calendars',
-    client: 'calendar',
-    clientType: 'bundle_id',
-    authValue: 'allowed',
-    authReason: 'system_set',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Calendar',
-  },
-  {
-    service: 'camera',
-    client: 'com.resonaura.meet',
-    clientType: 'bundle_id',
-    authValue: 'allowed',
-    authReason: 'user_consent',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Yuzu Meet',
-  },
-  {
-    service: 'microphone',
-    client: 'com.resonaura.meet',
-    clientType: 'bundle_id',
-    authValue: 'allowed',
-    authReason: 'user_consent',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Yuzu Meet',
-  },
-  {
-    service: 'camera',
-    client: 'com.obsproject.Studio',
-    clientType: 'flatpak_id',
-    authValue: 'allowed',
-    authReason: 'user_set',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'OBS Studio',
-  },
-  {
-    service: 'screen-recording',
-    client: 'com.obsproject.Studio',
-    clientType: 'flatpak_id',
-    authValue: 'allowed',
-    authReason: 'user_set',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'OBS Studio',
-  },
-  {
-    service: 'system-audio-only',
-    client: 'com.discordapp.Discord',
-    clientType: 'flatpak_id',
-    authValue: 'allowed',
-    authReason: 'user_consent',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Discord',
-  },
-  {
-    service: 'microphone',
-    client: 'com.discordapp.Discord',
-    clientType: 'flatpak_id',
-    authValue: 'allowed',
-    authReason: 'user_consent',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Discord',
-  },
-  {
-    service: 'files:desktop',
-    client: 'editor',
-    clientType: 'bundle_id',
-    authValue: 'allowed',
-    authReason: 'user_consent',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Text Editor',
-  },
-  {
-    service: 'files:documents',
-    client: 'editor',
-    clientType: 'bundle_id',
-    authValue: 'allowed',
-    authReason: 'user_consent',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Text Editor',
-  },
-  {
-    service: 'files:downloads',
-    client: 'editor',
-    clientType: 'bundle_id',
-    authValue: 'denied',
-    authReason: 'user_set',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Text Editor',
-  },
-  {
-    service: 'full-disk-access',
-    client: 'terminal',
-    clientType: 'bundle_id',
-    authValue: 'denied',
-    authReason: 'user_set',
-    indirectObject: '',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Terminal',
-  },
-  {
-    service: 'automation',
-    client: 'terminal',
-    clientType: 'bundle_id',
-    authValue: 'allowed',
-    authReason: 'user_consent',
-    indirectObject: 'files',
-    lastModifiedAt: 1_760_000_000_000,
-    expiresAt: null,
-    appName: 'Terminal',
-  },
-];
+/**
+ * Zero-trust default policy: NO application (including built-in YuzuOS system apps) receives
+ * silent pre-granted permissions. Every app starts at `unknown` and triggers the native
+ * Liquid Glass consent modal on first use.
+ */
+const ZERO_TRUST_SEED: readonly TccEntry[] = [];
 
 function sameEntry(
   entry: TccEntry,
@@ -191,6 +41,11 @@ function sameEntry(
   return (
     entry.service === service && entry.client === client && entry.indirectObject === indirectObject
   );
+}
+
+function parseClientType(raw: unknown): TccClientType {
+  if (raw === 'flatpak_id' || raw === 'executable_path' || raw === 'wine_prefix') return raw;
+  return 'bundle_id';
 }
 
 function readPersisted(store: StorePort | undefined, seed: readonly TccEntry[]): PersistedTccState {
@@ -210,10 +65,6 @@ function readPersisted(store: StorePort | undefined, seed: readonly TccEntry[]):
       const rec = item as Record<string, unknown>;
       if (typeof rec.service !== 'string' || !isTccService(rec.service)) continue;
       if (typeof rec.client !== 'string' || rec.client.length === 0) continue;
-      const clientType: TccClientType =
-        rec.clientType === 'flatpak_id' || rec.clientType === 'executable_path'
-          ? rec.clientType
-          : 'bundle_id';
       const authValue: TccAuthValue =
         rec.authValue === 'denied' || rec.authValue === 'allowed' || rec.authValue === 'limited'
           ? rec.authValue
@@ -225,7 +76,7 @@ function readPersisted(store: StorePort | undefined, seed: readonly TccEntry[]):
       entries.push({
         service: rec.service,
         client: rec.client,
-        clientType,
+        clientType: parseClientType(rec.clientType),
         authValue,
         authReason,
         indirectObject: typeof rec.indirectObject === 'string' ? rec.indirectObject : '',
@@ -259,11 +110,14 @@ interface QueuedPrompt {
   readonly resolve: (outcome: PermissionPromptOutcome) => void;
 }
 
-/** Browser-safe persistent TCC permission store implementing `PrivacyPort`. */
-export function createBrowserPrivacyPort(options: BrowserPrivacyOptions = {}): PrivacyPort {
+/**
+ * Browser Testbench zero-trust TCC permission provider (`MockTccProvider` / `PrivacyPort`).
+ * Starts with zero pre-granted system apps so interactive first-run popups trigger for every app.
+ */
+export function createMockTccProvider(options: BrowserPrivacyOptions = {}): PrivacyPort {
   const {
     store,
-    seed = DEFAULT_ENTRIES,
+    seed = ZERO_TRUST_SEED,
     onRevoke,
     onOpenCategoryInSettings,
     authenticate,
@@ -417,3 +271,6 @@ export function createBrowserPrivacyPort(options: BrowserPrivacyOptions = {}): P
     ...(authenticate ? { authenticate } : {}),
   };
 }
+
+/** Alias retained for existing browser testbench & unit-test callers. */
+export const createBrowserPrivacyPort = createMockTccProvider;

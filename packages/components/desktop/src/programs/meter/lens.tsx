@@ -10,7 +10,7 @@ import type { Reading } from './session.js';
 
 /** A pixel in the space that its numbers are of. */
 function cssOf(space: ScreenState['space'], r = 0, g = 0, b = 0): string {
-  if (space === 'srgb') return `rgb(${r} ${g} ${b})`;
+  if (space === 'srgb') return `rgb(${r}, ${g}, ${b})`;
   return `color(display-p3 ${r / 255} ${g / 255} ${b / 255})`;
 }
 

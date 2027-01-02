@@ -25,6 +25,9 @@ const Magnifier = React.memo(function Magnifier({
 
 /** Draws signs for the reader with the faces of the computer. */
 function drawer(): Draw {
+  if (typeof document === 'undefined') {
+    return (_sign, _font, side) => new Uint8Array(side * side);
+  }
   const board = document.createElement('canvas');
   const ctx = board.getContext('2d', { willReadFrequently: true });
   return (sign, { family, weight, italic }, side, size, base) => {

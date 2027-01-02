@@ -1134,6 +1134,7 @@ impl WaylandWindowStatePtr {
             window_geometry.size.width,
             window_geometry.size.height,
         );
+        state.client.flush();
 
         let initial_configure = self.frame_loop.get() == FrameLoop::Unconfigured;
         drop(state);
@@ -1752,6 +1753,7 @@ impl PlatformWindow for WaylandWindow {
             window_geometry.size.width,
             window_geometry.size.height,
         );
+        state.client.flush();
 
         state
             .globals
@@ -2058,6 +2060,7 @@ impl PlatformWindow for WaylandWindow {
             // Commit to apply it immediately, otherwise it only takes effect
             // on the next frame.
             state.surface.commit();
+            state.client.flush();
         }
     }
 
@@ -2067,6 +2070,7 @@ impl PlatformWindow for WaylandWindow {
             // Commit to apply it immediately, otherwise it only takes effect
             // on the next frame.
             state.surface.commit();
+            state.client.flush();
         }
     }
 
@@ -2096,17 +2100,20 @@ impl PlatformWindow for WaylandWindow {
             }
         }
 
-        // Commit so the new input region applies immediately. Otherwise it
-        // waits for the next frame, which could be the very click we want to
-        // allow passing through.
+        // Commit and flush immediately so the new input region applies right away.
         state.surface.commit();
+        state.client.flush();
     }
 
     fn set_blur_regions(&self, regions: &[Bounds<Pixels>]) {
         let mut state = self.borrow_mut();
         state.blur_regions = Some(regions.to_vec());
         update_window(state);
-        self.borrow().surface.commit();
+        let state = self.borrow();
+        state.surface.commit();
+        // Flush immediately so Wayland `org_kde_kwin_blur` reaches the compositor on first paint
+        // rather than waiting in the client socket buffer until the user clicks or moves the pointer.
+        state.client.flush();
     }
 
     fn window_decorations(&self) -> Decorations {

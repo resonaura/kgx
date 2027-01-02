@@ -15,6 +15,7 @@ function useWords(story: Story): readonly [title: string, body: string] {
   const t = useTranslation();
   const system = useSystemTimeLocale();
   const percent = (part: number): string => percentWords(system, Math.abs(part), false);
+  if (story.kind === 'article') return [story.title, story.publisher];
   if (story.kind === 'market') {
     const { up, down, best, worst } = story;
     return [
@@ -132,14 +133,16 @@ function StoryCard({
     <Row gapPx={12} align="center" style={{ layout: { width: pct(100) } }}>
       <Stack gapPx={3} style={{ layout: { flexGrow: 1, width: px(0) } }}>
         <Text size={11} weight={600} tone="muted">
-          {`${t(real ? 'Market Data' : 'Simulated market')} · ${formatMoment(system, story.at, { timeStyle: 'short' })}`}
+          {`${story.kind === 'article' ? story.publisher : t(real ? 'Market Data' : 'Simulated market')} · ${formatMoment(system, story.at, { timeStyle: 'short' })}`}
         </Text>
         <Text size={14} weight={700} style={{ typography: { maxLines: 2 } }}>
           {title}
         </Text>
-        <Text size={12} tone="secondary" style={{ typography: { maxLines: 2 } }}>
-          {body}
-        </Text>
+        {story.kind !== 'article' && (
+          <Text size={12} tone="secondary" style={{ typography: { maxLines: 2 } }}>
+            {body}
+          </Text>
+        )}
         {story.kind === 'market' && (
           <Row gapPx={6} style={{ layout: { padding: insets(5, 0, 0, 0) } }}>
             <MoverChip session={session} mover={story.best} />
@@ -147,10 +150,27 @@ function StoryCard({
           </Row>
         )}
       </Stack>
-      <Line line={story.line} base={story.before} width={88} height={54} label="" />
+      {story.kind !== 'article' && (
+        <Line line={story.line} base={story.before} width={88} height={54} label="" />
+      )}
     </Row>
   );
   const layout = { width: px(width), padding: insets(12, 14) };
+  if (story.kind === 'article') {
+    return (
+      <Pressable
+        ariaLabel={`${title}. ${body}`}
+        onActivate={() => session.host.openLink(story.url)}
+        style={{
+          ...CARD,
+          layout,
+          states: { hover: { material: new SolidMaterial(colorToken('textPrimary', 0.08)) } },
+        }}
+      >
+        {inner}
+      </Pressable>
+    );
+  }
   if (plain || story.kind === 'market') return <Box style={{ ...CARD, layout }}>{inner}</Box>;
   return (
     <Pressable

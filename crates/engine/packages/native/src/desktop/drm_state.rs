@@ -288,6 +288,15 @@ pub(super) fn handle_drm_command(
 ) -> bool {
     #[cfg(feature = "drm-backend")]
     {
+        if let Command::ConfigureInput {
+            key_style: Some(style),
+            ..
+        } = command
+        {
+            let is_command = style == "command";
+            kgx_compositor::set_command_key_style(is_command);
+            crate::custom_elements::input::set_command_key_style(is_command);
+        }
         let Some(bridge) = current_drm_bridge() else {
             return matches!(
                 command,
@@ -345,36 +354,60 @@ pub(super) fn handle_drm_command(
             Command::ConfigureInput {
                 natural_scroll,
                 tap_to_click,
+                tap_and_drag,
+                tap_drag_lock,
                 clickfinger,
                 disable_while_typing,
+                edge_scroll,
                 scroll_factor,
                 accel_speed,
+                accel_flat,
+                left_handed,
+                mouse_natural_scroll,
+                mouse_scroll_factor,
+                mouse_accel_speed,
+                mouse_accel_flat,
+                mouse_left_handed,
+                mouse_middle_emulation,
+                double_click_ms,
                 keyboard_layout,
                 keyboard_variant,
                 keyboard_model,
                 keyboard_options,
                 keyboard_group,
+                key_style: _,
             } => {
                 let mut tp: TouchpadConfig = bridge.touchpad_config();
-                if let Some(v) = natural_scroll {
-                    tp.natural_scroll = *v;
+                let mut pointer_changed = false;
+                macro_rules! set_tp {
+                    ($opt:expr, $field:ident) => {
+                        if let Some(v) = $opt {
+                            tp.$field = *v;
+                            pointer_changed = true;
+                        }
+                    };
                 }
-                if let Some(v) = tap_to_click {
-                    tp.tap_to_click = *v;
+                set_tp!(natural_scroll, natural_scroll);
+                set_tp!(tap_to_click, tap_to_click);
+                set_tp!(tap_and_drag, tap_and_drag);
+                set_tp!(tap_drag_lock, tap_drag_lock);
+                set_tp!(clickfinger, clickfinger);
+                set_tp!(disable_while_typing, disable_while_typing);
+                set_tp!(edge_scroll, edge_scroll);
+                set_tp!(scroll_factor, scroll_factor);
+                set_tp!(accel_speed, accel_speed);
+                set_tp!(accel_flat, accel_flat);
+                set_tp!(left_handed, left_handed);
+                set_tp!(mouse_natural_scroll, mouse_natural_scroll);
+                set_tp!(mouse_scroll_factor, mouse_scroll_factor);
+                set_tp!(mouse_accel_speed, mouse_accel_speed);
+                set_tp!(mouse_accel_flat, mouse_accel_flat);
+                set_tp!(mouse_left_handed, mouse_left_handed);
+                set_tp!(mouse_middle_emulation, mouse_middle_emulation);
+                set_tp!(double_click_ms, double_click_ms);
+                if pointer_changed {
+                    bridge.send(DrmCommand::ConfigureTouchpad(tp));
                 }
-                if let Some(v) = clickfinger {
-                    tp.clickfinger = *v;
-                }
-                if let Some(v) = disable_while_typing {
-                    tp.disable_while_typing = *v;
-                }
-                if let Some(v) = scroll_factor {
-                    tp.scroll_factor = *v;
-                }
-                if let Some(v) = accel_speed {
-                    tp.accel_speed = *v;
-                }
-                bridge.send(DrmCommand::ConfigureTouchpad(tp));
 
                 if keyboard_layout.is_some()
                     || keyboard_variant.is_some()

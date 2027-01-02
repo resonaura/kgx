@@ -91,7 +91,11 @@ export * from './stocks/index.js';
 export * from './locator/index.js';
 export * from './maps/index.js';
 export * from './messages/index.js';
+export * from './app-store/index.js';
+export * from './movies/index.js';
+export * from './music/index.js';
 export * from './phone-mirror/index.js';
+export { SoftwareUpdatePage, type SoftwareUpdatePageProps } from '../settings/software-update/page.js';
 export * from './voiceover/index.js';
 export {
   DEFAULT_PHOTO_CACHE_CONFIG,

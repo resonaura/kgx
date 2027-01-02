@@ -60,11 +60,13 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   layer,
   unit,
   onLayerChange,
+  onOpenFullscreen,
 }: {
   readonly snapshot: WeatherSnapshot;
   readonly layer: MapLayerKind;
   readonly unit: TempUnit;
   readonly onLayerChange: (layer: MapLayerKind) => void;
+  readonly onOpenFullscreen?: () => void;
 }): React.ReactElement {
   const t = useTranslation();
   const localize = useLocalize();
@@ -75,12 +77,13 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   const { viewport } = useKgxUi();
   const lively = useLively();
   const paused = usePaused();
-  const registry = React.useContext(WeatherSurfaceContext)?.registry;
+  const surfaceCtx = React.useContext(WeatherSurfaceContext);
+  const registry = surfaceCtx?.registry;
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
   const [readyTick, setReadyTick] = React.useState(0);
   const [stage, setStage] = React.useState<MapStage>();
   const [size, setSize] = React.useState({ width: 340, height: 260 });
-  const [zoom, setZoom] = React.useState(8);
+  const zoom = 8;
   const [playing, setPlaying] = React.useState(true);
   const timeline = React.useMemo(() => createRadarTimelineChannel(), []);
 
@@ -88,18 +91,23 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   const targetRef = React.useRef<number | null>(null);
   const paintRef = React.useRef<((nowMs: number) => void) | null>(null);
   const particlesRef = React.useRef<StreamParticle[] | null>(null);
-  if (!particlesRef.current) particlesRef.current = createStreamParticles(85);
+  if (!particlesRef.current) particlesRef.current = createStreamParticles(70);
   const cacheRef = React.useRef<RadarDrawCache | null>(null);
   if (!cacheRef.current) cacheRef.current = createRadarDrawCache();
 
-  // Integer native DPR (1× or 2× Retina) eliminates fractional resampling blur on map tiles & labels.
-  const rawDpr =
-    typeof window !== 'undefined' && typeof window.devicePixelRatio === 'number'
-      ? window.devicePixelRatio
-      : 1;
-  const dpr = Math.max(1, Math.min(2, Math.round(rawDpr)));
-  const pixelWidth = Math.max(160, Math.round(size.width * dpr));
-  const pixelHeight = Math.max(120, Math.round(size.height * dpr));
+  // Render the soft weather cloud/precip overlay at 1× CSS pixels (GPU bilinearly upscales) for 4× faster updates.
+  const dpr = 1;
+  const pixelWidth = Math.max(160, Math.round(size.width));
+  const pixelHeight = Math.max(120, Math.round(size.height));
+  const tintRgb = React.useMemo<readonly [number, number, number]>(() => {
+    const raw = surfaceCtx?.cardTint;
+    if (!raw || raw.kind !== 'rgba') return [8, 18, 36];
+    return [
+      Math.max(4, Math.round(raw.r * 0.42)),
+      Math.max(8, Math.round(raw.g * 0.48)),
+      Math.max(18, Math.round(raw.b * 0.62)),
+    ];
+  }, [surfaceCtx?.cardTint]);
 
   const live = React.useRef({
     snapshot,
@@ -107,6 +115,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
     zoom,
     playing,
     stage,
+    tintRgb,
     reducedMotion: viewport.reducedMotion,
   });
   live.current = {
@@ -115,6 +124,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
     zoom,
     playing,
     stage,
+    tintRgb,
     reducedMotion: viewport.reducedMotion,
   };
 
@@ -154,6 +164,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
         zoom: curZoom,
         playing: isPlaying,
         stage: ground,
+        tintRgb: tint,
         reducedMotion,
       } = live.current;
 
@@ -191,6 +202,10 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
         reducedMotion,
         particles: particlesRef.current!,
         cache: cacheRef.current!,
+        ...(ground ? { stage: ground } : {}),
+        showClouds: true,
+        tintRgb: tint,
+        tintAlpha: 0.46,
       });
       ctx.restore();
       if (typeof node.present === 'function') node.present();
@@ -211,7 +226,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
         if (!isCardSeen(registry?.current, MAP)) return 300;
         paint(nowMs);
         const { playing: moves, layer: shown } = live.current;
-        return moves || shown === 'wind' || targetRef.current !== null ? 42 : 250;
+        return moves || shown === 'wind' || targetRef.current !== null ? 66 : 280;
       },
       lively,
       paused,
@@ -303,7 +318,12 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
           border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.16) },
         }}
       >
-        <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
+        <Box
+          style={{
+            layout: { position: 'absolute', inset: insets(0) },
+            pointerEvents: 'none',
+          }}
+        >
           <MapView
             ariaLabel={cardTitle}
             look={{
@@ -318,6 +338,16 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
             onStage={setStage}
           />
         </Box>
+        {onOpenFullscreen && (
+          <Pressable
+            ariaLabel={t('Open full screen weather map')}
+            onActivate={onOpenFullscreen}
+            style={{
+              layout: { position: 'absolute', inset: insets(0), zIndex: 2 },
+              cursor: 'pointer',
+            }}
+          />
+        )}
         <CanvasSurface
           canvasRef={canvasRef}
           onCanvasReady={() => setReadyTick((n) => n + 1)}
@@ -412,37 +442,35 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
           </Text>
         </Box>
 
-        <Stack
-          gapPx={4}
-          style={{
-            layout: { position: 'absolute', inset: { right: px(8), top: px(8) }, zIndex: 5 },
-          }}
-        >
-          {(['plus', 'minus'] as const).map((iconName) => (
+        {onOpenFullscreen && (
+          <Stack
+            gapPx={4}
+            style={{
+              layout: { position: 'absolute', inset: { right: px(8), top: px(8) }, zIndex: 5 },
+            }}
+          >
             <Pressable
-              key={iconName}
-              ariaLabel={iconName === 'plus' ? t('Zoom in map') : t('Zoom out map')}
-              onActivate={() =>
-                setZoom((z) => (iconName === 'plus' ? Math.min(11, z + 1) : Math.max(6, z - 1)))
-              }
+              ariaLabel={t('Full Screen')}
+              title={t('Full Screen')}
+              onActivate={onOpenFullscreen}
               style={{
                 layout: {
-                  width: px(26),
-                  height: px(26),
+                  width: px(28),
+                  height: px(28),
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                 },
                 corners: corners(8, 'round'),
-                material: new SolidMaterial(rgba(12, 20, 34, 0.74)),
-                border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.16) },
+                material: new SolidMaterial(rgba(10, 18, 34, 0.78)),
+                border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.18) },
                 cursor: 'pointer',
               }}
             >
-              <KgxIcon name={iconName} size={13} color={INK_PRIMARY} />
+              <KgxIcon name="maximize-2" size={13} color={INK_PRIMARY} />
             </Pressable>
-          ))}
-        </Stack>
+          </Stack>
+        )}
 
         <RadarTimeline
           playing={playing}

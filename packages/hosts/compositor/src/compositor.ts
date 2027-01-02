@@ -16,6 +16,7 @@ export interface CompositorRenderer {
   startCompositor(callback: (report: string) => void, x11: boolean): void;
   sendCompositorCommand(json: string): void;
   stopCompositor(): void;
+  pointerPosition?: () => readonly number[] | null;
 }
 
 export interface CompositorOptions {
@@ -138,12 +139,34 @@ export function createCompositor(
         type: 'configure-input',
         ...(config.naturalScroll === undefined ? {} : { naturalScroll: config.naturalScroll }),
         ...(config.tapToClick === undefined ? {} : { tapToClick: config.tapToClick }),
+        ...(config.tapAndDrag === undefined ? {} : { tapAndDrag: config.tapAndDrag }),
+        ...(config.tapDragLock === undefined ? {} : { tapDragLock: config.tapDragLock }),
         ...(config.clickfinger === undefined ? {} : { clickfinger: config.clickfinger }),
         ...(config.disableWhileTyping === undefined
           ? {}
           : { disableWhileTyping: config.disableWhileTyping }),
+        ...(config.edgeScroll === undefined ? {} : { edgeScroll: config.edgeScroll }),
         ...(config.scrollFactor === undefined ? {} : { scrollFactor: config.scrollFactor }),
         ...(config.accelSpeed === undefined ? {} : { accelSpeed: config.accelSpeed }),
+        ...(config.accelFlat === undefined ? {} : { accelFlat: config.accelFlat }),
+        ...(config.leftHanded === undefined ? {} : { leftHanded: config.leftHanded }),
+        ...(config.mouseNaturalScroll === undefined
+          ? {}
+          : { mouseNaturalScroll: config.mouseNaturalScroll }),
+        ...(config.mouseScrollFactor === undefined
+          ? {}
+          : { mouseScrollFactor: config.mouseScrollFactor }),
+        ...(config.mouseAccelSpeed === undefined
+          ? {}
+          : { mouseAccelSpeed: config.mouseAccelSpeed }),
+        ...(config.mouseAccelFlat === undefined ? {} : { mouseAccelFlat: config.mouseAccelFlat }),
+        ...(config.mouseLeftHanded === undefined
+          ? {}
+          : { mouseLeftHanded: config.mouseLeftHanded }),
+        ...(config.mouseMiddleEmulation === undefined
+          ? {}
+          : { mouseMiddleEmulation: config.mouseMiddleEmulation }),
+        ...(config.doubleClickMs === undefined ? {} : { doubleClickMs: whole(config.doubleClickMs) }),
         ...(config.keyboardLayout === undefined ? {} : { keyboardLayout: config.keyboardLayout }),
         ...(config.keyboardVariant === undefined
           ? {}
@@ -153,6 +176,7 @@ export function createCompositor(
           ? {}
           : { keyboardOptions: config.keyboardOptions }),
         ...(config.keyboardGroup === undefined ? {} : { keyboardGroup: config.keyboardGroup }),
+        ...(config.keyStyle === undefined ? {} : { keyStyle: config.keyStyle }),
       }),
     lockSession: (locked, options) =>
       send({
@@ -169,6 +193,14 @@ export function createCompositor(
         ...(pointer ? { pointer } : {}),
       }),
     stopCapture: (id) => send({ type: 'stop-capture', id }),
+    pointerPosition: () => {
+      const pos = renderer.pointerPosition?.();
+      if (!pos || pos.length < 2) return null;
+      const [x, y] = pos;
+      return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)
+        ? [x, y]
+        : null;
+    },
     setClipboard: ({ text, files, imagePngBase64 }) =>
       send({
         type: 'set-clipboard',

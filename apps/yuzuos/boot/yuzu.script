@@ -9,13 +9,36 @@ base = Image("base.png");
 logo = Sprite(base.Scale(480 / scale, 480 / scale));
 logo.SetPosition(center_x - 240 / scale, center_y - 240 / scale, 0);
 bar = Image("bar.png");
-progress = Sprite();
-progress.SetPosition(center_x - 199 / scale, center_y + 216 / scale, 1);
+bar_h = Math.Int(10 / scale);
+cap_w = Math.Int(5 / scale);
+if (cap_w < 2) cap_w = 2;
+bar_x = center_x - 199 / scale;
+bar_y = center_y + 216 / scale;
+bar_scaled = bar.Scale(Math.Int(398 / scale), bar_h);
+cap_left_img = bar_scaled.Crop(0, 0, cap_w, bar_h);
+cap_right_img = bar_scaled.Crop(Math.Int(398 / scale) - cap_w, 0, cap_w, bar_h);
+bar_mid_img = bar_scaled.Crop(cap_w, 0, 1, bar_h);
+
+progress_left = Sprite(cap_left_img);
+progress_left.SetPosition(bar_x, bar_y, 1);
+progress_mid = Sprite();
+progress_mid.SetPosition(bar_x + cap_w, bar_y, 1);
+progress_right = Sprite(cap_right_img);
+progress_right.SetPosition(bar_x + cap_w, bar_y, 1);
+
 last = 0;
 fun advance(part) {
     pixels = Math.Int(part * 398 / global.scale);
+    if (pixels < global.cap_w * 2) pixels = global.cap_w * 2;
     if (pixels > global.last) {
-        global.progress.SetImage(global.bar.Scale(pixels, 10 / global.scale));
+        mid_w = pixels - global.cap_w * 2;
+        if (mid_w > 0) {
+            global.progress_mid.SetImage(global.bar_mid_img.Scale(mid_w, global.bar_h));
+            global.progress_mid.SetOpacity(1);
+        } else {
+            global.progress_mid.SetOpacity(0);
+        }
+        global.progress_right.SetPosition(global.bar_x + global.cap_w + mid_w, global.bar_y, 1);
         global.last = pixels;
     }
 }

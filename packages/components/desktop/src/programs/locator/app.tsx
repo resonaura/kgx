@@ -52,6 +52,17 @@ export function LocatorApp({
   const selected = session.selectedEntity();
   const [inspected, setInspected] = React.useState<string | null>(null);
   const inspecting = selected !== null && inspected === selected.id;
+  // Keep the last inspected entity mounted briefly so the detail popover animates out cleanly.
+  const [shownEntity, setShownEntity] = React.useState(selected);
+  React.useEffect(() => {
+    if (inspecting && selected) {
+      setShownEntity(selected);
+      return;
+    }
+    if (!shownEntity) return;
+    const timer = setTimeout(() => setShownEntity(null), 190);
+    return () => clearTimeout(timer);
+  }, [inspecting, selected, shownEntity]);
 
   return (
     <Box
@@ -98,9 +109,10 @@ export function LocatorApp({
         onOpenNotifications={() => setModal('notifications')}
       />
 
-      {inspecting && (
+      {shownEntity && (
         <EntityDetailPopover
-          entity={selected}
+          entity={shownEntity}
+          open={inspecting}
           session={session}
           state={state}
           onClose={() => setInspected(null)}

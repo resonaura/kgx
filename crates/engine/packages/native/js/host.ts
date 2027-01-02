@@ -985,6 +985,7 @@ export interface MutationRenderer {
   setKeyboardFocusDim(enabled: boolean): void
   setCustomProp(id: number, key: string, value: object | string | number | boolean | null): void
   flushMutations(): void
+  isWindowOpen?(): boolean
 }
 
 export type DebugFrameOverlayMode = "hidden" | "minimal" | "full"

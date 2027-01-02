@@ -23,6 +23,12 @@ const APPLE_SPI = [
   'B: EV=120003',
 ].join('\n');
 const BUTTONS = device('05ac', 'kbd event7', '3');
+const SPOOFED_BT = [
+  'I: Bus=0005 Vendor=05ac Product=0220 Version=0001',
+  'N: Name="Trust Bluetooth Keyboard"',
+  'H: Handlers=sysrq kbd event15 leds',
+  'B: EV=120013',
+].join('\n');
 
 let home: string;
 beforeAll(async () => {
@@ -41,6 +47,7 @@ describe('the keyboard of a person', () => {
     expect(hasCommandKeyboard([OTHER, COMMAND].join('\n\n'))).toBe(true);
     expect(hasCommandKeyboard([OTHER, APPLE_SPI].join('\n\n'))).toBe(true);
     expect(hasCommandKeyboard([OTHER, BUTTONS].join('\n\n'))).toBe(false);
+    expect(hasCommandKeyboard([OTHER, SPOOFED_BT].join('\n\n'))).toBe(false);
     expect(hasCommandKeyboard('')).toBe(false);
     expect(isAppleDmi('Apple Inc.\n', 'MacBookPro14,1\n')).toBe(true);
     expect(isAppleDmi('LENOVO', 'ThinkPad')).toBe(false);

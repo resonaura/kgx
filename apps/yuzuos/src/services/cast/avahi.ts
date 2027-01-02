@@ -6,7 +6,7 @@ import { access } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { isIP, BlockList } from 'node:net';
-import { networkInterfaces } from 'node:os';
+import { hostname, networkInterfaces } from 'node:os';
 import type { Discovery, ServiceRecord } from '@kgx/desktop';
 const exec = promisify(execFile);
 export type Run = (name: string, ...args: string[]) => Promise<string>;
@@ -59,8 +59,13 @@ export function avahi(lines: string, neighbors: string): ServiceRecord[] {
     if (mac) macs.set(ip, mac);
   }
   const found: ServiceRecord[] = [];
+  const localIps = new Set<string>(['127.0.0.1', '::1']);
+  const localMacs = new Set<string>();
+  const localHost = hostname().trim().toLowerCase().replace(/\.local\.?$/, '');
   const ranges = Object.values(networkInterfaces()).flatMap((rows) =>
-    (rows ?? []).flatMap(({ address, cidr, internal, family }) => {
+    (rows ?? []).flatMap(({ address, cidr, internal, family, mac }) => {
+      if (address) localIps.add(address.toLowerCase().split('%')[0] ?? address.toLowerCase());
+      if (mac && mac !== '00:00:00:00:00:00') localMacs.add(mac.toLowerCase());
       if (!cidr || internal) return [];
       const type = family === 'IPv4' ? 'ipv4' : 'ipv6';
       const block = new BlockList();
@@ -90,10 +95,17 @@ export function avahi(lines: string, neighbors: string): ServiceRecord[] {
     )
       continue;
     if (family === 'IPv6' && /^fe[89ab]/i.test(address)) continue; // Scoped IPv6 needs an interface.
+    // Never list this machine's own AirPlay / RAOP / Cast receiver as a remote cast target.
+    const cleanHost = host.trim().toLowerCase().replace(/\.$/, '').replace(/\.local$/, '');
+    if (localIps.has(address.toLowerCase()) || (localHost !== '' && cleanHost === localHost)) {
+      continue;
+    }
     const txt: Record<string, string> = {};
     for (const [, key, value] of data.join(';').matchAll(/"([\w-]+)=((?:\\.|[^"\\])*)"/g)) {
       if (!Object.hasOwn(Object.prototype, key)) txt[key] = decode(value);
     }
+    const recordMac = (macs.get(address) ?? txt.deviceid ?? '').toLowerCase();
+    if (recordMac !== '' && localMacs.has(recordMac)) continue;
     found.push({
       name: decode(name),
       type,

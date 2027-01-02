@@ -368,14 +368,14 @@ function DockAt({
         role="toolbar"
         ariaLabel={ariaLabel}
         motion={{
-          initial: false,
+          initial: !still && !autoHide ? { x: away.x, y: away.y, opacity: 0 } : false,
           animate: {
             x: reveal.shown ? 0 : away.x,
             y: reveal.shown ? 0 : away.y,
-            opacity: reveal.shown || !still ? 1 : 0,
+            opacity: reveal.shown ? 1 : still ? 0 : 1,
           },
-          durationMs: still ? 0 : 260,
-          ease: [0.3, 0, 0.1, 1],
+          durationMs: still ? 0 : 320,
+          ease: [0.22, 1, 0.36, 1],
         }}
         {...pointer.handlers}
         style={{

@@ -73,4 +73,17 @@ impl KazumiGXRenderer {
         #[cfg(not(all(target_os = "linux", feature = "compositor")))]
         Err(Error::from_reason(UNAVAILABLE))
     }
+
+    /// Current global DRM pointer position in logical desktop coordinates, if available.
+    #[napi]
+    pub fn pointer_position(&self) -> Option<Vec<f64>> {
+        #[cfg(all(target_os = "linux", feature = "drm-backend"))]
+        {
+            kgx_compositor::drm::current_pointer_pos().map(|(x, y)| vec![x, y])
+        }
+        #[cfg(not(all(target_os = "linux", feature = "drm-backend")))]
+        {
+            None
+        }
+    }
 }

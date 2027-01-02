@@ -15,6 +15,7 @@ import {
 } from '@kgx/ir';
 import { VolumeIcon } from '@kgx/shell';
 import { Box, Glass, KgxIcon, Pressable, Row, Slider, Stack, Text } from '@kgx/ui';
+import { NowPlayingTileBody } from './now-playing-tile.js';
 import { usePort, useShell } from '../view/context.js';
 import { resolveControlStatus, runControlAction } from './actions.js';
 import { CONTROL_BY_ID } from './catalog.js';
@@ -217,112 +218,17 @@ export const ControlTile = React.memo(function ControlTile({
       </Glass>
     );
   } else if (slot.controlId === 'now-playing') {
-    const media = casting.media;
-    const np = media
-      ? {
-          playing: media.playing,
-          title: media.media?.title,
-          artist: casting.devices.find((d) => d.id === media.id)?.name,
-        }
-      : cc.nowPlaying;
     body = (
-      <Glass paddingPx={0} radiusPx={radius} style={tileShellStyle}>
-        <Stack
-          justify="between"
-          style={{ layout: { width: pct(100), height: pct(100), padding: insets(12, 14) } }}
-        >
-          <Row align="center" gapPx={10}>
-            <Box
-              style={{
-                layout: {
-                  width: px(slot.size === '2x2' ? 42 : 34),
-                  height: px(slot.size === '2x2' ? 42 : 34),
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                },
-                corners: corners(10, 'superellipse', 1.4),
-                material: new SolidMaterial(
-                  np.playing ? colorToken('accent', 0.28) : colorToken('textPrimary', 0.12),
-                ),
-              }}
-            >
-              <KgxIcon
-                name="music"
-                size={18}
-                color={np.playing ? colorToken('accent') : colorToken('textSecondary')}
-              />
-            </Box>
-            {slot.size === '2x2' && (
-              <Pressable
-                ariaLabel={t('Sound Output')}
-                onActivate={() => !edit && onOpenStatus('sound')}
-              >
-                <KgxIcon name="volume-2" size={17} />
-              </Pressable>
-            )}
-            {slot.size !== '2x2' && (
-              <Stack gapPx={1} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
-                <Text size={13} weight={600} style={{ typography: { truncate: true } }}>
-                  {np.title}
-                </Text>
-                {np.artist && (
-                  <Text size={11} tone="secondary" style={{ typography: { truncate: true } }}>
-                    {np.artist}
-                  </Text>
-                )}
-              </Stack>
-            )}
-          </Row>
-          {slot.size === '2x2' && (
-            <Stack gapPx={1}>
-              <Text size={13.5} weight={600} style={{ typography: { truncate: true } }}>
-                {np.title}
-              </Text>
-              {np.artist && (
-                <Text size={11} tone="secondary" style={{ typography: { truncate: true } }}>
-                  {np.artist}
-                </Text>
-              )}
-            </Stack>
-          )}
-          <Row justify="between" align="center" style={{ layout: { padding: insets(0, 6) } }}>
-            <Pressable
-              ariaLabel={t('Previous Track')}
-              onActivate={() => !edit && shell.controls.stepNowPlaying(-1)}
-              style={{ layout: { padding: insets(4) }, cursor: 'pointer' }}
-            >
-              <KgxIcon name="chevron-left" size={18} color={colorToken('textSecondary')} />
-            </Pressable>
-            <Pressable
-              ariaLabel={t(np.playing ? 'castPause' : 'castPlay')}
-              onActivate={() =>
-                !edit &&
-                (media
-                  ? shell.ports.cast?.control(media.id, 'media', {
-                      action: media.playing ? 'pause' : 'play',
-                    })
-                  : shell.controls.toggleNowPlaying())
-              }
-              style={{ layout: { padding: insets(4) }, cursor: 'pointer' }}
-            >
-              <KgxIcon
-                name={np.playing ? 'pause' : 'play'}
-                size={20}
-                color={colorToken('textPrimary')}
-              />
-            </Pressable>
-            <Pressable
-              ariaLabel={t('Next Track')}
-              onActivate={() => !edit && shell.controls.stepNowPlaying(1)}
-              style={{ layout: { padding: insets(4) }, cursor: 'pointer' }}
-            >
-              <KgxIcon name="chevron-right" size={18} color={colorToken('textSecondary')} />
-            </Pressable>
-          </Row>
-        </Stack>
-      </Glass>
+      <NowPlayingTileBody
+        slot={slot}
+        radius={radius}
+        tileShellStyle={tileShellStyle}
+        nowPlaying={cc.nowPlaying}
+        casting={casting}
+        edit={edit}
+        shell={shell}
+        onOpenStatus={onOpenStatus}
+      />
     );
   } else if (isCircle) {
     const active = status.active;

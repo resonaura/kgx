@@ -24,7 +24,7 @@ export function renderProgressiveBlur(
   { maxRadius, start, edge = 'bottom', style }: HostProgressiveBlurProps,
   context: RenderContext,
 ) {
-  const isTop = edge === 'top' ? 1 : 0;
+  const edgeMode = edge === 'left' ? 3 : edge === 'right' ? 2 : edge === 'top' ? 1 : 0;
   return (
     <div
       style={{
@@ -52,7 +52,7 @@ export function renderProgressiveBlur(
                 samplesBackdrop: true,
                 time: 0,
                 backdropBlurRadius: Math.max(0.5, maxRadius * tier.scale),
-                params: [begin, isTop, plateau],
+                params: [begin, edgeMode, plateau],
               },
             }}
           />

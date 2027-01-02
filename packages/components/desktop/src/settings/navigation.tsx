@@ -18,10 +18,10 @@ export const groups = [
   ['Notifications', 'Sound', 'Focus'],
   ['Lock Screen', 'Privacy', 'Biometrics', 'Users & Groups'],
   ['Internet Accounts', 'Apple Integration'],
-  ['Keyboard'],
+  ['Keyboard', 'Mouse', 'Trackpad'],
 ] as const;
 export const general = [
-  ['About', 'Storage'],
+  ['About', 'Software Update', 'Storage'],
   ['Nearby & Casting', 'Date & Time', 'Language & Region', 'Login Items & Extensions'],
   ['Transfer or Reset'],
 ] as const;
@@ -48,7 +48,8 @@ export function parent(id: string) {
   if (id === 'input') return 'Keyboard';
   return id;
 }
-const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
+type TileIcon = readonly [SemanticIconName | (string & {}), SemanticColorToken];
+const icons: Record<Route, TileIcon> = {
   'Wi-Fi': ['wifi', 'hueBlue'],
   Bluetooth: ['bluetooth', 'hueBlue'],
   Network: ['network', 'hueBlue'],
@@ -72,7 +73,10 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   'Apple Integration': ['link', 'hueViolet'],
   Account: ['user', 'hueBlue'],
   Keyboard: ['keyboard', 'textMuted'],
+  Mouse: ['mouse', 'textMuted'],
+  Trackpad: ['touchpad', 'textMuted'],
   About: ['laptop', 'textMuted'],
+  'Software Update': ['refresh', 'hueBlue'],
   Storage: ['hard-drive', 'textMuted'],
   'Nearby & Casting': ['radio', 'hueBlue'],
   'Date & Time': ['clock', 'hueBlue'],
@@ -117,7 +121,14 @@ const synonyms: Partial<Record<Route, string>> = {
   Displays:
     'monitor arrange main screen resolution монитор основной расположение разрешение night shift warm brightness ночной режим тёплые цвета яркость',
   'Login Items & Extensions': 'autostart startup автозапуск автозагрузка',
+  Sound: 'whisper transcription speech voice memos audio output volume микрофон звук виспер транскрипция расшифровка речь',
   Privacy: 'camera security камера безопасность',
+  'Software Update':
+    'software update os kernel drivers firmware fwupd nixos upgrade обновление ядро драйверы прошивка',
+  Mouse:
+    'mouse scroll wheel scrolling natural invert inverted speed tracking acceleration flat sensitivity pointer left handed primary button middle click double click мышь мышка прокрутка скролл колёсико инверсия естественная скорость указатель ускорение чувствительность левша кнопка',
+  Trackpad:
+    'trackpad touchpad tap click drag lock two fingers edge scroll natural scrolling palm rejection disable while typing acceleration speed secondary click трекпад тачпад касание нажатие перетаскивание прокрутка скролл естественная скорость жесты ладонь ускорение',
 };
 const normalize = (s: string) => s.toLocaleLowerCase().replaceAll('ё', 'е').replace(/[‑–-]/g, ' ');
 export function matches(id: Route, q: string, languages: readonly string[] = []) {
@@ -130,7 +141,6 @@ export function matches(id: Route, q: string, languages: readonly string[] = [])
     .split(/\s+/)
     .every((part) => terms.includes(part));
 }
-type TileIcon = readonly [SemanticIconName, SemanticColorToken];
 export function Tile({ id, icon, size = 20 }: { id?: Route; icon?: TileIcon; size?: number }) {
   const [name, tone] = icon ?? icons[id ?? 'General'];
   return (

@@ -2,6 +2,12 @@
 
 export { MockDesktop, type MockDesktopProps, type MockParts } from './desktop.js';
 export {
+  createHotProgramRegistry,
+  type HotProgramRegistry,
+  type HotProgramRenderer,
+  type NativeStandHooks,
+} from './guarded.js';
+export {
   createBrowserHostImporter,
   createVfsCalendarHost,
   createVfsEditorHost,

@@ -84,7 +84,7 @@ export default defineProgram({
     const authdRpc = createAppleAuthdClient({ binaryPath: authdBinary, env: process.env, report });
     const webApple = new AppleDevices(apple.account);
     const appleProvider = isNativeYuzuRuntime()
-      ? new NativeAppleLocatorProvider(authdRpc)
+      ? new NativeAppleLocatorProvider(authdRpc, webApple)
       : webApple;
     const session: LocatorSession = new LocatorSession({
       storage: openStore(join(folder, 'locator.json'), report),

@@ -3,7 +3,13 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import type { IconLook } from '@kgx/desktop';
-import { compositeSemanticPresentation, resolveIconTintColor } from '@kgx/icons';
+import {
+  APP_ICON_METRICS,
+  compositeSemanticPresentation,
+  evaluateEnclosureSdf,
+  ICON_RENDERING_PARAMETERS,
+  resolveIconTintColor,
+} from '@kgx/icons';
 import { decodePngRgba, encodePngRgba } from '@kgx/icons/node';
 
 // Only these third-party bundles can supply an overlay. Never resolve a desktop entry as a path.
@@ -68,6 +74,42 @@ export async function overlay(
   if (!bytes) return;
   if (bytes.length > 256 * 1024 || bytes.readUInt32BE(16) !== 192 || bytes.readUInt32BE(20) !== 192)
     throw new Error('Invalid icon dimensions');
+  if (appearance === 'clear') {
+    // Match `LayeredIcons` clear glass backing: dark smoked glass (black 0.14..0.24) in dark mode
+    // and frosted white (white 0.22..0.10) in light mode so third-party clear variants (e.g.
+    // Telegram) carry the exact same tone as built-in icons over the live IconGlass plate.
+    const { rgba, width, height } = decodePngRgba(bytes);
+    const side = Math.min(width, height);
+    const bodySize = Math.max(16, Math.round((side * APP_ICON_METRICS.tileFraction) / 2) * 2);
+    const halfExtent = bodySize * 0.5;
+    const cornerRadius =
+      (ICON_RENDERING_PARAMETERS.defaultEnclosureCornerRadius / 1024) * bodySize;
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const bgVal = variation === 'dark' ? 0 : 255;
+    const out = new Uint8ClampedArray(rgba.length);
+    for (let y = 0; y < height; y += 1) {
+      const t = height > 1 ? y / (height - 1) : 0;
+      const bgAlpha = variation === 'dark' ? 0.14 + 0.1 * t : 0.22 - 0.12 * t;
+      for (let x = 0; x < width; x += 1) {
+        const idx = (y * width + x) * 4;
+        const fgR = rgba[idx] ?? 0;
+        const fgG = rgba[idx + 1] ?? 0;
+        const fgB = rgba[idx + 2] ?? 0;
+        const fgA = (rgba[idx + 3] ?? 0) / 255;
+        const sdf = evaluateEnclosureSdf(x + 0.5 - cx, y + 0.5 - cy, halfExtent, halfExtent, cornerRadius);
+        const cov = sdf.distance <= -0.5 ? 1 : sdf.distance >= 0.5 ? 0 : 0.5 - sdf.distance;
+        const dstA = bgAlpha * cov;
+        const outA = fgA + dstA * (1 - fgA);
+        if (outA <= 1e-4) continue;
+        out[idx] = Math.round((fgR * fgA + bgVal * dstA * (1 - fgA)) / outA);
+        out[idx + 1] = Math.round((fgG * fgA + bgVal * dstA * (1 - fgA)) / outA);
+        out[idx + 2] = Math.round((fgB * fgA + bgVal * dstA * (1 - fgA)) / outA);
+        out[idx + 3] = Math.round(outA * 255);
+      }
+    }
+    return encodePngRgba(out, width, height);
+  }
   if (appearance !== 'tinted') return bytes;
   const { rgba, width, height } = decodePngRgba(bytes);
   if (variation === 'dark') {

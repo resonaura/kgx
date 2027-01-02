@@ -45,9 +45,13 @@ async function hostOf(
   { dialogs, fs, ipc }: YuzuHost,
   file: string,
   apple: AppleAccount,
+  readWhisper: () => import('@kgx/desktop').WhisperWishes,
 ): Promise<VoiceHost> {
   const { env } = process;
-  const [ffmpeg, speech] = await Promise.all([commandOf('ffmpeg', env), speechHere(env)]);
+  const [ffmpeg, speech] = await Promise.all([
+    commandOf('ffmpeg', env),
+    speechHere(env, readWhisper),
+  ]);
   return {
     files: soundsIn(join(dirname(file), 'sounds')),
     apple,
@@ -107,11 +111,15 @@ async function hostOf(
 export default defineProgram({
   start: async ({ host, desktop, files }) => {
     const file = voiceFile(process.env);
+    const settings = settingsFrom(desktop, report);
     const { account: apple, stop: leaveApple } = openApple(process.env, report, {
       id: 'drive',
-      wishes: settingsFrom(desktop, report),
+      wishes: settings,
     });
-    const [store, own] = await Promise.all([openStore(file), hostOf(host, file, apple)]);
+    const [store, own] = await Promise.all([
+      openStore(file),
+      hostOf(host, file, apple, () => settings.state().wishes.whisper),
+    ]);
     const session = new VoiceSession(store, own);
     const take = (given: readonly string[]): void => followVoice(session, splitLinks(given).links);
     take(files);

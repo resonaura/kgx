@@ -20,7 +20,7 @@ const TCC_MIGRATIONS: readonly string[] = [
   CREATE TABLE IF NOT EXISTS access (
     service          TEXT NOT NULL,
     client           TEXT NOT NULL,
-    client_type      TEXT NOT NULL CHECK (client_type IN ('bundle_id', 'flatpak_id', 'executable_path')),
+    client_type      TEXT NOT NULL CHECK (client_type IN ('bundle_id', 'flatpak_id', 'executable_path', 'wine_prefix')),
     auth_value       TEXT NOT NULL CHECK (auth_value IN ('unknown', 'denied', 'allowed', 'limited')),
     auth_reason      TEXT NOT NULL CHECK (auth_reason IN ('user_consent', 'user_set', 'system_set')),
     indirect_object  TEXT NOT NULL DEFAULT '',
@@ -44,7 +44,7 @@ export function defaultUserTccDbPath(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): string {
   const dataHome = env.XDG_DATA_HOME || join(env.HOME || homedir(), '.local', 'share');
-  return join(dataHome, 'yuzu', 'tcc', 'tcc.db');
+  return join(dataHome, 'yuzu-tccd', 'tcc.db');
 }
 
 interface RawAccessRow {
@@ -87,7 +87,9 @@ function rowToEntry(row: object): TccEntry | null {
   if (!isAccessRow(row)) return null;
   if (!isTccService(row.service)) return null;
   const clientType: TccClientType =
-    row.client_type === 'flatpak_id' || row.client_type === 'executable_path'
+    row.client_type === 'flatpak_id' ||
+    row.client_type === 'executable_path' ||
+    row.client_type === 'wine_prefix'
       ? row.client_type
       : 'bundle_id';
   const authValue: TccAuthValue =

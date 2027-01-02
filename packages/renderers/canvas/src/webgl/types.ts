@@ -122,6 +122,7 @@ export interface NativeGlContext {
     writeOffset: number,
     size: number,
   ): void;
+  getBufferSubData(target: number, offset: number, size: number, dest: Uint8Array): void;
   genVertexArray(): number;
   deleteVertexArray(id: number): void;
   bindVertexArray(id: number): void;
@@ -342,5 +343,6 @@ export interface NativeGlContext {
     dest: Uint8Array,
   ): void;
   readFramebufferBgraRaw(width: number, height: number, dest: Uint8Array): void;
+  readFramebufferBgraPbo(width: number, height: number): void;
   readFramebufferBgraFlipped(width: number, height: number, dest: Uint8Array): void;
 }

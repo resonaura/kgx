@@ -64,6 +64,7 @@ pub use gpu::Gpu;
 pub use files::DraggedFiles;
 pub use grabs::{Hold, HoldPhase, Wish};
 pub use input::Input;
+pub use keys::set_command_key_style;
 pub use screens::{ScreenOutputSpec, ScreenPlace};
 pub use seat::Cursor;
 pub use toplevel::WindowKind;

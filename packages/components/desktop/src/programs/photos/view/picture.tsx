@@ -101,7 +101,7 @@ function LocalPicture({
   return <Shown src={useThumbnail(path, name, media, 0, fileBytes)?.src} name={name} fit={fit} />;
 }
 
-/** One that has to be fetched or made first. */
+/** One that has to be fetched or made first, with bounded automatic retry on transient failure. */
 function MadePicture({
   make,
   first,
@@ -115,17 +115,36 @@ function MadePicture({
 }) {
   const [src, setSrc] = React.useState(first);
   React.useEffect(() => {
+    if (first !== undefined) setSrc(first);
+  }, [first]);
+  React.useEffect(() => {
     if (first !== undefined) return;
     let here = true;
-    make().then(
-      (url) => here && url && setSrc(url),
-      () => undefined,
-    );
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = (triesLeft: number): void => {
+      make().then(
+        (url) => {
+          if (!here) return;
+          if (url) {
+            setSrc(url);
+          } else if (triesLeft > 0) {
+            retryTimer = setTimeout(() => attempt(triesLeft - 1), triesLeft === 2 ? 750 : 2400);
+          }
+        },
+        () => {
+          if (here && triesLeft > 0) {
+            retryTimer = setTimeout(() => attempt(triesLeft - 1), triesLeft === 2 ? 750 : 2400);
+          }
+        },
+      );
+    };
+    attempt(2);
     return () => {
       here = false;
+      clearTimeout(retryTimer);
     };
     // Another photo is another picture: they have keys.
-  }, []);
+  }, [first]);
   return <Shown src={src} name={name} fit={fit} />;
 }
 

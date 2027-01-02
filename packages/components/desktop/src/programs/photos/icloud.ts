@@ -96,6 +96,7 @@ export async function scanPhotos(
   const merged = new Map(initial.map((row) => [row.sourceId, row]));
   let rank = 0;
   let lastWrite = typeof saved === 'number' ? saved : 0;
+  let lastCheckpointAt = 0;
   const visibleIds = new Set<string>();
   const hiddenIds = new Set<string>();
   if (complete) for (const row of initial) (row.hidden ? hiddenIds : visibleIds).add(row.sourceId);
@@ -139,11 +140,19 @@ export async function scanPhotos(
       }
       // Publish early batches promptly, then coalesce on large libraries to avoid UI stalls.
       if (visible.length < 300 || pending >= Math.max(400, visible.length / 8)) publish();
-      const checkpointStep = lastWrite === 0 ? 100 : 300;
-      if (!complete && rank - lastWrite >= checkpointStep) {
+      // Scale disk checkpoints with library size + time so 40k+ photo libraries do not rewrite
+      // a 60 MB JSON index every 300 items (which otherwise spikes JS heap to gigabytes).
+      const now = Date.now();
+      const firstCheckpoint = lastWrite === 0 && rank >= 100;
+      const adaptiveStep = Math.max(1500, Math.floor(merged.size / 3));
+      if (
+        !complete &&
+        (firstCheckpoint || (rank - lastWrite >= adaptiveStep && now - lastCheckpointAt >= 20_000))
+      ) {
         publish();
         await cache?.writeIndex('icloud', visible, rank);
         lastWrite = rank;
+        lastCheckpointAt = Date.now();
       }
     }
   } catch (error) {

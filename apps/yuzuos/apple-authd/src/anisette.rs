@@ -12,17 +12,26 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow};
 use async_trait::async_trait;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as B64;
 use chrono::{SecondsFormat, Utc};
-use omnisette::adi_proxy::{ADIProxy, ADIProxyAnisetteProvider, ConfigurableADIProxy};
-use omnisette::anisette_headers_provider::AnisetteHeadersProvider;
+use omnisette::adi_proxy::{ADIProxy, ConfigurableADIProxy, DS_ID};
 use omnisette::store_services_core::StoreServicesCoreADIProxy;
-use reqwest::Client;
+use plist::{Dictionary, Value};
+use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue};
+use reqwest::{Client, ClientBuilder};
 use tokio::sync::Mutex;
 
 use crate::storage::{AuthStorage, MachineIdentity, ensure_private_dir, write_atomic_private};
 
 const APPLE_MUSIC_APK_URL: &str =
     "https://apps.mzstatic.com/content/android-apple-music-apk/applemusic.apk";
+const GSA_URL_BAG: &str = "https://gsa.apple.com/grandslam/GsService2/lookup";
+const PROVISION_UA: &str = "akd/1.0 CFNetwork/1404.0.5 Darwin/22.3.0";
+// Android CoreADI (`libCoreADI.so`) embeds Android attestation in `cpim`, so `midFinishProvisioning`
+// requires an Android `X-MMe-Client-Info` (sending macOS/Mac OS X fails with `-29003`).
+const ANDROID_PROVISION_CLIENT_INFO: &str =
+    "<Pixel 7> <Android;14;UQ1A.240205.002> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
 const MIN_VALID_UNIX_SECS: u64 = 1_704_067_200; // 2024-01-01T00:00:00Z
 
 #[cfg(target_arch = "x86_64")]
@@ -149,13 +158,15 @@ pub async fn ensure_adi_libraries(libs_dir: &Path) -> Result<()> {
     Ok(())
 }
 
-type ProviderInner = ADIProxyAnisetteProvider<StoreServicesCoreADIProxy<'static>>;
+type ProxyInner = StoreServicesCoreADIProxy<'static>;
 
-/// Production local Anisette v3 provider backed by `omnisette` + persisted `adi.pb`.
+/// Production local Anisette v3 provider backed by `omnisette`'s `StoreServicesCoreADIProxy`
+/// and persisted `adi.pb`, with custom provisioning that sends platform-consistent headers,
+/// `X-Apple-I-Client-Time`, and captures the server-assigned `X-Apple-I-MD-RINFO`.
 pub struct OmnisetteLocalAnisette {
     storage: Arc<AuthStorage>,
     identity: std::sync::RwLock<MachineIdentity>,
-    provider: Mutex<Option<ProviderInner>>,
+    proxy: Mutex<Option<ProxyInner>>,
 }
 
 impl OmnisetteLocalAnisette {
@@ -163,15 +174,15 @@ impl OmnisetteLocalAnisette {
         Self {
             storage,
             identity: std::sync::RwLock::new(identity),
-            provider: Mutex::new(None),
+            proxy: Mutex::new(None),
         }
     }
 
-    fn init_provider(
+    fn init_proxy(
         libs_dir: &PathBuf,
         state_dir: &PathBuf,
         identity: &MachineIdentity,
-    ) -> Result<ProviderInner> {
+    ) -> Result<ProxyInner> {
         let mut proxy = StoreServicesCoreADIProxy::with_custom_provisioning_path(libs_dir, state_dir)
             .map_err(|e| anyhow!("initializing StoreServicesCoreADIProxy: {e}"))?;
         proxy
@@ -184,11 +195,161 @@ impl OmnisetteLocalAnisette {
         proxy
             .set_device_identifier(identity.device_id.clone())
             .map_err(|e| anyhow!("setting ADI device identifier: {e}"))?;
+        // Use clean lowercase 16-char hex identifier (no hyphens) for Android CoreADI.
+        let android_id = identity.identifier_hex.get(..16).unwrap_or(&identity.identifier_hex);
+        proxy
+            .set_identifier(android_id)
+            .map_err(|e| anyhow!("setting ADI android identifier: {e}"))?;
         proxy.set_local_user_uuid(identity.local_user_id.clone());
-        let provider = ADIProxyAnisetteProvider::without_identifier(proxy)
-            .map_err(|e| anyhow!("creating ADIProxyAnisetteProvider: {e}"))?;
-        Ok(provider)
+        Ok(proxy)
     }
+
+    async fn provision_device(
+        proxy: &mut ProxyInner,
+        identity: &MachineIdentity,
+    ) -> Result<Option<String>> {
+        let mut headers = HeaderMap::new();
+        headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/x-www-form-urlencoded"));
+        headers.insert("X-MMe-Client-Info", HeaderValue::from_static(ANDROID_PROVISION_CLIENT_INFO));
+        headers.insert("X-Mme-Device-Id", HeaderValue::from_str(&identity.device_id)?);
+        headers.insert("X-Apple-I-MD-LU", HeaderValue::from_str(&identity.local_user_id)?);
+        headers.insert("X-Apple-Client-App-Name", HeaderValue::from_static("Setup"));
+
+        let client = ClientBuilder::new()
+            .danger_accept_invalid_certs(true)
+            .http1_only()
+            .http1_title_case_headers()
+            .pool_max_idle_per_host(0)
+            .user_agent(PROVISION_UA)
+            .default_headers(headers)
+            .build()?;
+
+        let bag_bytes = client
+            .get(GSA_URL_BAG)
+            .send()
+            .await
+            .context("fetching GSA URL bag")?
+            .bytes()
+            .await
+            .context("reading GSA URL bag")?;
+        let bag: Dictionary = plist::from_bytes(&bag_bytes).context("parsing GSA URL bag plist")?;
+        let urls = bag
+            .get("urls")
+            .and_then(Value::as_dictionary)
+            .ok_or_else(|| anyhow!("missing urls dict in GSA URL bag"))?;
+        let start_url = urls
+            .get("midStartProvisioning")
+            .and_then(Value::as_string)
+            .ok_or_else(|| anyhow!("missing midStartProvisioning URL"))?
+            .to_owned();
+        let finish_url = urls
+            .get("midFinishProvisioning")
+            .and_then(Value::as_string)
+            .ok_or_else(|| anyhow!("missing midFinishProvisioning URL"))?
+            .to_owned();
+
+        let sp_body = build_plist_request(Dictionary::new())?;
+        let now_start = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+        let sp_bytes = client
+            .post(&start_url)
+            .header("X-Apple-I-Client-Time", &now_start)
+            .body(sp_body)
+            .send()
+            .await
+            .context("calling midStartProvisioning")?
+            .bytes()
+            .await
+            .context("reading midStartProvisioning response")?;
+        let sp_resp = parse_provisioning_response(&sp_bytes, "midStartProvisioning")?;
+        let spim_b64 = sp_resp
+            .get("spim")
+            .and_then(Value::as_string)
+            .ok_or_else(|| anyhow!("missing spim in midStartProvisioning response"))?;
+        let spim = B64.decode(spim_b64).context("decoding spim base64")?;
+
+        let first = proxy
+            .start_provisioning(DS_ID, &spim)
+            .map_err(|e| anyhow!("CoreADI start_provisioning failed: {e}"))?;
+
+        let mut fp_req = Dictionary::new();
+        fp_req.insert("cpim".into(), Value::String(B64.encode(&first.cpim)));
+        let fp_body = build_plist_request(fp_req)?;
+        let now_finish = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+        let fp_send = client
+            .post(&finish_url)
+            .header("X-Apple-I-Client-Time", &now_finish)
+            .body(fp_body)
+            .send()
+            .await;
+        let fp_bytes = match fp_send {
+            Ok(resp) => resp
+                .bytes()
+                .await
+                .context("reading midFinishProvisioning response"),
+            Err(err) => {
+                let _ = proxy.destroy_provisioning_session(first.session);
+                return Err(anyhow!("calling midFinishProvisioning: {err}"));
+            }
+        }?;
+        let fp_resp = match parse_provisioning_response(&fp_bytes, "midFinishProvisioning") {
+            Ok(dict) => dict,
+            Err(err) => {
+                let _ = proxy.destroy_provisioning_session(first.session);
+                return Err(err);
+            }
+        };
+        let ptm_b64 = fp_resp
+            .get("ptm")
+            .and_then(Value::as_string)
+            .ok_or_else(|| anyhow!("missing ptm in midFinishProvisioning response"))?;
+        let tk_b64 = fp_resp
+            .get("tk")
+            .and_then(Value::as_string)
+            .ok_or_else(|| anyhow!("missing tk in midFinishProvisioning response"))?;
+        let rinfo = fp_resp
+            .get("X-Apple-I-MD-RINFO")
+            .and_then(|v| {
+                v.as_string()
+                    .map(ToOwned::to_owned)
+                    .or_else(|| v.as_signed_integer().map(|n| n.to_string()))
+                    .or_else(|| v.as_unsigned_integer().map(|n| n.to_string()))
+            });
+        let ptm = B64.decode(ptm_b64).context("decoding ptm base64")?;
+        let tk = B64.decode(tk_b64).context("decoding tk base64")?;
+        proxy
+            .end_provisioning(first.session, &ptm, &tk)
+            .map_err(|e| anyhow!("CoreADI end_provisioning failed: {e}"))?;
+        Ok(rinfo)
+    }
+}
+
+fn build_plist_request(request: Dictionary) -> Result<Vec<u8>> {
+    let mut root = Dictionary::new();
+    root.insert("Header".into(), Value::Dictionary(Dictionary::new()));
+    root.insert("Request".into(), Value::Dictionary(request));
+    let mut out = Vec::new();
+    Value::Dictionary(root).to_writer_xml(&mut out)?;
+    Ok(out)
+}
+
+fn parse_provisioning_response(bytes: &[u8], stage: &str) -> Result<Dictionary> {
+    let root: Dictionary =
+        plist::from_bytes(bytes).with_context(|| format!("parsing {stage} plist"))?;
+    let resp = root
+        .get("Response")
+        .and_then(Value::as_dictionary)
+        .ok_or_else(|| anyhow!("{stage}: missing Response dict"))?;
+    if let Some(status) = resp.get("Status").and_then(Value::as_dictionary) {
+        let code = status.get("ec").and_then(Value::as_signed_integer).unwrap_or(0);
+        if code != 0 {
+            let desc = status
+                .get("em")
+                .and_then(Value::as_string)
+                .unwrap_or("unknown error");
+            return Err(anyhow!("{stage} failed (ec={code}): {desc}"));
+        }
+    }
+    Ok(resp.clone())
 }
 
 #[async_trait]
@@ -201,30 +362,29 @@ impl LocalAnisetteSource for OmnisetteLocalAnisette {
         if !libs_present(&libs_dir) {
             ensure_adi_libraries(&libs_dir).await?;
         }
-        let identity = self.identity();
+        let mut identity = self.identity();
         let state_dir = self.storage.dir().to_path_buf();
-        let mut guard = self.provider.lock().await;
+        let mut guard = self.proxy.lock().await;
         if guard.is_none() {
-            *guard = Some(Self::init_provider(&libs_dir, &state_dir, &identity)?);
+            *guard = Some(Self::init_proxy(&libs_dir, &state_dir, &identity)?);
         }
-        let prov = guard.as_mut().expect("provider initialized");
-        let raw = prov
-            .get_anisette_headers(false)
-            .await
-            .map_err(|e| anyhow!("local Anisette v3 generation failed: {e}"))?;
+        let proxy = guard.as_mut().expect("proxy initialized");
+        if !proxy.is_machine_provisioned(DS_ID) {
+            if let Some(rinfo) = Self::provision_device(proxy, &identity).await? {
+                if !rinfo.is_empty() && rinfo != identity.routing_info {
+                    identity.routing_info = rinfo;
+                    let _ = self.storage.save_identity(&identity);
+                    *self.identity.write().expect("identity rwlock") = identity.clone();
+                }
+            }
+        }
+        let machine_data = proxy
+            .request_otp(DS_ID)
+            .map_err(|e| anyhow!("local Anisette v3 OTP generation failed: {e}"))?;
 
-        let otp = raw
-            .get("X-Apple-I-MD")
-            .cloned()
-            .ok_or_else(|| anyhow!("missing X-Apple-I-MD from local ADI"))?;
-        let machine_id = raw
-            .get("X-Apple-I-MD-M")
-            .cloned()
-            .ok_or_else(|| anyhow!("missing X-Apple-I-MD-M from local ADI"))?;
-        let routing_info = raw
-            .get("X-Apple-I-MD-RINFO")
-            .cloned()
-            .unwrap_or_else(|| identity.routing_info.clone());
+        let otp = B64.encode(machine_data.otp);
+        let machine_id = B64.encode(machine_data.mid);
+        let routing_info = identity.routing_info.clone();
 
         // Restrict `adi.pb` to owner-only permissions right after first provisioning.
         let adi_path = self.storage.adi_pb_path();
@@ -266,7 +426,7 @@ impl LocalAnisetteSource for OmnisetteLocalAnisette {
 
     async fn reload_identity(&self, identity: MachineIdentity) -> Result<()> {
         *self.identity.write().expect("identity rwlock") = identity;
-        *self.provider.lock().await = None;
+        *self.proxy.lock().await = None;
         Ok(())
     }
 }

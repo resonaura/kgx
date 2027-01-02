@@ -30,6 +30,7 @@ import {
 import { Box, Button, Glass, KgxIcon, Row, Stack } from '@kgx/ui';
 import { DesktopStory } from './desktop.js';
 import { Desk, FrameStory, LayoutsStory } from './frame.js';
+import { MediaPlayerStory } from './media-player.js';
 import type { Category } from './types.js';
 
 function Bottom({ children }: { readonly children: React.ReactNode }) {
@@ -410,6 +411,13 @@ export const shell: Category = {
       description: 'What the green button offers a window',
       wide: true,
       render: () => <LayoutsStory />,
+    },
+    {
+      name: 'UnifiedMediaPlayer',
+      description:
+        'System-wide Liquid Glass player shared by Cinema, Viewer, and Photos, with live animated VolumeIcon and Source/Dub/Subtitles popovers',
+      wide: true,
+      render: () => <MediaPlayerStory />,
     },
   ],
 };

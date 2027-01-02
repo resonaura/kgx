@@ -164,7 +164,7 @@ function PricesDialog({
       description={t(
         customKey
           ? 'Prices come from Twelve Data with your own key.'
-          : 'Market Data',
+          : 'Live market prices and business news load automatically without an API key. Optionally enter a Twelve Data key below.',
       )}
       confirm="Save"
       disabled={key.trim() === ''}

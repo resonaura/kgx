@@ -14,9 +14,41 @@ import {
   type WallpaperRegistry,
 } from '@kgx/ui';
 import type { Env } from '@kgx/yuzu-registry/node';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { userWallpaperFolder, wallpaperFolders } from '../../apps/folders.js';
 
 const IMAGE_EXT = /\.(webp|png|jpe?g|avif)$/i;
+const topLumCache = new Map<string, number>();
+
+/** Samples the top 5% strip (menu bar area) of a disk wallpaper image using `@napi-rs/canvas`. */
+async function measureTopLuminance(filePath: string): Promise<number | undefined> {
+  try {
+    const stat = statSync(filePath);
+    const cacheKey = `${filePath}:${stat.mtimeMs}`;
+    const hit = topLumCache.get(cacheKey);
+    if (hit !== undefined) return hit;
+    const img = await loadImage(filePath);
+    const bandH = Math.max(1, Math.round(img.height * 0.05));
+    const canvas = createCanvas(64, 4);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, img.width, bandH, 0, 0, 64, 4);
+    const data = ctx.getImageData(0, 0, 64, 4).data;
+    let sum = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      sum += 0.2126 * (data[i] ?? 0) + 0.7152 * (data[i + 1] ?? 0) + 0.0722 * (data[i + 2] ?? 0);
+      count += 1;
+    }
+    const lum = count > 0 ? Math.round(sum / count) : undefined;
+    if (lum !== undefined) {
+      if (topLumCache.size > 256) topLumCache.clear();
+      topLumCache.set(cacheKey, lum);
+    }
+    return lum;
+  } catch {
+    return undefined;
+  }
+}
 
 function isPackManifest(value: unknown): value is WallpaperPackManifest {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -114,19 +146,37 @@ export function discoverDiskWallpapers(options: DiscoverWallpapersOptions): read
         const slug = `${origin}-${basename(dir)}-${basename(name, extname(name))}`
           .toLowerCase()
           .replaceAll(/[^a-z0-9]+/g, '-');
+        const variant = createCustomImageVariant({
+          id: slug,
+          name: humanName(name),
+          src: full,
+          diskPath: full,
+          origin,
+          familyId: origin === 'user' ? 'custom-photos' : 'system-pictures',
+        });
         registry.registerVariant(
-          createCustomImageVariant({
-            id: slug,
-            name: humanName(name),
-            src: full,
-            diskPath: full,
-            origin,
-            familyId: origin === 'user' ? 'custom-photos' : 'system-pictures',
-          }),
+          variant,
           origin === 'user'
             ? { name: 'Your Photos', subtitle: 'Custom images and folders' }
             : { name: 'System Pictures', subtitle: 'Discovered from /usr/share/backgrounds' },
         );
+        void measureTopLuminance(full).then((topLuminance) => {
+          if (topLuminance === undefined || registry.get(slug)?.diskPath !== full) return;
+          registry.registerVariant(
+            createCustomImageVariant({
+              id: slug,
+              name: humanName(name),
+              src: full,
+              diskPath: full,
+              topLuminance,
+              origin,
+              familyId: origin === 'user' ? 'custom-photos' : 'system-pictures',
+            }),
+            origin === 'user'
+              ? { name: 'Your Photos', subtitle: 'Custom images and folders' }
+              : { name: 'System Pictures', subtitle: 'Discovered from /usr/share/backgrounds' },
+          );
+        });
       }
     }
   }
@@ -156,14 +206,35 @@ export function importDiskWallpaper(sourcePath: string, env: Env): CustomWallpap
 
 /** Finds the wallpapers of the computer, and those of the folders that the person adds. */
 export function keepWallpapers(options: Omit<DiscoverWallpapersOptions, 'extra'>) {
+  const registry = options.registry ?? globalWallpaperManager().registry;
   discoverDiskWallpapers(options);
   return (settings: SettingsPort): (() => void) => {
     let seen: readonly string[] = [];
+    const measuredIds = new Set<string>();
     const look = (): void => {
-      const next = settings.state().wishes.wallpaperFolders;
-      if (next === seen || (seen.length === 0 && next.length === 0)) return;
-      seen = next;
-      discoverDiskWallpapers({ ...options, extra: next });
+      const { wallpaperFolders: next, customWallpapers } = settings.state().wishes;
+      if (next !== seen && !(seen.length === 0 && next.length === 0)) {
+        seen = next;
+        discoverDiskWallpapers({ ...options, extra: next });
+      }
+      for (const record of customWallpapers) {
+        if (record.topLuminance !== undefined || measuredIds.has(record.id)) continue;
+        const diskPath = record.diskPath ?? record.src;
+        if (!diskPath || !existsSync(diskPath)) continue;
+        measuredIds.add(record.id);
+        void measureTopLuminance(diskPath).then((topLuminance) => {
+          if (topLuminance === undefined || !registry.has(record.id)) return;
+          registry.registerVariant(
+            createCustomImageVariant({
+              ...record,
+              topLuminance,
+              origin: 'user',
+              familyId: 'custom-photos',
+            }),
+            { name: 'Your Photos', subtitle: 'Custom images and folders' },
+          );
+        });
+      }
     };
     look();
     return settings.subscribe(look);

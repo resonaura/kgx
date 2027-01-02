@@ -83,6 +83,9 @@ export function bindNativeGlSymbols(glLib: KoffiLib) {
     glCopyBufferSubData: f(
       'void glCopyBufferSubData(uint32_t rt, uint32_t wt, intptr_t ro, intptr_t wo, intptr_t sz)',
     ),
+    glGetBufferSubData: f(
+      'void glGetBufferSubData(uint32_t target, intptr_t offset, intptr_t size, _Out_ uint8_t *data)',
+    ),
     glGenVertexArrays: f('void glGenVertexArrays(int n, _Out_ uint32_t *ids)'),
     glDeleteVertexArrays: f('void glDeleteVertexArrays(int n, const uint32_t *ids)'),
     glBindVertexArray: f('void glBindVertexArray(uint32_t id)'),
@@ -239,6 +242,9 @@ export function bindNativeGlSymbols(glLib: KoffiLib) {
     ),
     glReadPixels: f(
       'void glReadPixels(int x, int y, int w, int h, uint32_t fmt, uint32_t typ, _Out_ uint8_t *px)',
+    ),
+    glReadPixelsPbo: f(
+      'void glReadPixels(int x, int y, int w, int h, uint32_t fmt, uint32_t typ, uintptr_t offset)',
     ),
   };
 }

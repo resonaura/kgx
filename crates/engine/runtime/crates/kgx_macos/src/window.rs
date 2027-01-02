@@ -3167,6 +3167,18 @@ extern "C" fn display_layer(this: &Object, _: Sel, _: id) {
     }
 }
 
+std::thread_local! {
+    static PUMP_FRAME_STEPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+pub(crate) fn reset_pump_frame_steps() {
+    PUMP_FRAME_STEPS.with(|steps| steps.set(0));
+}
+
+pub(crate) fn pump_frame_steps() -> usize {
+    PUMP_FRAME_STEPS.with(std::cell::Cell::get)
+}
+
 extern "C" fn step(view: *mut c_void) {
     let view = view as id;
     let window_state = unsafe { get_window_state(&*view) };
@@ -3176,6 +3188,7 @@ extern "C" fn step(view: *mut c_void) {
     }
 
     if let Some(mut callback) = lock.request_frame_callback.take() {
+        PUMP_FRAME_STEPS.with(|steps| steps.set(steps.get().saturating_add(1)));
         drop(lock);
         callback(Default::default());
         let mut lock = window_state.lock();

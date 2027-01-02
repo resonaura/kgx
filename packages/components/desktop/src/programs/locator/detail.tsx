@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, Button, KgxIcon, Pressable, Row, Spinner, Stack, Text, Toggle } from '@kgx/ui';
+import { Box, Button, KgxIcon, Pressable, Row, Spinner, Stack, Text, Toggle, useKgxUi } from '@kgx/ui';
 import { useTranslation } from '../../locale/i18n.js';
 import { useSystemTimeLocale } from '../../locale/system.js';
 import { distanceKm, estimateDriveMins, formatDistance } from './geo.js';
@@ -23,20 +23,56 @@ import type { LocatorDevice, LocatorEntity, LocatorItem, LocatorPerson } from '.
 
 export function EntityDetailPopover({
   entity,
+  open = true,
   session,
   state,
   onClose,
 }: {
   readonly entity: LocatorEntity;
+  readonly open?: boolean;
   readonly session: LocatorSession;
   readonly state: LocatorState;
   readonly onClose: () => void;
 }): React.ReactElement {
   const t = useTranslation();
   const locale = useSystemTimeLocale();
+  const { viewport } = useKgxUi();
   const [panel, setPanel] = React.useState<DetailSubPanel>('none');
+  const [progress, setProgress] = React.useState(() => (viewport.reducedMotion ? 1 : 0));
+  const progressRef = React.useRef(progress);
 
   React.useEffect(() => setPanel('none'), [entity.id]);
+  React.useEffect(() => {
+    if (viewport.reducedMotion) {
+      const next = open ? 1 : 0;
+      progressRef.current = next;
+      setProgress(next);
+      return;
+    }
+    const target = open ? 1 : 0;
+    const initial = progressRef.current;
+    let raf = 0;
+    const start = performance.now();
+    const duration = open ? 220 : 160;
+    const tick = (now: number): void => {
+      const raw = Math.min(1, (now - start) / duration);
+      // macOS-like snappy ease-out cubic
+      const eased = 1 - Math.pow(1 - raw, 3);
+      const next = initial + (target - initial) * eased;
+      progressRef.current = next;
+      setProgress(next);
+      if (raw < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [open, viewport.reducedMotion]);
+
+  const scale = Number((0.92 + 0.08 * progress).toFixed(3));
+  const slideX = Number(((1 - progress) * -14).toFixed(2));
+  const motionBlur =
+    !viewport.reducedMotion && progress > 0.02 && progress < 0.995
+      ? Number(((1 - progress) * 5).toFixed(2))
+      : undefined;
 
   const freshness = useFreshness()(entity.updatedAt);
   const address = useAddress(entity.place ? undefined : entity.coord);
@@ -74,7 +110,10 @@ export function EntityDetailPopover({
             padding: insets(13),
             alignItems: 'stretch',
           },
-          pointerEvents: 'auto',
+          pointerEvents: open ? 'auto' : 'none',
+          opacity: Number(progress.toFixed(3)),
+          transform: { scale, translateX: slideX },
+          ...(motionBlur !== undefined ? { blur: motionBlur } : {}),
         }}
       >
         <Stack

@@ -51,6 +51,7 @@ export function buildBwrapCommand(options: SandboxLaunchOptions): readonly strin
   } = options;
 
   const fullDisk = isAllowed(policy.check('full-disk-access', appId));
+  const appManagement = fullDisk || isAllowed(policy.check('app-management', appId));
   const cameraAllowed = isAllowed(policy.check('camera', appId));
   const localNetAllowed = isAllowed(policy.check('local-network', appId));
 
@@ -85,11 +86,14 @@ export function buildBwrapCommand(options: SandboxLaunchOptions): readonly strin
 
   // Home directory isolation MUST happen before read-only overlays under `$HOME` (such as
   // `bundleDir` or runtime roots), otherwise `--tmpfs $HOME` would hide those bind mounts.
-  // Always mask `~/.local/share/yuzu/tcc` with an empty tmpfs so apps can never tamper with TCC DB.
+  // Always mask TCC SQLite directories with empty tmpfs so apps can never tamper with TCC DB.
   const tccDir = join(home, '.local', 'share', 'yuzu', 'tcc');
+  const tccdDir = join(home, '.local', 'share', 'yuzu-tccd');
+  const userAppsDir = join(home, 'Applications');
   if (fullDisk) {
     args.push('--bind', home, home);
     args.push('--tmpfs', tccDir);
+    args.push('--tmpfs', tccdDir);
   } else {
     args.push('--tmpfs', home);
     // Allow app's own XDG state/config/cache namespaces.
@@ -98,6 +102,10 @@ export function buildBwrapCommand(options: SandboxLaunchOptions): readonly strin
     const appCache = join(home, '.cache', appId);
     for (const dir of [appData, appConfig, appCache]) {
       if (exists(dir)) args.push('--bind', dir, dir);
+    }
+    // Gate ~/Applications writes strictly behind `app-management` TCC permission.
+    if (exists(userAppsDir)) {
+      args.push(appManagement ? '--bind' : '--ro-bind', userAppsDir, userAppsDir);
     }
     // Bind only explicitly granted Files & Folders scopes.
     for (const scope of [

@@ -78,3 +78,21 @@ fn copy_pixels_to_bgra_flips_and_swizzles_bottom_up_buffers() {
         vec![90, 80, 70, 255, 120, 110, 100, 255, 30, 20, 10, 255, 60, 50, 40, 255]
     );
 }
+
+#[test]
+fn initial_fade_in_advances_smoothly_and_clears() {
+    let mut el = ImgElement::new(new_shared_cache());
+    let t0 = Instant::now();
+    el.fade_in = Some(FadeInImg {
+        started_at: t0,
+        duration_ms: 400,
+    });
+    assert!(el.has_active_transition_or_load());
+    assert_eq!(el.advance_fade_in(t0), Some(0.0));
+    let mid = el
+        .advance_fade_in(t0 + std::time::Duration::from_millis(200))
+        .expect("mid fade alpha");
+    assert!(mid > 0.7 && mid < 0.95, "expected ease-out cubic mid alpha, got {mid}");
+    assert_eq!(el.advance_fade_in(t0 + std::time::Duration::from_millis(400)), None);
+    assert!(!el.has_active_transition_or_load());
+}

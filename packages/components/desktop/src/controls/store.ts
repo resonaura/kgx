@@ -10,6 +10,8 @@ import type {
   ControlSize,
   ControlSlotRect,
   DisplayEffectsState,
+  ExternalNowPlayingHandlers,
+  NowPlayingState,
   PlacedControl,
 } from './types.js';
 
@@ -186,6 +188,7 @@ export class ControlCenterStore {
   private readonly listeners = new Set<() => void>();
   private readonly ambient = new AmbientSoundEngine();
   private readonly voiceRecorder = new QuickVoiceMemoRecorder();
+  private externalNowPlaying: ExternalNowPlayingHandlers | null = null;
   private seq = 1;
   private current: ControlCenterState;
 
@@ -315,7 +318,32 @@ export class ControlCenterStore {
     this.set({ accessibility: nextAcc });
   }
 
+  setExternalNowPlaying(
+    state: Omit<NowPlayingState, 'trackIndex'> | null,
+    handlers?: ExternalNowPlayingHandlers,
+  ): () => void {
+    if (handlers) this.externalNowPlaying = handlers;
+    if (state === null) {
+      if (this.externalNowPlaying === handlers) this.externalNowPlaying = null;
+      this.set({ nowPlaying: { playing: false, title: 'Not Playing', artist: '', trackIndex: 0 } });
+    } else {
+      this.set({
+        nowPlaying: {
+          ...state,
+          trackIndex: this.current.nowPlaying.trackIndex || 1,
+        },
+      });
+    }
+    return () => {
+      if (handlers && this.externalNowPlaying === handlers) this.externalNowPlaying = null;
+    };
+  }
+
   toggleNowPlaying(): void {
+    if (this.externalNowPlaying) {
+      this.externalNowPlaying.togglePlayPause();
+      return;
+    }
     const { playing, trackIndex } = this.current.nowPlaying;
     const nextIdx = trackIndex === 0 ? 1 : trackIndex;
     const track = DEMO_TRACKS[nextIdx]!;
@@ -330,6 +358,11 @@ export class ControlCenterStore {
   }
 
   stepNowPlaying(delta: 1 | -1): void {
+    if (this.externalNowPlaying) {
+      if (delta > 0) this.externalNowPlaying.next();
+      else this.externalNowPlaying.previous();
+      return;
+    }
     const playable = DEMO_TRACKS.length - 1;
     const base = this.current.nowPlaying.trackIndex || 1;
     const nextIdx = ((base - 1 + delta + playable) % playable) + 1;

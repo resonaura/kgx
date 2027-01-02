@@ -229,14 +229,34 @@ export function createApps(options: AppsOptions): Apps {
       return;
     }
     const from = Date.now();
-    // Sandbox third-party `.app` bundles (`origin !== 'system'`); first-party OS utilities
-    // (Files, Terminal, Activity Monitor, Settings, Fonts, etc.) run with normal user access.
+    // Zero-trust: sandbox EVERY `.app` bundle (both system apps AND third-party apps) via bwrap,
+    // sparing only background desktop-host waits and Settings itself so the user can always grant permissions.
     const roBinds: string[] = [];
-    if (commands) roBinds.push(dirname(commands));
+    if (commands) {
+      const appRoot = dirname(commands);
+      roBinds.push(appRoot);
+      // When running from a monorepo checkout under $HOME, `yuzu-host` resolves `@kgx/*`
+      // workspace symlinks from the workspace root; mount only code/deps read-only.
+      let probe = appRoot;
+      for (let depth = 0; depth < 4; depth += 1) {
+        if (existsSync(join(probe, 'pnpm-workspace.yaml'))) {
+          for (const part of ['node_modules', 'packages', 'crates', 'package.json']) {
+            const target = join(probe, part);
+            if (existsSync(target)) roBinds.push(target);
+          }
+          break;
+        }
+        const parent = dirname(probe);
+        if (parent === probe) break;
+        probe = parent;
+      }
+    }
     if (env.HOME) {
       roBinds.push(join(env.HOME, '.local', 'share', 'fonts'));
       roBinds.push(join(env.HOME, '.config', 'fontconfig'));
     }
+    // Sandbox third-party `.app` bundles (`origin !== 'system'`); first-party OS utilities
+    // (Files, Terminal, Activity Monitor, Console, Disk Utility, Settings, etc.) need host access.
     const effectiveCommand =
       sandboxPolicy && entry.manifest && entry.origin !== 'system' && hasBwrap && !waits
         ? buildBwrapCommand({
@@ -264,7 +284,26 @@ export function createApps(options: AppsOptions): Apps {
             }
           : {}),
       },
-      stdio: 'ignore',
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    child.stderr?.setEncoding('utf8');
+    let stderrBuf = '';
+    let stderrLines = 0;
+    child.stderr?.on('data', (chunk: string) => {
+      if (stderrLines >= 40) return;
+      stderrBuf += chunk;
+      const lines = stderrBuf.split('\n');
+      stderrBuf = lines.pop() ?? '';
+      for (const line of lines) {
+        if (line.trim() === '' || stderrLines >= 40) continue;
+        stderrLines += 1;
+        report(`[${entry.name}] ${line.slice(0, 400)}`);
+      }
+    });
+    child.stderr?.on('end', () => {
+      if (stderrBuf.trim() !== '' && stderrLines < 40) {
+        report(`[${entry.name}] ${stderrBuf.trim().slice(0, 400)}`);
+      }
     });
     const mine = children.get(id) ?? new Set();
     children.set(id, mine.add(child));

@@ -1237,6 +1237,11 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [~] K11.55 Draw shared file icons and play local audio inside them with progress and pause.
 - [~] K11.56 Keep shaped windows backed, smooth activation and avoid startup flashes.
 - [~] K11.57 Refine Quick View and share files with configurable system extensions.
+- [~] K11.58 Run a private Cinema sign-in and source diagnostic bench with real CUB and Jellyfin.
+- [~] K11.59 Wire Cinema pairing, track selection, playback quality and localized artwork.
+- [ ] K11.60 Connect App Store discovery, installed apps and app-only updates to live catalogs.
+- [ ] K11.61 Refine Music and connect account sign-in with the existing web service and Spotify.
+- [ ] K11.62 Verify compatibility runtimes, per-app file access, privacy prompts and OS updates.
 - [+] K11.46 People of the computer in Settings: added, changed and removed, with groups and a new password. On
       Linux through AccountsService, and Polkit asks in a dialog of the shell, also for any other program.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as

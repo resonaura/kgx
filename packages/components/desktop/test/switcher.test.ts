@@ -87,4 +87,35 @@ describe('Command+Tab switcher shortcut capture', () => {
       stop();
     }
   });
+
+  it('switches with Alt+Tab and Alt+Shift+Tab in non-Mac control keyboard mode', () => {
+    const { shell, send, release, keys, stop } = createHarness();
+    const openSpy = vi.spyOn(shell, 'open');
+    try {
+      shell.wish({ keyboard: 'control' });
+      const [first, second, third] = shell.state().desktop.apps;
+
+      expect(keys()).toContain('alt-tab');
+      expect(keys()).toContain('alt-shift-tab');
+      expect(keys()).not.toContain('ctrl-left');
+      expect(keys()).not.toContain('ctrl-right');
+
+      send('alt-tab');
+      expect(shell.state().switching).toBe(second);
+      send('alt-tab');
+      expect(shell.state().switching).toBe(third);
+      send('alt-shift-tab');
+      expect(shell.state().switching).toBe(second);
+      send('alt-shift-tab');
+      expect(shell.state().switching).toBe(first);
+
+      send('alt-tab');
+      expect(shell.state().switching).toBe(second);
+      release();
+      expect(shell.state().switching).toBeNull();
+      expect(openSpy).toHaveBeenCalledWith(second);
+    } finally {
+      stop();
+    }
+  });
 });

@@ -19,9 +19,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-// Must match `omnisette::adi_proxy::CLIENT_INFO_HEADER` used during local `adi.pb` provisioning so
-// provisioning, login, and every silent refresh share one immutable `X-MMe-Client-Info`.
-pub const DEFAULT_CLIENT_INFO: &str = omnisette::adi_proxy::CLIENT_INFO_HEADER;
+// GSA (`gsa.apple.com/grandslam/GsService2`) edge WAF drops `<macOS;...>`, `<Android;...>`, and
+// `com.apple.dt.Xcode` with HTTP 503. Using `Mac OS X;` + `com.apple.akd/1.0` matches accepted
+// desktop AuthKit requests (CoreADI provisioning separately uses Android client info to match
+// `libCoreADI.so`).
+pub const DEFAULT_CLIENT_INFO: &str =
+    "<MacBookPro18,3> <Mac OS X;15.2;24C101> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
 pub const DEFAULT_ROUTING_INFO: &str = "17106176";
 
 const IDENTITY_FILE: &str = "identity.json";
@@ -194,7 +197,7 @@ impl AuthStorage {
     /// and `omnisette`'s 16-byte `identifier` file atomically.
     pub fn load_or_create_identity(&self) -> Result<MachineIdentity> {
         let path = self.dir.join(IDENTITY_FILE);
-        let id = if path.exists() {
+        let mut id = if path.exists() {
             let raw = fs::read_to_string(&path)
                 .with_context(|| format!("reading {}", path.display()))?;
             serde_json::from_str::<MachineIdentity>(&raw)
@@ -205,6 +208,12 @@ impl AuthStorage {
             write_atomic_private(&path, &bytes)?;
             created
         };
+        // Migrate legacy client_info strings (`<macOS;`, `<Android;`, `com.apple.dt.Xcode`) that
+        // Apple's `gsa.apple.com` edge rejects with HTTP 503, while preserving device_id/adi.pb.
+        if needs_client_info_migration(&id.client_info) {
+            id.client_info = DEFAULT_CLIENT_INFO.to_owned();
+            self.save_identity(&id)?;
+        }
         let identifier_path = self.dir.join(IDENTIFIER_FILE);
         let expected = id.identifier_bytes()?;
         let needs_sync = fs::read(&identifier_path).ok().as_deref() != Some(&expected[..]);
@@ -212,6 +221,12 @@ impl AuthStorage {
             write_atomic_private(&identifier_path, &expected)?;
         }
         Ok(id)
+    }
+
+    pub fn save_identity(&self, id: &MachineIdentity) -> Result<()> {
+        let path = self.dir.join(IDENTITY_FILE);
+        let bytes = serde_json::to_vec_pretty(id)?;
+        write_atomic_private(&path, &bytes)
     }
 
     /// Explicitly resets `identity.json`, `identifier`, and `adi.pb` only when caller requests it.
@@ -294,6 +309,12 @@ impl AuthStorage {
     }
 }
 
+fn needs_client_info_migration(client_info: &str) -> bool {
+    client_info.contains("<macOS;")
+        || client_info.contains("<Android;")
+        || client_info.contains("com.apple.dt.Xcode")
+}
+
 pub fn ensure_private_dir(dir: &Path) -> Result<()> {
     if !dir.exists() {
         fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
@@ -359,5 +380,24 @@ mod tests {
         let tmp = tempfile::tempdir().expect("tempdir");
         let _lock1 = DaemonLock::acquire(tmp.path()).expect("first lock");
         assert!(DaemonLock::acquire(tmp.path()).is_err());
+    }
+
+    #[test]
+    fn migrates_blocked_client_info_without_rotating_identity() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let store = AuthStorage::open(tmp.path().to_path_buf()).expect("open");
+        let mut legacy = MachineIdentity::generate();
+        legacy.client_info =
+            "<MacBookPro13,2> <macOS;13.1;22C65> <com.apple.AuthKit/1 (com.apple.dt.Xcode/3594.4.19)>"
+                .into();
+        store.save_identity(&legacy).expect("save legacy");
+        write_atomic_private(&store.adi_pb_path(), b"existing-adi").expect("adi");
+
+        let reloaded = store.load_or_create_identity().expect("reload");
+        assert_eq!(reloaded.device_id, legacy.device_id);
+        assert_eq!(reloaded.local_user_id, legacy.local_user_id);
+        assert_eq!(reloaded.identifier_hex, legacy.identifier_hex);
+        assert_eq!(reloaded.client_info, DEFAULT_CLIENT_INFO);
+        assert!(store.is_adi_provisioned());
     }
 }

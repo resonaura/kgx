@@ -15,7 +15,13 @@ trap 'ending=1; kill -TERM "$shell" 2>/dev/null' TERM INT HUP
 while :; do
   began=$(date +%s)
   export YUZU_FELL
-  ${YUZU_SHELL:-bun "$here/src/main.tsx"} "$@" &
+  if [ -n "${YUZU_SHELL:-}" ]; then
+    $YUZU_SHELL "$@" &
+  elif [ -x "$here/dist/yuzuos-shell" ]; then
+    "$here/dist/yuzuos-shell" "$@" &
+  else
+    bun "$here/src/main.tsx" "$@" &
+  fi
   shell=$!
   wait "$shell"
   status=$?

@@ -78,7 +78,7 @@ export function AppleIntegration({
         {part('headphones')}
       </Section>
       {account && apple.on && <AppleAccountCard account={account} />}
-      {continuity && <ContinuitySettingsCard continuity={continuity} />}
+      {continuity && <ContinuitySettingsCard continuity={continuity} account={account} />}
       <Section
         footer={t(
           'With Advanced Data Protection on, Apple gives photos and notes to your Apple devices only. People and AirTags are never told to other computers.',

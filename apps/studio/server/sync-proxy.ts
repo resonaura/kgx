@@ -54,6 +54,7 @@ const STRIP_RESPONSE_HEADERS = new Set([
   'upgrade',
   'content-encoding',
   'content-length',
+  'cross-origin-resource-policy',
   'set-cookie',
 ]);
 
@@ -66,7 +67,7 @@ function headerString(value: string | string[] | undefined): string | undefined 
   return undefined;
 }
 
-function defaultAppleOrigin(
+function defaultOriginForHost(
   hostname: string,
 ): { readonly origin: string; readonly referer: string } | null {
   const lower = hostname.toLowerCase();
@@ -79,6 +80,12 @@ function defaultAppleOrigin(
     lower.endsWith('.icloud-content.com')
   ) {
     return { origin: 'https://www.icloud.com', referer: 'https://www.icloud.com/' };
+  }
+  if (lower === 'api.rsnra.link' || lower === 'rsnra.link') {
+    return { origin: 'https://rsnra.link', referer: 'https://rsnra.link/' };
+  }
+  if (lower === 'auth-api.rsnra.com' || lower === 'auth.rsnra.com') {
+    return { origin: 'https://auth.rsnra.com', referer: 'https://auth.rsnra.com/' };
   }
   return null;
 }
@@ -149,6 +156,7 @@ function writeCorsHeaders(req: ProxyRequestLike, res: ProxyResponseLike): void {
       'Content-Type, Accept, Authorization, x-api-key, X-Apple-Widget-Key, X-Apple-ID-Session-Id, scnt, X-KGX-Proxy-Cookie, X-KGX-Proxy-Origin, X-KGX-Proxy-Referer',
   );
   res.setHeader('Access-Control-Expose-Headers', '*');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   if (reqOrigin !== '*') res.setHeader('Access-Control-Allow-Credentials', 'true');
 }
 
@@ -191,9 +199,9 @@ export async function handleSyncProxyRequest(
   const proxyCookie = headerString(req.headers['x-kgx-proxy-cookie']);
   if (proxyCookie) upstreamHeaders.set('Cookie', proxyCookie);
 
-  const appleDefaults = defaultAppleOrigin(target.hostname);
-  const proxyOrigin = headerString(req.headers['x-kgx-proxy-origin']) ?? appleDefaults?.origin;
-  const proxyReferer = headerString(req.headers['x-kgx-proxy-referer']) ?? appleDefaults?.referer;
+  const hostDefaults = defaultOriginForHost(target.hostname);
+  const proxyOrigin = headerString(req.headers['x-kgx-proxy-origin']) ?? hostDefaults?.origin;
+  const proxyReferer = headerString(req.headers['x-kgx-proxy-referer']) ?? hostDefaults?.referer;
   if (proxyOrigin) upstreamHeaders.set('Origin', proxyOrigin);
   if (proxyReferer) upstreamHeaders.set('Referer', proxyReferer);
   if (!upstreamHeaders.has('User-Agent')) upstreamHeaders.set('User-Agent', DEFAULT_USER_AGENT);
@@ -218,6 +226,18 @@ export async function handleSyncProxyRequest(
 
     const cookiePairs = extractSetCookiePairs(upstream.headers);
     if (cookiePairs) res.setHeader('X-KGX-Proxy-Cookies', cookiePairs);
+
+    if (method === 'HEAD') {
+      const upstreamLen = upstream.headers.get('content-length');
+      if (upstreamLen) res.setHeader('Content-Length', upstreamLen);
+      res.end();
+      return;
+    }
+
+    if (upstream.status === 204 || upstream.status === 205 || upstream.status === 304) {
+      res.end();
+      return;
+    }
 
     const payload = new Uint8Array(await upstream.arrayBuffer());
     res.setHeader('Content-Length', String(payload.byteLength));

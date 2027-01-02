@@ -296,11 +296,33 @@ export function AppIcon({
   readonly size: number;
   readonly opacity?: number;
 }): React.ReactElement {
+  const { viewport } = useKgxUi();
+  // Fade in smoothly only when an icon arrives asynchronously after a LetterTile placeholder,
+  // never flashing cached icons that were already present on first mount.
+  const sawPlaceholderRef = React.useRef(icon === undefined);
+  const fadeIn =
+    !viewport.reducedMotion && icon !== undefined && sawPlaceholderRef.current;
+
   if (icon !== undefined && typeof icon !== 'string' && !React.isValidElement(icon)) {
-    return <Picture icon={icon} name={name} size={size} opacity={opacity} />;
+    const picture = <Picture icon={icon} name={name} size={size} opacity={opacity} />;
+    return fadeIn ? (
+      <Box
+        motion={{
+          initial: { opacity: 0, scale: 0.94 },
+          animate: { opacity: 1, scale: 1 },
+          durationMs: 180,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        style={{ layout: { width: px(size), height: px(size), flexShrink: 0 }, pointerEvents: 'none' }}
+      >
+        {picture}
+      </Box>
+    ) : (
+      picture
+    );
   }
   if (typeof icon === 'string') {
-    return (
+    const img = (
       <Image
         src={icon}
         alt=""
@@ -312,6 +334,21 @@ export function AppIcon({
           ...(opacity === undefined ? {} : { opacity }),
         }}
       />
+    );
+    return fadeIn ? (
+      <Box
+        motion={{
+          initial: { opacity: 0, scale: 0.94 },
+          animate: { opacity: 1, scale: 1 },
+          durationMs: 180,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        style={{ layout: { width: px(size), height: px(size), flexShrink: 0 }, pointerEvents: 'none' }}
+      >
+        {img}
+      </Box>
+    ) : (
+      img
     );
   }
   return (

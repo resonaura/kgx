@@ -3,6 +3,7 @@
 import { newId } from '../notes/text/types.js';
 import { createValue } from '../../core/value.js';
 import { phrase, type Said } from '../../locale/phrase.js';
+import { BackgroundTranscriber } from './background.js';
 import { Deck } from './deck.js';
 import type { VoiceHost } from './host.js';
 import { VoiceICloudBridge } from './icloud.js';
@@ -48,6 +49,8 @@ export interface VoiceLook {
   readonly dialog: VoiceDialog | null;
   /** What it works on. */
   readonly busy: Said | null;
+  /** Recording id currently being transcribed quietly in the background. */
+  readonly transcribingId?: string | null;
   /** What went wrong. */
   readonly trouble: Said | null;
   /** The tape that is on the stage; another object when another sound is there. */
@@ -78,6 +81,7 @@ export class VoiceSession {
     naming: null,
     dialog: null,
     busy: null,
+    transcribingId: null,
     trouble: null,
     tape: null,
   });
@@ -95,6 +99,7 @@ export class VoiceSession {
   private forward: readonly Version[] = [];
   private begun: Version | null = null;
   private reading: AbortController | null = null;
+  private readonly background: BackgroundTranscriber;
 
   constructor(
     readonly store: VoiceStore,
@@ -107,21 +112,23 @@ export class VoiceSession {
       ended: () => void this.pause(),
       keep: () => void this.keepSound(),
     });
+    this.background = new BackgroundTranscriber(host, {
+      recording: (id) => this.recording(id),
+      currentId: () => this.view.state().transcribingId ?? null,
+      language: () => this.language,
+      setActive: (transcribingId) => this.set({ transcribingId }),
+      saveWords: (id, words) => this.change(id, { words }),
+    });
     if (host.apple) {
-      this.icloud = new VoiceICloudBridge(store, host, host.apple);
+      this.icloud = new VoiceICloudBridge(store, host, host.apple, (id) => this.background.enqueue(id));
       this.icloud.start();
     }
+    this.background.seed(store.state().recordings);
   }
-
-  set(next: Partial<VoiceLook>): void {
-    this.view.set((view) => ({ ...view, ...next }));
-  }
-  get library(): VoiceLibrary {
-    return this.store.state();
-  }
-  recording(id: string): Recording | undefined {
-    return this.library.recordings.find((one) => one.id === id);
-  }
+  enqueueBackgroundTranscribe = (id: string): void => this.background.enqueue(id);
+  set(next: Partial<VoiceLook>): void { this.view.set((view) => ({ ...view, ...next })); }
+  get library(): VoiceLibrary { return this.store.state(); }
+  recording(id: string): Recording | undefined { return this.library.recordings.find((one) => one.id === id); }
   /** The recording on the stage. */
   current(): Recording | undefined {
     const { chosen } = this.library.preferences;
@@ -310,7 +317,10 @@ export class VoiceSession {
     if (on !== null && (!tape || tape.seconds < SLIP)) await this.shelf.forget([on]);
     else {
       this.deck.put(0);
-      if (on !== null) void this.icloud?.push(on);
+      if (on !== null) {
+        void this.icloud?.push(on);
+        this.enqueueBackgroundTranscribe(on);
+      }
     }
   }
 
@@ -455,12 +465,13 @@ export class VoiceSession {
     const { tape } = this.view.state();
     const { on } = this;
     if (!read || !tape || on === null) return;
+    this.background.yieldCurrent();
     this.reading?.abort();
     const reading = new AbortController();
     this.reading = reading;
     this.set({ busy: 'Transcribing…', trouble: null });
     try {
-      const words = await read(tape.sound(), this.language, reading.signal);
+      const words = await read(tape.sound(), this.language, reading.signal, { background: false });
       if (!reading.signal.aborted) this.change(on, { words });
       this.set({ busy: null });
     } catch (error) {
@@ -472,6 +483,7 @@ export class VoiceSession {
   /** Saves what waits, before the window goes. */
   async end(): Promise<void> {
     this.icloud?.stop();
+    this.background.stop();
     this.reading?.abort();
     this.deck.stop();
     if (this.view.state().editing) await this.endEditing(true);

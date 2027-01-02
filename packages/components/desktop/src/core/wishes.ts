@@ -1,59 +1,36 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import {
-  isIconAppearance,
-  isIconTintColor,
-  isIconVariation,
-  type IconAppearance,
-  type IconTintColor,
-  type IconVariation,
+  isIconAppearance, isIconTintColor, isIconVariation,
+  type IconAppearance, type IconTintColor, type IconVariation,
 } from '@kgx/icons';
 import {
-  normalizeCaretAnimation,
-  normalizeCaretVariant,
-  type CaretAnimation,
-  type CaretVariant,
+  normalizeCaretAnimation, normalizeCaretVariant,
+  type CaretAnimation, type CaretVariant,
 } from '@kgx/ir';
 import { systemSwatches, type SystemAccent } from '@kgx/theme-mizu';
-import { DOCK_STRENGTH, type DockSide } from '@kgx/shell';
+import { DOCK_STRENGTH, type DockSide, type LaunchpadCell, type LaunchpadPages } from '@kgx/shell';
 import {
-  DEFAULT_SOLAR_SCHEDULE,
-  WALLPAPER_BEHAVIORS,
-  WALLPAPER_FITS,
-  WALLPAPER_SHUFFLE_INTERVALS,
-  WALLPAPER_SHUFFLE_SCOPES,
-  type KeyStyle,
-  type SolarLocation,
-  type SolarSchedule,
-  type WallpaperBehavior,
-  type WallpaperFit,
-  type WallpaperRgb,
-  type WallpaperShuffleInterval,
-  type WallpaperShuffleScope,
+  DEFAULT_SOLAR_SCHEDULE, WALLPAPER_BEHAVIORS, WALLPAPER_FITS,
+  WALLPAPER_SHUFFLE_INTERVALS, WALLPAPER_SHUFFLE_SCOPES,
+  type KeyStyle, type SolarLocation, type SolarSchedule,
+  type WallpaperBehavior, type WallpaperFit, type WallpaperRgb,
+  type WallpaperShuffleInterval, type WallpaperShuffleScope,
 } from '@kgx/ui';
-import type { LaunchpadCell, LaunchpadPages } from '@kgx/shell';
 import { DEFAULT_FONT_ROLES, type FontRoles } from './fonts.js';
 import type { IconLook } from './ports.js';
-import {
-  MENU,
-  OPTIONS,
-  readMenu,
-  readOptions,
-  type MenuPreferences,
-} from '../settings/preferences.js';
+import { MENU, OPTIONS, readMenu, readOptions, type MenuPreferences } from '../settings/preferences.js';
 import { TIME_LOCALE, readTimeLocale, type TimeLocale } from '../locale/state.js';
 import { LOCK, readLock, type LockPreferences } from '../lock/preferences.js';
 import { APPLE, readAppleWishes, type AppleWishes } from '../system/apple.js';
 import { DESK, readDesk, type DeskWishes, DOCK_SIDES } from '../system/desk.js';
+import { MOUSE, TRACKPAD, readMouseWishes, readTrackpadWishes, type MouseWishes, type TrackpadWishes } from '../system/pointer.js';
 import { readSight, SIGHT, type SightWishes } from '../system/sight.js';
 import { readWifiWishes, WIFI_WISHES, type WifiWishes } from '../wireless/wifi.js';
 import { readWidgetWishes, WIDGET_WISHES, type WidgetWishes } from '../widgets/core/wishes.js';
 import {
-  isWallpaper,
-  syncCustomWallpapers,
-  wallpaperWash,
-  type CustomWallpaperRecord,
-  type WallpaperName,
+  isWallpaper, syncCustomWallpapers, wallpaperWash,
+  type CustomWallpaperRecord, type WallpaperName,
 } from './wallpapers.js';
 
 const isAccent = (name: string): name is SystemAccent => Object.hasOwn(systemSwatches, name);
@@ -119,6 +96,12 @@ export interface SearchWishes {
   readonly notesTo: string;
 }
 
+import { WHISPER, readWhisperWishes, type SplitSystemConfig, type WhisperWishes } from './split.js';
+export {
+  splitWishesConfig, WHISPER, WHISPER_MODELS, WHISPER_PRIORITIES,
+  type SplitSystemConfig, type WhisperModelId, type WhisperPriority, type WhisperWishes,
+} from './split.js';
+
 export interface Wishes {
   readonly dark: boolean;
   /** Automatically switches Light and Dark appearance at astronomical sunrise and sunset. */
@@ -174,6 +157,10 @@ export interface Wishes {
   readonly fnKeyAction: FnKeyAction;
   /** The keys that differ from those the shell comes with, by command. */
   readonly keys: Readonly<Record<string, readonly string[]>>;
+  /** Live configuration for mice and other non-touchpad pointer devices. */
+  readonly mouse: MouseWishes;
+  /** Live configuration for built-in and external trackpads. */
+  readonly trackpad: TrackpadWishes;
   /** No banners: they go to the Notification Center at once. */
   readonly quiet: boolean;
   readonly apple: AppleWishes;
@@ -186,6 +173,7 @@ export interface Wishes {
   readonly options: typeof OPTIONS;
   readonly lock: LockPreferences;
   readonly widgets: WidgetWishes;
+  readonly whisper: WhisperWishes;
 }
 
 export const WISHES: Wishes = {
@@ -221,6 +209,8 @@ export const WISHES: Wishes = {
   keyboard: 'auto',
   fnKeyAction: 'input-source',
   keys: {},
+  mouse: MOUSE,
+  trackpad: TRACKPAD,
   quiet: false,
   apple: APPLE,
   fonts: DEFAULT_FONT_ROLES,
@@ -230,6 +220,7 @@ export const WISHES: Wishes = {
   options: OPTIONS,
   lock: LOCK,
   widgets: WIDGET_WISHES,
+  whisper: WHISPER,
 };
 
 /** The look of icons that the person has chosen. The shade counts where a look has two. */
@@ -447,6 +438,8 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
         return list ? [[command, list]] : [];
       }),
     ),
+    mouse: readMouseWishes(value.mouse, or.mouse),
+    trackpad: readTrackpadWishes(value.trackpad, or.trackpad),
     quiet: flag(value.quiet, or.quiet),
     apple: readAppleWishes(value.apple, or.apple),
     fonts: {
@@ -472,11 +465,10 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
     options: readOptions(value.options, or.options),
     lock: readLock(value.lock, or.lock),
     widgets: readWidgetWishes(value.widgets, or.widgets),
+    whisper: readWhisperWishes(value.whisper, or.whisper),
   };
 }
 
-import type { SplitSystemConfig } from './split.js';
-export { splitWishesConfig, type SplitSystemConfig } from './split.js';
 /** Merges domain config files (`appearance`, `wallpaper`, `desktop`) back into a validated `Wishes`. */
 export function mergeWishesConfig(
   domains: Partial<Record<keyof SplitSystemConfig, unknown>>,

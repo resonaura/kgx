@@ -58,12 +58,35 @@ export {
 } from './core/fonts.js';
 export { KEYS, KeyMap, keysOf, readKeys } from './core/keys.js';
 export {
+  MOUSE,
+  POINTER_ACCELERATIONS,
+  POINTER_BUTTONS,
+  pointerInputConfig,
+  readMouseWishes,
+  readTrackpadWishes,
+  TRACKPAD,
+  TRACKPAD_SCROLL_METHODS,
+  TRACKPAD_SECONDARY_CLICKS,
+  type MouseWishes,
+  type PointerAcceleration,
+  type PointerButton,
+  type TrackpadScrollMethod,
+  type TrackpadSecondaryClick,
+  type TrackpadWishes,
+} from './system/pointer.js';
+export {
   iconLook,
   mergeWishesConfig,
   readWishes,
   splitWishesConfig,
+  WHISPER,
+  WHISPER_MODELS,
+  WHISPER_PRIORITIES,
   WISHES,
   type SplitSystemConfig,
+  type WhisperModelId,
+  type WhisperPriority,
+  type WhisperWishes,
   type Wishes,
 } from './core/wishes.js';
 export {
@@ -145,7 +168,13 @@ export * from './continuity/index.js';
 export * from './privacy/types.js';
 export * from './privacy/media-types.js';
 export type * from './privacy/ports.js';
-export { createBrowserPrivacyPort, type BrowserPrivacyOptions } from './privacy/browser/tcc.js';
+export {
+  createBrowserPrivacyPort,
+  createMockTccProvider,
+  type BrowserPrivacyOptions,
+} from './privacy/browser/tcc.js';
+export { STORE_APP_NAME } from './locale/programs/apps/app-store.js';
+export type { SoftwareUpdatePort } from './programs/app-store/types.js';
 export {
   createBrowserMediaPrivacyMonitor,
   type BrowserMediaMonitorHandle,

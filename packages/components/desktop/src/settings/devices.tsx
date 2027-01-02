@@ -212,6 +212,8 @@ export function Other({ page, state: { wishes: w }, change, go }: Props) {
         <Section header={t('motor')}>
           {access('keyboard')}
           <NavRow id="Keyboard" go={go} />
+          <NavRow id="Mouse" go={go} />
+          <NavRow id="Trackpad" go={go} />
         </Section>
         <Section header={t('login')}>{access('accessibility')}</Section>
       </>

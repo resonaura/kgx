@@ -643,8 +643,18 @@ unsafe fn pump_app_nonblocking() {
         }
         let _: () = msg_send![app, updateWindows];
         const K_CF_RUN_LOOP_RUN_HANDLED_SOURCE: i32 = 4;
+        const RUN_LOOP_BUDGET: std::time::Duration = std::time::Duration::from_millis(6);
+        let loop_start = std::time::Instant::now();
+        let max_frame_steps = crate::display_link::active_subscriber_count().max(1);
+        crate::window::reset_pump_frame_steps();
         for _ in 0..16 {
-            if CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.0, 1) != K_CF_RUN_LOOP_RUN_HANDLED_SOURCE {
+            if CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.0, 1) != K_CF_RUN_LOOP_RUN_HANDLED_SOURCE
+            {
+                break;
+            }
+            if crate::window::pump_frame_steps() >= max_frame_steps
+                || loop_start.elapsed() >= RUN_LOOP_BUDGET
+            {
                 break;
             }
         }

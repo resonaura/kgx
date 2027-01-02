@@ -69,7 +69,7 @@ import {
   privacyPortsOf,
 } from './services/system/fallbacks.js';
 import { ACCOUNTS, openPeople } from './lock/people.js';
-import { createInputPort, openSessionLocker, resolveSessionPort } from './services/system/drm.js';
+import { createInputPort, followPointerSettings, openSessionLocker, resolveSessionPort } from './services/system/drm.js';
 import { followSettings, isChange } from './services/settings.js';
 import { linuxCasting } from './services/cast/providers.js';
 import { openLinuxNearby } from './services/nearby/open.js';
@@ -88,6 +88,7 @@ import { openAppMenu } from './services/appmenu/index.js';
 import { keepWallpapers } from './services/system/wallpapers.js';
 import { openWidgets } from './services/system/widgets.js';
 import { openSystemMenus } from './services/system/menus.js';
+import { openScreenMeter } from './services/screen/shell.js';
 import { followToolkitThemes } from './services/toolkit/sync.js';
 import { appleParts, lend } from './services/own.js';
 import { openEcosystem } from './services/continuity/open.js';
@@ -191,7 +192,8 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const { ipc } = hub.services('shell');
   const systemMenus = openSystemMenus(ipc, compositor);
   const drmGuard = createDrmContentGuard(ipc, compositor);
-  stops.push(systemMenus.stop, drmGuard.stop);
+  const screenMeter = openScreenMeter({ ipc, compositor, drmGuard, report });
+  stops.push(systemMenus.stop, drmGuard.stop, screenMeter.stop);
   const privacyStack = await attempt('Privacy & Media FX', () =>
     openLinuxPrivacyStack({
       env,
@@ -257,7 +259,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   stops.push(apps.stop);
 
   const has = async (name: string): Promise<Service | undefined> =>
-    system && (await system.hasOwner(name)) ? new Service(system, name) : undefined;
+    system && (await system.ensureService(name)) ? new Service(system, name) : undefined;
   const onSystem = async <Port,>(
     name: string,
     open: (service: Service) => Promise<{ readonly port: Port; readonly stop: () => void }>,
@@ -432,6 +434,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       timeLocale = () => port.state().wishes.timeLocale;
       apps.keepDesktop();
       stops.push(followToolkitThemes({ port, compositor, env, report }));
+      stops.push(followPointerSettings({ port, compositor, env }));
       // Sync bundled YuzuOS multi-script + Fluent Emoji fonts into Linux fontconfig on boot.
       void syncBundledLinuxFonts(here('../assets/fonts'), env, report)
         .then(() => writeLinuxFontconfig(port.state().wishes.fonts, env, report))
@@ -480,14 +483,12 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       display: display ?? absentDisplay(),
       input: createInputPort(compositor),
       notifications: notices?.port ?? absentNotifications(),
-      session: withRestart(
-        resolveSessionPort(locker?.port, ending, compositor, leave),
-        options.restart,
-      ),
+      session: withRestart(resolveSessionPort(locker?.port, ending, compositor, leave), options.restart),
       store: openLayeredConfigStore(env, report),
       clipboard: clipboard.port,
       focus: ecosystem.focus,
       continuity: ecosystem.continuity,
+      softwareUpdates: ecosystem.softwareUpdates,
       ...tahoe.ports,
       widgets: widgets.port,
       ...privacyPortsOf(privacyStack),

@@ -88,10 +88,10 @@ export function createUnixRpcClient(options: {
         try {
           const parsed = JSON.parse(line) as {
             readonly result?: T;
-            readonly error?: { readonly message?: string };
+            readonly error?: string | { readonly message?: string };
           };
           if (parsed.error) {
-            finish(() => reject(new Error(parsed.error?.message || `${method} failed`)));
+            finish(() => reject(new Error(typeof parsed.error === 'string' ? parsed.error : parsed.error?.message || `${method} failed`)));
           } else {
             finish(() => resolve(parsed.result as T));
           }

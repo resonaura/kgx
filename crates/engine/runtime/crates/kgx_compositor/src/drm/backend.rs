@@ -24,8 +24,9 @@ use super::bridge::{ClientCursorImage, DrmBridge};
 use super::capture::CaptureManager;
 use super::cursor::{CursorAppearance, HardwareCursor};
 use super::modes::{
-    DrmStats, connector_name, discover_gpu_path, is_internal_panel, mode_pixels, pick_crtc,
-    pick_matching_mode, read_edid_identity,
+    DrmStats, connector_name, discover_gpu_path, is_internal_panel, mode_pixels,
+    normalize_active_output_positions, pick_crtc, pick_matching_mode, read_edid_identity,
+    read_initial_lid_closed,
 };
 use super::output::DrmOutput;
 use super::virtual_output::VirtualOutput;
@@ -88,7 +89,7 @@ impl DrmBackend {
             outputs: Vec::new(),
             virtual_outputs: Vec::new(),
             captures: CaptureManager::default(),
-            lid_closed: false,
+            lid_closed: read_initial_lid_closed(),
             paused: false,
             stats: DrmStats::from_env(),
             next_virtual: 1,
@@ -236,7 +237,8 @@ impl DrmBackend {
             if let Some(scale) = req.scale { out.scale = scale.clamp(0.5, 8.0); }
             if let Some(transform) = req.transform { out.transform = transform; }
             if let (Some(x), Some(y)) = (req.x, req.y) { out.position = (x, y); }
-            if req.scale.is_some() { self.sync_cursor_scale(); }
+            if req.dpms.is_some() { self.normalize_active_layout(); }
+            if req.scale.is_some() || req.dpms.is_some() { self.sync_cursor_scale(); }
             return Ok(true);
         }
         if let Some(virt) = self.virtual_outputs.iter_mut().find(|o| o.name == req.name) {
@@ -307,6 +309,7 @@ impl DrmBackend {
     pub(crate) fn set_lid_closed(&mut self, closed: bool) {
         self.lid_closed = closed;
         self.apply_lid_policy();
+        self.sync_cursor_scale();
     }
 
     fn apply_lid_policy(&mut self) {
@@ -315,6 +318,31 @@ impl DrmBackend {
             if is_internal_panel(&out.name) {
                 let should_be_on = !(self.lid_closed && has_external);
                 out.set_dpms(should_be_on);
+            }
+        }
+        self.normalize_active_layout();
+    }
+
+    fn normalize_active_layout(&mut self) {
+        let phys_len = self.outputs.len();
+        let mut rects: Vec<(i32, i32, i32, i32, bool)> = self
+            .outputs
+            .iter()
+            .map(|o| {
+                let (w, h) = o.logical_size();
+                (o.position.0, o.position.1, w, h, o.dpms)
+            })
+            .chain(self.virtual_outputs.iter().map(|v| {
+                let (w, h) = v.logical_size();
+                (v.position.0, v.position.1, w, h, true)
+            }))
+            .collect();
+        if normalize_active_output_positions(&mut rects) {
+            for (out, &(x, y, _, _, _)) in self.outputs.iter_mut().zip(rects.iter()) {
+                out.position = (x, y);
+            }
+            for (virt, &(x, y, _, _, _)) in self.virtual_outputs.iter_mut().zip(rects[phys_len..].iter()) {
+                virt.position = (x, y);
             }
         }
     }

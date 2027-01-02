@@ -11,7 +11,16 @@ import {
 } from './ipc.js';
 
 export interface ManagedDaemonSpec {
-  readonly name: 'yuzu-apple-authd' | 'yuzu-continuityd' | 'yuzu-msgd' | 'yuzu-mirrord';
+  readonly name:
+    | 'yuzu-apple-authd'
+    | 'yuzu-continuityd'
+    | 'yuzu-msgd'
+    | 'yuzu-mirrord'
+    | 'yuzu-mediad'
+    | 'yuzu-musicd'
+    | 'yuzu-tccd'
+    | 'yuzu-stored'
+    | 'yuzu-compatd';
   readonly binaryPath: string;
   readonly socketPath: string;
   readonly socketEnvVar: string;
@@ -23,11 +32,21 @@ export interface EcosystemSupervisor {
   readonly continuityd: UnixRpcClient;
   readonly msgd: UnixRpcClient;
   readonly mirrord: UnixRpcClient;
+  readonly mediad: UnixRpcClient;
+  readonly musicd: UnixRpcClient;
+  readonly tccd: UnixRpcClient;
+  readonly stored: UnixRpcClient;
+  readonly compatd: UnixRpcClient;
   readonly health: () => Promise<{
     readonly appleAuthd: boolean;
     readonly continuityd: boolean;
     readonly msgd: boolean;
     readonly mirrord: boolean;
+    readonly mediad: boolean;
+    readonly musicd: boolean;
+    readonly tccd: boolean;
+    readonly stored: boolean;
+    readonly compatd: boolean;
   }>;
   readonly stop: () => void;
 }
@@ -44,6 +63,12 @@ export function startEcosystemSupervisor(options: {
   readonly continuitydBin: string;
   readonly msgdBin: string;
   readonly mirrordBin: string;
+  readonly mediadBin?: string;
+  readonly musicdBin?: string;
+  readonly tccdBin?: string;
+  readonly storedBin?: string;
+  readonly compatdBin?: string;
+  readonly lampaWorkerPath?: string;
   readonly env?: NodeJS.ProcessEnv;
   readonly report: (message: string) => void;
 }): EcosystemSupervisor {
@@ -52,6 +77,11 @@ export function startEcosystemSupervisor(options: {
   const contSock = yuzuRuntimeSocket('continuityd.sock', 'YUZU_CONTINUITYD_SOCKET', env);
   const msgdSock = yuzuRuntimeSocket('msgd.sock', 'YUZU_MSGD_SOCKET', env);
   const mirrordSock = yuzuRuntimeSocket('mirrord.sock', 'YUZU_MIRRORD_SOCKET', env);
+  const mediadSock = yuzuRuntimeSocket('mediad.sock', 'YUZU_MEDIAD_SOCKET', env);
+  const musicdSock = yuzuRuntimeSocket('musicd.sock', 'YUZU_MUSICD_SOCKET', env);
+  const tccdSock = yuzuRuntimeSocket('tccd.sock', 'YUZU_TCCD_SOCKET', env);
+  const storedSock = yuzuRuntimeSocket('stored.sock', 'YUZU_STORED_SOCKET', env);
+  const compatdSock = yuzuRuntimeSocket('compatd.sock', 'YUZU_COMPATD_SOCKET', env);
 
   const specs: readonly ManagedDaemonSpec[] = [
     {
@@ -80,6 +110,42 @@ export function startEcosystemSupervisor(options: {
       socketPath: mirrordSock,
       socketEnvVar: 'YUZU_MIRRORD_SOCKET',
       extraEnv: { YUZU_CONTINUITYD_SOCKET: contSock },
+    },
+    {
+      name: 'yuzu-mediad',
+      binaryPath: options.mediadBin ?? '',
+      socketPath: mediadSock,
+      socketEnvVar: 'YUZU_MEDIAD_SOCKET',
+      ...(options.lampaWorkerPath
+        ? { extraEnv: { YUZU_LAMPA_WORKER: options.lampaWorkerPath } }
+        : {}),
+    },
+    {
+      name: 'yuzu-tccd',
+      binaryPath: options.tccdBin ?? '',
+      socketPath: tccdSock,
+      socketEnvVar: 'YUZU_TCCD_SOCKET',
+    },
+    {
+      name: 'yuzu-stored',
+      binaryPath: options.storedBin ?? '',
+      socketPath: storedSock,
+      socketEnvVar: 'YUZU_STORED_SOCKET',
+      extraEnv: { YUZU_TCCD_SOCKET: tccdSock },
+    },
+    {
+      name: 'yuzu-compatd',
+      binaryPath: options.compatdBin ?? '',
+      socketPath: compatdSock,
+      socketEnvVar: 'YUZU_COMPATD_SOCKET',
+      extraEnv: { YUZU_TCCD_SOCKET: tccdSock },
+    },
+    {
+      name: 'yuzu-musicd',
+      binaryPath: options.musicdBin ?? '',
+      socketPath: musicdSock,
+      socketEnvVar: 'YUZU_MUSICD_SOCKET',
+      extraEnv: { YUZU_TCCD_SOCKET: tccdSock },
     },
   ];
 
@@ -155,12 +221,22 @@ export function startEcosystemSupervisor(options: {
   const continuityd = makeClient(specs[1]!);
   const msgd = makeClient(specs[2]!);
   const mirrord = makeClient(specs[3]!);
+  const mediad = makeClient(specs[4]!);
+  const tccd = makeClient(specs[5]!);
+  const stored = makeClient(specs[6]!);
+  const compatd = makeClient(specs[7]!);
+  const musicd = makeClient(specs[8]!);
 
   return {
     appleAuthd,
     continuityd,
     msgd,
     mirrord,
+    mediad,
+    musicd,
+    tccd,
+    stored,
+    compatd,
     health: async () => {
       const check = async (client: UnixRpcClient): Promise<boolean> => {
         try {
@@ -170,13 +246,28 @@ export function startEcosystemSupervisor(options: {
           return false;
         }
       };
-      const [a, c, m, mr] = await Promise.all([
+      const [a, c, m, mr, md, mu, tc, st, cp] = await Promise.all([
         check(appleAuthd),
         check(continuityd),
         check(msgd),
         check(mirrord),
+        check(mediad),
+        check(musicd),
+        check(tccd),
+        check(stored),
+        check(compatd),
       ]);
-      return { appleAuthd: a, continuityd: c, msgd: m, mirrord: mr };
+      return {
+        appleAuthd: a,
+        continuityd: c,
+        msgd: m,
+        mirrord: mr,
+        mediad: md,
+        musicd: mu,
+        tccd: tc,
+        stored: st,
+        compatd: cp,
+      };
     },
     stop: () => {
       stopped = true;

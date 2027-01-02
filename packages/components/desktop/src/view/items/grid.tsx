@@ -23,10 +23,12 @@ export function DesktopGrid({
   screen,
   port,
   slides,
+  showItems = true,
 }: {
   readonly slides?: Slides;
   readonly screen: Screen;
   readonly port: DesktopItemsPort;
+  readonly showItems?: boolean;
 }) {
   const shell = useShell();
   const media = React.useMemo(
@@ -148,8 +150,15 @@ export function DesktopGrid({
   const selectedIds = new Set(selection);
   return (
     <>
-      {slides && <Ground screen={screen} slides={slides} actions={{ ...marquee, ...commands }} />}
-      {shownItems.map((item, i) => {
+      {slides && (
+        <Ground
+          screen={screen}
+          slides={slides}
+          actions={showItems ? { ...marquee, ...commands } : undefined}
+        />
+      )}
+      {showItems &&
+        shownItems.map((item, i) => {
         const selected = selectedIds.has(item.id);
         const launch = () => open(item);
         const title =
@@ -299,12 +308,12 @@ export function DesktopGrid({
           </ContextMenu>
         );
       })}
-      <Band band={marquee.band} />
-      {commands.panel}
-      {sharing?.entry && media && (
+      {showItems && <Band band={marquee.band} />}
+      {showItems && commands.panel}
+      {showItems && sharing?.entry && media && (
         <ShareDialog entry={sharing.entry} media={media} close={() => share(undefined)} />
       )}
-      {subject && media && (
+      {showItems && subject && media && (
         <QuickView
           entry={subject}
           media={media}
@@ -329,7 +338,7 @@ export function DesktopGrid({
           }}
         />
       )}
-      {pages > 1 && (
+      {showItems && pages > 1 && (
         <Pressable
           ariaLabel="Next page"
           onActivate={() => setPage((current + 1) % pages)}
@@ -340,7 +349,7 @@ export function DesktopGrid({
           </Text>
         </Pressable>
       )}
-      {error && (
+      {showItems && error && (
         <Pressable
           onActivate={() => setError(undefined)}
           style={{

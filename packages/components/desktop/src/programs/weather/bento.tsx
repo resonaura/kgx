@@ -39,6 +39,7 @@ export const WeatherBento = React.memo(function WeatherBento({
   contentWidth,
   onModeChange,
   onMapLayerChange,
+  onOpenFullscreenMap,
 }: {
   readonly snapshot: WeatherSnapshot;
   readonly localClock: string;
@@ -50,6 +51,7 @@ export const WeatherBento = React.memo(function WeatherBento({
   readonly contentWidth: number;
   readonly onModeChange: (mode: WeatherMode) => void;
   readonly onMapLayerChange: (layer: MapLayerKind) => void;
+  readonly onOpenFullscreenMap?: () => void;
 }): React.ReactElement {
   const t = useTranslation();
   const localize = useLocalize();
@@ -107,7 +109,11 @@ export const WeatherBento = React.memo(function WeatherBento({
               },
             }}
           >
-            {snapshot.location.isHome ? t('HOME · {time}', { time: localClock }) : localClock}
+            {snapshot.location.id === 'current' && snapshot.location.name !== 'Current Location'
+              ? `${t('Current Location')} · ${localClock}`
+              : snapshot.location.isHome
+                ? t('HOME · {time}', { time: localClock })
+                : localClock}
           </Text>
         </Row>
 
@@ -266,6 +272,7 @@ export const WeatherBento = React.memo(function WeatherBento({
                     layer={mapLayer}
                     unit={unit}
                     onLayerChange={onMapLayerChange}
+                    {...(onOpenFullscreenMap ? { onOpenFullscreen: onOpenFullscreenMap } : {})}
                   />
                 </Box>
                 <Stack
@@ -304,6 +311,7 @@ export const WeatherBento = React.memo(function WeatherBento({
               layer={mapLayer}
               unit={unit}
               onLayerChange={onMapLayerChange}
+              {...(onOpenFullscreenMap ? { onOpenFullscreen: onOpenFullscreenMap } : {})}
             />
             <AlertCard snapshot={snapshot} />
             <Grid columns={medium ? 3 : 1} gapPx={gap}>

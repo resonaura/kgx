@@ -92,16 +92,21 @@ export function listenKeys(shell: DesktopShell): () => void {
     bindShellDefaults(shell);
   }
   const map = shell.keyMap;
-  const open = shell.state().switching !== null;
+  const switching = shell.state().switching !== null;
   const managed = shell.shortcuts.compositorKeys();
-  const wanted = [...new Set([...managed, ...map.all, ...(open ? keys : [])])];
+  const wanted = [...new Set([...managed, ...map.all, ...(switching ? keys : [])])];
 
   return shell.ports.windows.shortcuts(wanted, (event) => {
     if (event.type === 'released') return shell.release();
     const chord = readKeys(event.shortcut) ?? event.shortcut;
-    if (open && keys.includes(chord)) {
+    if (shell.state().switching !== null && keys.includes(chord)) {
       const key = chord.split('-').at(-1);
-      if (key === 'escape') return shell.set({ switching: null });
+      if (key === 'escape') {
+        shell.set({ switching: null });
+        const focused = shell.state().desktop.focused;
+        if (focused !== null) shell.ports.windows.focus(focused);
+        return;
+      }
       if (key === 'enter' || key === 'space') return shell.release();
       return stepApp(shell, key === 'left' || chord.includes('shift-') ? -1 : 1);
     }

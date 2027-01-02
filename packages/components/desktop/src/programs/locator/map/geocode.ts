@@ -5,9 +5,9 @@ import type { GeoCoord } from '../types.js';
 const MAX_CACHE = 400;
 const MIN_GAP_MS = 900;
 
-/** Rounds coordinates to ~110 m grid cells so nearby refreshes hit cache instantly. */
+/** Rounds coordinates to ~11 m grid cells so individual house addresses stay distinct. */
 export function geoCacheKey(coord: Pick<GeoCoord, 'lat' | 'lon'>): string {
-  return `${coord.lat.toFixed(3)},${coord.lon.toFixed(3)}`;
+  return `v2:${coord.lat.toFixed(4)},${coord.lon.toFixed(4)}`;
 }
 
 interface NominatimAddress {
@@ -26,6 +26,8 @@ interface NominatimAddress {
 }
 
 interface PhotonProperties {
+  readonly type?: string;
+  readonly osm_key?: string;
   readonly name?: string;
   readonly street?: string;
   readonly housenumber?: string;
@@ -33,6 +35,47 @@ interface PhotonProperties {
   readonly city?: string;
   readonly state?: string;
   readonly country?: string;
+}
+
+interface PhotonFeature {
+  readonly geometry?: { readonly coordinates?: readonly [number, number] };
+  readonly properties?: PhotonProperties;
+}
+
+const sqDistMeters = (a: GeoCoord, [lon, lat]: readonly [number, number]): number => {
+  const cosLat = Math.cos((a.lat * Math.PI) / 180);
+  const dx = (lon - a.lon) * 111_320 * cosLat;
+  const dy = (lat - a.lat) * 111_320;
+  return dx * dx + dy * dy;
+};
+
+/**
+ * Picks the best Photon feature when resolving a coordinate: always prefers the closest actual
+ * house/building carrying its own `housenumber` + `street` (using that building's street rather
+ * than a nearby road centerline returned by another lookup).
+ */
+export function pickClosestHouseFeature(
+  features: readonly PhotonFeature[],
+  coord: Pick<GeoCoord, 'lat' | 'lon'>,
+): PhotonFeature | undefined {
+  const withHouse = features.filter(
+    (f) => Boolean(f.properties?.housenumber) && Boolean(f.properties?.street),
+  );
+  if (withHouse.length === 0) return features[0];
+  const score = (f: PhotonFeature): readonly [number, number] => {
+    const isHouse = f.properties?.type === 'house' || f.properties?.osm_key === 'building';
+    const coords = f.geometry?.coordinates;
+    const dist =
+      coords && Number.isFinite(coords[0]) && Number.isFinite(coords[1])
+        ? sqDistMeters(coord, coords)
+        : Number.POSITIVE_INFINITY;
+    return [isHouse ? 0 : 1, dist];
+  };
+  return [...withHouse].sort((a, b) => {
+    const [ar, ad] = score(a);
+    const [br, bd] = score(b);
+    return ar !== br ? ar - br : ad - bd;
+  })[0];
 }
 
 /** Formats an Apple-style concise place string from OSM/Nominatim address parts. */
@@ -139,7 +182,10 @@ export class ReverseGeocoder {
     const lat = coord.lat.toFixed(5);
     const lon = coord.lon.toFixed(5);
     const lang = language.split(',')[0]?.trim() || 'en';
-    const zoom = (coord.accuracyM ?? 0) > 1500 ? 10 : 16;
+    const precise = (coord.accuracyM ?? 0) <= 500;
+    const zoom = (coord.accuracyM ?? 0) > 1500 ? 10 : precise ? 18 : 16;
+    let nominatimResult: string | null = null;
+    let hasHouse = false;
     try {
       const res = await this.fetchFn(
         `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=${zoom}&addressdetails=1`,
@@ -157,30 +203,35 @@ export class ReverseGeocoder {
           readonly address?: NominatimAddress;
           readonly display_name?: string;
         };
-        const formatted = formatReverseAddress(json.address, json.display_name);
-        if (formatted) return formatted;
+        hasHouse = Boolean(json.address?.house_number);
+        nominatimResult = formatReverseAddress(json.address, json.display_name);
+        if (nominatimResult && (hasHouse || !precise)) return nominatimResult;
       }
     } catch {
       // Fall through to Photon.
     }
     try {
       const res = await this.fetchFn(
-        `https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=${encodeURIComponent(lang.slice(0, 2))}`,
+        `https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&limit=8&radius=0.15&lang=${encodeURIComponent(lang.slice(0, 2))}`,
         {
           headers: { Accept: 'application/json', 'User-Agent': 'YuzuOS-Locator/1.0' },
           signal: AbortSignal.timeout(7000),
         },
       );
       if (res.ok) {
-        const json = (await res.json()) as {
-          readonly features?: readonly { readonly properties?: PhotonProperties }[];
-        };
-        return formatPhotonAddress(json.features?.[0]?.properties);
+        const json = (await res.json()) as { readonly features?: readonly PhotonFeature[] };
+        const features = json.features ?? [];
+        const picked = pickClosestHouseFeature(features, coord);
+        const pickedHasHouse = Boolean(
+          picked?.properties?.housenumber && picked.properties.street,
+        );
+        const formatted = formatPhotonAddress(picked?.properties);
+        if (formatted && (pickedHasHouse || !nominatimResult)) return formatted;
       }
     } catch {
       // Network unavailable; caller retries next refresh.
     }
-    return null;
+    return nominatimResult;
   }
 }
 

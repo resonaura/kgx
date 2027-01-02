@@ -98,6 +98,15 @@ export type Story =
       readonly line: readonly number[];
       /** The close before this day. */
       readonly before: number;
+    }
+  | {
+      readonly id: string;
+      readonly at: number;
+      readonly kind: 'article';
+      readonly title: string;
+      readonly publisher: string;
+      readonly url: string;
+      readonly symbol?: string;
     };
 export interface Mover {
   readonly symbol: string;

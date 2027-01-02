@@ -29,7 +29,10 @@ use std::rc::Rc;
 
 use smithay::utils::Transform;
 
-pub use bridge::{DrmBridge, DrmCommand, DirectScanoutCandidate, current_drm_bridge};
+pub use bridge::{
+    DrmBridge, DrmCommand, DirectScanoutCandidate, current_drm_bridge, current_pointer_pos,
+    publish_pointer_pos,
+};
 pub use capture::CaptureSessionInfo;
 pub use platform::DrmPlatform;
 
@@ -166,27 +169,58 @@ pub struct OutputConfigRequest {
     pub dpms: Option<bool>,
 }
 
-/// Runtime touchpad & pointer tuning applied live to `libinput` devices.
+/// Runtime touchpad, mouse, and pointer tuning applied live to `libinput` devices.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TouchpadConfig {
+    /// Natural scrolling on touchpads (`true` by default, macOS style).
     pub natural_scroll: bool,
     pub tap_to_click: bool,
+    pub tap_and_drag: bool,
+    pub tap_drag_lock: bool,
     pub clickfinger: bool,
     pub disable_while_typing: bool,
+    /// When `true`, prefer edge scrolling on touchpads that support it instead of two-finger.
+    pub edge_scroll: bool,
     pub scroll_factor: f64,
     pub accel_speed: f64,
+    /// When `true`, use flat (linear) acceleration on touchpads instead of adaptive.
+    pub accel_flat: bool,
+    pub left_handed: bool,
+    /// Natural scrolling on mice and all other non-touchpad pointers (`false` by default).
+    pub mouse_natural_scroll: bool,
+    pub mouse_scroll_factor: f64,
+    pub mouse_accel_speed: f64,
+    /// When `true`, use flat (linear) acceleration on mice instead of adaptive.
+    pub mouse_accel_flat: bool,
+    pub mouse_left_handed: bool,
+    pub mouse_middle_emulation: bool,
+    /// Maximum interval between consecutive clicks counted as a double/triple click (ms).
+    pub double_click_ms: u32,
 }
 
 impl Default for TouchpadConfig {
     fn default() -> Self {
-        // macOS-grade defaults: natural scrolling, tap-to-click, clickfinger, DWT enabled.
+        // Touchpads default to macOS natural scrolling, tap-to-click, clickfinger, and DWT;
+        // mice and other non-touchpad pointers default to standard (non-inverted) scrolling.
         Self {
             natural_scroll: true,
             tap_to_click: true,
+            tap_and_drag: true,
+            tap_drag_lock: false,
             clickfinger: true,
             disable_while_typing: true,
+            edge_scroll: false,
             scroll_factor: 1.0,
             accel_speed: 0.0,
+            accel_flat: false,
+            left_handed: false,
+            mouse_natural_scroll: false,
+            mouse_scroll_factor: 1.0,
+            mouse_accel_speed: 0.0,
+            mouse_accel_flat: false,
+            mouse_left_handed: false,
+            mouse_middle_emulation: false,
+            double_click_ms: 500,
         }
     }
 }
@@ -345,12 +379,17 @@ pub fn auto_scale_for_output(
     if mm_w > 0 && mm_h > 0 {
         let dpi_x = f64::from(phys_w) / (f64::from(mm_w) / 25.4);
         let dpi_y = f64::from(phys_h) / (f64::from(mm_h) / 25.4);
-        let dpi = dpi_x.max(dpi_y);
+        // Average both axes so cm-rounded EDID physical dimensions (e.g. 340x190mm for a
+        // 15.6" 1080p panel) do not skew a single axis above the HiDPI threshold.
+        let dpi = (dpi_x + dpi_y) * 0.5;
         if dpi >= 192.0 {
             return 2.0;
         }
-        if dpi >= 144.0 {
+        if dpi >= 160.0 {
             return 1.5;
+        }
+        if dpi >= 150.0 {
+            return 1.25;
         }
     }
     let internal = name.starts_with("eDP-") || name.starts_with("LVDS-") || name.starts_with("DSI-");
@@ -390,6 +429,13 @@ mod tests {
     fn auto_scale_handles_retina_laptop_and_1080p_external() {
         // 13.3" 2560x1600 eDP panel (~227 DPI) -> 2.0x Retina.
         assert_eq!(auto_scale_for_output("eDP-1", 2560, 1600, 286, 179), 2.0);
+        // 15.6" 1920x1080 laptop panel (both exact 344x193mm and cm-rounded 340x190mm) -> 1.0x.
+        assert_eq!(auto_scale_for_output("eDP-1", 1920, 1080, 344, 193), 1.0);
+        assert_eq!(auto_scale_for_output("eDP-1", 1920, 1080, 340, 190), 1.0);
+        // 14" 1920x1080 laptop panel (~157 DPI) -> 1.25x.
+        assert_eq!(auto_scale_for_output("eDP-1", 1920, 1080, 309, 174), 1.25);
+        // 13.3" 1920x1080 laptop panel (~166 DPI) -> 1.5x.
+        assert_eq!(auto_scale_for_output("eDP-1", 1920, 1080, 294, 165), 1.5);
         // 24" 1920x1080 external HDMI (~92 DPI) -> 1.0x.
         assert_eq!(auto_scale_for_output("HDMI-A-1", 1920, 1080, 527, 296), 1.0);
         // 27" 4K external without EDID mm -> 2.0x.

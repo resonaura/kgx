@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import {
-  EMPTY_STOCKS,
+  firstStocks,
   followStocks,
   openStocks,
   splitLinks,
@@ -22,8 +22,18 @@ const report = (error: unknown): void => console.error(`Stocks: ${String(error)}
 export default defineProgram({
   start: ({ host, files }) => {
     const { associations, registry } = host;
+    const store = openStocks(openStore(stocksFile(process.env), report), firstStocks);
+    // Upgrade an untouched empty watchlist left by an earlier build to real default tickers.
+    const current = store.state();
+    if (
+      current.lists.length === 1 &&
+      current.lists[0]?.symbols.length === 0 &&
+      Object.keys(current.listings).length === 0
+    ) {
+      store.set(() => firstStocks());
+    }
     const session = new StocksSession(
-      openStocks(openStore(stocksFile(process.env), report), () => EMPTY_STOCKS),
+      store,
       {
         openLink: (url) => openLink(url, report, { associations, registry }),
         copy: (text) => void host.clipboard.writeText(text).catch(report),

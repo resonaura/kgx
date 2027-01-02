@@ -149,7 +149,7 @@ export function splitScrollContainerStyles(
   const viewportStyle: UiStyleSpec = {
     layout: {
       display: layout.display === 'grid' ? 'grid' : 'flex',
-      direction: layout.direction ?? 'column',
+      direction: layout.direction ?? (axes.horizontal && !axes.vertical ? 'row' : 'column'),
       ...(layout.wrap ? { wrap: layout.wrap } : {}),
       ...(layout.alignItems ? { alignItems: layout.alignItems } : {}),
       ...(layout.justifyContent ? { justifyContent: layout.justifyContent } : {}),

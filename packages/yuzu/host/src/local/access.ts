@@ -5,6 +5,8 @@ import { userInfo } from 'node:os';
 import { FsError, type FsAccess, type FsRight, type FsRights } from '../port/fs.js';
 import { join } from '../disk/path.js';
 import { told, unlessMissing } from './errors.js';
+import { mayWrite } from './mounts.js';
+import { toHostPath } from './native-path.js';
 
 const READ = 0o4;
 const WRITE = 0o2;
@@ -28,11 +30,26 @@ async function nameIn(file: string, id: number): Promise<string> {
 
 export const readAccess = (path: string): Promise<FsAccess> =>
   told(path, async () => {
-    const { uid, gid, mode } = await stat(path);
+    const hostPath = toHostPath(path);
+    const { uid, gid, mode } = await stat(hostPath);
     const me = userInfo();
+    if (process.platform === 'win32') {
+      const writable = await mayWrite(path);
+      return {
+        user: me.username,
+        team: 'Users',
+        owner: writable ? 'write' : 'read',
+        group: 'read',
+        others: 'read',
+        runs: /\.(exe|cmd|bat|ps1|com)$/i.test(path),
+        mayChange: false,
+      };
+    }
     const [owner, group] = await Promise.all([
       uid === me.uid ? me.username : nameIn('/etc/passwd', uid),
-      nameIn('/etc/group', gid),
+      gid === me.gid && process.platform === 'darwin'
+        ? nameIn('/etc/group', gid).then((n) => (n === String(gid) ? 'staff' : n))
+        : nameIn('/etc/group', gid),
     ]);
     return {
       user: owner,
@@ -56,6 +73,9 @@ export async function changeAccess(
   inside: boolean,
   fixed: ReadonlySet<string>,
 ): Promise<void> {
+  if (process.platform === 'win32') {
+    throw new FsError('protected', path, 'POSIX permissions cannot be changed on Windows.');
+  }
   const give = async (at: string, first: boolean): Promise<void> => {
     const own = await stat(at);
     const folder = own.isDirectory();
@@ -80,10 +100,11 @@ export async function changeAccess(
   await told(path, async () => {
     if (fixed.has(path) && rights.owner !== 'write')
       throw new FsError('protected', path, 'The system needs this place.');
-    const { uid } = await stat(path);
+    const hostPath = toHostPath(path);
+    const { uid } = await stat(hostPath);
     const me = userInfo().uid;
     if (me !== uid && me !== 0)
       throw new FsError('protected', path, 'Only its owner can change who may use it.');
-    await give(path, true);
+    await give(hostPath, true);
   });
 }

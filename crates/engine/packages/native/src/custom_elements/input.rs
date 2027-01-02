@@ -324,10 +324,24 @@ fn word_navigation_uses_alt() -> bool {
 }
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+static KEY_STYLE_OVERRIDE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+pub(crate) fn set_command_key_style(command: bool) {
+    KEY_STYLE_OVERRIDE.store(if command { 2 } else { 1 }, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 fn word_navigation_uses_alt() -> bool {
-    cfg!(target_os = "macos")
-        || std::env::var("KGX_KEY_STYLE")
-            .is_ok_and(|value| value.eq_ignore_ascii_case("command"))
+    match KEY_STYLE_OVERRIDE.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => false,
+        2 => true,
+        _ => {
+            cfg!(target_os = "macos")
+                || std::env::var("KGX_KEY_STYLE")
+                    .is_ok_and(|value| value.eq_ignore_ascii_case("command"))
+        }
+    }
 }
 
 pub struct InputFactory;

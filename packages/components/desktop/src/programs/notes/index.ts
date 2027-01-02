@@ -12,7 +12,7 @@ export {
   type ParsedNoteFile,
 } from './library/folder-sync.js';
 export { NotesSyncBridge } from './library/sync-bridge.js';
-export type { Library } from './library/types.js';
+export { EMPTY as EMPTY_NOTES, type Library } from './library/types.js';
 export { notesMenus } from './menus.js';
 export { NotesSession } from './session.js';
 export { firstNotes } from './samples.js';

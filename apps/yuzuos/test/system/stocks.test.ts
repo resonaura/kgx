@@ -30,10 +30,12 @@ describe('the widget of Stocks', () => {
     await library.flush();
     source.again?.();
     expect(source.store.state().lists[0]?.symbols).toEqual(['TSLA']);
-    expect(source.live.source.simulated).toBe(true);
+    const initialSource = source.live.source;
+    expect(initialSource.simulated).toBe(false);
     key = 'mine';
     source.again?.();
-    await vi.waitFor(() => expect(source.live.source.simulated).toBe(false));
+    await vi.waitFor(() => expect(source.live.source).not.toBe(initialSource));
+    expect(source.live.source.simulated).toBe(false);
     expect(report).not.toHaveBeenCalled();
   });
 

@@ -16,6 +16,8 @@ import type {
 } from './types.js';
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+/** Menu bar switches to dark ink only when the top strip is genuinely bright (Glide Light ~175–184). */
+const TOP_LIGHT_THRESHOLD = 160;
 
 const lerpRgb = (a: WallpaperRgb, b: WallpaperRgb, t: number): WallpaperRgb => [
   Math.round(lerp(a[0], b[0], t)),
@@ -160,7 +162,7 @@ export function resolveWallpaper(options: {
       tint: sampled.tint,
       hue: variant.tint,
       washHex: rgbToHex(variant.tint.dark),
-      topTone: rgbLuminance(topStop) > 140 ? 'light' : 'dark',
+      topTone: rgbLuminance(topStop) > TOP_LIGHT_THRESHOLD ? 'light' : 'dark',
     };
   }
 
@@ -174,27 +176,14 @@ export function resolveWallpaper(options: {
     const darkImg = variant.dark;
     if (behavior === 'dynamic' && variant.supportsDynamic !== false) {
       const daylight = solar.daylight;
+      const chosen = effectiveDark ? darkImg : lightImg;
       const backdrop = interpolateGradient(darkImg.fallback, lightImg.fallback, daylight);
       const tint = lerpRgb(variant.tint.dark, variant.tint.light, daylight);
       const lightTop =
         variant.topLuminance?.light ?? rgbLuminance(lightImg.fallback.stops[0] ?? [200, 200, 200]);
       const darkTop =
         variant.topLuminance?.dark ?? rgbLuminance(darkImg.fallback.stops[0] ?? [20, 20, 24]);
-      const topLum = lerp(darkTop, lightTop, daylight);
-      const solarOverlay =
-        solar.warmth > 0.12
-          ? new GradientMaterial(
-              [
-                { offset: 0, color: rgba(255, 174, 108, Number((solar.warmth * 0.16).toFixed(3))) },
-                {
-                  offset: 0.55,
-                  color: rgba(240, 128, 122, Number((solar.warmth * 0.08).toFixed(3))),
-                },
-                { offset: 1, color: rgba(46, 36, 84, Number((solar.warmth * 0.12).toFixed(3))) },
-              ],
-              solar.minutes < 720 ? 135 : 225,
-            )
-          : undefined;
+      const topLum = effectiveDark ? darkTop : lightTop;
       return {
         variant,
         family,
@@ -202,21 +191,13 @@ export function resolveWallpaper(options: {
         behavior,
         fit,
         backdropMaterial: gradientMaterialOf(backdrop),
-        primaryImage: { src: darkImg.src, thumb: darkImg.thumb, opacity: 1 },
-        ...(daylight > 0.01 && lightImg.src !== darkImg.src
-          ? {
-              secondaryImage: {
-                src: lightImg.src,
-                thumb: lightImg.thumb,
-                opacity: Number(daylight.toFixed(3)),
-              },
-            }
-          : {}),
-        ...(solarOverlay ? { solarOverlay } : {}),
+        // Switch cleanly between Dark and Light assets so GPU crossfade animates transitions
+        // instead of leaving a washed-out light image veiled over pure black regions during dawn/dusk.
+        primaryImage: { src: chosen.src, thumb: chosen.thumb, opacity: 1 },
         tint,
         hue: variant.tint,
         washHex: rgbToHex(variant.tint.dark),
-        topTone: topLum > 140 ? 'light' : 'dark',
+        topTone: topLum > TOP_LIGHT_THRESHOLD ? 'light' : 'dark',
       };
     }
 
@@ -235,7 +216,7 @@ export function resolveWallpaper(options: {
       tint: effectiveDark ? variant.tint.dark : variant.tint.light,
       hue: variant.tint,
       washHex: rgbToHex(variant.tint.dark),
-      topTone: topLum > 140 ? 'light' : 'dark',
+      topTone: topLum > TOP_LIGHT_THRESHOLD ? 'light' : 'dark',
     };
   }
 
@@ -265,6 +246,6 @@ export function resolveWallpaper(options: {
     tint,
     hue: variant.tint,
     washHex: rgbToHex(variant.tint.dark),
-    topTone: rgbLuminance(topStop) > 140 ? 'light' : 'dark',
+    topTone: rgbLuminance(topStop) > TOP_LIGHT_THRESHOLD ? 'light' : 'dark',
   };
 }

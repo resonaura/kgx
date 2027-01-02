@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { openDesktopHaptics } from '@kgx/haptics/desktop';
 import { createNativeAppHost } from '@kgx/app/native';
@@ -46,6 +47,30 @@ async function filesFor({ permissions }: Manifest): Promise<FsService> {
 
 async function main(): Promise<void> {
   if (folder === undefined) throw new Error('Usage: yuzu-host <bundle> [files…]');
+  // Protect the compositor (`yuzuos-shell`) from Linux OOM-kills and prevent orphan background
+  // apps (e.g. `Files.app --wait`) from surviving a shell crash/restart.
+  if (process.platform === 'linux' && path !== undefined) {
+    try {
+      writeFileSync('/proc/self/oom_score_adj', '300\n');
+    } catch {
+      // Non-fatal if restricted by container/LSM.
+    }
+    try {
+      const bunFfi = 'bun:ffi';
+      const ffi = (await import(bunFfi)) as {
+        dlopen: (lib: string, symbols: Record<string, unknown>) => {
+          symbols: { prctl: (opt: number, arg2: number, a3: number, a4: number, a5: number) => number };
+        };
+      };
+      const libc = ffi.dlopen('libc.so.6', {
+        prctl: { args: ['i32', 'u64', 'u64', 'u64', 'u64'], returns: 'i32' },
+      });
+      // PR_SET_PDEATHSIG (1) -> SIGTERM (15)
+      libc.symbols.prctl(1, 15, 0, 0, 0);
+    } catch {
+      // Non-Bun runtime or missing libc symbol.
+    }
+  }
   const bundle = await readBundle(folder);
   const { id } = bundle.manifest;
   name = id;

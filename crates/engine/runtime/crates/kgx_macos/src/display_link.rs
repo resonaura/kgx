@@ -112,6 +112,14 @@ pub fn set_frame_wake_hook(hook: Option<Arc<dyn Fn() + Send + Sync>>) {
     drop(previous);
 }
 
+pub(crate) fn active_subscriber_count() -> usize {
+    lock_registry()
+        .displays
+        .values()
+        .map(|entry| entry.subscribers.len())
+        .sum()
+}
+
 fn notify_frame_wake_hook() {
     let hook = lock_registry().frame_wake_hook.clone();
     if let Some(hook) = hook {

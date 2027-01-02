@@ -18,7 +18,7 @@ import { usePointerHandlers } from '../pointer.js';
 import type { Edge, Rect } from '@kgx/spaces';
 
 /** What the shell draws around the content of a window. */
-export const FRAME = { title: 44, radius: 17, grip: 6 } as const;
+export const FRAME = { title: 30, radius: 17, grip: 6 } as const;
 
 export type GesturePhase = 'start' | 'move' | 'end' | 'cancel';
 
@@ -103,6 +103,7 @@ const CURSORS = {
 const DOUBLE_MS = 400;
 const SURFACE = new SolidMaterial(colorToken('surface'));
 const EMPTY_BACKDROP: readonly Rect[] = [];
+const ZERO_LAYER = { x: 0, y: 0 } as const;
 
 interface Hold {
   readonly pointerId: number;
@@ -271,7 +272,7 @@ export const WindowFrame = React.memo(function WindowFrame(
       dataKind="window-frame"
       hidden={occluded}
       onPointerDown={onFocus}
-      motionLayer={{ x: 0, y: 0 }}
+      motionLayer={ZERO_LAYER}
       motionLayerRef={mover}
       style={{
         layout: {
@@ -339,7 +340,10 @@ export const WindowFrame = React.memo(function WindowFrame(
               titleId={titleId}
               icon={icon}
               controls={titleControls}
-              style={{ layout: { height: px(FRAME.title), padding: insets(0, 15) } }}
+              style={{
+                layout: { height: px(FRAME.title), padding: insets(0, 12) },
+                typography: { size: 13 },
+              }}
             />
           </Box>
         )}

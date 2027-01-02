@@ -66,11 +66,56 @@ pub(crate) fn is_intel_ccs_modifier(modifier: u64) -> bool {
     !matches!(code, 1 | 2 | 3 | 9)
 }
 
+/// Returns `true` for AMD DCC modifiers (`AMD_FMT_MOD_DCC_SHIFT = 13`). Multi-plane DCC/retile
+/// scanout buffers on RADV/amdgpu require foreign-queue metadata resolves; single-plane tiled
+/// modifiers (e.g. `AMD_GFX9,64KB_S_X` / `64KB_S`) scan out directly without DCC hazards.
+pub(crate) fn is_amd_dcc_modifier(modifier: u64) -> bool {
+    const DRM_FORMAT_MOD_VENDOR_AMD: u64 = 0x02;
+    (modifier >> 56) == DRM_FORMAT_MOD_VENDOR_AMD && ((modifier >> 13) & 1) != 0
+}
+
+/// Intersects Vulkan renderable modifiers with a DRM plane's supported modifiers for one format.
+/// Smithay populates `plane_formats` with `(code, Invalid)` alongside explicit `IN_FORMATS`
+/// entries; when explicit modifiers exist for `fourcc`, require an exact match instead of letting
+/// `Invalid` wildcard unsupported modifiers (such as 64bpp AMD `64KB_D_X` on 32bpp `XR24`).
+pub(crate) fn select_scanout_modifiers(
+    vk_mods: &[u64],
+    plane_mods: &[Modifier],
+    allow_compressed: bool,
+) -> Vec<Modifier> {
+    let has_explicit = plane_mods.iter().any(|m| *m != Modifier::Invalid);
+    let shared: Vec<Modifier> = vk_mods
+        .iter()
+        .copied()
+        .map(Modifier::from)
+        .filter(|m| {
+            if has_explicit {
+                plane_mods.contains(m)
+            } else {
+                plane_mods.contains(&Modifier::Invalid)
+            }
+        })
+        .collect();
+    if shared.is_empty() || allow_compressed {
+        return shared;
+    }
+    let uncompressed: Vec<Modifier> = shared
+        .iter()
+        .copied()
+        .filter(|m| {
+            let raw = u64::from(*m);
+            !is_intel_ccs_modifier(raw) && !is_amd_dcc_modifier(raw)
+        })
+        .collect();
+    if uncompressed.is_empty() { shared } else { uncompressed }
+}
+
 pub(crate) fn pick_scanout_format(
     surface: &DrmSurface,
     device: &wgpu::Device,
 ) -> (Fourcc, wgpu::TextureFormat, Vec<Modifier>) {
-    let allow_intel_ccs = std::env::var("KGX_DRM_ALLOW_INTEL_CCS").is_ok_and(|v| v == "1");
+    let allow_compressed = std::env::var("KGX_DRM_ALLOW_INTEL_CCS").is_ok_and(|v| v == "1")
+        || std::env::var("KGX_DRM_ALLOW_COMPRESSED").is_ok_and(|v| v == "1");
     let candidates = [
         (Fourcc::Xrgb8888, wgpu::TextureFormat::Bgra8Unorm),
         (Fourcc::Argb8888, wgpu::TextureFormat::Bgra8Unorm),
@@ -80,27 +125,14 @@ pub(crate) fn pick_scanout_format(
     let plane_formats = &surface.plane_info().formats;
     for (fourcc, wgpu_fmt) in candidates {
         let vk_mods = renderable_drm_modifiers(device, wgpu_fmt);
-        let shared: Vec<Modifier> = vk_mods
-            .into_iter()
-            .map(Modifier::from)
-            .filter(|m| {
-                plane_formats.iter().any(|pf| {
-                    pf.code == fourcc && (pf.modifier == *m || pf.modifier == Modifier::Invalid)
-                })
-            })
+        let plane_mods: Vec<Modifier> = plane_formats
+            .iter()
+            .filter(|pf| pf.code == fourcc)
+            .map(|pf| pf.modifier)
             .collect();
-        if !shared.is_empty() {
-            if !allow_intel_ccs {
-                let uncompressed: Vec<Modifier> = shared
-                    .iter()
-                    .copied()
-                    .filter(|m| !is_intel_ccs_modifier(u64::from(*m)))
-                    .collect();
-                if !uncompressed.is_empty() {
-                    return (fourcc, wgpu_fmt, uncompressed);
-                }
-            }
-            return (fourcc, wgpu_fmt, shared);
+        let picked = select_scanout_modifiers(&vk_mods, &plane_mods, allow_compressed);
+        if !picked.is_empty() {
+            return (fourcc, wgpu_fmt, picked);
         }
     }
     (
@@ -204,6 +236,66 @@ pub(crate) fn connector_name(info: &connector::Info) -> String {
 
 pub(crate) fn is_internal_panel(name: &str) -> bool {
     name.starts_with("eDP-") || name.starts_with("LVDS-") || name.starts_with("DSI-")
+}
+
+/// Reads initial laptop lid state from Linux ACPI (`/proc/acpi/button/lid/*/state`) so booting
+/// in clamshell mode disables the internal panel before the first frame is laid out.
+pub(crate) fn read_initial_lid_closed() -> bool {
+    let Ok(entries) = std::fs::read_dir("/proc/acpi/button/lid") else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        if let Ok(state) = std::fs::read_to_string(entry.path().join("state"))
+            && state.to_ascii_lowercase().contains("closed")
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// Normalizes `(x, y, width, height, active)` output rects so active displays start at `(0, 0)`
+/// and never overlap after a lid-close/open transition or connector hot-unplug.
+pub(crate) fn normalize_active_output_positions(rects: &mut [(i32, i32, i32, i32, bool)]) -> bool {
+    let active: Vec<usize> = rects
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &(_, _, w, h, on))| (on && w > 0 && h > 0).then_some(i))
+        .collect();
+    if active.is_empty() {
+        return false;
+    }
+    let has_overlap = active.iter().enumerate().any(|(idx, &i)| {
+        let (ax, ay, aw, ah, _) = rects[i];
+        active[idx + 1..].iter().any(|&j| {
+            let (bx, by, bw, bh, _) = rects[j];
+            ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by
+        })
+    });
+    let mut changed = false;
+    if has_overlap {
+        let mut cursor_x = 0i32;
+        for &i in &active {
+            let (x, y, w, _, _) = rects[i];
+            if x != cursor_x || y != 0 {
+                rects[i].0 = cursor_x;
+                rects[i].1 = 0;
+                changed = true;
+            }
+            cursor_x += w;
+        }
+        return changed;
+    }
+    let min_x = active.iter().map(|&i| rects[i].0).min().unwrap_or(0);
+    let min_y = active.iter().map(|&i| rects[i].1).min().unwrap_or(0);
+    if min_x != 0 || min_y != 0 {
+        for &i in &active {
+            rects[i].0 -= min_x;
+            rects[i].1 -= min_y;
+        }
+        changed = true;
+    }
+    changed
 }
 
 /// Best-effort EDID manufacturer + monitor name + serial extraction from the DRM `EDID` blob.
@@ -512,7 +604,11 @@ pub(crate) fn next_pressure_level(current: u8, ema_us: u64) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_intel_ccs_modifier, next_pressure_level};
+    use super::{
+        is_amd_dcc_modifier, is_intel_ccs_modifier, next_pressure_level,
+        normalize_active_output_positions, select_scanout_modifiers,
+    };
+    use smithay::backend::allocator::Modifier;
 
     #[test]
     fn pressure_classifier_uses_hysteresis() {
@@ -526,7 +622,7 @@ mod tests {
     }
 
     #[test]
-    fn filters_only_intel_ccs_modifiers() {
+    fn filters_intel_ccs_and_amd_dcc_modifiers() {
         assert!(!is_intel_ccs_modifier(0)); // LINEAR
         assert!(!is_intel_ccs_modifier(0x0100_0000_0000_0001)); // X_TILED
         assert!(!is_intel_ccs_modifier(0x0100_0000_0000_0002)); // Y_TILED
@@ -537,5 +633,54 @@ mod tests {
         assert!(is_intel_ccs_modifier(0x0100_0000_0000_0006)); // GEN12_RC_CCS
         assert!(is_intel_ccs_modifier(0x0100_0000_0000_0008)); // GEN12_RC_CCS_CC
         assert!(!is_intel_ccs_modifier(0x0200_0004_4041_ba01)); // AMD GFX9 DCC
+        assert!(is_amd_dcc_modifier(0x0200_0000_0041_3901)); // AMD GFX9 64KB_S_X DCC
+        assert!(is_amd_dcc_modifier(0x0200_0004_4041_7901)); // AMD GFX9 64KB_S_X DCC_RETILE
+        assert!(is_amd_dcc_modifier(0x0200_0004_4041_ba01)); // AMD GFX9 64KB_D_X DCC
+        assert!(!is_amd_dcc_modifier(0x0200_0000_0040_1901)); // AMD GFX9 64KB_S_X uncompressed
+        assert!(!is_amd_dcc_modifier(0x0200_0000_0000_0901)); // AMD GFX9 64KB_S uncompressed
+        assert!(!is_amd_dcc_modifier(0)); // LINEAR
+    }
+
+    #[test]
+    fn explicit_in_formats_reject_unsupported_modifiers_despite_invalid_entry() {
+        let unsupported_64bpp = 0x0200_0004_4041_ba01u64;
+        let amd_dcc = 0x0200_0000_0041_3901u64;
+        let amd_tiled = 0x0200_0000_0040_1901u64;
+        let vk_mods = [unsupported_64bpp, amd_dcc, amd_tiled, 0];
+        let plane_mods = [
+            Modifier::Invalid,
+            Modifier::from(amd_dcc),
+            Modifier::from(amd_tiled),
+            Modifier::Linear,
+        ];
+        let picked = select_scanout_modifiers(&vk_mods, &plane_mods, false);
+        assert_eq!(picked, vec![Modifier::from(amd_tiled), Modifier::Linear]);
+        let with_dcc = select_scanout_modifiers(&vk_mods, &plane_mods, true);
+        assert_eq!(
+            with_dcc,
+            vec![Modifier::from(amd_dcc), Modifier::from(amd_tiled), Modifier::Linear]
+        );
+        // Legacy driver with only Modifier::Invalid still accepts vk_mods.
+        let legacy_picked = select_scanout_modifiers(&[amd_tiled, 0], &[Modifier::Invalid], false);
+        assert_eq!(legacy_picked, vec![Modifier::from(amd_tiled), Modifier::Linear]);
+    }
+
+    #[test]
+    fn clamshell_origin_normalization_and_reopen_repack() {
+        // Lid closed: eDP-1 disabled at (0,0), HDMI-A-1 shifts from (1280,0) -> (0,0).
+        let mut rects = [(0, 0, 1280, 720, false), (1280, 0, 1920, 1080, true)];
+        assert!(normalize_active_output_positions(&mut rects));
+        assert_eq!(rects[1], (0, 0, 1920, 1080, true));
+        assert!(!normalize_active_output_positions(&mut rects));
+
+        // Lid reopened: eDP-1 re-enables at (0,0) overlapping HDMI-A-1 (0,0) -> packed cleanly.
+        rects[0].4 = true;
+        assert!(normalize_active_output_positions(&mut rects));
+        assert_eq!(rects[0], (0, 0, 1280, 720, true));
+        assert_eq!(rects[1], (1280, 0, 1920, 1080, true));
+
+        // Custom non-overlapping vertical stack stays preserved when already at origin.
+        let mut stacked = [(0, 0, 1920, 1080, true), (0, 1080, 1280, 720, true)];
+        assert!(!normalize_active_output_positions(&mut stacked));
     }
 }

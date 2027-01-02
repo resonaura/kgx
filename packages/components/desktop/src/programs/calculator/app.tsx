@@ -60,6 +60,8 @@ export function CalculatorApp({
   const { width: wide, height: high } = wanted;
   const sizes = React.useRef(new Map<string, typeof wanted>());
   const previous = React.useRef<string | undefined>(undefined);
+  const reachedLayout = React.useRef<string | undefined>(undefined);
+  const retryCount = React.useRef(0);
   // Changes in the host callback or a delayed configure must not trigger a second resize.
   // Different keypad layouts and the graph each remember their user-adjusted bounds.
   React.useLayoutEffect(() => {
@@ -67,15 +69,37 @@ export function CalculatorApp({
     const current = { width: measuredWidth, height: measuredHeight };
     const fits = measuredWidth >= wide && measuredHeight >= high;
     if (previous.current === layout) {
-      if (fits) sizes.current.set(layout, current);
+      if (fits) {
+        reachedLayout.current = layout;
+        retryCount.current = 0;
+        sizes.current.set(layout, current);
+      } else if (reachedLayout.current !== layout && retryCount.current < 3) {
+        // Initial mount can see a temporary default/manifest size (e.g. 800×600 fallback or
+        // 230×408 basic manifest size) before Wayland configure settles; enforce the mode's
+        // minimum dimensions once the real undersized window dimensions arrive.
+        retryCount.current += 1;
+        const target = sizes.current.get(layout) ?? { width: wide, height: high };
+        resize?.({
+          width: Math.max(wide, target.width),
+          height: Math.max(high, target.height),
+        });
+      }
       return;
     }
     const initial = previous.current === undefined;
+    const isFallback = initial && measuredWidth === 800 && measuredHeight === 600;
     previous.current = layout;
+    reachedLayout.current = undefined;
+    retryCount.current = 0;
     const next =
-      sizes.current.get(layout) ?? (initial && fits ? current : { width: wide, height: high });
+      sizes.current.get(layout) ??
+      (initial && fits && !isFallback ? current : { width: wide, height: high });
     sizes.current.set(layout, next);
-    if (measuredWidth !== next.width || measuredHeight !== next.height) resize?.(next);
+    if (measuredWidth !== next.width || measuredHeight !== next.height) {
+      resize?.(next);
+    } else if (fits && !isFallback) {
+      reachedLayout.current = layout;
+    }
   }, [mode, resize, measuredWidth, measuredHeight, wide, high]);
 
   const { viewport } = useKgxUi();

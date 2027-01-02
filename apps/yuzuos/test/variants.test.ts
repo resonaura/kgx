@@ -18,9 +18,15 @@ it('selects only known bundles, keeps clear alpha and applies the selected accen
     await writeFile(join(dir, 'com.tdesktop.Telegram.clear.light.png'), layer);
     await writeFile(join(dir, 'com.tdesktop.Telegram.default.light.png'), layer);
     await writeFile(join(dir, 'com.google.Chrome.tinted.light.png'), layer);
-    expect(await overlay('FireFox.desktop', clear, root)).toEqual(layer);
-    expect(await overlay('org.telegram.desktop', clear, root)).toEqual(layer);
-    expect(await overlay('org.telegram.desktop.desktop', clear, root)).toEqual(layer);
+    const clearFirefox = await overlay('FireFox.desktop', clear, root);
+    if (!clearFirefox) throw new Error('Missing clear firefox layer');
+    const clearPx = decodePngRgba(clearFirefox).rgba;
+    const clearCenter = 4 * (96 * 192 + 96);
+    expect(clearPx[3]).toBe(0);
+    expect(clearPx[clearCenter + 3]).toBeGreaterThan(20);
+    expect(clearPx[clearCenter + 3]).toBeLessThan(120);
+    expect(await overlay('org.telegram.desktop', clear, root)).toEqual(clearFirefox);
+    expect(await overlay('org.telegram.desktop.desktop', clear, root)).toEqual(clearFirefox);
     expect(
       await overlay(
         'org.telegram.desktop',

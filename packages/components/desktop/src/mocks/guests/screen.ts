@@ -45,6 +45,22 @@ interface Source {
  * of elements no script may read their pixels, so that the browser asks the person to share the tab.
  */
 export function pageScreen(): ScreenPort {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    const value = createValue<ScreenState>({
+      access: 'closed',
+      width: 1440,
+      height: 900,
+      scale: 1,
+      space: 'srgb',
+    });
+    return {
+      state: value.state,
+      subscribe: value.subscribe,
+      read: async () => null,
+      pointer: () => null,
+      release: () => undefined,
+    };
+  }
   const space = window.matchMedia('(color-gamut: p3)').matches ? 'p3' : 'srgb';
   const reader = document.createElement('canvas');
   const ctx = reader.getContext('2d', {

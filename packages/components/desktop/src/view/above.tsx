@@ -7,6 +7,7 @@ import { BAR, LevelDisplay, NotificationBanners, Switcher } from '@kgx/shell';
 import { mainScreen, spaceOn, type ModelWindow, type Screen, type Spread } from '@kgx/spaces';
 import {
   Box,
+  computeSolarState,
   EmojiPanel,
   Glass,
   KgxUiThemeScope,
@@ -67,7 +68,7 @@ const ScreenSwitcher = React.memo(function ScreenSwitcher({ width }: { readonly 
         strength={strength}
         onSelect={(id) => shell.set({ switching: id })}
         onCommit={(id) => shell.release(id)}
-        onCancel={() => shell.set({ switching: null })}
+        onCancel={() => { shell.set({ switching: null }); const f = shell.state().desktop.focused; if (f !== null) shell.ports.windows.focus(f); }}
       />
     </Box>
   );
@@ -339,7 +340,10 @@ export const Above = React.memo(function Above({
       }) => {
         const space = spaceOn(desktop, screen.id);
         const isFull = space?.kind === 'full';
-        const wallpaper = isWallpaper(space?.wallpaper) ? space.wallpaper : wishes.wallpaper;
+        const wallpaper =
+          !wishes.wallpaperAllSpaces && isWallpaper(space?.wallpaper) ? space.wallpaper : wishes.wallpaper;
+        const solar =
+          wishes.wallpaperBehavior === 'dynamic' ? computeSolarState(new Date(), wishes.solar) : undefined;
         return {
           view: currentView,
           search: currentSearch,
@@ -351,10 +355,8 @@ export const Above = React.memo(function Above({
           active: desktop.screen === screen.id,
           barMode:
             isFull || wishes.bar !== 'none'
-              ? wishes.dark
-                ? 'dark'
-                : 'light'
-              : wallpaperTop(wallpaper, wishes.dark),
+              ? (wishes.dark ? 'dark' : 'light')
+              : wallpaperTop(wallpaper, wishes.dark, wishes.wallpaperBehavior, solar),
         };
       },
       sameAbove,

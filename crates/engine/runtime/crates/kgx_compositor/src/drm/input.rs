@@ -26,7 +26,6 @@ use super::repeat::{RepeatAction, should_repeat_keysym};
 use super::seat::{HardwareKeyAction, KillChord, hardware_key_action};
 use super::{KeyboardConfig, TouchpadConfig};
 
-const DOUBLE_CLICK_INTERVAL: Duration = Duration::from_millis(500);
 const DOUBLE_CLICK_DISTANCE: f32 = 8.0;
 /// Linux evdev `KEY_FN` (MacBook Fn / Globe key); XKB keycodes offset evdev by +8.
 const EVDEV_KEY_FN: u32 = 464;
@@ -368,10 +367,12 @@ impl LibinputProcessor {
         if pressed {
             self.pressed_button = Some(button);
             let now = Instant::now();
+            let double_click_window =
+                Duration::from_millis(u64::from(self.touchpad.double_click_ms.clamp(150, 1200)));
             let count = match &self.last_click {
                 Some(prev)
                     if prev.button == button
-                        && now.duration_since(prev.time) <= DOUBLE_CLICK_INTERVAL
+                        && now.duration_since(prev.time) <= double_click_window
                         && (prev.position.x - pos.x).abs() <= px(DOUBLE_CLICK_DISTANCE)
                         && (prev.position.y - pos.y).abs() <= px(DOUBLE_CLICK_DISTANCE) =>
                 {
@@ -416,9 +417,8 @@ impl LibinputProcessor {
         &mut self,
         event: &E,
     ) -> InputOutcome {
-        let factor = self.touchpad.scroll_factor.clamp(0.1, 5.0);
         let Some((delta, touch_phase, raw)) =
-            map_axis_event(event, factor, &mut self.scrolling_fingers)
+            map_axis_event(event, self.touchpad, &mut self.scrolling_fingers)
         else {
             return InputOutcome::None;
         };

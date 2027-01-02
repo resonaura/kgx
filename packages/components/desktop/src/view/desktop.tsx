@@ -348,12 +348,13 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
             <MinimizedBackstage key={`min-${screen.id}`} screen={screen} excluding={leaving} />
           ))}
           {screens.map((screen, index) =>
-            view === 'desk' && index === 0 && shell.ports.items ? (
+            index === 0 && shell.ports.items ? (
               <DesktopGrid
                 key={screen.id}
                 screen={screen}
                 port={shell.ports.items}
                 slides={slides}
+                showItems={view === 'desk' || (view === 'launchpad' && !covered)}
               />
             ) : (
               <Ground key={screen.id} screen={screen} slides={slides} />

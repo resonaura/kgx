@@ -48,6 +48,7 @@ import { openWifi } from '../../src/services/network/manager.js';
 import { startStorage } from '../../src/services/storage/start.js';
 import { startInfo } from '../../src/services/sysinfo/start.js';
 import { openShortcutsConfig } from '../../src/services/system/shortcuts-config.js';
+import { openLinuxSoftwareUpdates } from '../../src/services/store/native-store.js';
 import {
   discoverDiskWallpapers,
   importDiskWallpaper,
@@ -75,8 +76,7 @@ function follow<T>(
   let over = false;
   const open = async (): Promise<void> => {
     const bus = await busOf();
-    // The service of accounts starts when it is first asked.
-    if (over || (name !== ACCOUNTS && !(await bus.hasOwner(name)))) {
+    if (over || !(await bus.ensureService(name))) {
       bus.close();
       port.set(() => null);
       return;
@@ -261,7 +261,7 @@ export default defineProgram({
     );
     const battery = follow('org.freedesktop.UPower', async (upower) => {
       const profiles = 'org.freedesktop.UPower.PowerProfiles';
-      const has = await upower.bus.hasOwner(profiles);
+      const has = await upower.bus.ensureService(profiles);
       return openBattery(upower, has ? new Service(upower.bus, profiles) : undefined, report);
     });
     const display = follow('org.freedesktop.login1', async (login) => ({
@@ -289,6 +289,14 @@ export default defineProgram({
       appleAuthdBinaryPath(process.cwd());
     const authdRpc = createAppleAuthdClient({ binaryPath: authdBin, env: process.env, report });
     const continuity = borrowContinuity(host.ipc, report, authdRpc);
+    const softwareUpdates = openLinuxSoftwareUpdates({
+      env: process.env,
+      runDeclarativeRebuild: () =>
+        void host.registry
+          .open(appIdOf('terminal'), ['/', '--', 'sh', '-c', 'sudo nixos-rebuild switch --upgrade'])
+          .catch(report),
+      report,
+    });
     const notify = (): void => {
       host.notifications
         .notify({ tag: 'try', title: 'Tea is ready', body: 'Four minutes have passed.' })
@@ -306,6 +314,7 @@ export default defineProgram({
           people={people.port}
           nearby={nearby.port}
           privacy={privacy.ports}
+          softwareUpdates={softwareUpdates.port}
           focus={continuity.focus}
           continuity={continuity.continuity}
           copy={(text) => void host.clipboard.writeText(text).catch(report)}
@@ -332,6 +341,7 @@ export default defineProgram({
         people.stop();
         nearby.stop();
         privacy.stop();
+        softwareUpdates.stop();
         continuity.stop();
         accounts.stop();
         disks.stop();

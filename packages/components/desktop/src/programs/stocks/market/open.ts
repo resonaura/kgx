@@ -51,6 +51,6 @@ export function openMarket({
     },
     quote: (symbol, signal) => sourceOf(symbol).quote(symbol, signal),
     chart: (symbol, range, signal) => sourceOf(symbol).chart(symbol, range, signal),
-    stories: async () => [],
+    stories: (symbols, signal) => yahoo.stories?.(symbols, signal) ?? Promise.resolve([]),
   };
 }

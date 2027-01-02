@@ -11,6 +11,7 @@
 
 import type { ReactNode } from 'react';
 import type { UiContentHost } from '@kgx/host';
+import { rewriteUrlForWasmProxy } from './cors-proxy.js';
 import { fontBatches, preferredLanguages, type FontManifest } from './fonts.js';
 
 export interface WasmPreview {
@@ -21,11 +22,16 @@ export interface WasmPreview {
   registerFont(bytes: Uint8Array): void;
 }
 
+export interface WasmStartOptions {
+  /** When set, routes cross-origin `http(s)` image URLs in WASM mode through the Vite CORS proxy. */
+  readonly corsProxyPath?: string;
+}
+
 let started: Promise<WasmPreview> | undefined;
 
-export function startWasm(frame: HTMLElement): Promise<WasmPreview> {
+export function startWasm(frame: HTMLElement, options?: WasmStartOptions): Promise<WasmPreview> {
   if (!started) {
-    started = boot(frame).catch((error: unknown) => {
+    started = boot(frame, options).catch((error: unknown) => {
       started = undefined;
       throw error;
     });
@@ -33,7 +39,7 @@ export function startWasm(frame: HTMLElement): Promise<WasmPreview> {
   return started;
 }
 
-async function boot(frame: HTMLElement): Promise<WasmPreview> {
+async function boot(frame: HTMLElement, options?: WasmStartOptions): Promise<WasmPreview> {
   const [{ createRenderer, createRoot }, { KGX_CONTENT_HOST }, { KGX_WEB_CANVAS_HOST }] =
     await Promise.all([
       import('@kgx/react'),
@@ -61,8 +67,25 @@ async function boot(frame: HTMLElement): Promise<WasmPreview> {
     }
   };
   await preloadWasmFonts(registerFont);
+  const proxyPath = options?.corsProxyPath;
+  const baseHost: UiContentHost = { ...KGX_CONTENT_HOST, ...KGX_WEB_CANVAS_HOST };
+  const host: UiContentHost =
+    proxyPath && typeof window !== 'undefined' && baseHost.renderImage
+      ? {
+          ...baseHost,
+          renderImage: (props, ctx) => {
+            const nextSrc = props.src
+              ? rewriteUrlForWasmProxy(props.src, window.location.origin, proxyPath)
+              : props.src;
+            return baseHost.renderImage!(
+              nextSrc === props.src ? props : { ...props, src: nextSrc },
+              ctx,
+            );
+          },
+        }
+      : baseHost;
   return {
-    host: { ...KGX_CONTENT_HOST, ...KGX_WEB_CANVAS_HOST },
+    host,
     render: (scene) => root.render(scene),
     registerFont,
   };

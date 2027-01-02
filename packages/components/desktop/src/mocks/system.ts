@@ -35,6 +35,7 @@ import { LIVE, type LivePart } from '../programs/live.js';
 import type { DisplaysPort } from '../core/ports.js';
 import { createMockBluetooth } from '../bluetooth/mock.js';
 import { createMockContinuityStack } from '../continuity/mock.js';
+import { testbenchSoftwareUpdates } from './guests/store.js';
 import { createMockWifi } from '../wireless/mock.js';
 import { createValue, type Value } from '../core/value.js';
 import { LAYOUTS } from '../settings/preferences.js';
@@ -394,6 +395,7 @@ export function createMockSystem({
       },
       focus: focus ?? mockContinuity.focus,
       continuity: continuity ?? mockContinuity.continuity,
+      softwareUpdates: testbenchSoftwareUpdates(),
       session: {
         can: ['sleep', 'restart', 'shut-down', 'lock', 'log-out', 'restart-shell'],
         end: onEnd,

@@ -20,9 +20,12 @@ import { photos } from './art/photos.js';
 import { console, disk, print, sysinfo, voiceover } from './art/tools.js';
 import { vivid } from './art/vivid.js';
 import { editor } from './editor/icon.js';
+import { appStoreIcon } from './app-store/icon.js';
 import { locatorIcon } from './locator/icon.js';
 import { mapsIcon } from './maps/icon.js';
 import { messagesIcon } from './messages/icon.js';
+import { cinemaIcon } from './movies/icon.js';
+import { musicIcon } from './music/icon.js';
 import { phoneMirrorIcon } from './phone-mirror/icon.js';
 import { viewer } from './viewer/icon.js';
 
@@ -332,7 +335,32 @@ const weather: LayeredIcon = {
   ],
 };
 
+const yuzuShell: LayeredIcon = {
+  ground: { light: ['#3478f6', '#1b47b8'], dark: ['#2452b8', '#0e2256'] },
+  groups: [
+    {
+      shadow: { kind: 'neutral', opacity: 0.45 },
+      layers: [
+        {
+          path: circlePath(512, 512, 316) + circlePath(512, 512, 212),
+          evenOdd: true,
+          light: ['#ffffff', '#dbe9ff'],
+          dark: ['#f2f7ff', '#a8c6ff'],
+          tintable: [1, 0.85],
+        },
+        {
+          path: circlePath(512, 512, 118),
+          light: ['#ffcf40', '#f59e0b'],
+          dark: ['#fbbf24', '#d97706'],
+          tintable: [0.92, 0.72],
+        },
+      ],
+    },
+  ],
+};
+
 const ART: Readonly<Record<string, LayeredIcon>> = {
+  'yuzuos-shell': yuzuShell,
   apps,
   generic,
   launchpad,
@@ -354,6 +382,9 @@ const ART: Readonly<Record<string, LayeredIcon>> = {
   settings,
   mail,
   messages: messagesIcon,
+  'app-store': appStoreIcon,
+  cinema: cinemaIcon,
+  music: musicIcon,
   'phone-mirror': phoneMirrorIcon,
   reminders,
   voice,

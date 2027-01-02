@@ -120,9 +120,14 @@ export async function openBattery(
       partsOf(upower),
     ]);
     real = battery?.path;
-    const more = OWN.flatMap((key) => {
+    const fallbackReal = shown.IsPresent !== true && battery?.device.IsPresent === true;
+    const mergeKeys = fallbackReal
+      ? ['IsPresent', 'Percentage', 'State', 'TimeToEmpty', 'TimeToFull', ...OWN]
+      : OWN;
+    const more = mergeKeys.flatMap((key) => {
       const value = battery?.device[key];
-      return number(shown[key]) > 0 || value === undefined ? [] : [[key, value]];
+      if (value === undefined) return [];
+      return !fallbackReal && number(shown[key]) > 0 ? [] : [[key, value]];
     });
     const device: Properties = { ...shown, ...Object.fromEntries(more) };
     const profile = profiles && (await profiles.properties(PROFILES_PATH, PROFILES));

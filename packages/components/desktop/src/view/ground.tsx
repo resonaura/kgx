@@ -191,15 +191,13 @@ export const Ground = React.memo(function Ground({
             : menuItems
         }
       >
+        {/* Keep wallpaper layers in a static sibling underneath the interactive hit-test overlay.
+            Toggling `actions` (e.g. when Apps opens) switches `Box` between `KgxPointerBox` and
+            `div` in the native renderer, which would otherwise unmount `<Wallpaper>` and evict
+            large decoded wallpaper textures. */}
         <Box
-          dataKind="desktop-ground"
-          {...actions?.bindings}
-          tabIndex={0}
-          onKeyDown={actions?.onKeyDown}
-          onPress={() => {
-            if (!actions?.moved.current) pressDesktop();
-          }}
-          style={{ layout: { position: 'absolute', inset: insets(0) }, cursor: 'default' }}
+          ariaHidden
+          style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}
         >
           {shown.map(({ id, space }) => (
             <Box
@@ -212,6 +210,16 @@ export const Ground = React.memo(function Ground({
             </Box>
           ))}
         </Box>
+        <Box
+          dataKind="desktop-ground"
+          {...actions?.bindings}
+          tabIndex={0}
+          onKeyDown={actions?.onKeyDown}
+          onPress={() => {
+            if (!actions?.moved.current) pressDesktop();
+          }}
+          style={{ layout: { position: 'absolute', inset: insets(0) }, cursor: 'default' }}
+        />
       </ContextMenu>
     </Box>
   );

@@ -61,3 +61,25 @@ it('restricts system locale updates to installed locales and surfaces service er
     }),
   ).rejects.toThrow('denied');
 });
+
+it('commits region and language changes even when glibc lacks a matching locale or localectl denies access', async () => {
+  const s = {
+    ...TIME_LOCALE,
+    region: 'US',
+    preferredLanguages: ['en-US'],
+    applyLanguageToLoginWindow: true,
+  };
+  const call = vi.fn(async (cmd: string) => {
+    if (cmd === 'locale') return 'C\nen_US.utf8\nen_CA.utf8';
+    if (cmd === 'localectl') throw new Error('Access denied');
+    return '';
+  });
+  const ca = await applyTimeLocale(s, { ...s, region: 'CA' }, call, 1000);
+  expect(ca.region).toBe('CA');
+  expect(call).not.toHaveBeenCalledWith('localectl', expect.anything(), expect.anything(), expect.anything());
+
+  // Region/language with no generated glibc locale still updates YuzuOS Intl preferences cleanly.
+  const de = await applyTimeLocale(ca, { ...ca, region: 'DE', preferredLanguages: ['de-DE'] }, call, 1000);
+  expect(de.region).toBe('DE');
+  expect(de.preferredLanguages).toEqual(['de']);
+});

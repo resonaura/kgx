@@ -77,7 +77,11 @@ export function pageOptics(
 ): OpticPort {
   const cameras: Cameras = {
     list: camerasNow,
-    watch: (changed) => navigator.mediaDevices?.addEventListener('devicechange', changed),
+    watch: (changed) => {
+      if (typeof navigator !== 'undefined') {
+        navigator.mediaDevices?.addEventListener('devicechange', changed);
+      }
+    },
     start: async (id, gone) => {
       const port = privacy();
       // The shell asks first, and shows that the camera is on.

@@ -12,7 +12,7 @@ const report = (error: unknown): void => console.error(`Digital Color Meter: ${S
 export default defineProgram({
   start: ({ host }) => {
     const session = new MeterSession(
-      startScreen(report),
+      startScreen(report, host.ipc),
       { copy: (text) => void host.clipboard.writeText(text).catch(report) },
       openStore(meterFile(process.env), report),
     );

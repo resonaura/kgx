@@ -112,20 +112,34 @@ export interface CompositorOutputConfig {
   readonly dpms?: boolean;
 }
 
-/** Live `libinput` touchpad and `xkbcommon` keyboard tuning. */
+/** Live `libinput` trackpad/mouse and `xkbcommon` keyboard tuning. */
 export interface CompositorInputConfig {
   readonly naturalScroll?: boolean;
   readonly tapToClick?: boolean;
+  readonly tapAndDrag?: boolean;
+  readonly tapDragLock?: boolean;
   readonly clickfinger?: boolean;
   readonly disableWhileTyping?: boolean;
+  readonly edgeScroll?: boolean;
   readonly scrollFactor?: number;
   readonly accelSpeed?: number;
+  readonly accelFlat?: boolean;
+  readonly leftHanded?: boolean;
+  readonly mouseNaturalScroll?: boolean;
+  readonly mouseScrollFactor?: number;
+  readonly mouseAccelSpeed?: number;
+  readonly mouseAccelFlat?: boolean;
+  readonly mouseLeftHanded?: boolean;
+  readonly mouseMiddleEmulation?: boolean;
+  readonly doubleClickMs?: number;
   readonly keyboardLayout?: string;
   readonly keyboardVariant?: string;
   readonly keyboardModel?: string;
   readonly keyboardOptions?: string;
   /** Which of the layouts is in use, counted from the first. */
   readonly keyboardGroup?: number;
+  /** Effective modifier style (`command` for Mac, `control` for standard PC keyboards). */
+  readonly keyStyle?: 'command' | 'control';
 }
 
 /** Active direct output frame-capture stream owned by the DRM compositor. */
@@ -286,6 +300,8 @@ export interface Compositor {
   }) => void;
   /** Stops an active compositor frame-capture stream. */
   readonly stopCapture?: (id: string) => void;
+  /** Returns the live global pointer coordinates in logical desktop points when available. */
+  readonly pointerPosition?: () => readonly [number, number] | null;
   /** Writes text, file paths, and/or PNG image bytes into the unified system clipboard. */
   readonly setClipboard?: (payload: CompositorClipboardWrite) => void;
   /** Registers a lazy virtual `wl_data_offer` for a remote peer (no payload transfer yet). */

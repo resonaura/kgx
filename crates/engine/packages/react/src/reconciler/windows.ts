@@ -156,8 +156,20 @@ export function openWindow(node: ReactNode, options: OpenWindowOptions = {}): Kg
     resize: (width, height) => renderer.resizeWindow?.(width, height),
     close() {
       if (!isOpen || closing) return
-      renderer.closeWindow()
       closing = true
+      if (typeof process !== "undefined" && process.platform !== "darwin") {
+        // On threaded platforms (Linux/Windows) each window owns its UI thread. Unmounting the
+        // React tree before tearing down the native window prevents post-close `setState` commits
+        // inside a dialog click handler from racing a closed UI channel.
+        finish()
+        try {
+          if (renderer.isWindowOpen?.() !== false) renderer.closeWindow()
+        } catch {
+          // Window already closed.
+        }
+        return
+      }
+      renderer.closeWindow()
       // The pump observes native closure, unmounts the tree, and keeps driving AppKit
       // until its last-window quit completes. Stopping it here strands the application.
     },

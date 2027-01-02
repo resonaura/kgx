@@ -40,6 +40,36 @@ export const voice = {
   'No Speech Found': ['No Speech Found', 'Речь не обнаружена'],
   Transcribe: ['Transcribe', 'Расшифровать'],
   'Transcribing…': ['Transcribing…', 'Расшифровка…'],
+  'Transcribing in background…': ['Transcribing in background…', 'Расшифровка в фоне…'],
+  'Whisper is transcribing this recording at low CPU priority.': [
+    'Whisper is transcribing this recording at low CPU priority.',
+    'Whisper расшифровывает эту запись с низким приоритетом CPU.',
+  ],
+  'Install Whisper or configure Speech Transcription in System Settings.': [
+    'Install Whisper or configure Speech Transcription in System Settings.',
+    'Установите Whisper или настройте расшифровку речи в Системных настройках.',
+  ],
+  'Speech Transcription (Whisper)': [
+    'Speech Transcription (Whisper)',
+    'Расшифровка речи (Whisper)',
+  ],
+  'Background Transcription': ['Background Transcription', 'Фоновая расшифровка'],
+  'CPU Priority': ['CPU Priority', 'Приоритет CPU'],
+  'Pause on Battery': ['Pause on Battery', 'Приостанавливать от батареи'],
+  'Tiny (~75 MB · Fastest)': ['Tiny (~75 MB · Fastest)', 'Tiny (~75 МБ · Быстрая)'],
+  'Base (~142 MB · Balanced)': ['Base (~142 MB · Balanced)', 'Base (~142 МБ · Сбалансированная)'],
+  'Small (~466 MB · Accurate)': ['Small (~466 MB · Accurate)', 'Small (~466 МБ · Точная)'],
+  'Background (Eco · Yields to active apps)': [
+    'Background (Eco · Yields to active apps)',
+    'Фоновый (Эко · Уступает активным окнам)',
+  ],
+  Balanced: ['Balanced', 'Сбалансированный'],
+  Fast: ['Fast', 'Быстрый'],
+  'Runs locally in the background at low CPU and I/O priority, automatically yielding to foreground apps. Models download once on demand.':
+    [
+      'Runs locally in the background at low CPU and I/O priority, automatically yielding to foreground apps. Models download once on demand.',
+      'Работает локально в фоне с низким приоритетом CPU и диска, автоматически уступая ресурсы активным приложениям. Модели загружаются один раз по требованию.',
+    ],
   'Transcribe While Recording': ['Transcribe While Recording', 'Расшифровывать во время записи'],
   'The words of a recording appear here, and a word leads to where it was said.': [
     'The words of a recording appear here, and a word leads to where it was said.',

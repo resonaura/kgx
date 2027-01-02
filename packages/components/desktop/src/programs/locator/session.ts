@@ -3,7 +3,7 @@
 import { findRoutes, MapServiceError } from '@kgx/maps';
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
-import { compactCached, newDevice, newItem, newPerson, readAdded } from './additions.js';
+import { compactCached, deduplicateDevices, newDevice, newItem, newPerson, readAdded } from './additions.js';
 import { distanceKm, estimateDriveMins, zoomFor } from './geo.js';
 import { fillMissingPlaces, geoCacheKey, resolveKnownPlace, ReverseGeocoder } from './map/geocode.js';
 import { createEmptyMe, createMockMe } from './mock-provider.js';
@@ -188,7 +188,7 @@ export class LocatorSession {
         ...s,
         refreshing: false,
         people: withPlace(merge(s.people, results.flatMap((r) => r.people))),
-        devices: withPlace(merge(s.devices, results.flatMap((r) => r.devices))),
+        devices: withPlace(deduplicateDevices(merge(s.devices, results.flatMap((r) => r.devices)))),
         items: withPlace(merge(s.items, results.flatMap((r) => r.items))),
         me: !me.streetAddress && meKnown ? { ...me, streetAddress: this.geocoder.peek(me.coord) ?? me.streetAddress } : me,
         meKnown,

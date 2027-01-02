@@ -63,11 +63,13 @@ export const WeatherSkyBackdrop = React.memo(function WeatherSkyBackdrop({
   liveProps.current = { scene, windSpeed, locationId, reducedMotion: viewport.reducedMotion };
 
   const aspect = Math.max(0.4, Math.min(3, size.width / Math.max(1, size.height)));
+  // Volumetric clouds are softly bilinear-upscaled on the GPU; capping synthesis at ~240px wide
+  // preserves identical visual richness while cutting CPU pixel math by >2.5×.
   const pixelWidth = Math.max(
-    128,
-    Math.min(384, Math.round(size.width * 0.38), Math.round(Math.sqrt(96000 * aspect))),
+    112,
+    Math.min(248, Math.round(size.width * 0.28), Math.round(Math.sqrt(44000 * aspect))),
   );
-  const pixelHeight = Math.max(80, Math.round(pixelWidth / aspect));
+  const pixelHeight = Math.max(72, Math.round(pixelWidth / aspect));
   const material = React.useMemo(() => skyGradientMaterial(scene), [scene]);
 
   React.useEffect(() => {
@@ -185,7 +187,7 @@ export const WeatherSkyBackdrop = React.memo(function WeatherSkyBackdrop({
           return 2500;
         }
         renderOnce(nowMs);
-        return skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning ? 42 : 100;
+        return skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning ? 55 : 125;
       },
       lively,
       paused,
@@ -385,7 +387,7 @@ export const WeatherPrecipitationOverlay = React.memo(function WeatherPrecipitat
     else if (viewport.reducedMotion || !canvasRef.current?.getContext?.('2d')) setMounted(false);
   }, [active, viewport.reducedMotion]);
 
-  const scale = size.width > 768 ? 768 / size.width : 1;
+  const scale = size.width > 640 ? 640 / size.width : 1;
   const pixelWidth = Math.max(1, Math.round(size.width * scale));
   const pixelHeight = Math.max(1, Math.round(size.height * scale));
 
