@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Zero-Trust TCC Permissions Daemon
+PartOf=yuzu-ecosystem.target
+After=pipewire.service wireplumber.service
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/daemons/yuzu-tccd
+Environment=YUZU_TCCD_SOCKET=%t/yuzu/tccd.sock
+Restart=on-failure
+RestartSec=2
+UMask=0077
+
+[Install]
+WantedBy=default.target yuzu-ecosystem.target

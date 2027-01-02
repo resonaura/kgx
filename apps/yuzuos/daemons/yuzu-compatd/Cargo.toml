@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+[package]
+name = "yuzu-compatd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "YuzuOS Windows compatibility daemon: umu-launcher + GE-Proton + Patched Wine-Adobe 2026, zero-friction .exe/.msi runner, PE icon extractor, curated recipes, and TCC-gated file mapping"
+
+[dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+env_logger = "0.11"
+hex = "0.4"
+libc = "0.2"
+log = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }

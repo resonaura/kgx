@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+[package]
+name = "yuzu-mediad"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "YuzuOS Media daemon: keyless Cinemeta/IMDb/Wikidata metadata, local ffprobe scanner, Jellyfin REST, headless CUB/Lampa plugin bridge, unified SQLite watch history, local hybrid recommender, and VA-API mpv controller"
+
+[dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+env_logger = "0.11"
+libc = "0.2"
+log = "0.4"
+qrcodegen = "1.8.0"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"

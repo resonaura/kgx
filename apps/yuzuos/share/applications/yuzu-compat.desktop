@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=YuzuOS Windows Runner
+Comment=Run Windows .exe and .msi applications seamlessly via yuzu-compatd (GE-Proton & Patched Wine)
+Exec=yuzu-exe-runner %f
+Icon=application-x-ms-dos-executable
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-msi;application/x-msdownload;
+Categories=System;Utility;

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Media daemon (metadata, Jellyfin, headless CUB/Lampa bridge, local recommender, VA-API playback)
+PartOf=yuzu-ecosystem.target
+After=network-online.target pipewire.service
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/daemons/yuzu-mediad
+Environment=YUZU_MEDIAD_SOCKET=%t/yuzu/mediad.sock
+Environment=YUZU_LAMPA_WORKER=%h/kgx/apps/yuzuos/dist/daemons/lampa-worker.mjs
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target yuzu-ecosystem.target

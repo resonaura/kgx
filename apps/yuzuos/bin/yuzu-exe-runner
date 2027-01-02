@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+# Routes double-clicked Windows .exe / .msi files directly into yuzu-compatd over Unix socket.
+set -eu
+
+if [ "$#" -lt 1 ]; then
+  echo "usage: yuzu-exe-runner <path/to/app.exe|installer.msi> [recipe_id] [mode_id]" >&2
+  exit 2
+fi
+
+TARGET="$1"
+RECIPE_ID="${2:-}"
+MODE_ID="${3:-}"
+SOCK="${YUZU_COMPATD_SOCKET:-${XDG_RUNTIME_DIR:-/tmp}/yuzu/compatd.sock}"
+
+exec node -e '
+const net = require("node:net");
+const path = require("node:path");
+const sock = process.argv[1];
+const target = path.resolve(process.argv[2]);
+const recipeId = process.argv[3] || undefined;
+const modeId = process.argv[4] || undefined;
+const req = { id: 1, method: "compat.exe.launch", params: { path: target, ...(recipeId ? { recipeId } : {}), ...(modeId ? { modeId } : {}) } };
+const client = net.createConnection(sock);
+let buf = "";
+client.on("connect", () => client.write(JSON.stringify(req) + "\n"));
+client.on("data", (chunk) => {
+  buf += chunk.toString("utf8");
+  const nl = buf.indexOf("\n");
+  if (nl < 0) return;
+  const resp = JSON.parse(buf.slice(0, nl));
+  client.destroy();
+  if (resp.error) { console.error("yuzu-exe-runner:", resp.error.message); process.exit(1); }
+  process.exit(0);
+});
+client.on("error", (err) => { console.error("yuzu-exe-runner:", err.message); process.exit(1); });
+' "$SOCK" "$TARGET" "$RECIPE_ID" "$MODE_ID"

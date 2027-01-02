@@ -1,0 +1,173 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import type { CuratedRecipe } from './types.js';
+
+export const CURATED_RECIPES: readonly CuratedRecipe[] = [
+  {
+    id: 'adobe-creative-cloud',
+    appId: 'com.adobe.CreativeCloud',
+    name: 'Adobe Creative Cloud & Photoshop',
+    subtitle: '2021 / 2025 / 2026 — Patched Wine-Adobe (MSXML3/MSHTML), KVM, or Local Installer',
+    publisher: 'Adobe (User-Provided Installer)',
+    umuId: 'umu-adobe-cc-2026',
+    compatibilityLabel: 'Curated Recipe · 3 Modes',
+    notes:
+      'YuzuOS ships zero copyrighted Adobe binaries. Bring your licensed Creative Cloud or Photoshop installer and choose Native Wine, Seamless KVM, or Custom Local Installer.',
+    modes: [
+      {
+        id: 'native-wine',
+        kind: 'native-wine',
+        label: 'Mode A: Native Wine (2026 MSXML3 & MSHTML)',
+        subtitle:
+          'Pinned Wine-Adobe with PhialsBasement MSXML3 & MSHTML fixes, corefonts, vcrun2022, GPU/OpenCL toggles & Wayland/XWayland flags.',
+        runtime: 'wine-adobe-2026',
+        verbs: ['corefonts', 'vcrun2022', 'msxml3', 'msxml6', 'atmlib', 'gdiplus', 'dxvk'],
+        requiresLocalInstaller: true,
+        recommended: true,
+      },
+      {
+        id: 'seamless-kvm',
+        kind: 'seamless-kvm',
+        label: 'Mode B: Seamless KVM Fallback (WinApps)',
+        subtitle:
+          'Guided Seamless Windows VM (RDP-over-virtio) for heavy Creative Cloud suites requiring full native GPU/plugin parity.',
+        runtime: 'seamless-kvm',
+        verbs: ['winapps-virtio', 'xfreerdp3-remoteapp'],
+        requiresLocalInstaller: false,
+        recommended: false,
+      },
+      {
+        id: 'custom-local',
+        kind: 'custom-local-installer',
+        label: 'Mode C: Custom Local Installer / Offline Package',
+        subtitle:
+          'Select any local .exe, .msi, or offline installer directory you already own and run it inside the pre-tuned Adobe/Win32 prefix.',
+        runtime: 'wine-adobe-2026',
+        verbs: ['corefonts', 'vcrun2022', 'msxml3', 'gdiplus', 'dxvk'],
+        requiresLocalInstaller: true,
+        recommended: false,
+      },
+    ],
+  },
+  {
+    id: 'affinity-suite',
+    appId: 'com.serif.AffinitySuite',
+    name: 'Affinity Suite',
+    subtitle:
+      'Photo · Designer · Publisher — Native Linux when available + tuned Wine-Staging DXVK',
+    publisher: 'Serif / Canva',
+    umuId: 'umu-affinity-2',
+    compatibilityLabel: 'Curated Recipe · Wine + Native',
+    notes:
+      'Prefers official Linux builds when published; otherwise configures Wine-Staging + DXVK.',
+    modes: [
+      {
+        id: 'native-wine',
+        kind: 'native-wine',
+        label: 'Tuned Wine-Staging + DXVK + WinMetadata',
+        subtitle: 'Runs Affinity v2 installers with Vulkan DXVK acceleration and TCC file mapping.',
+        runtime: 'wine-staging',
+        verbs: ['dotnet48', 'vcrun2022', 'corefonts', 'dxvk', 'vkd3d'],
+        requiresLocalInstaller: true,
+        recommended: true,
+      },
+    ],
+  },
+  {
+    id: 'ableton-live-12',
+    appId: 'com.ableton.Live12',
+    name: 'Ableton Live 12',
+    subtitle: 'Music creation & performance with PipeWire ASIO low-latency bridge',
+    publisher: 'Ableton',
+    umuId: 'umu-ableton-live-12',
+    compatibilityLabel: 'Curated Recipe · Low-Latency Audio',
+    notes: 'Pre-configures PipeWire JACK/ASIO routing for VST plugins and audio interfaces.',
+    modes: [
+      {
+        id: 'native-wine',
+        kind: 'native-wine',
+        label: 'Wine-Staging + PipeWire ASIO',
+        subtitle: 'Low-latency 128-sample PipeWire audio with vcrun2022 & corefonts.',
+        runtime: 'wine-staging',
+        verbs: ['vcrun2022', 'corefonts', 'gdiplus', 'wineasio'],
+        requiresLocalInstaller: true,
+        recommended: true,
+      },
+    ],
+  },
+  {
+    id: 'fl-studio',
+    appId: 'com.imageline.FLStudio',
+    name: 'FL Studio',
+    subtitle: 'Complete digital audio workstation tuned with PipeWire & DXVK',
+    publisher: 'Image-Line',
+    umuId: 'umu-flstudio',
+    compatibilityLabel: 'Proton Gold · DAW',
+    notes: 'Pre-tunes corefonts, gdiplus, and transparent Documents/Downloads project mapping.',
+    modes: [
+      {
+        id: 'native-wine',
+        kind: 'native-wine',
+        label: 'Wine-Staging + PipeWire Audio',
+        subtitle: 'Zero manual prefix setup for Image-Line installers.',
+        runtime: 'wine-staging',
+        verbs: ['corefonts', 'gdiplus', 'vcrun2022', 'dxvk'],
+        requiresLocalInstaller: true,
+        recommended: true,
+      },
+    ],
+  },
+  {
+    id: 'steam',
+    appId: 'com.valvesoftware.Steam',
+    name: 'Steam',
+    subtitle: '1-click gaming platform with Proton Experimental & GE-Proton enabled out of the box',
+    publisher: 'Valve Corporation',
+    compatibilityLabel: 'Native Linux · Proton Ready',
+    notes: 'Links YuzuOS GE-Proton into compatibilitytools.d automatically.',
+    modes: [
+      {
+        id: 'flatpak-proton',
+        kind: 'native-flatpak',
+        label: '1-Click Flatpak + GE-Proton Pre-Enabled',
+        subtitle: 'Clean across Arch, CachyOS, NixOS, Fedora & Ubuntu without multilib breakage.',
+        runtime: 'native-flatpak',
+        verbs: ['ge-proton-link'],
+        requiresLocalInstaller: false,
+        recommended: true,
+      },
+    ],
+  },
+  {
+    id: 'heroic-launchers',
+    appId: 'com.heroicgameslauncher.hgl',
+    name: 'Heroic · Epic, GOG & Battle.net',
+    subtitle: 'Unified launcher backed by umu-launcher, SteamLinuxRuntime_sniper & GE-Proton',
+    publisher: 'Heroic & Open-Wine-Components',
+    umuId: 'umu-battlenet',
+    compatibilityLabel: 'Proton Gold · umu-launcher',
+    notes: 'Runs Epic, GOG, Amazon, and Battle.net titles with zero Steam dependency.',
+    modes: [
+      {
+        id: 'heroic-flatpak',
+        kind: 'native-flatpak',
+        label: 'Heroic Games Launcher (Flatpak + umu)',
+        subtitle: '1-click install with GE-Proton and protonfixes pre-wired.',
+        runtime: 'native-flatpak',
+        verbs: ['ge-proton-link'],
+        requiresLocalInstaller: false,
+        recommended: true,
+      },
+      {
+        id: 'battlenet-umu',
+        kind: 'proton-umu',
+        label: 'Battle.net Direct (GE-Proton + umu)',
+        subtitle: 'Launches Battle.net-Setup.exe directly via umu-run.',
+        runtime: 'ge-proton',
+        verbs: ['vcrun2022', 'dxvk', 'vkd3d'],
+        requiresLocalInstaller: true,
+        recommended: false,
+      },
+    ],
+  },
+];

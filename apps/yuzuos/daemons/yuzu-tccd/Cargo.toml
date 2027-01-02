@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+[package]
+name = "yuzu-tccd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "YuzuOS zero-trust TCC permission daemon: SQLite policy DB, first-use consent prompts, Landlock/bwrap sandboxing, Flatpak live overrides, and WirePlumber stream cutoff"
+
+[dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+env_logger = "0.11"
+libc = "0.2"
+log = "0.4"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "4", default-features = false, features = ["tokio"] }
+
+[dev-dependencies]
+tempfile = "3"

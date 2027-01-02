@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Multi-Distro App Store and Software Update Daemon
+PartOf=yuzu-ecosystem.target
+After=yuzu-tccd.service network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/daemons/yuzu-stored
+Environment=YUZU_STORED_SOCKET=%t/yuzu/stored.sock
+Environment=YUZU_TCCD_SOCKET=%t/yuzu/tccd.sock
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target yuzu-ecosystem.target

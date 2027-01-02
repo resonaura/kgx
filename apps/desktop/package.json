@@ -1,0 +1,50 @@
+{
+  "name": "@kgx/desktop-stand",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Standalone YuzuOS Desktop Dev Stand: native macOS/Linux/Windows GPU host with VM pointer capture, sandboxed real filesystem, cross-platform system processes, WASM demo mode, hardened proxy, and selective atomic dev server.",
+  "scripts": {
+    "dev": "bun --conditions=development server/dev.ts",
+    "dev:native": "bun --conditions=development server/dev.ts --native",
+    "dev:web": "bun --conditions=development server/dev.ts --web",
+    "native": "bun --conditions=development src/native.tsx",
+    "macos:app": "bun --conditions=development scripts/macos-app.ts",
+    "bundle:app": "bun --conditions=development scripts/install-app.ts",
+    "build:web": "vite build",
+    "preview:web": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kgx/app": "workspace:*",
+    "@kgx/desktop": "workspace:*",
+    "@kgx/host": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/log": "workspace:*",
+    "@kgx/native": "workspace:*",
+    "@kgx/platform-desktop": "workspace:*",
+    "@kgx/react": "workspace:*",
+    "@kgx/renderer-canvas": "workspace:*",
+    "@kgx/renderer-native": "workspace:*",
+    "@kgx/shell": "workspace:*",
+    "@kgx/spaces": "workspace:*",
+    "@kgx/theme-mizu": "workspace:*",
+    "@kgx/ui": "workspace:*",
+    "@kgx/yuzu-files": "workspace:*",
+    "@kgx/yuzu-host": "workspace:*",
+    "@kgx/yuzu-monitor": "workspace:*",
+    "@kgx/yuzu-search": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "rolldown": "^1.4.0",
+    "typescript": "^7.0.2",
+    "vite": "8.4.2"
+  }
+}

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Windows Compatibility (Wine/Proton/umu) Runner Daemon
+PartOf=yuzu-ecosystem.target
+After=yuzu-tccd.service yuzu-stored.service
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/daemons/yuzu-compatd
+Environment=YUZU_COMPATD_SOCKET=%t/yuzu/compatd.sock
+Environment=YUZU_TCCD_SOCKET=%t/yuzu/tccd.sock
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target yuzu-ecosystem.target

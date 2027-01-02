@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+[Unit]
+Description=YuzuOS Music daemon (PipeWire/Symphonia gapless audio, 10-band EQ, rsnra.link default backend, embedded librespot Spotify Connect, local lofty library, OpenSubsonic/Jellyfin/Radio, synced lyrics, MPRIS2)
+PartOf=yuzu-ecosystem.target
+After=network-online.target pipewire.service dbus.service
+
+[Service]
+Type=simple
+ExecStart=%h/kgx/apps/yuzuos/dist/daemons/yuzu-musicd
+Environment=YUZU_MUSICD_SOCKET=%t/yuzu/musicd.sock
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target yuzu-ecosystem.target

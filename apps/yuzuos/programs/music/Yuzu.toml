@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.music"
+name = "Music"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["music", "audio", "songs", "albums", "artists", "rsnra", "rsnra.link", "spotify", "librespot", "subsonic", "jellyfin", "radio", "lyrics", "flac", "equalizer", "музыка", "песни", "альбомы", "артисты", "радио", "текст"]
+categories = ["AudioVideo", "Audio", "Music"]
+opens = ["audio/flac", "audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg", "audio/opus", "audio/wav", "audio/aiff", "audio/*"]
+permissions = ["desktop", "ipc", "network"]
+single = true
+
+[window]
+width = 1140
+height = 740
+minWidth = 340
+minHeight = 360
+title = 54

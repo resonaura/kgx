@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YuzuOS Desktop · WASM Demo Stand</title>
+    <link rel="icon" type="image/png" href="./assets/yuzu.png" />
+    <link rel="icon" type="image/x-icon" href="./assets/yuzu.ico" />
+    <link rel="apple-touch-icon" href="./assets/yuzu.png" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        background: #000;
+      }
+      #root {
+        position: relative;
+      }
+      #root[data-failed] {
+        padding: 48px;
+        box-sizing: border-box;
+        color: #fff;
+        font: 15px system-ui;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/web.tsx"></script>
+  </body>
+</html>

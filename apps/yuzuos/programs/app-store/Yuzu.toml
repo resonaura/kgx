@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.app-store"
+name = "App Store"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["app store", "store", "apps", "install", "flatpak", "flathub", "wine", "proton", "exe", "msi", "updates", "магазин", "приложения", "установка"]
+categories = ["System", "Utility"]
+opens = ["application/x-ms-dos-executable", "application/vnd.microsoft.portable-executable", "application/x-msi"]
+permissions = ["desktop", "ipc", "network"]
+single = true
+
+[window]
+width = 1080
+height = 720
+minWidth = 720
+minHeight = 480
+title = 52

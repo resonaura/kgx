@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.cinema"
+name = "Cinema"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["cinema", "movies", "tv", "series", "films", "jellyfin", "lampa", "cub", "player", "watch", "кино", "фильмы", "сериалы", "кіно", "фільми"]
+categories = ["Audio", "Graphics", "Network"]
+permissions = ["desktop", "ipc", "network", "files"]
+opens = ["video/mp4", "video/x-matroska", "video/webm"]
+single = true
+many = true
+
+[window]
+width = 1180
+height = 760
+minWidth = 740
+minHeight = 480
+title = 52

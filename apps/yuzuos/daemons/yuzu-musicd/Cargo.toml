@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+[package]
+name = "yuzu-musicd"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+description = "YuzuOS Music daemon: PipeWire/Symphonia gapless audio engine, 10-band EQ, FFT spectrum, rsnra.link default backend, embedded librespot Spotify bridge, local lofty indexer, OpenSubsonic/Jellyfin/YouTube Music/SoundCloud/Bandcamp/Radio, LRCLIB+Clashgram lyrics, and MPRIS2"
+
+[features]
+default = ["spotify-librespot"]
+spotify-librespot = [
+    "dep:librespot-core",
+    "dep:librespot-playback",
+    "dep:librespot-connect",
+    "dep:librespot-metadata",
+    "dep:librespot-oauth",
+    "dep:librespot-discovery",
+]
+
+[dependencies]
+aes-gcm = "0.10"
+anyhow = "1.0"
+async-trait = "0.1"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+env_logger = "0.11"
+futures = "0.3"
+hex = "0.4"
+libc = "0.2"
+librespot-connect = { version = "0.8", optional = true }
+librespot-core = { version = "0.8", optional = true }
+librespot-discovery = { version = "0.8", optional = true }
+librespot-metadata = { version = "0.8", optional = true }
+librespot-oauth = { version = "0.8", optional = true }
+librespot-playback = { version = "0.8", default-features = false, optional = true }
+lofty = "0.22"
+log = "0.4"
+md-5 = "0.10"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+rustfft = "6.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+symphonia = { version = "0.5", features = ["all"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+urlencoding = "2.1"
+uuid = { version = "1.0", features = ["v4"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "4", default-features = false, features = ["tokio"] }
+
+[dev-dependencies]
+tempfile = "3"

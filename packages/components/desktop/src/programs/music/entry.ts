@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import type { Program } from '../catalogue.js';
+
+export const MUSIC: Program = {
+  id: 'music',
+  categories: ['Audio', 'AudioVideo'],
+  name: 'Music',
+  title: 'Music',
+  keywords: [
+    'music',
+    'audio',
+    'player',
+    'songs',
+    'albums',
+    'artists',
+    'playlists',
+    'lyrics',
+    'radio',
+    'rsnra',
+    'spotify',
+    'flac',
+    'lossless',
+    'музыка',
+    'песни',
+    'плеер',
+    'радио',
+    'музика',
+    'пісні',
+  ],
+  opens: [
+    'audio/*',
+    'audio/flac',
+    'audio/mpeg',
+    'audio/mp4',
+    'audio/ogg',
+    'audio/wav',
+    'audio/x-aiff',
+    'x-scheme-handler/rsnra',
+    'x-scheme-handler/spotify',
+  ],
+  width: 1180,
+  height: 760,
+  ownTitle: 52,
+  limits: { minWidth: 320, minHeight: 340 },
+};

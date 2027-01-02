@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinema · Подключения</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+<script src="/plugins.js" defer></script>
+<main>
+<header><span>YuzuOS</span> Cinema</header>
+<h1>Подключения</h1>
+<p>Тестовая сессия на этом Mac. После остановки стенда локальные данные входа исчезнут.</p>
+<div class="grid">
+<section id="cub">
+<h2>Lampa <small>CUB</small></h2>
+<div class="signin">
+<p>Подтверди вход на телефоне или на сайте CUB.</p>
+<select id="mirror" aria-label="Зеркало CUB"><option value="">Зеркало · Автоматически</option></select>
+<button class="start">Получить QR-код</button>
+<details><summary>Есть код с cub.best/add</summary>
+<form><input aria-label="Код CUB" name="deviceCode" inputmode="numeric" autocomplete="one-time-code" placeholder="6 цифр" required pattern="[0-9]{6}"><button>Войти</button></form></details>
+</div>
+<div class="pair" hidden><img id="qr" hidden width="185" height="185" alt="Подтвердить вход в CUB"><output></output><a href="https://cub.best/activate" target="_blank" rel="noreferrer">Открыть cub.best/activate ↗</a></div>
+<div class="active" hidden><button class="sync">Повторить проверку</button><div class="results"></div></div>
+<p role="status"></p><button class="stop" hidden>Отключить</button>
+</section>
+<section id="jellyfin">
+<h2>Jellyfin</h2>
+<div class="signin">
+<input type="url" aria-label="Адрес сервера" placeholder="https://server.example.org" required autocomplete="url">
+<button class="start">Quick Connect</button>
+<details><summary>Войти по паролю</summary>
+<form><input name="username" placeholder="Имя пользователя" autocomplete="username" required aria-label="Имя пользователя"><input name="password" type="password" autocomplete="current-password" placeholder="Пароль" aria-label="Пароль"><button>Войти</button></form></details>
+</div>
+<div class="pair" hidden><output></output>Подтверди этот код в профиле Jellyfin → Quick Connect.</div>
+<div class="active" hidden>
+<form><input name="query" type="search" aria-label="Фильм или эпизод" placeholder="Фильм или эпизод"><button>Найти</button></form>
+<select aria-label="Выбрать видео" hidden></select><button class="probe" hidden>Проверить дорожки</button>
+<div class="results"></div>
+</div>
+<p role="status"></p><button class="stop" hidden>Отключить</button>
+</section>
+</div>
+<section id="extensions" hidden><h2>Расширения Lampa</h2>
+<p>Проверка передаст подключённому расширению почту CUB по HTTPS.</p>
+<form id="movie-check">
+<input name="title" aria-label="Название фильма" placeholder="Название фильма" value="Spider-Man: Brand New Day" maxlength="200" required>
+<input name="imdbId" aria-label="IMDb ID" placeholder="IMDb ID" value="tt22084616" pattern="tt[0-9]{5,12}" required>
+<input name="tmdbId" aria-label="TMDB ID" placeholder="TMDB ID (если известен)" value="969681" pattern="[0-9]{1,12}" inputmode="numeric">
+<input name="year" aria-label="Год выхода" type="number" min="1888" max="2100" value="2026" required>
+<label for="release-date">Дата выхода (если известна)</label>
+<input id="release-date" name="releaseDate" type="date" value="2026-07-31">
+<input name="kinopoiskId" aria-label="Кинопоиск ID" placeholder="Кинопоиск ID (если известен)" value="5494049" pattern="[0-9]{1,12}" inputmode="numeric">
+<label for="extension-choice">Подключённое расширение</label><select id="extension-choice"></select>
+<button id="launch" type="submit">Проверить фильм в расширении</button>
+</form>
+<details id="resolver-tools">
+<summary>Диагностика отдельного клиента Cinema</summary>
+<p>Резолвер создаёт отдельную сессию расширения. Оно может запросить подтверждение нового устройства.</p>
+<button id="check-plugin" type="button">Проверить загрузку расширения</button>
+<button id="check-resolver" type="button">Проверить резолвер Cinema</button>
+<button id="show-extension" type="button" aria-pressed="false">Показать диалог расширения</button>
+<div id="extension-components"></div>
+<p id="source-report" class="results" role="status"></p>
+</details>
+<output role="status"></output><div id="buttons"></div><div id="stages"></div></section>
+<section id="playback" hidden><h2>Видео для проверки</h2><div id="playback-items"></div></section>
+<section id="choices" hidden><h2>Выбор потока</h2><p id="choice-title"></p><div id="choice-items"></div></section>
+<section id="offers" hidden><h2>Предложения источников</h2><div id="offer-items"></div></section>
+<footer>В журнал попадают только этапы, статусы, время ответа и технические характеристики.</footer>
+</main>
+</html>
